@@ -132,8 +132,8 @@ test("a unique first side stays in every candidate at a tied second-place cutoff
   assert.equal(model.choiceFor(fullTie, model.names["distance+plan"]).key, "distance+plan");
   assert.equal(model.choiceFor(fullTie, "내키면 한 바퀴 더").key, fullTie.defaultKey);
   const fullAnswers = fillSides({distance:2, speed:0, numbers:2, senses:0, familiar:2, explore:0, plan:2, improvise:0});
-  assert.match(model.resultReason(fullTie, fullAnswers, "미리 정하고 길게"), /거리 쪽과 계획 쪽/);
-  assert.doesNotMatch(model.resultReason(fullTie, fullAnswers, "distance+plan"), /숫자/);
+  assert.match(model.resultReason(fullTie, fullAnswers, "미리 정하고 길게"), /멀리 달리기.*계획 세우기/);
+  assert.doesNotMatch(model.resultReason(fullTie, fullAnswers, "distance+plan"), /기록으로 확인하기/);
 });
 
 test("distance without another lap and split times without current pace are traced to their own questions", () => {
@@ -169,10 +169,23 @@ test("all three low speed ratings remain visible even without a directional nick
   assert.deepEqual(low.evidence, [
     {id:"speed-1", value:0}, {id:"speed-2", value:0}, {id:"speed-3", value:0},
   ]);
-  assert.match(model.resultReason(result, answers), /거리 쪽은 ‘좋아’ 1개, ‘그저 그래’ 2개/);
+  assert.equal(model.sideReading(result.axes[0].sides[0], answers).likes[0].text, "조금 더 멀리 가는 게 좋아.");
   assert.ok(model.resultReason(result, answers).includes(low.text));
-  assert.match(low.text, /속도 쪽 세 문항에 모두 ‘안 끌려’/);
+  assert.match(low.text, /빠르게 달리기.*질문 세 개에 모두 ‘안 끌려’/);
   assert.doesNotMatch(model.resultReason(result, answers), /한쪽으로 기울지/);
+});
+
+test("unclassified responses keep their own meaning, including neutral, unsure and skipped answers", () => {
+  for (const [answers, expected] of [
+    [{}, /건너뛰었어요/], [{"numbers-1":"unknown"}, /모르겠어/],
+    [fillSides({distance:1,speed:1}), /모두 ‘그저 그래’/],
+    [fillSides({distance:2,speed:2}), /멀리 달리기.*빠르게 달리기.*둘 다/],
+  ]) {
+    const result = model.evaluate(answers);
+    assert.ok(["open","unanswered"].includes(result.defaultKey));
+    assert.match(model.resultReason(result,answers), expected);
+    assert.equal(model.choiceFor(result, result.defaultKey === "open" ? "내 러닝 취향" : "지금까지 고른 답").key, result.defaultKey);
+  }
 });
 
 test("each specific preference in every nickname combination requires its own positive item", () => {

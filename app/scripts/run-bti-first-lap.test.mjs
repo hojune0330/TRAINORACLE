@@ -23,22 +23,33 @@ function runner(t,draft) {
       if (Object.hasOwn(answers,input.name) && input.value===String(answers[input.name])) input.click();
     }
   }
-  return {w,doc,click,pick};
+  function finish(answers) {
+    let count=0;
+    while (doc.querySelector('[data-fp="next"]')) {
+      assert.ok(++count <= 31, "every page moves forward");
+      pick(answers);
+      click("next");
+    }
+  }
+  return {w,doc,click,pick,finish};
 }
 
-test("a station appears only after its last question page; its bag contains only the actual likes",t=>{
+test("only the question and its own response labels are shown during the quiz; all actual likes remain evidence",t=>{
   const r=runner(t);
   const answers={"distance-1":2,"distance-2":0,"distance-3":0,"speed-1":0,"speed-2":2,"speed-3":0};
   r.click("next");r.pick(answers);r.click("next");r.pick(answers);
-  assert.equal(r.doc.querySelector("[data-lap-branch]"),null);
-  assert.equal(r.doc.querySelector("[data-lap-item]"),null);
+  const options = r.doc.querySelector(".fp-ratings");
+  assert.deepEqual([...options.querySelectorAll("label")].map(label=>label.textContent),Array.from(r.w.RBPairsModel.labels));
   r.click("next");
-  assert.equal(r.doc.querySelector("[data-lap-branch]").dataset.lapBranch,"neutral");
-  assert.deepEqual([...r.doc.querySelectorAll("[data-lap-item]")].map(li=>li.dataset.lapItem),["distance-1","speed-2"]);
-  assert.doesNotMatch(r.doc.querySelector(".lap-trip").textContent,/걷듯|콧노래|가득|개 모/);
+  assert.equal(r.doc.querySelector("[data-lap-branch], [data-lap-bag], .lap-rookie"),null);
+  const draft=JSON.parse(r.w.sessionStorage.getItem("runbti.pairs-1.draft"));
+  assert.deepEqual(Object.keys(draft.answers).filter(id=>draft.answers[id]===2).sort(),["distance-1","speed-2"]);
+  r.finish(answers);
+  const proof=r.doc.querySelector(".fp-own-answer");
+  assert.ok(["distance-1=2","speed-2=2"].includes(proof.dataset.fpEvidence));
 });
 
-test("partial, both-liked and all-skipped routes share a finish without extra rewards or early mascot reveal",t=>{
+test("partial, both-liked and all-skipped answers finish all 31 questions without extra rewards or early result art",t=>{
   for (const state of ["partial","both","empty","unknown"]) {
     const r=runner(t),answers={};
     const seen=new Set();
@@ -49,22 +60,18 @@ test("partial, both-liked and all-skipped routes share a finish without extra re
     if (state==="unknown") {
       for (const item of r.w.RBPairsModel.items) answers[item.id]="unknown";
     }
-    for (let page=0;page<12;page++) {
+    for (let page=0;page<15;page++) {
       const quiz=r.doc.querySelector(".fp-quiz");
-      seen.add(quiz.querySelector("[data-lap-stage]").dataset.lapStage);
-      assert.equal(quiz.querySelector('img[src*="mini-"],[data-result-art]'),null);
+      for (const input of quiz.querySelectorAll(".fp-choices input")) seen.add(input.name);
+      assert.equal(quiz.querySelector('img,[data-result-art],[data-lap-bag],.lap-board,[data-lap-branch]'),null);
       assert.ok(!Object.keys(r.w.RBPairsModel.characters).some(key=>quiz.textContent.includes(r.w.RBPairsModel.characters[key].nickname)));
-      if (page===3) {
-        assert.equal(quiz.querySelector("[data-lap-branch]").dataset.lapBranch,{partial:"distance",both:"both",empty:"neutral",unknown:"neutral"}[state]);
-        assert.equal(quiz.querySelectorAll(".lap-sign").length,1);
-      }
       r.pick(answers);r.click("next");
     }
-    assert.equal(seen.size,7);
-    assert.equal(r.doc.querySelector("[data-lap-stage]").dataset.lapStage,"finish");
+    assert.equal(seen.size,31);
+    assert.ok(r.doc.querySelector(".fp-result-top"));
     if (state==="partial") assert.equal(r.doc.querySelector("h1").textContent,r.w.RBPairsModel.names.distance);
-    else assert.equal(r.doc.querySelector(".lap-finish .lap-mate"),null);
-    if (state==="unknown" || state==="empty") assert.equal(r.doc.querySelector(".lap-finish [data-lap-item]"),null);
+    else assert.equal(r.doc.querySelector(".fp-result-top [data-result-art]"),null);
+    if (state==="unknown" || state==="empty") assert.equal(r.doc.querySelector(".fp-own-answer"),null);
   }
 });
 
@@ -73,15 +80,15 @@ test("one revised answer changes the finish mascot while the other preferences r
   const answers=Object.fromEntries(r.w.RBPairsModel.items.map(i=>[i.id,
     ["distance","numbers","explore"].includes(i.sideId)?2:["speed","senses","familiar"].includes(i.sideId)?0:1]));
   Object.assign(answers,{strength:"endurance",goal:"speed"});
-  for (let page=0;page<12;page++) { r.pick(answers);r.click("next"); }
-  assert.match(r.doc.querySelector(".lap-mate").src,/mini-distance-numbers/);
-  assert.match(r.doc.querySelector(".lap-finish-facts").textContent,/자신 있는 것오래 달리기/);
-  assert.match(r.doc.querySelector(".lap-goal-flag").textContent,/다음 목표속도 내기/);
+  r.finish(answers);
+  assert.match(r.doc.querySelector("h1").textContent,/황제펭귄/);
+  assert.match(r.doc.querySelector(".lap-finish-facts").textContent,/오래 달리기/);
+  assert.match(r.doc.querySelector(".lap-finish-facts").textContent,/속도 내기/);
   r.click("edit");r.click("next");r.click("next");
   r.pick({"distance-3":1});r.click("return-result");
-  assert.match(r.doc.querySelector(".lap-mate").src,/mini-numbers-explore/);
-  assert.match(r.doc.querySelector(".lap-change").textContent,/거리 쪽도 여전히 좋아해요/);
-  assert.equal(r.doc.querySelector('.lap-finish [data-lap-item="distance-3"]'),null);
+  assert.match(r.doc.querySelector("h1").textContent,/기린/);
+  assert.match(r.doc.querySelector(".lap-change").textContent,/펭귄/);
+  assert.notEqual(r.doc.querySelector(".fp-own-answer")?.dataset.fpEvidence,"distance-3=2");
 });
 
 test("an old interleaved draft retains each choice and resumes on the new pair pages",t=>{
@@ -91,4 +98,15 @@ test("an old interleaved draft retains each choice and resumes on the new pair p
   assert.equal(r.doc.querySelector("[data-lap-branch]"),null);
   r.click("next");r.click("next");
   assert.ok(r.doc.querySelector('input[name="numbers-1"][value="2"]:checked'));
+});
+
+test("a draft on the old two-question follow-up resumes at its unanswered question", t=>{
+  for (const [page, answered, expected] of [[9,"distanceLevel","strength"],[10,"challenge","goal"],[11,"motives","eagerness"]]) {
+    const answers={distanceLevel:"5k",challenge:"middle",motives:["health"]};
+    const r=runner(t,{id:"prev-run",version:"pairs-1",lapRevision:"first-lap-1",page,at:"2026-11-25T00:00:00Z",
+      answers:{[answered]:answers[answered]}});
+    assert.ok(r.doc.querySelector('input[name="'+expected+'"]'));
+    r.click("previous");
+    assert.ok(r.doc.querySelector('input[name="'+answered+'"]:checked'));
+  }
 });

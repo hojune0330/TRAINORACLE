@@ -51,7 +51,7 @@ test("the first result shows one of this runner's own likes before the nickname 
     doc.querySelector('[data-fp="open"]').click();
   }
   function check(itemId) {
-    const lines = doc.querySelectorAll(".fp-result-copy > .fp-reading + .fp-own-answer");
+    const lines = doc.querySelectorAll(".fp-result-copy > .fp-own-answer");
     assert.equal(lines.length, itemId ? 1 : 0);
     if (!itemId) return;
     assert.equal(lines[0].querySelector("span").textContent, model.items.find(item => item.id === itemId).reading);
@@ -62,7 +62,8 @@ test("the first result shows one of this runner's own likes before the nickname 
   open(answers);
   check("numbers-2");
   assert.equal(doc.querySelector("h1").textContent, model.names.numbers);
-  assert.equal(doc.querySelector(".fp-own-answer + details").open, false);
+  assert.equal(doc.querySelector(".fp-name-proof").open, false);
+  assert.ok(doc.querySelector(".fp-result-top [data-result-art]"));
   open({...answers, "numbers-1":2, "numbers-2":0});
   check("numbers-1");
   assert.equal(doc.querySelector("h1").textContent, model.names.numbers);
@@ -87,9 +88,19 @@ test("the first result shows one of this runner's own likes before the nickname 
 
   open({"numbers-1":1, "numbers-2":2});
   check("numbers-2");
+  assert.equal(doc.querySelector(".fp-result-top [data-result-art]"),null);
+  open({"numbers-3":2, strength:"unknown", goal:"distance"});
+  check("numbers-3");
+  const lead = doc.querySelector(".fp-result-top");
+  assert.match(lead.textContent,/거리 늘리기/);
+  assert.equal(lead.querySelector(".fp-name-proof summary").textContent,"내 결과에 캐릭터가 없는 이유");
+  assert.equal(lead.querySelector(".fp-name-proof").open,false);
+  assert.doesNotMatch(lead.textContent,/유니폼|가방|아직 모르겠어|이번 답에서는 한쪽으로|쪽은 ‘그저 그래’/);
+  assert.equal(lead.querySelector("[data-result-art]"),null);
   for (const ratings of [{}, {"numbers-1":"unknown"}, {"numbers-1":0, "numbers-2":1}]) {
     open(ratings);
     check(null);
+    assert.equal(doc.querySelector(".fp-result-top [data-result-art]"),null);
   }
 });
 
@@ -279,7 +290,7 @@ test("private art and legacy links hide relative strength, including when only t
   const assertBalanced = shared => {
     assert.equal(shared.art,null);
     assert.equal(art.select(shared).direction,null);
-    assert.doesNotMatch(art.select(shared).caption,/더 뚜렷|큰 표식/);
+    assert.equal(art.select(shared).caption,"");
   };
   assertBalanced(share());
   assert.ok(copiedURL().hash.endsWith("~_"));
@@ -368,8 +379,8 @@ if (process.env.RUN_BTI_BROWSER === "1") test("Chrome: withdrawing either a stor
     const page = await browser.newPage({viewport:{width:360,height:800}});
     await page.context().grantPermissions(["clipboard-read","clipboard-write"]);
     await page.goto("http://127.0.0.1:"+server.address().port+"/");
-    const cover = page.locator(".fp-cover .lap-cover-rookie");
-    assert.equal(await cover.getAttribute("src"),"assets/lap/rookie-tie.webp");
+    const cover = page.locator(".fp-cover figure img");
+    assert.equal(await cover.getAttribute("src"),"art/club-anime-cover.webp");
     await cover.evaluate(image => image.decode());
     await page.locator('[data-fp="start"]').click();
     const ratings = {numbers:[2,2,0],senses:[0,0,0],explore:[2,2,2],familiar:[0,0,0]};
@@ -387,6 +398,40 @@ if (process.env.RUN_BTI_BROWSER === "1") test("Chrome: withdrawing either a stor
     assert.ok(await ownAnswer.isVisible());
     const bounds = await ownAnswer.boundingBox();
     assert.ok(bounds.y >= 0 && bounds.y + bounds.height <= 800, "own answer is in the initial viewport");
+    const original = page.locator(".fp-result-top [data-result-art] img");
+    assert.equal(await original.getAttribute("src"),"art/club-animal-numbers-explore.webp");
+    await original.evaluate(img => img.decode());
+    assert.equal(await original.evaluate(img => getComputedStyle(img).objectFit), "contain");
+    for (const [width,height] of [[320,480],[360,540],[393,625],[360,800]]) {
+      await page.setViewportSize({width,height});
+      const firstView = await page.evaluate(async () => {
+        await document.fonts.ready;
+        const root = document.querySelector(".fp-result-top");
+        const boxes = ["h1", ".fp-reading", ".fp-own-answer", ".rb-original-portrait"].map(sel => {
+          const {left,right,top,bottom,width,height} = root.querySelector(sel).getBoundingClientRect();
+          return {sel,left,right,top,bottom,width,height};
+        });
+        return {boxes, scroll:scrollY};
+      });
+      assert.equal(firstView.scroll,0,"the result opens at the top");
+      for (const box of firstView.boxes) {
+        assert.ok(box.left>=0 && box.right<=width && box.top>=0 && box.bottom<=height,
+          width+"×"+height+" initial result "+JSON.stringify(box));
+        if (box.sel === ".rb-original-portrait") assert.ok(box.width>=110 && box.height>=110,"recognizable full portrait");
+      }
+    }
+    const gallery = page.locator("[data-character-gallery] details");
+    assert.equal(await gallery.locator("img").count(),0);
+    await gallery.locator("summary").click();
+    await gallery.locator(".fp-originals-grid img").first().waitFor();
+    assert.equal(await gallery.locator(".fp-originals-grid img").count(),32);
+    await gallery.getByRole("button",{name:"황제펭귄 그림 크게 보기"}).click();
+    const large = page.getByRole("dialog",{name:"황제펭귄 그림"});
+    await large.locator("img").evaluate(img => img.decode());
+    assert.equal(await large.locator("img").getAttribute("src"),"art/club-animal-distance-numbers.webp");
+    await large.getByRole("button",{name:"닫기"}).click();
+    assert.equal(await large.count(),0);
+    await gallery.locator("summary").click();
     const privateSentence = await ownAnswer.locator("span").innerText();
     const shell=page.locator(".rpx-card-shell"), preview=shell.locator(".rpx-preview img");
     const dl = shell.locator("a[download]");
@@ -435,15 +480,15 @@ if (process.env.RUN_BTI_BROWSER === "1") test("Chrome: withdrawing either a stor
     assert.equal(await shell.locator("dialog").count(),0);
     await preview.waitFor();
     assert.equal(await preview.getAttribute("src"),baseline);
-    const visibility=shell.getByRole("checkbox",{name:/네 짝 결과도 공개하기/});
+    const visibility=shell.locator('input[name="sharePairResults"]');
     assert.equal(await visibility.isChecked(),false);
     assert.equal((await shared()).art,null);
-    assert.doesNotMatch(await preview.getAttribute("alt"),/더 뚜렷|큰 표식/);
+    assert.doesNotMatch(await preview.getAttribute("alt"),/가장 뚜렷한 성향/);
     await visibility.check();
     await preview.waitFor();
     const published=await dl.getAttribute("href");
     assert.notEqual(published,baseline);
-    assert.match(await preview.getAttribute("alt"),/탐험파가 더 뚜렷/);
+    assert.match(await preview.getAttribute("alt"),/가장 뚜렷한 성향 · 새로운 길 달리기/);
     const publicLink = await shared();
     assert.equal(publicLink.art,"explore");
     assert.equal(publicLink.axes.length,4);
@@ -454,7 +499,7 @@ if (process.env.RUN_BTI_BROWSER === "1") test("Chrome: withdrawing either a stor
     assert.equal(await shell.locator("dialog").count(),0);
     await preview.waitFor();
     assert.equal(await preview.getAttribute("src"),baseline);
-    assert.doesNotMatch(await preview.getAttribute("alt"),/더 뚜렷|큰 표식/);
+    assert.doesNotMatch(await preview.getAttribute("alt"),/가장 뚜렷한 성향/);
     await assertSavedFile(baseline);
     const privateLink = await shared();
     assert.equal(privateLink.axes.length,0);

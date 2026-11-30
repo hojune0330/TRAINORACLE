@@ -54,12 +54,15 @@ test("a runner goes from More to the quiz and previews a coach question only aft
   await page.getByRole("link", {name: "런비티아이 해보기 (새 창)"}).click()
   const quiz = await opened
   await quiz.getByRole("button", {name: "내 러닝 성향 알아보기"}).click()
-  for (let screen = 0; screen < 11; screen++) {
+  const nextQuestion = quiz.locator('[data-fp="next"]')
+  let screens = 0
+  while (await nextQuestion.count()) {
+    expect(++screens).toBeLessThanOrEqual(31)
     for (const field of await quiz.locator(".fp-question").all()) {
       const goal = field.locator('label.fp-option:has(input[name="goal"][value="speed"])')
       await (await goal.count() ? goal : field.locator("label.fp-option").first()).click()
     }
-    await quiz.locator('[data-fp="next"]').click()
+    await nextQuestion.click()
   }
   await quiz.getByText("내 계정에 담을 항목 고르기").click()
   await quiz.getByRole("checkbox", {name: /다음 목표/}).check()

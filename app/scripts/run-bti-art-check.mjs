@@ -64,7 +64,7 @@ try {
   const results=await page.evaluate(async()=>{
     const m=window.RBPairsModel,a=window.RBPairArt,extras=window.RBPairsExtras,axes=m.axes;
     const check=(condition,message)=>{if(!condition)throw new Error(message);};
-    const categories=[[],[],[],[]],keys=new Set(),cast=new Set(),pairImages=new Set(),fingerprints=new Set();
+    const categories=[[],[],[],[]],keys=new Set(),cast=new Set(),fingerprints=new Map(),variants=new Set();
     const canvas=(w,h)=>Object.assign(document.createElement("canvas"),{width:w,height:h});
     function answers(pairs) {
       const response={};
@@ -90,7 +90,6 @@ try {
           const plate=a.select(result,result.defaultName);
           check(plate.direction===(leading===0?left.id:leading===1?right.id:null),"그림 우선순위 "+key);
           check(plate.image==="art/club-animal-"+left.id+"-"+right.id+".webp","순위가 바뀌어도 별명의 얼굴이 같아야 합니다 "+key);
-          pairImages.add(plate.image);
           check(plate.sides.length===2 && plate.sides.includes(left.id) && plate.sides.includes(right.id),"두 번째 표식 누락 "+key);
           if(plate.direction)cast.add(plate.direction);
           const art=a.shareKey(result,result.defaultName)||"_";
@@ -100,10 +99,11 @@ try {
           const other=a.select(shared),image=await render(plate);
           const sameImage=(await render(other)).toDataURL();
           check(image.toDataURL()===sameImage,"수신 장면 불일치 "+key);
-          check(!fingerprints.has(sameImage),"서로 다른 조합에서 동일한 그림 "+key);
-          fingerprints.add(sameImage);
-          const both=plate.sides.map(id=>m.axes.flatMap(ax=>ax.sides).find(s=>s.id===id).label);
-          categories[k].push({image,title:result.defaultName,sub:plate.direction ? both.join("  ›  ") : both.join("  +  ")});
+          if(fingerprints.has(key)) check(fingerprints.get(key)===sameImage,"같은 별명은 언제나 같은 원화를 사용 "+key);
+          fingerprints.set(key,sameImage);
+          check(plate.caption===other.caption,"공개한 결과 설명 불일치 "+key);
+          variants.add(key+"|"+plate.caption);
+          categories[k].push({image,title:result.defaultName,sub:plate.caption || "두 항목의 점수 차이가 같음"});
         }
         keys.add(left.id+"+"+right.id);
       }
@@ -116,7 +116,9 @@ try {
     const open=m.evaluate(Object.fromEntries(m.items.map(i=>[i.id,1]))), empty=m.evaluate({});
     for(const [result,key] of [[open,"open"],[empty,"unanswered"]]){
       const plate=a.select(result);check(plate.key===key && !plate.direction && !plate.image,"열린 결과가 캐릭터를 단정함");
-      categories[3].push({image:await render(plate),title:result.defaultName,sub:key==="open"?"중간 응답":"답하지 않음"});
+      const image=await render(plate);
+      check(image.toDataURL()===canvas(image.width,image.height).toDataURL(),"별명이 없는 결과에 임의의 그림이 들어감");
+      categories[3].push({image,title:result.defaultName,sub:key==="open"?"중간 응답":"답하지 않음"});
     }
     const legacy=extras.readShared("#pairs="+m.version+"~distance+numbers~_~_");
     check(legacy && !a.select(legacy).direction,"예전 링크의 순위 추측");
@@ -136,8 +138,8 @@ try {
     check(JSON.stringify(plate)===JSON.stringify(privateArt),"민감 응답이 공개 그림을 바꿈");
     categories[3].push({image:await render(plate),title:"손목 확인 · 한 바퀴 더",sub:"두 행동에 ‘별로’라고 답함"});
     const missing=canvas(350,250);a.draw(missing.getContext("2d"),plate,null,0,0,350,250);
-    categories[3].push({image:missing,title:"그림 파일이 없을 때",sub:"같은 표식과 이름을 유지"});
-    const names=["별명 24개 · 대표 표식","별명 24개 · 반대쪽 표식이 더 뚜렷한 답","별명 24개 · 두 쪽이 동점인 답","한쪽만 뚜렷하거나 이름을 열어 둔 경우"];
+    categories[3].push({image:missing,title:"그림 파일이 없을 때",sub:"대체 그림 없음"});
+    const names=["별명 24개 · 대표 원화","별명 24개 · 순서가 달라져도 같은 원화","별명 24개 · 두 항목이 동점인 답","한 항목만 뚜렷하거나 별명이 없는 경우"];
     const sheets=categories.map((group,k)=>{
       const width=1480,cols=4,margin=28,gap=14,cw=Math.floor((width-margin*2-gap*(cols-1))/cols),imageH=Math.round(cw*5/7),ch=imageH+74;
       const c=canvas(width,115+Math.ceil(group.length/cols)*(ch+gap)+margin),ctx=c.getContext("2d");
@@ -172,7 +174,7 @@ try {
       });
       await im.decode();
       check(im.naturalWidth===1080 && im.naturalHeight===(format==="feed"?1350:1920),"PNG 크기");
-      check(im.alt.includes("더 뚜렷")===includeOrder,"공개할 성향 순서와 PNG 설명이 다름");
+      check(im.alt.includes("가장 뚜렷한 성향")===includeOrder,"공개할 성향 순서와 PNG 설명이 다름");
       check(im.src===shell.querySelector("a[download]").href,"다운로드와 미리보기 불일치");
       const capture=Array.from(shell.querySelectorAll("button")).find(b=>b.textContent==="캡처 화면");
       capture.click();check(host.querySelector("dialog img")?.src===im.src,"캡처와 미리보기 불일치");
@@ -192,10 +194,10 @@ try {
       ctx.font='bold 20px "Malgun Gothic",sans-serif';ctx.fillText(labels[i],20+i*478,848);
     });
     sheets.push(proof.toDataURL("image/webp",.9).split(",")[1]);
-    return {sheets,count:keys.size,faces:pairImages.size,renders:fingerprints.size,directions:cast.size};
+    return {sheets,count:keys.size,faces:new Set(fingerprints.values()).size,renders:variants.size,directions:cast.size};
   });
   assert.equal(results.count,24);assert.equal(results.faces,24);assert.equal(results.renders,72);assert.equal(results.directions,8);
   if(out)for (const [i,name] of ["대표그림-24개","대표그림-순위반전","대표그림-동점","대표그림-예외","대표그림-공유카드"].entries())
     await writeFile(join(out,name+".webp"),Buffer.from(results.sheets[i],"base64"));
-  console.log("대표 그림 24조합 × 우세 양방향·동점 = 72장, 여덟 방향, 열린 결과·무응답·예전 공유·개인 별명·거부 행동·민감 응답·파일 누락 통과");
+  console.log("원화 32장 확인. 두 항목 24조합의 응답 72가지와 단일 항목, 무응답, 공유 PNG, 예전 링크 통과.");
 } finally {await browser.close();}

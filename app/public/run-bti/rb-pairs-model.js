@@ -201,13 +201,14 @@
     "explore+improvise": { nickname: "훌쩍 떠나는 바다코끼리", reading: "처음 가는 길이 좋아. 어떻게 뛸지도 그날 가서 정하는 게 재밌어.", art: "바다코끼리 · 여행 가방" },
   };
   const sideCodes = Object.fromEntries(axes.flatMap(axis => axis.sides.map(side => [side.id, side.label.slice(0, -1)])));
-  const names = Object.assign(Object.create(null), { open: "내 러닝 취향", unanswered: "지금까지 고른 답" });
+  const names = Object.assign(Object.create(null), { open: "내 러닝 스타일", unanswered: "내 러닝 답변" });
   for (const [key, character] of Object.entries(characters)) {
     names[key] = key.split("+").map(side => sideCodes[side]).join("·") + " | " + character.nickname;
   }
 
   // Some archives saved the visible title before character keys were persisted.
-  const previousTitles = { ...Object.fromEntries(axes.flatMap(axis => axis.sides.map(side => [side.id,side.label]))) };
+  const previousTitles = { open:"내 러닝 취향", unanswered:"지금까지 고른 답",
+    ...Object.fromEntries(axes.flatMap(axis => axis.sides.map(side => [side.id,side.label]))) };
   const titleWords = { distance:"장거리", speed:"스피드", familiar:"단골길", explore:"새 길", plan:"계획형", improvise:"즉흥형" };
   for (const key of Object.keys(characters).filter(key => key.includes("+"))) {
     const [a,b] = key.split("+");
@@ -320,9 +321,9 @@
       (typeof saved === "string" && (legacyTitles[choice.key] === saved || previousTitles[choice.key] === saved))) || result.choices[0];
   }
 
-  const sideTopics = {
-    distance: "거리", speed: "속도", numbers: "숫자", senses: "몸의 감각",
-    familiar: "익숙한 길", explore: "새 길", plan: "계획", improvise: "즉흥",
+  const activityLabels = {
+    distance: "멀리 달리기", speed: "빠르게 달리기", numbers: "기록으로 확인하기", senses: "몸의 느낌 살피기",
+    familiar: "익숙한 길 달리기", explore: "새로운 길 달리기", plan: "계획 세우기", improvise: "그날 정하기",
   };
 
   // Each item keeps its own first-person reading; it is offered only for a positive answer.
@@ -335,16 +336,12 @@
     const sideQuestions = sideItems.get(side.id);
     const likes = sideQuestions.map(item => likedClaim(item, answers)).filter(Boolean);
     const evidence = side.answered.map(id => ({id, value:answers[id]}));
-    const topic = sideTopics[side.id] + " 쪽";
+    const topic = activityLabels[side.id];
     let text = "";
     if (side.count === sideQuestions.length && side.lows === side.count) {
-      text = topic + " 세 문항에 모두 ‘안 끌려’라고 답했어요.";
+      text = "‘" + topic + "’에 관한 질문 세 개에 모두 ‘안 끌려’라고 답했어요.";
     } else if (side.count === sideQuestions.length && !side.likes && !side.lows) {
-      text = topic + " 세 문항에 모두 ‘그저 그래’라고 답했어요.";
-    } else if (new Set(evidence.map(entry => entry.value)).size > 1) {
-      const counts = [2, 1, 0].map(value => ({value, count:evidence.filter(entry => entry.value === value).length}));
-      text = topic + "은 " + counts.filter(entry => entry.count).map(entry =>
-        "‘" + labels[entry.value] + "’ " + entry.count + "개").join(", ") + "였어요.";
+      text = "‘" + topic + "’에 관한 질문 세 개에 모두 ‘그저 그래’라고 답했어요.";
     }
     return {summary: text ? {text, evidence} : null, likes};
   }
@@ -352,25 +349,21 @@
   function resultReason(result, answers, selected = result.defaultKey) {
     const choice = choiceFor(result, selected);
     const sides = choice.key.split("+");
-    if (sides.every(id => Object.hasOwn(sideTopics, id))) {
-      return sides.map(id => sideTopics[id] + " 쪽").join("과 ") +
-        (sides.length > 1 ? "에서 각각" : "에서") + " 두 문항 이상에 ‘좋아’라고 답했어요.";
+    if (sides.every(id => Object.hasOwn(activityLabels, id))) {
+      return sides.map(id => "‘" + activityLabels[id] + "’").join("와 ") +
+        "에 관한 질문에서 " + (sides.length > 1 ? "각각 " : "") + "두 번 이상 ‘좋아’를 골랐어요.";
     }
-    for (const axis of result.axes) {
-      // Even without a directional nickname, a clear dislike is worth reporting.
-      if (axis.sides.some(side => side.count === 3 && side.lows === 3)) {
-        return axis.sides.map(side => sideReading(side, answers).summary?.text).filter(Boolean).join(" ");
-      }
-    }
-    const both = result.axes.filter(axis => axis.state === "both").map(axis => axis.label);
-    if (both.length) return both.join(" · ") + "에서 양쪽 모두 두 문항 이상에 ‘좋아’라고 답했어요.";
-    const neither = result.axes.filter(axis => axis.state === "neither").map(axis => axis.label);
-    if (neither.length) return neither.join(" · ") + "에서 양쪽 모두 두 문항 이상에 ‘안 끌려’라고 답했어요.";
-    if (!result.anyAnswered) return items.some(item => answers[item.id] === "unknown") ?
-      "‘모르겠어’로 남긴 문항에는 점수를 매기지 않았어요." : "아직 성향 문항에서 고른 답이 없어요.";
-    if (result.axes.every(axis => axis.state === "insufficient")) return "두 쪽을 비교하기엔 아직 고른 답이 적어요.";
-    const summary = result.axes.flatMap(axis => axis.sides.map(side => sideReading(side, answers).summary)).find(Boolean);
-    return summary?.text || "이번 답만으로는 어느 쪽이 더 좋은지 정하기 어려워요.";
+    if (!result.anyAnswered) return items.some(item => answers[item.id] === "unknown")
+      ? "달리는 방식에 대해서는 ‘모르겠어’라고 답했어요." : "달리는 방식에 관한 질문은 모두 건너뛰었어요.";
+    const both = result.axes.find(axis => axis.state === "both");
+    if (both) return both.sides.map(side => "‘" + activityLabels[side.id] + "’").join("와 ") + "를 둘 다 좋아한다고 답했어요.";
+    const low = result.axes.flatMap(axis => axis.sides).find(side => side.lows === 3);
+    if (low) return sideReading(low, answers).summary.text;
+    const rated = items.map(item => answers[item.id]).filter(value => value === 0 || value === 1 || value === 2);
+    if (rated.every(value => value === 1)) return "답한 질문에서는 모두 ‘그저 그래’를 골랐어요.";
+    if (rated.every(value => value === 0)) return "답한 질문에서는 모두 ‘안 끌려’를 골랐어요.";
+    if (result.axes.every(axis => axis.state === "insufficient")) return "아직 어떤 달리기를 더 좋아하는지 비교할 만큼 답이 모이지 않았어요.";
+    return "이번에 고른 답을 주제별로 볼 수 있어요.";
   }
 
   function likedSides(result, axis) {
@@ -404,5 +397,5 @@
   }
 
   globalThis.RBPairsModel = { version, labels, axes, items, extras, names, characters, evaluate, compare,
-    choiceFor, likedClaim, sideReading, resultReason };
+    choiceFor, likedClaim, sideReading, resultReason, activityLabels };
 })();

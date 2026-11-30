@@ -33,7 +33,7 @@ test("opening and editing a saved run preserves its identity, stories and eligib
     const click = action => document.querySelector('[data-fp="' + action + '"]').click();
     const select = (id, value) => document.querySelector('input[name="' + id + '"][value="' + value + '"]').click();
     const nextUntil = selector => {
-      for (let n = 0; n < 12 && !document.querySelector(selector); n++) click("next");
+      for (let n = 0; n < 31 && !document.querySelector(selector); n++) click("next");
       assert.ok(document.querySelector(selector), selector);
     };
     window.RBPairsUI.start();

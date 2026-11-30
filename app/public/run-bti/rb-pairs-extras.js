@@ -200,29 +200,7 @@
     }
     return root;
   }
-  function chapterSticker(ch, state, characterKey) {
-    const allowed = archiveStories(state);
-    const rows = ch.questions.flatMap(q => selected(q,allowed).map(opt => ({q,opt})));
-    if (!rows.length) return null;
-    const sheet = make("div","rpx-sticker"), portrait = make("div","rpx-sticker-portrait");
-    if (Object.hasOwn(model().characters,characterKey)) {
-      const img = make("img"); img.src=asset("assets/lap/mini-"+characterKey.replace("+","-")+".webp");
-      img.alt=model().characters[characterKey].nickname; img.width=72; img.height=72; img.loading="lazy";
-      portrait.append(img);
-    } else {
-      const tag = make("span","rpx-sticker-tag",""); tag.setAttribute("role","img"); tag.setAttribute("aria-label","빈 이름표");
-      portrait.append(tag);
-    }
-    sheet.append(portrait);
-    const notes=make("dl","rpx-sticker-lines");
-    for (const {q,opt} of rows) {
-      const line=make("div"); line.dataset.question=q.id; line.dataset.answer=opt.id;
-      line.append(make("dt","",shortTitles[q.id]),make("dd","",opt.label)); notes.append(line);
-    }
-    sheet.append(notes);
-    return details(ch.title+" 스티커 펼치기",sheet,"rpx-chapter-sticker");
-  }
-  function chapterPanel(ch, answers, state, onChange, characterKey) {
+  function chapterPanel(ch, answers, state, onChange) {
     const panel = make("div","rpx-chapter");
     const prior = priorEvidence(ch,answers);
     if (prior.length) {
@@ -246,7 +224,7 @@
         }
       }
       if (!entries.length) return;
-      reading.append(make("h4","","이 장면에서 나는"));
+      reading.append(make("h4","","내가 고른 답"));
       const used = new Set();
       const available = [...entries,...prior];
       for (const [condition, text] of storyLines[ch.id]) {
@@ -266,8 +244,6 @@
         figure.append(img,make("figcaption","",frame.caption+" · "+frame.label));
         reading.append(figure);
       }
-      const sticker=chapterSticker(ch,state,characterKey);
-      if (sticker) reading.append(sticker);
     }
     function openQuestion(q) {
       current.replaceChildren(choicePanel(q,state,() => {
@@ -275,7 +251,7 @@
         onChange();
       }));
     }
-    const topics = select("읽고 싶은 장면",ch.questions.map(q=>[q.id,shortTitles[q.id]]),ch.questions[0].id,id=>openQuestion(questions.get(id)));
+    const topics = select("더 답해 볼 질문",ch.questions.map(q=>[q.id,shortTitles[q.id]]),ch.questions[0].id,id=>openQuestion(questions.get(id)));
     panel.append(topics,current,live,reading); openQuestion(ch.questions[0]); showReading();
     return details(ch.title,panel,"rpx-chapter-shell");
   }
@@ -468,8 +444,9 @@
     "i:numbers-1":"지금 뛰는 빠르기를 숫자로 보면 편해.",
     "i:senses-1":"숨소리로 내 속도를 가늠하면 편해.",
   }};
-  const wordEditions = new Map([["w1", words1], ["w2", words2]]);
-  const currentWords = "w2";
+  const words3 = {...words2, names:{...words2.names, open:"내 러닝 스타일", unanswered:"내 러닝 답변"}};
+  const wordEditions = new Map([["w1", words1], ["w2", words2], ["w3", words3]]);
+  const currentWords = "w3";
   const safeExtraIds = new Set(["strength","goal","learning"]);
   const extraHead = {strength:"자신 있는 것",goal:"다음 목표",learning:"배우고 싶은 방식"};
   function quoteText(id) {
@@ -606,58 +583,40 @@
     refresh();
     return {node,refresh};
   }
-  function sharedBag(shared,answers) {
-    const box = make("section","rpx-shared-bag");
-    function bagHeading(level,title) {
-      const heading=make(level,"rpx-bag-title"), img=make("img");
-      img.src=asset("assets/lap/bag.webp"); img.alt=""; img.width=32; img.height=32;
-      heading.append(img,document.createTextNode(title)); return heading;
-    }
-    const heading=bagHeading("h4","친구가 열어 준 가방");
-    box.append(heading);
-    if (!shared.bag?.length) {
-      box.append(make("p","rpx-note","이 링크에는 가방 속 답을 담지 않았어요."));
-      return box;
-    }
-    const list = make("ul","rpx-bag-notes");
-    shared.bag.forEach(entry => list.append(make("li","",entry.text)));
-    box.append(list);
-    if (!answers) return box;
-    const mine = model().items.filter(item => answers[item.id] === 2);
-    if (!mine.length) return box;
-    const compare = button("내 가방도 펼쳐 보기",() => {
-      const sharedIds = new Set(shared.bag.map(entry => entry.key));
-      const common=mine.filter(item => sharedIds.has(item.id)).map(item => item.reading);
-      list.remove(); compare.remove(); heading.textContent="우리 가방 나란히";
-      function notes(lines) {
-        const items = make("ul","rpx-bag-notes");
-        lines.forEach(text => items.append(make("li","",text)));
-        return items;
-      }
-      if (common.length) box.append(make("h5","","둘 다 좋아한 답"),notes(common));
-      const pair=make("div","rpx-bags-together");
-      const groups=[
-        ["내 가방", mine.filter(item => !sharedIds.has(item.id)).map(item => item.reading)],
-        ["친구 가방", shared.bag.filter(entry => !mine.some(item => item.id === entry.key)).map(entry => entry.text)],
+  function answerList(lines) {
+    const list = make("ul","rpx-answer-list");
+    for (const line of lines) list.append(make("li","",line));
+    return list;
+  }
+  function sharedAnswers(shared,answers) {
+    const panel = make("section","rpx-shared-answers");
+    const sent = shared.bag || [];
+    if (!sent.length) return document.createDocumentFragment();
+    const mine = answers && model().items.filter(item => answers[item.id] === 2);
+    const list = answerList(sent.filter(entry => entry.text !== shared.quote).map(entry => entry.text));
+    if (list.childElementCount) panel.append(make("h4","","친구가 공유한 답"),list);
+    if (mine?.length) panel.append(button("내 답과 비교하기",() => {
+      const sentKeys = new Set(sent.map(entry => entry.key));
+      const myKeys = new Set(mine.map(item => item.id));
+      panel.replaceChildren(make("h4","","친구와 내가 고른 답"));
+      const groups = [
+        ["둘 다 좋아한 것",sent.filter(entry => myKeys.has(entry.key)).map(entry => entry.text)],
+        ["친구가 더 공유한 답",sent.filter(entry => !myKeys.has(entry.key)).map(entry => entry.text)],
+        ["내가 더 고른 답",mine.filter(item => !sentKeys.has(item.id)).map(item => item.reading)],
       ];
       for (const [label,lines] of groups) {
-        const pouch=make("div","rpx-pouch");
-        pouch.append(bagHeading("h5",label), lines.length ? notes(lines) :
-          make("p","rpx-note","이쪽에만 있는 답은 없어요."));
-        pair.append(pouch);
+        if (lines.length) panel.append(make("h5","",label),answerList(lines));
       }
-      box.append(pair);
-      box.append(make("p","rpx-note","친구가 링크에 담은 답만 함께 봐요. 내 답은 이 화면에만 보여요."));
-    });
-    box.append(compare);
-    return box;
+      panel.append(make("p","rpx-note","친구가 공유한 답과 비교했어요. 내 답은 친구에게 전송되지 않아요."));
+    }));
+    return panel.childElementCount ? panel : document.createDocumentFragment();
   }
   function compareSection(result,shared,answers) {
     const node = make("section","rpx-panel");
-    node.append(make("h3","","친구와 나란히"),make("p","rpx-intro",result.defaultName+" × "+shared.defaultName));
+    node.append(make("h3","","친구와 함께 뛰면"),make("p","rpx-intro",result.defaultName+" × "+shared.defaultName));
     if (shared.quote) node.append(make("p","rpx-speech","친구가 고른 한 줄 · "+shared.quote));
     const lines = model().compare(result,shared);
-    if (!lines.length) node.append(make("p","rpx-note",shared.axes.length ? "지금 공개한 답에는 함께 읽을 짝이 없어요." : "친구가 네 짝 결과를 비공개로 뒀어요."));
+    if (!lines.length) node.append(make("p","rpx-note",shared.axes.length ? "두 사람이 공개한 결과에서 함께 비교할 항목은 아직 없어요." : "친구가 달리는 방식은 이 링크에 공개하지 않았어요."));
     const status = make("p","rpx-note"); status.setAttribute("role","status");
     for (const line of lines) {
       const row=make("div","rpx-compare-line");
@@ -665,7 +624,7 @@
       if (line.kind === "question") row.append(button("이 말 복사",()=>copyText(line.text,status)));
       node.append(row);
     }
-    node.append(status,sharedBag(shared,answers));
+    node.append(status,sharedAnswers(shared,answers));
     return node;
   }
   function mountReceived(host,shared) {
@@ -674,22 +633,37 @@
     if (!shared) {
       panel.append(make("h1","","이 링크를 읽을 수 없어요."),make("p","","친구에게 새 카드 링크를 받아 보세요."));
     } else {
-      const picture = artFor(shared);
-      panel.append(make("p","rpx-caption","친구가 보내 준 기본 별명"),make("h1","",shared.defaultName));
-      const figure=make("figure","rpx-received-art");
-      window.RBPairArt.mount(figure,picture);panel.append(figure);
-      if(shared.quote) panel.append(make("p","rpx-speech",shared.quote));
-      if (shared.companyText) panel.append(make("p","rpx-speech","친구가 고른 동행 방식 · "+shared.companyText));
-      panel.append(sharedBag(shared));
-      if (Object.hasOwn(model().characters,shared.defaultKey)) {
-        let saved = false;
-        try {
-          localStorage.setItem(collectionPrefix + shared.defaultKey,"1");
-          saved = true;
-        } catch { /* Storage can be disabled in private browsing. */ }
-        panel.append(make("p","rpx-note",saved ? "친구 도감에서 이 동물을 다시 볼 수 있어요." : "이 기기에 친구 도감을 저장할 수 없어요."));
+      const character = model().characters[shared.defaultKey];
+      panel.append(make("p","rpx-caption","친구가 보낸 러닝 결과"),make("h1","",shared.defaultName));
+      if (character) {
+        const figure = make("figure","rpx-received-art");
+        window.RBPairArt.mount(figure,artFor(shared)); panel.append(figure);
+        try { localStorage.setItem(collectionPrefix + shared.defaultKey,"1"); } catch { /* The card can still be read. */ }
       }
-      panel.append(make("p","rpx-note",shared.axes.length ? "내 결과를 보면 친구와 함께 이야기할 짝을 찾을 수 있어요." : "친구가 네 짝 결과를 비공개로 뒀어요."));
+      if (shared.quote) panel.append(make("p","rpx-speech",shared.quote));
+      panel.append(sharedAnswers(shared));
+      if (shared.companyText) panel.append(make("p","rpx-speech","함께 뛴다면 · "+shared.companyText));
+      if (shared.axes.length) {
+        const rows = make("dl","rpx-shared-axes");
+        const mixed=[], missing=[];
+        function row(title,value) {
+          const group=make("div");
+          group.append(make("dt","",title),make("dd","",value));
+          rows.append(group);
+        }
+        for (const axis of shared.axes) {
+          const spec = model().axes.find(item => item.id === axis.id);
+          if (axis.state === "insufficient") missing.push(spec.label);
+          else if (axis.state === "middle") mixed.push(spec.label);
+          else if (axis.state === "direction") row(spec.label,model().activityLabels[axis.direction]);
+          else row(spec.label,axis.state === "both" ? "두 가지 모두 ‘좋아’가 많았어요." : "두 가지 모두 ‘안 끌려’가 많았어요.");
+        }
+        if (mixed.length) row("선호가 뚜렷하지 않은 항목",mixed.join(" · "));
+        if (missing.length) row("비교할 답이 적은 항목",missing.join(" · "));
+        panel.append(details("친구가 공개한 러닝 스타일",rows,"rpx-shared-styles"));
+      } else if (!character && !shared.quote && !shared.companyText && !shared.bag.length) {
+        panel.append(make("p","rpx-note","친구가 이 링크에 공개한 답은 없어요."));
+      }
     }
     panel.append(button("나도 해보기",()=>window.dispatchEvent(new Event("rb-pairs-start")),"rpx-primary"));
     host.append(panel);
@@ -697,32 +671,23 @@
 
   const collectionPrefix = "runbti.friends.animal.";
   function collectionView() {
-    const box = make("section","rpx-panel rpx-collection"), grid = make("ul","rpx-collection-grid");
-    box.append(make("h2","","친구 동물 도감"),make("p","rpx-note","친구가 보낸 카드를 열면 여기서 다시 만날 수 있어요."));
+    const grid = make("ul","rpx-collection-grid");
     for (const [key,character] of Object.entries(model().characters)) {
-      let met = false;
-      try { met = localStorage.getItem(collectionPrefix + key) === "1"; } catch { /* Show unopened slots. */ }
-      const slot = make("li",met ? "rpx-met" : "rpx-unmet");
-      const img = make("img"), slug = key.replace("+","-");
-      img.src = asset("assets/lap/"+(met ? "mini-" : "silhouette-")+slug+".webp");
-      img.alt=""; img.loading="lazy"; img.width=48; img.height=48;
-      if (met) {
-        const body = make("div","rpx-met-card"), picture = make("figure","rpx-received-art");
-        const entry = details("",body);
-        entry.addEventListener("toggle",() => {
-          if (entry.open && !picture.childElementCount) window.RBPairArt.mount(picture,artFor({defaultKey:key}));
-        });
-        entry.querySelector("summary").replaceChildren(img,make("span","",character.nickname));
-        body.append(picture,make("p","",character.reading));
-        slot.append(entry);
-      } else {
-        slot.setAttribute("aria-label","아직 만나지 않은 동물");
-        slot.append(img);
-      }
-      grid.append(slot);
+      try { if (localStorage.getItem(collectionPrefix + key) !== "1") continue; } catch { break; }
+      const picture = make("figure","rpx-received-art"), body = make("div","rpx-met-card");
+      const entry = details("",body), slot = make("li","rpx-met"), img = make("img");
+      img.src=asset(artFor({defaultKey:key}).image); img.alt=""; img.loading="lazy"; img.width=64; img.height=64;
+      entry.querySelector("summary").replaceChildren(img,make("span","",character.nickname));
+      entry.addEventListener("toggle",() => {
+        if (entry.open && !picture.childElementCount) window.RBPairArt.mount(picture,artFor({defaultKey:key}));
+      });
+      body.append(picture,make("p","",character.reading));
+      slot.append(entry); grid.append(slot);
     }
-    box.append(grid);
-    return box;
+    if (!grid.childElementCount) return document.createDocumentFragment();
+    const section = make("section","rpx-panel rpx-collection");
+    section.append(make("h2","","친구가 보낸 캐릭터"),grid);
+    return section;
   }
 
   function fitText(ctx,text,width) {
@@ -744,6 +709,7 @@
     const chosen=artFor(result,title);
     const portrait=includeOrder ? chosen : artFor({defaultKey:chosen.key});
     const img=await window.RBPairArt.load(portrait.image);
+    if (portrait.image && !img) throw Error("캐릭터 그림을 불러오지 못했어요.");
     ctx.fillStyle="#f9f5e9";ctx.fillRect(0,0,W,H);
     ctx.fillStyle="#d54e39";ctx.fillRect(0,0,W,19);
     const topMargin=format==="story"?122:89;
@@ -756,6 +722,18 @@
     const quoteLines=quote ? fitText(ctx,quote,pageWidth) : [];
     ctx.font=font(31);
     const captionLines=fitText(ctx,portrait.caption,pageWidth);
+    if (!portrait.image) {
+      // Open profiles have no assigned animal. Compose a text card from public content alone.
+      const lines = quoteLines;
+      const y = Math.round((H-titleLines.length*88-lines.length*56)/2);
+      ctx.fillStyle="#1c2b32"; ctx.font=font(72,800);
+      titleLines.forEach((line,i)=>ctx.fillText(line,64,y+i*88));
+      const textY=y+titleLines.length*88+44;
+      ctx.fillStyle="#d54e39"; ctx.fillRect(64,textY-24,64,6); ctx.fillStyle="#283b3b"; ctx.font=font(35);
+      lines.forEach((line,i)=>ctx.fillText(line,64,textY+54+i*56));
+      canvas.setAttribute("aria-label",[title,...lines].join(" "));
+      return canvas;
+    }
     const titleY=topMargin+(format==="story"?129:111);
     ctx.fillStyle="#1c2b32";ctx.font=font(72,800);
     titleLines.forEach((line,i)=>ctx.fillText(line,64,titleY+i*88));
@@ -800,7 +778,7 @@
     const captureBtn=button("캡처 화면",()=>{if(cardImage)activeCapture=capture(cardImage,title,captureBtn,panel);});
     const quoteHost=make("div");
     let cardImage="",revision=0,linkRevision=0;
-    const wrapper=details("카드 꾸미고 저장하기",panel,"rpx-card-shell");
+    const wrapper=details("결과 카드 저장·공유",panel,"rpx-card-shell");
     function clearLink() { linkRevision++;status.replaceChildren(); }
     function clearImage() {
       revision++;
@@ -835,18 +813,15 @@
     function refreshQuotes() {
       const options=quoteOptions(answers,state);
       if(!options.some(([key])=>key===prefs.quote))prefs.quote="_";
-      quoteHost.replaceChildren(select("카드에 넣을 한 줄",[["_","별명만 담기"],...options],prefs.quote,val=>{
+      quoteHost.replaceChildren(select("카드에 넣을 한 줄",[["_","한 줄 넣지 않기"],...options],prefs.quote,val=>{
         prefs.quote=val;clearLink();renderCard();
       }));
     }
     const consent=make("label","rpx-consent"),input=make("input");
     input.type="checkbox";input.name="sharePairResults";input.checked=prefs.include;
     input.onchange=()=>{prefs.include=input.checked;clearLink();renderCard();};
-    const consentCopy=make("span","","네 짝 결과도 공개하기");
-    const shareHint=result.defaultKey.includes("+")
-      ? "카드에선 더 뚜렷한 취향의 표식이 커져요. 링크에선 네 짝 결과를 모두 볼 수 있어요."
-      : "친구가 링크를 열면 네 짝 결과를 모두 볼 수 있어요.";
-    consentCopy.append(make("small","rpx-note",shareHint));
+    const consentCopy=make("span","","달리는 방식도 친구에게 보여 주기");
+    consentCopy.append(make("small","rpx-note","거리와 속도, 기록을 보는 방법, 코스, 계획에 관한 결과를 공개해요."));
     consent.append(input,consentCopy);
     const companyConsent=make("div");
     function refreshCompany() {
@@ -868,8 +843,8 @@
       for (const id of prefs.bag) if (!liked.some(item => item.id === id)) prefs.bag.delete(id);
       bagConsent.replaceChildren();
       if (!liked.length) return;
-      const options=make("div","rpx-bag-options");
-      options.append(make("p","rpx-note","체크한 문장만 친구 가방에 보여요."));
+      const options=make("div","rpx-disclosure-options");
+      options.append(make("p","rpx-note","고른 문장만 링크에 담겨요."));
       for (const item of liked) {
         const label=make("label","rpx-consent"), check=make("input");
         check.type="checkbox"; check.name="shareBag"; check.value=item.id; check.checked=prefs.bag.has(item.id);
@@ -879,7 +854,7 @@
         };
         label.append(check,document.createTextNode(item.reading)); options.append(label);
       }
-      const toggle=button("친구에게 보여 줄 가방 속 답",()=>{
+      const toggle=button("친구에게 보여 줄 답 고르기",()=>{
         bagOpen=!bagOpen; options.hidden=!bagOpen;
         toggle.setAttribute("aria-expanded",String(bagOpen));
       });
@@ -892,9 +867,9 @@
     }),quoteHost,consent);
     actions.append(download,captureBtn);
     const linkArea=make("div","rpx-link-area");
-    const linkNameHint = title === result.defaultName ? "기본 별명 ‘"+result.defaultName+"’과 내가 담은 내용을 볼 수 있어요." :
-      "내 이미지에는 ‘"+title+"’이 나와요. 친구 링크와 친구 도감에는 기본 별명 ‘"+result.defaultName+"’이 담겨요.";
-    linkArea.append(make("h4","","친구에게 보낼 링크"),make("p","rpx-note",linkNameHint+" 이미 보낸 링크에는 보낼 때 고른 내용이 남아요."),companyConsent,bagConsent,
+    const linkNameHint = title === result.defaultName ? "" :
+      "저장할 이미지에는 ‘"+title+"’이 나오고 링크에는 ‘"+result.defaultName+"’이 나와요. ";
+    linkArea.append(make("h4","","친구에게 보낼 링크"),make("p","rpx-note",linkNameHint+"이미 보낸 링크에는 보낼 때 공개한 내용이 남아요."),companyConsent,bagConsent,
       button("링크 복사",()=>{
         const url=publicURL(result,prefs.include,prefs.quote,prefs.company,encodeBag(answers,prefs.bag));
         const current=++linkRevision;
@@ -918,14 +893,11 @@
     const onChange=()=>{card.refresh();company.refresh();onStoryChange?.(storyState);};
     const topics=make("section","rpx-panel rpx-chapters");
     topics.append(make("h3","","내 러닝 이야기"));
-    const characterKey = result.choices.find(c=>c.name===title)?.key || result.defaultKey;
-    chapters.forEach(ch=>topics.append(chapterPanel(ch,answers,storyState,onChange,characterKey)));
+    chapters.forEach(ch=>topics.append(chapterPanel(ch,answers,storyState,onChange)));
     const together=make("section","rpx-panel rpx-together");
-    together.append(make("h3","","러닝 궁합"));
     if(shared) together.append(compareSection(result,shared,answers));
-    else together.append(make("p","rpx-note","친구 카드의 링크로 들어오면 두 사람의 취향을 나란히 볼 수 있어요."));
     together.append(details("누군가와 같이 뛴다면",choicePanel(companion,storyState,onChange)),company.node);
-    host.replaceChildren(topics,card.node,together);
+    host.replaceChildren(card.node,topics,together);
   }
   window.RBPairsExtras={mount,readShared,mountReceived,artFor,profilePreferences,archiveStories,collectionView};
 })();
