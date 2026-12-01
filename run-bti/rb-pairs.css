@@ -139,3 +139,41 @@
   .fp-brand { font-size: 18px; }
   .fp-text { padding-inline: 4px; }
 }
+
+/* Answer labels stay with their own question, including when browser bars reduce the viewport. */
+.fp-taking .fp-ratings { grid-template-columns: repeat(4,minmax(0,1fr)); }
+.fp-taking .fp-option span { min-height: 44px; overflow-wrap: anywhere; }
+.fp-taking .fp-multiple .fp-choices { grid-template-columns: repeat(3,minmax(0,1fr)); }
+.fp-taking .fp-question-set:has(.fp-question:only-child) legend { font-size: 1.4rem; }
+.fp-taking .fp-multiple legend small { display: inline-block; font-size: .85rem; font-weight: 550; letter-spacing: normal; color: var(--fp-muted); }
+.fp-taking .fp-other-note input { width: 100%; font-size: 1rem; }
+.fp-taking .fp-progress button { display: grid; min-width: 44px; min-height: 44px; place-items: center; }
+@media (max-width: 690px) {
+  .fp-app.fp-taking #main { width: calc(100% - 28px); }
+  .fp-taking .fp-quiz {
+    display: flex; flex-direction: column; min-height: min(42rem,100svh); margin: 0 auto;
+    padding: max(4px,env(safe-area-inset-top)) 0 max(10px,env(safe-area-inset-bottom));
+  }
+  .fp-taking .fp-progress, .fp-taking .fp-quiz > progress { flex: none; }
+  .fp-taking .fp-quiz > progress { height: 4px; margin: 1px 0 clamp(8px,2svh,18px); }
+  .fp-taking .fp-question { padding: 0; }
+  .fp-taking .fp-question + .fp-question { margin-top: clamp(10px,2svh,20px); }
+  .fp-taking .fp-question legend { margin-bottom: 6px; font-size: 1.08rem; line-height: 1.35; }
+  .fp-taking .fp-scale-set .fp-ratings { gap: 5px; }
+  .fp-taking .fp-choices { gap: 5px 6px; }
+  .fp-taking .fp-option span { padding: 5px 8px; }
+  .fp-taking .fp-ratings .fp-option span { padding: 4px 1px; font-size: .94rem; }
+  .fp-taking .fp-helper, .fp-taking .fp-guide { margin: 0 0 7px; }
+  .fp-taking .fp-multiple .fp-option span { padding: 3px 4px; line-height: 1.3; justify-content: center; text-align: center; }
+  .fp-taking .fp-other-note:not([hidden]) { gap: 2px; margin-top: 6px; }
+  .fp-taking .fp-quiz-foot { flex-wrap: nowrap; padding-top: 12px; margin-top: auto; }
+  .fp-taking .fp-quiz-foot .fp-button { min-width: 0; flex: 1; }
+}
+@media (max-width: 690px) and (max-height: 640px) {
+  .fp-cover { margin: 10px 0 18px; }
+  .fp-cover-copy { padding: 14px 16px; }
+  .fp-cover h1 { margin: 5px 0 7px; }
+  .fp-cover .lap-intro { margin-bottom: 5px; }
+  .fp-cover-actions { margin-top: 9px; }
+  .fp-cover figure img { max-height: 26svh; object-fit: contain; }
+}
