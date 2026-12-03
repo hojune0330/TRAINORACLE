@@ -7,11 +7,13 @@ import { JSDOM } from "jsdom";
 
 const files = new URL("../public/run-bti/", import.meta.url);
 const sources = await Promise.all(["rb-pairs-model.js", "rb-pairs-art.js", "rb-pairs-extras.js"].map(name => readFile(new URL(name, files), "utf8")));
+const catalogSource = await readFile(new URL("rb-story-catalog.js", files), "utf8");
 
 function setup(t, { answers = {}, state = {} , shared = null } = {}) {
   const dom = new JSDOM("<main></main>", { url:"https://example.test/run-bti/", runScripts:"outside-only" });
   t.after(() => dom.window.close());
   const w = dom.window;
+  w.eval(catalogSource);
   sources.forEach(source => w.eval(source));
   const host = w.document.querySelector("main");
   const extras = w.RBPairsExtras;
@@ -102,6 +104,43 @@ test("the first result shows one of this runner's own likes before the nickname 
     check(null);
     assert.equal(doc.querySelector(".fp-result-top [data-result-art]"),null);
   }
+});
+
+test("each chapter's optional story remembers the exact choice without assigning a type or coach preference", t => {
+  const state = {};
+  const {host, w, extras} = setup(t,{state});
+  const chapters = [...host.querySelectorAll(".rpx-chapter")];
+  const ids = ["rain-window","pack-light","missed-week","finish-reunion","watch-silent"];
+  const name = w.RBPairsModel.evaluate({}).defaultKey;
+  const retained = {};
+  for (const [index,ch] of chapters.entries()) {
+    const panel = ch.querySelector("details[data-episode]");
+    assert.equal(panel.dataset.episode,ids[index]);
+    assert.equal(panel.open,false);
+    const episode = w.RBStoryCatalog.find(story=>story.id === ids[index]);
+    const key = "episode-" + episode.id;
+    const reply = panel.querySelector(".rpx-episode-reply");
+    for (const choice of episode.choices) {
+      const option = panel.querySelector('[data-value="'+choice.id+'"]');
+      option.click();
+      assert.equal(reply.querySelector("strong").textContent,choice.label);
+      assert.ok(reply.textContent.includes(choice.then));
+      assert.equal(ch.querySelector(".rpx-reading").textContent,"");
+      assert.equal(reply.querySelector("[data-question]").dataset.question,key);
+      assert.equal(extras.archiveStories(state)[key],choice.id);
+      assert.deepEqual({...extras.profilePreferences(state)},{});
+      assert.equal(w.RBPairsModel.evaluate(state).defaultKey,name);
+      option.click();
+      assert.equal(reply.textContent,"");
+      assert.equal(key in extras.archiveStories(state),false);
+    }
+    panel.querySelector("[data-value]").click();
+    retained[key] = episode.choices[0].id;
+  }
+  const reopened = setup(t,{state:{...extras.archiveStories(state)}});
+  assert.deepEqual({...extras.archiveStories(state)},retained);
+  assert.equal(reopened.host.querySelectorAll(".rpx-episode-own").length,5);
+  assert.equal(reopened.host.querySelector('[data-episode="watch-silent"] img').getAttribute("src"),"art/club-bg-river.webp");
 });
 
 test("same riverside runners only diverge after the relevant chapter answer", t => {
@@ -312,7 +351,7 @@ test("private art and legacy links hide relative strength, including when only t
 });
 
 test("revoking a card while a draw is pending clears every old output, including on retry failure", async t => {
-  const {host,w,click,share} = setup(t,{state:{summer:"indoor"}});
+  const {host,w,click,share} = setup(t,{answers:{"distance-1":1},state:{summer:"indoor"}});
   const pending = [];
   w.RBPairArt.load = () => new Promise((resolve,reject) => pending.push({resolve,reject}));
   w.RBPairArt.draw = () => {};
@@ -506,6 +545,18 @@ if (process.env.RUN_BTI_BROWSER === "1") test("Chrome: withdrawing either a stor
     assert.equal(privateLink.art,null);
     await shell.getByRole("button",{name:"캡처 화면"}).click();
     assert.equal(await shell.locator("dialog img").getAttribute("src"),baseline);
+    await shell.getByRole("button",{name:"돌아가기"}).click();
+    await page.locator('[data-fp="save"]').click();
+    await page.goto("http://127.0.0.1:"+server.address().port+"/#pairs=card3~w4~_~pairs-1~speed+numbers~rluu~i:numbers-2~_~_");
+    const received=page.locator(".rpx-received");
+    assert.match(await received.locator(".rpx-public-quote").innerText(),/친구가 고른 답/);
+    await received.getByRole("button",{name:"저장한 내 결과와 보기"}).click();
+    const friends=page.locator(".rpx-friends");
+    assert.equal(await friends.locator("table").count(),0);
+    await friends.getByRole("button",{name:"우리 둘 비교하기"}).click();
+    await friends.locator(".rpx-runner img").evaluateAll(imgs=>Promise.all(imgs.map(img=>img.decode())));
+    assert.equal(await friends.locator("thead th").allTextContents().then(c=>c.join("/")),"나/친구");
+    assert.equal(await friends.locator(".rpx-friend-table").evaluate(el=>el.scrollWidth<=el.clientWidth+2),true);
   } finally {
     await browser?.close();
     await new Promise(resolve => server.close(resolve));

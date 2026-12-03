@@ -181,12 +181,21 @@ try {
       host.querySelector("dialog button").click();host.remove();
       return im;
     }
+    const blankHost=document.createElement("div");document.body.append(blankHost);
+    extras.mount(blankHost,{result:empty,answers:{},storyState:{}});
+    const blankShell=blankHost.querySelector(".rpx-card-shell");
+    blankShell.open=true;
+    check(blankShell.querySelector(".rpx-studio").hidden && !blankShell.querySelector(".rpx-invitation").hidden,
+      "무응답이면 개인 결과 카드 대신 테스트 초대만 제공");
+    check(!blankShell.querySelector("a[download], .rpx-preview img"),"무응답을 위한 가짜 PNG가 생김");
+    blankHost.remove();
+    const partial={"numbers-2":2};
     const exported=await Promise.all([
-      exportImage(sample,"feed","_"),exportImage(sample,"story","i:numbers-2",true),exportImage({},"story","_")
+      exportImage(sample,"feed","_"),exportImage(sample,"story","i:numbers-2",true),exportImage(partial,"story","i:numbers-2")
     ]);
     const proof=canvas(1450,875),ctx=proof.getContext("2d");ctx.fillStyle="#e8e4d9";ctx.fillRect(0,0,proof.width,proof.height);
     ctx.fillStyle="#26313d";ctx.font='bold 35px "Malgun Gothic",sans-serif';ctx.fillText("실제 저장 카드",32,56);
-    const labels=["4:5 피드 · 별명만 공개","9:16 스토리 · 취향 순서와 한 줄 공개","9:16 스토리 · 무응답"];
+    const labels=["4:5 피드 · 별명만 공개","9:16 스토리 · 취향 순서와 한 줄 공개","9:16 스토리 · 동물 없이 내 답 한 줄"];
     exported.forEach((im,i)=>{
       const slot=462,h=720,w=h*im.naturalWidth/im.naturalHeight,scale=Math.min(1,slot/w);
       const x=16+i*478+(slot-w*scale)/2,y=93+(h-h*scale)/2;

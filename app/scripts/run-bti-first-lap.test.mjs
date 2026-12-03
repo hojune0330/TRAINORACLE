@@ -82,13 +82,73 @@ test("one revised answer changes the finish mascot while the other preferences r
   Object.assign(answers,{strength:"endurance",goal:"speed"});
   r.finish(answers);
   assert.match(r.doc.querySelector("h1").textContent,/황제펭귄/);
-  assert.match(r.doc.querySelector(".lap-finish-facts").textContent,/오래 달리기/);
-  assert.match(r.doc.querySelector(".lap-finish-facts").textContent,/속도 내기/);
+  const reading=r.doc.querySelector(".lap-finish-facts [data-fp-evidence='strength=endurance goal=speed']");
+  assert.match(reading.textContent,/오래 달리는 건 자신 있어\. 다음엔 속도를 내 보고 싶어/);
   r.click("edit");r.click("next");r.click("next");
   r.pick({"distance-3":1});r.click("return-result");
   assert.match(r.doc.querySelector("h1").textContent,/기린/);
   assert.match(r.doc.querySelector(".lap-change").textContent,/펭귄/);
   assert.notEqual(r.doc.querySelector(".fp-own-answer")?.dataset.fpEvidence,"distance-3=2");
+});
+
+test("answer bars have independent denominators, label each state and open the exact question",t=>{
+  const r=runner(t);
+  const ratings={distance:[2,2,1],speed:[2,2,2],numbers:[2,2,0],senses:[1,0,"unknown"],
+    familiar:[0,0,2],explore:[0,0,1],plan:[1,1,1],improvise:[1,1,1]};
+  const answers={};
+  for (const [side,values] of Object.entries(ratings)) values.forEach((value,index)=>{answers[side+"-"+(index+1)]=value;});
+  r.finish(answers);
+  const map=r.doc.querySelector(".fp-answer-map");
+  assert.deepEqual([...map.querySelectorAll("[data-pair-state]")].map(axis=>axis.dataset.pairState),["both","direction","neither","middle"]);
+  assert.match(map.querySelector('[data-pair="routes"] .fp-axis-verdict').textContent,/둘 다 별로/);
+  assert.match(map.querySelector('[data-pair="planning"] .fp-axis-verdict').textContent,/모두 ‘그저 그래’/);
+  assert.deepEqual([...map.querySelectorAll('[data-pair="style"] .fp-chart-side-head > span')].map(node=>node.textContent),["‘좋아’ 2/3","‘좋아’ 3/3"]);
+  assert.deepEqual([...map.querySelectorAll('[data-pair="style"] .fp-like-track i')].map(bar=>parseFloat(bar.style.getPropertyValue("--fp-liked")).toFixed(1)),["66.7","100.0"]);
+  assert.match(map.querySelector('[data-pair="signals"] .fp-chart-side:last-child .fp-chart-sr').textContent,
+    /좋아 0개, 그저 그래 1개, 안 끌려 1개, 모르겠어 1개, 건너뜀 0개/);
+  const button=map.querySelector('[data-fp-question="senses-3"]');
+  const detail=r.doc.getElementById(button.getAttribute("aria-controls"));
+  button.click();
+  assert.equal(button.getAttribute("aria-expanded"),"true");
+  assert.ok(detail.textContent.includes(r.w.RBPairsModel.items.find(item=>item.id==="senses-3").text));
+  assert.ok(detail.textContent.includes("모르겠어"));
+  map.querySelector('[data-fp-question="senses-2"]').click();
+  assert.equal(button.getAttribute("aria-expanded"),"false");
+  assert.ok(detail.textContent.endsWith("안 끌려"));
+  const partial=runner(t);
+  partial.finish({"distance-1":1,"distance-3":"unknown"});
+  const style=partial.doc.querySelector('[data-pair="style"]');
+  assert.equal(style.dataset.pairState,"insufficient");
+  assert.match(style.querySelector(".fp-axis-verdict").textContent,/답이 적어요/);
+  assert.deepEqual([...style.querySelectorAll(".fp-answer-cell")].map(node=>node.textContent),["그저 그래","건너뜀","모르겠어"]);
+  assert.equal(style.querySelectorAll(".fp-like-track").length,1,"the unanswered side has no quantitative bar");
+  assert.match(style.querySelector(".fp-unrated-side").textContent,/건너뜀 3개/);
+  const empty=runner(t);
+  empty.finish({});
+  assert.equal(empty.doc.querySelector(".fp-answer-map"),null);
+  assert.equal(empty.doc.querySelector("h1").textContent,"아직 고른 답이 없어요");
+});
+
+test("a previous run shows the changed answer and the new goal even with the same nickname",t=>{
+  const r=runner(t);
+  const earlier={"distance-1":2,"distance-2":2,"distance-3":1,"speed-1":0,"speed-2":0,
+    "senses-3":"unknown",goal:"distance"};
+  r.w.localStorage.setItem("runbti.pairs-1.saved.earlier",JSON.stringify({
+    version:"pairs-1",id:"earlier",at:"2025-01-01T01:00:00.000Z",answers:earlier
+  }));
+  const now={...earlier,"distance-3":2,goal:"speed"};
+  delete now["senses-3"];
+  r.finish(now);
+  const compare=r.doc.querySelector('[data-fp-change="compare"]');
+  compare.value="earlier";
+  compare.dispatchEvent(new r.w.Event("change",{bubbles:true}));
+  assert.equal(r.w.RBPairsModel.evaluate(earlier).defaultKey,r.w.RBPairsModel.evaluate(now).defaultKey);
+  const goal=[...r.doc.querySelectorAll(".fp-history tr")].find(row=>row.querySelector("th").textContent==="다음 목표");
+  assert.deepEqual([...goal.querySelectorAll("td")].map(cell=>cell.textContent),["거리 늘리기","속도 내기"]);
+  const changes=r.doc.querySelector(".fp-history-changes");
+  assert.equal(changes.querySelector("summary").textContent,"달라진 답 2개 보기");
+  assert.match(changes.textContent,/그저 그래 → 좋아/);
+  assert.match(changes.textContent,/모르겠어 → 건너뜀/);
 });
 
 test("an old interleaved draft retains each choice and resumes on the new pair pages",t=>{
@@ -108,5 +168,37 @@ test("a draft on the old two-question follow-up resumes at its unanswered questi
     assert.ok(r.doc.querySelector('input[name="'+expected+'"]'));
     r.click("previous");
     assert.ok(r.doc.querySelector('input[name="'+answered+'"]:checked'));
+  }
+});
+
+test("the same three quiz illustrations play once on first forward entry, including across a resumed draft", async t => {
+  for (const rate of [null, 2]) {
+    const r = runner(t);
+    const answers = rate === null ? {} : Object.fromEntries(r.w.RBPairsModel.items.map(item => [item.id, rate]));
+    const expected = new Map([[4, "lace"], [8, "water"], [10, "sparrow"]]);
+    for (let number = 1; number <= 15; number++) {
+      const artwork = r.doc.querySelector("[data-pause]");
+      assert.equal(artwork?.dataset.pause, expected.get(number));
+      if (artwork) {
+        assert.ok(artwork.classList.contains("lap-arrival"));
+        assert.equal(artwork.getAttribute("aria-hidden"), "true");
+        const popped = new Promise(resolve => r.w.addEventListener("popstate", resolve, {once:true}));
+        r.click("previous");
+        await popped;
+        r.click("next");
+        assert.ok(r.doc.querySelector('[data-pause="' + expected.get(number) + '"]'));
+        assert.equal(r.doc.querySelector(".lap-arrival"), null);
+      }
+      if (number === 4) {
+        const draft = JSON.parse(r.w.sessionStorage.getItem("runbti.pairs-1.draft"));
+        const resumed = runner(t, draft);
+        assert.ok(resumed.doc.querySelector('[data-pause="lace"]'));
+        assert.equal(resumed.doc.querySelector(".lap-arrival"), null);
+        resumed.click("previous"); resumed.click("next");
+        assert.equal(resumed.doc.querySelector(".lap-arrival"), null);
+      }
+      r.pick(answers);
+      r.click("next");
+    }
   }
 });

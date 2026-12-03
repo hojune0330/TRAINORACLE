@@ -128,12 +128,27 @@ try {
   await page.locator(".fp-result-top").waitFor();
   assert.match(await page.locator(".fp-result-top").innerText(), /황제펭귄/);
   const facts = await page.locator(".lap-finish-facts").innerText();
-  assert.match(facts, /오래 달리기/);
-  assert.match(facts, /속도 내기/);
+  assert.match(facts, /오래 달리는 건 자신 있어\. 다음엔 속도를 내 보고 싶어/);
   const portrait = page.locator(".fp-result-top img.rb-original-portrait");
   assert.equal(await portrait.evaluate(img=>img.getAttribute("src")===window.RBScene.assetURL("art/club-animal-distance-numbers.webp")),true);
   await portrait.evaluate(img=>img.decode());
   await capture("03-result");
+  await page.setViewportSize({width:320,height:480});
+  const map = page.locator(".fp-answer-map");
+  const distance = map.locator('[data-fp-question="distance-2"]');
+  await distance.focus();
+  await page.keyboard.press("Enter");
+  assert.match(await map.locator("#fp-answer-distance").innerText(), /한 바퀴 더/);
+  assert.equal(await distance.getAttribute("aria-expanded"),"true");
+  assert.ok(await map.locator(".fp-answer-cell").evaluateAll(buttons=>buttons.every(button=>{
+    const rect=button.getBoundingClientRect();
+    return rect.width>=44 && rect.height>=44;
+  })));
+  assert.equal(await map.locator(".fp-like-track i").first().evaluate(el=>getComputedStyle(el).animationName),"none");
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  await capture("03a-chart-answer");
+  await page.keyboard.press("Enter");
+  await page.setViewportSize({width:360,height:800});
   const decoded = await page.evaluate(async () => {
     const keys = Object.keys(window.RBPairsModel.characters);
     const files = keys.map(key => "art/club-animal-" + key.replace("+","-") + ".webp");

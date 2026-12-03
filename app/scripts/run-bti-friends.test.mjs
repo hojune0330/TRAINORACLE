@@ -6,11 +6,13 @@ import {JSDOM} from "jsdom";
 const root = new URL("../public/run-bti/",import.meta.url);
 const scripts = await Promise.all(["rb-pairs-model.js","rb-pairs-art.js","rb-pairs-extras.js"]
   .map(name => readFile(new URL(name,root),"utf8")));
+const catalogue = await readFile(new URL("rb-story-catalog.js",root),"utf8");
 
-function runner(t) {
+function runner(t,{stories=false}={}) {
   const page = new JSDOM("<main></main>",{url:"https://example.test/run-bti/",runScripts:"outside-only"});
   t.after(() => page.window.close());
   const w = page.window, host = w.document.querySelector("main");
+  if (stories) w.eval(catalogue);
   scripts.forEach(script => w.eval(script));
   let url;
   Object.defineProperty(w.navigator,"clipboard",{value:{writeText:async value => {url=value;}}});
@@ -42,6 +44,9 @@ test("issued links keep their own wording when the live quiz is edited", t => {
   assert.equal(fromBagEdition.bag[0].text,"조금 더 멀리 가는 게 좋아.");
   assert.equal(helpers.readShared("#pairs=card3~w3~_~pairs-1~open~_~_~_~_").defaultName,model.names.open);
   assert.equal(helpers.readShared("#pairs=card3~w3~_~pairs-1~unanswered~_~_~_~_").defaultName,model.names.unanswered);
+  const oldBag = helpers.readShared("#pairs=card3~w3~40~pairs-1~open~_~i:numbers-1~_~_");
+  assert.equal(oldBag.quote,"지금 뛰는 빠르기를 숫자로 보면 편해.");
+  assert.equal(oldBag.bag[0].text,oldBag.quote);
 });
 
 test("new link readers reproduce the current public copy exactly", t => {
@@ -93,7 +98,7 @@ test("only explicitly chosen answers reach a friend and already issued links ret
   assert.equal(helpers.readShared(copied()).bag.length,0);
   inputs[0].click(); inputs[1].click();
   const opened = copied();
-  assert.match(opened,/^#pairs=card3~w3~/);
+  assert.match(opened,/^#pairs=card3~w4~/);
   assert.deepEqual(Array.from(helpers.readShared(opened).bag,entry=>entry.key),["distance-1","speed-2"]);
   inputs[1].click();
   assert.equal(helpers.readShared(copied()).bag.length,1);
@@ -102,11 +107,11 @@ test("only explicitly chosen answers reach a friend and already issued links ret
   const compare=host.querySelector(".rpx-shared-answers");
   compare.querySelector("button").click();
   assert.match(compare.querySelector("h5 + ul").textContent,/조금 더 멀리/);
-  assert.deepEqual([...compare.querySelectorAll("h5")].map(title=>title.textContent),["둘 다 좋아한 것","친구가 더 공유한 답","내가 더 고른 답"]);
+  assert.deepEqual([...compare.querySelectorAll("h5")].map(title=>title.textContent),["둘 다 좋아한 것","친구가 보낸 다른 답","내가 고른 다른 답"]);
   assert.match(compare.querySelectorAll("ul")[1].textContent,/발이 빨라지는/);
   assert.doesNotMatch(compare.textContent,/가방/);
   assert.equal(helpers.readShared(copied()).bag.length,0);
-  for (const mutation of [opened.replace("~w3~","~future~"),opened.replace("~open~","~unanswered~"),
+  for (const mutation of [opened.replace("~w4~","~future~"),opened.replace("~open~","~unanswered~"),
     opened.replace("~11~","~1000001~"),opened.replace("~11~","~s:embarrassed:uneasy~")])
     assert.equal(helpers.readShared(mutation),null);
 });
@@ -155,4 +160,63 @@ test("unnamed friend cards show only public answers, and private stories cannot 
   helpers.mountReceived(host,helpers.readShared("#pairs=card3~w3~_~pairs-1~unanswered~_~_~_~_"));
   assert.match(host.textContent,/공개한 답은 없어요/);
   assert.equal(host.querySelector(".rpx-shared-axes"),null);
+});
+
+test("friend comparison waits for both people and distinguishes differences from missing answers", t => {
+  const {host,helpers,mount} = runner(t);
+  const answers={"distance-1":2,"distance-2":2,"speed-1":0,"speed-2":0,
+    "numbers-1":2,"numbers-2":2,"senses-1":0,"senses-2":0};
+  const read=states=>helpers.readShared("#pairs=card3~w4~_~pairs-1~speed+numbers~"+states+"~_~_~_");
+  mount(answers,{shared:read("_")});
+  const panel=()=>host.querySelector(".rpx-friends");
+  assert.equal(panel().querySelector("table,button,.rpx-rings"),null);
+  mount(answers,{shared:read("rluu")});
+  assert.equal(panel().querySelector("table"),null);
+  panel().querySelector("button").click();
+  assert.deepEqual([...panel().querySelectorAll("thead th")].map(c=>c.textContent),["나","친구"]);
+  assert.deepEqual([...panel().querySelectorAll(".rpx-runner img")].map(img=>img.getAttribute("src")),
+    ["assets/lap/face-distance-numbers.webp","assets/lap/face-speed-numbers.webp"]);
+  assert.deepEqual([...panel().querySelectorAll(".rpx-relation")].map(c=>c.textContent),["다른 점","공통점"]);
+  assert.match(panel().querySelector(".rpx-public-quote").textContent,/같이 뛴다면 거리랑 속도/);
+  assert.equal(panel().querySelectorAll(".rpx-rings[aria-hidden=true]").length,2);
+  assert.equal(panel().querySelectorAll("button").length,1);
+});
+
+test("skipped tests offer a plain invitation and disclosed episode text survives a catalogue edit", t => {
+  const {w,host,helpers,mount} = runner(t);
+  mount({});
+  assert.ok(host.querySelector(".rpx-studio").hidden);
+  assert.equal(host.querySelector(".rpx-invitation").hidden,false);
+  assert.equal(host.querySelector(".rpx-card-shell a[download]"),null);
+  const hash="#pairs=card3~w4~_~pairs-1~unanswered~_~s:episode-pack-light:wear-shoes~_~_";
+  const old=helpers.readShared(hash);
+  assert.equal(old.quote,"이야기에서 고른 답 · 러닝화는 기차 탈 때부터 신어");
+  assert.equal(helpers.readShared(hash.replace("~w4~","~w3~")),null);
+  w.eval(catalogue);
+  const labels=w.RBStoryCatalog.find(x=>x.id==="pack-light").choices;
+  assert.ok(labels.some(c=>old.quote.endsWith(c.label)));
+  labels.find(c=>c.id==="wear-shoes").label="바뀐 행동";
+  assert.equal(helpers.readShared(hash).quote,old.quote);
+  helpers.mountReceived(host,old);
+  assert.equal(host.querySelector(".rpx-public-quote small").textContent,"친구가 고른 답");
+  assert.equal(host.querySelector(".rpx-received-art"),null);
+});
+
+test("each active story can share exactly its selected answer without the other answers in its chapter", t => {
+  const {w,host,helpers,mount,copied} = runner(t,{stories:true});
+  const scenes=["rain-window","pack-light","missed-week","finish-reunion","watch-silent"];
+  for (const id of scenes) {
+    for (const choice of w.RBStoryCatalog.find(s=>s.id===id).choices) {
+      mount({},{storyState:{["episode-"+id]:choice.id,soreness:"continued"}});
+      const quote=host.querySelector(".rpx-studio .rpx-controls > div select");
+      const ID="s:episode-"+id+":"+choice.id;
+      assert.deepEqual([...quote.options].map(option=>option.value),["_",ID]);
+      assert.equal(helpers.readShared(copied()).quote,"");
+      quote.value=ID; quote.dispatchEvent(new w.Event("change"));
+      const shared=helpers.readShared(copied());
+      assert.equal(shared.quote,"이야기에서 고른 답 · "+choice.label);
+      assert.equal(shared.defaultKey,"unanswered");
+      assert.equal(shared.axes.length,0);
+    }
+  }
 });
