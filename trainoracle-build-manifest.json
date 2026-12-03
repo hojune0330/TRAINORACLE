@@ -1,11 +1,11 @@
 {
   "kind": "TRAINORACLE_RELEASE_BUILD_PACKAGE",
-  "sourceSha": "7e431d52f47eaf101274d63608abf9bb796916ea",
-  "previousPagesSha": "28c898c9112c85685de167387abf594a4e10d078",
+  "sourceSha": "2d30ba38ddc5d23a56cfd913246d8784c6e24d25",
+  "previousPagesSha": "5af4f66bd7b300cbc1fc19521a1210615d28dbb6",
   "deploymentStatus": "NOT_PUBLISHED",
   "previewOnly": false,
   "accountHeld": true,
-  "publicConfigurationSourceSha": "28c898c9112c85685de167387abf594a4e10d078",
+  "publicConfigurationSourceSha": "5af4f66bd7b300cbc1fc19521a1210615d28dbb6",
   "oracleV2Enabled": true,
   "files": {
     ".nojekyll": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -512,6 +512,7 @@
     "games/sleep-inn/tripo/long-warm-stone.glb": "bee3ff244e067ab54a9ea96bc7bd97dd98a54411642b9afb35433d3b3b117c8f",
     "games/sleep-inn/tripo/sealed-letter-south.png": "8c48e280b0af905804c3a275f1bee0d922a4f2cde6db436237b6d7932e0f9aa6",
     "games/sleep-inn/tripo/sealed-letter.glb": "ef3eae1ef4fed50bd5e652830e0aefbe95af98149e3391d483757cb1321d02b9",
+    "googlea1ade395a6706542.html": "71eb2111cf178cb867ace14e6bd4124e4f18d7dba94936ce0fdf5de122b44282",
     "icons/apple-touch-icon.png": "595e990f07fcfb73488d1a37019e3c9bc3ffebede978c61839a34612e2ce4717",
     "icons/icon-192.png": "240ea6ff8ce49dd06e6ae806b0aad74ba3b486e32f11e1febf7991a6090dd6f5",
     "icons/icon-512.png": "59b2bf63e95c13615d87b39ade733c751d256a10287fecb2ca11e726da5ee283",
@@ -1304,5 +1305,5 @@
     "sw.js": "b5c0ecc5a132aa2f1dd96c791223cd5189947887f88ae6f6b512d8a2ea18f836"
   },
   "backendVerification": "NOT_CONFIRMED",
-  "builtAt": "2026-12-01T00:24:44.962Z"
+  "builtAt": "2026-12-03T04:21:24.014Z"
 }
