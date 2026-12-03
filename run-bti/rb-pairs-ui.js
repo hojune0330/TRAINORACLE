@@ -100,12 +100,6 @@
     return '<button type="button" class="fp-button' + (primary ? ' fp-primary' : '') +
       '" data-fp="' + action + '">' + escape(label) + '</button>';
   }
-  function badge(axis) {
-    if (axis.direction) return model.activityLabels[axis.direction];
-    if (axis.state === "both") return "둘 다 좋아해요";
-    if (axis.state === "neither") return "둘 다 덜 끌려요";
-    return "";
-  }
   function start() {
     document.body.classList.add("fp-app");
     const main = document.querySelector("#main");
@@ -122,6 +116,7 @@
     if (validRecord(restoredDraft) && validPage(restoredDraft.page)) {
       current = {...restoredDraft, answers:safeAnswers(restoredDraft.answers)};
       page = draftPage(restoredDraft);
+      current.furthestPage = validPage(current.furthestPage) ? Math.max(page, current.furthestPage) : page;
       draftId = current.id;
     }
     function snapshot() {
@@ -177,7 +172,7 @@
       draftId = current.id;
       snapshot();
       write("sessionStorage", draftKey, {id:current.id, version:model.version, at:current.at, page, lapRevision,
-        answers:safeAnswers(current.answers)});
+        furthestPage:current.furthestPage, answers:safeAnswers(current.answers)});
     }
     function home(focus = true) {
       if (current?.id !== draftId && draftId) { snapshot(); restore(draftId); }
@@ -229,12 +224,14 @@
           '><span class="fp-sr">' + noteLabels[item.id] + ' 나만 볼 한 줄 (선택)</span><input type="text" maxlength="100" data-note="' + item.id +
           '" value="' + escape(current.notes?.[item.id] || "") + '" placeholder="나만 볼 한 줄 쓰기 (선택)" autocomplete="off"></label>' : '') + '</fieldset>';
     }
-    function quiz() {
+    function quiz(animate = false) {
       const isMatrix = Boolean(pages[page][0].axisId);
       frame("quiz", '<section class="fp-quiz"><header class="fp-progress">' +
         '<button data-fp="previous" class="fp-text lap-nav-icon" aria-label="이전" title="이전"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 5-7 7 7 7"/></svg></button><h1 class="fp-sr">러닝 성향 테스트</h1>' +
-        '<span aria-label="검사 진행">' + (page + 1) + '/' + pages.length + '</span>'+soundButton()+'</header>' +
-        '<progress aria-label="검사 진행" value="' + (page + 1) + '" max="' + pages.length + '"></progress>' +
+        '<label for="lap-page-progress"><span class="fp-sr">검사 진행 </span>' + (page + 1) + '/' + pages.length + '</label>' +
+        (journey?.pageArt?.(page + 1, animate) || '') + soundButton()+'</header>' +
+        '<progress id="lap-page-progress" value="' + (page + 1) + '" max="' + pages.length +
+        '" aria-valuetext="' + pages.length + '화면 중 ' + (page + 1) + '번째"></progress>' +
         (page === 1 ? '<p class="fp-guide">처음이라면 해 보고 싶은 정도로 골라요.</p>' : '') +
         '<div class="fp-question-set'+(isMatrix?' fp-scale-set':'')+'">'+
         pages[page].map(item => question(item, current.answers)).join("") +
@@ -274,116 +271,194 @@
         const item = itemById.get(id);
         const value = answers[id];
         if (!item) return "";
-        const label = model.labels[value] || (value === "unknown" ? model.labels[3] : "답하지 않음");
+        const label = answerLabel(value);
         return '<li><span>' + escape(item.text) + '</span><b>' + escape(label) + '</b></li>';
       }).join("");
       return '<ul class="fp-proof">' + list + '</ul>';
     }
-    function score(side) {
-      return side.mean === null ? '응답 없음' : (Math.round(side.mean * 100) / 100) + '/2점';
-    }
-    function ownAnswerLine(choice, answers) {
+    function ownAnswerLine(choice, answers, asTitle) {
       // Nickname evidence already comes in strength order; an open result can still have an individual like.
       const first = itemById.get(choice.evidence[0]) || model.items.find(item => answers[item.id] === 2);
       if (!first) return "";
       const scene = itemById.get(sceneBySide[first.sideId]);
       const claim = (scene && model.likedClaim(scene, answers)) || model.likedClaim(first, answers);
-      return '<p class="fp-own-answer" data-fp-evidence="' + escape(claim.evidence[0].id) + '=2">' +
-        '<small>내가 고른 답</small><span>' + escape(claim.text) + '</span></p>';
+      const tag = asTitle ? "h1" : "p";
+      return '<' + tag + ' class="fp-own-answer" data-fp-evidence="' + escape(claim.evidence[0].id) + '=2">' +
+        '<small>내가 고른 답</small><span>' + escape(claim.text) + '</span></' + tag + '>';
     }
     function nameProof(result, choice, answers) {
       if (!choice.evidence.length) return "";
-      const sides = choice.key.split("+");
-      const rows = result.axes.filter(axis => sides.includes(axis.direction)).map(axis => {
-        const gap = Number(axis.gap.toFixed(2));
-        return '<li>' + axis.sides.map(side => escape(side.label) + ' ' + score(side)).join(' · ') +
-          ' <strong>(' + gap + '점 차이)</strong></li>';
-      });
       return '<details class="fp-name-proof"><summary>이 캐릭터가 나온 이유</summary><p>' + escape(model.resultReason(result, answers, choice.key)) +
-        '</p><ul class="fp-name-scores">' + rows.join("") + '</ul>' + proof(choice.evidence, answers) + '</details>';
+        '</p>' + proof(choice.evidence, answers) + '</details>';
+    }
+    const axisHeadings = {style:"거리와 속도", signals:"달리면서 확인하는 것", routes:"코스 고르기", planning:"계획 세우기"};
+    function axisVerdict(axis) {
+      if (axis.direction) return "‘" + model.activityLabels[axis.direction] + "’를 더 좋아해요";
+      if (axis.state === "both") return "둘 다 좋아해요";
+      if (axis.state === "neither") return "둘 다 별로 끌리지 않아요";
+      if (axis.state === "insufficient") return "아직 비교할 답이 적어요";
+      return axis.sides.every(side => side.count === side.sum && !side.likes && !side.lows)
+        ? "양쪽 모두 ‘그저 그래’를 골랐어요" : "더 좋아하는 쪽이 뚜렷하지 않아요";
+    }
+    function answerLabel(value) {
+      if (value === "unknown") return model.labels[3];
+      return model.labels[value] ?? "건너뜀";
+    }
+    function sideChart(side, answers) {
+      const items = model.items.filter(item => item.sideId === side.id);
+      const id = "fp-answer-" + side.id;
+      const unknown = items.filter(item => answers[item.id] === "unknown").length;
+      const counts = [
+        ["좋아", side.likes], ["그저 그래", side.count - side.likes - side.lows], ["안 끌려", side.lows],
+        ["모르겠어", unknown], ["건너뜀", items.length - side.count - unknown]
+      ];
+      if (!side.count) {
+        const note = counts.slice(3).filter(([, count]) => count).map(([word, count]) => word + " " + count + "개").join(" · ");
+        return '<details class="fp-unrated-side"><summary>' + escape(model.activityLabels[side.id]) + '<small>' + note +
+          '</small></summary>' + proof(items.map(item => item.id), answers) + '</details>';
+      }
+      const segments = items.map((item, i) => {
+        const value = answers[item.id];
+        const word = answerLabel(value);
+        return '<button type="button" class="fp-answer-cell" data-fp-question="' + item.id + '" data-rating="' +
+          (value ?? 'skip') + '" aria-expanded="false" aria-controls="' + id + '" aria-label="' +
+          escape((i + 1) + '번째 질문, ' + word + ', 질문 보기') + '"><span>' + escape(word) + '</span></button>';
+      }).join("");
+      return '<div class="fp-chart-side" role="group" aria-labelledby="' + id + '-label"><div class="fp-chart-side-head">' +
+        '<b id="' + id + '-label">' + escape(model.activityLabels[side.id]) + '</b><span>‘좋아’ ' + side.likes + '/' + items.length + '</span></div>' +
+        '<div class="fp-like-track" aria-hidden="true"><i style="--fp-liked:' + ((side.likes / items.length) * 100) + '%"></i></div>' +
+        '<span class="fp-chart-sr">' + counts.map(([word, count]) => word + " " + count + "개").join(", ") + '</span>' +
+        '<div class="fp-answer-bar">' + segments + '</div><div id="' + id + '" class="fp-cell-detail" aria-live="polite"></div></div>';
     }
     function axisPanel(axis, answers) {
-      const questions = model.items.filter(item => item.axisId === axis.id);
-      if (!questions.some(item => answers[item.id] !== undefined)) return "";
-      const readings = axis.sides.map(side => model.sideReading(side, answers));
-      const claims = readings.map(row => row.likes[0] || row.summary).filter(Boolean);
-      const heading = {style:"거리와 속도", signals:"달리면서 확인하는 것", routes:"코스 고르기", planning:"계획 세우기"}[axis.id];
-      const label = badge(axis);
-      return '<section class="fp-axis"><h3><span>' + escape(heading) + '</span>' +
-        (label ? '<strong>'+escape(label)+'</strong>' : '') + '</h3>' +
-        claims.map(claim => '<p class="fp-axis-reading" data-fp-evidence="' +
-          escape(claim.evidence.map(entry => entry.id + "=" + entry.value).join(" ")) + '">' +
-          escape(claim.text) + '</p>').join("") + '<details><summary>답과 점수 보기</summary>' +
-        '<div class="fp-bars">' + axis.sides.map(side => '<div><b>' + escape(model.activityLabels[side.id]) + '</b>' +
-          (side.mean === null ? '<small>점수 없음</small>' : '<progress max="2" value="' + side.mean + '" aria-label="' +
-            escape(model.activityLabels[side.id]) + ' 응답 평균"></progress><small>'+score(side)+'</small>') + '</div>').join("") + '</div>' +
-        proof(questions.map(item => item.id), answers) + '</details></section>';
+      if (axis.sides.every(side => !side.count)) {
+        const questions = model.items.filter(item => item.axisId === axis.id);
+        const unknown = questions.filter(item => answers[item.id] === "unknown").length;
+        return '<section class="fp-axis fp-axis-empty" data-pair="' + axis.id + '" data-pair-state="insufficient"><h3>' +
+          axisHeadings[axis.id] + '</h3><details><summary>' + (unknown ? '모르겠어 ' + unknown + '개' : '') +
+          (unknown && unknown < questions.length ? ' · ' : '') + (unknown < questions.length ? '건너뜀 ' + (questions.length - unknown) + '개' : '') +
+          '</summary>' + proof(questions.map(item => item.id), answers) + '</details></section>';
+      }
+      return '<section class="fp-axis" data-pair="' + axis.id + '" data-pair-state="' + axis.state + '"><h3>' +
+        axisHeadings[axis.id] + '</h3><p class="fp-axis-verdict">' + escape(axisVerdict(axis)) + '</p>' +
+        axis.sides.map(side => sideChart(side, answers)).join("") + '</section>';
+    }
+    function openChartAnswer(event) {
+      const button = event.target.closest("[data-fp-question]");
+      if (!button) return;
+      const side = button.closest(".fp-chart-side");
+      const heading = side.querySelector(".fp-cell-detail");
+      const open = button.getAttribute("aria-expanded") === "false";
+      side.querySelectorAll(".fp-answer-cell").forEach(cell => cell.setAttribute("aria-expanded", String(open && cell === button)));
+      const item = itemById.get(button.dataset.fpQuestion);
+      heading.textContent = open ? item.text + "　" + answerLabel(current.answers[item.id]) : "";
     }
     const factTitles = {strength:"자신 있는 것", goal:"다음 목표", learning:"배우고 싶은 방식",
       motives:"요즘 뛰는 이유", eagerness:"달릴 날을 기다리는 마음", distanceLevel:"쉬지 않고 뛰어 본 거리", challenge:"힘들어지는 구간"};
-    function fact(id, answers, notes = {}) {
+    function factLabel(id, answers, notes = {}) {
       const item = extraById.get(id);
       const values = Array.isArray(answers[id]) ? answers[id] : [answers[id]];
       const picked = item.options.filter(option => values.includes(option.id) && option.id !== "unknown");
-      const label = picked.map(option => {
+      return picked.map(option => {
         if (option.id !== "other") return option.label;
         const note = typeof notes[id] === "string" ? notes[id].trim() : "";
         return note;
       }).filter(Boolean).join(" · ");
-      return label ? '<div class="fp-fact"><dt>' + factTitles[id] + '</dt><dd>' + escape(label) + '</dd></div>' : "";
+    }
+    function fact(id, answers, notes) {
+      const label = factLabel(id, answers, notes);
+      return label ? '<div class="fp-fact" data-fp-evidence="' + id + '"><dt>' + factTitles[id] + '</dt><dd>' + escape(label) + '</dd></div>' : "";
+    }
+    function strengthAndGoal(answers, notes) {
+      const strength = {endurance:"오래 달리는 건", speed:"속도를 내는 건", steady:"고른 페이스로 뛰는 건", consistency:"꾸준히 나가는 건"}[answers.strength];
+      const goal = {distance:"더 멀리 뛰어 보고 싶어.", speed:"속도를 내 보고 싶어.", consistency:"꾸준히 뛰고 싶어.",
+        finish:"대회를 완주하고 싶어.", technique:"뛰는 자세를 익히고 싶어."}[answers.goal];
+      if (strength && goal) {
+        const next = answers.strength === "speed" && answers.goal === "speed" ? " 다음 목표로도 속도 내기를 골랐어." : " 다음엔 " + goal;
+        return '<div class="fp-fact fp-personal-reading" data-fp-evidence="strength=' + escape(answers.strength) + ' goal=' +
+          escape(answers.goal) + '"><dt>자신 있는 것과 다음 목표</dt><dd>' + strength + ' 자신 있어.' + next + '</dd></div>';
+      }
+      return fact("strength", answers, notes) + fact("goal", answers, notes);
     }
     function compareBlock(result) {
       const previous = records().filter(row => row.id !== current.id && row.at < current.at);
       if (!previous.length) return "";
       const earlier = previous.find(row => row.id === selectedComparison);
       const then = earlier && model.evaluate(earlier.answers);
+      const changes = earlier ? model.items.filter(item => earlier.answers[item.id] !== current.answers[item.id]) : [];
       return '<section class="fp-section"><h2>지난 답과 나란히 보기</h2><label class="fp-select-label">비교할 날짜 ' +
         '<select data-fp-change="compare"><option value="">날짜 선택</option>' + previous.map(row =>
           '<option value="' + escape(row.id) + '"' + (row === earlier ? ' selected' : '') + '>' +
           escape(dateLabel(row.at)) + '</option>').join("") + '</select></label>' +
-        (then ? '<table class="fp-compare"><thead><tr><th>달리는 방식</th><th>지난 답</th><th>이번 답</th></tr></thead><tbody>' +
-          result.axes.flatMap((axis, i) => axis.sides.map((side,j) => '<tr><th scope="row">' + escape(model.activityLabels[side.id]) +
-            '</th><td>' + score(then.axes[i].sides[j]) + '</td><td>' + score(side) + '</td></tr>')).join("") +
-            '</tbody></table>' : '') + '</section>';
+        (then ? '<table class="fp-compare fp-history"><caption class="fp-chart-sr">지난 답과 이번 답 비교</caption><thead><tr><th scope="col">주제</th><th scope="col">지난 답</th><th scope="col">이번 답</th></tr></thead><tbody>' +
+          result.axes.map((axis, i) => '<tr><th scope="row">' + axisHeadings[axis.id] + '</th><td>' +
+            escape(axisVerdict(then.axes[i])) + '</td><td>' + escape(axisVerdict(axis)) + '</td></tr>').join("") +
+          ["strength","goal","learning"].map(id => {
+            const before = factLabel(id, earlier.answers, earlier.notes), now = factLabel(id, current.answers, current.notes);
+            return before && now ? '<tr><th scope="row">' + factTitles[id] + '</th><td>' + escape(before) + '</td><td>' + escape(now) + '</td></tr>' : '';
+          }).join("") + '</tbody></table>' + (changes.length ? '<details class="fp-history-changes"><summary>달라진 답 ' +
+            changes.length + '개 보기</summary><ul class="fp-proof">' + changes.map(item => '<li><span>' + escape(item.text) +
+            '</span><b>' + escape(answerLabel(earlier.answers[item.id])) + ' → ' + escape(answerLabel(current.answers[item.id])) +
+            '</b></li>').join("") + '</ul></details>' : '') : '') + '</section>';
     }
+    const drawnMaps = new Set();
     function resultView(focus = true) {
       const answers = current.answers;
       const result = model.evaluate(answers);
       const canonical = model.choiceFor(result, personalName);
       personalName = canonical.key;
       const character = model.characters[canonical.key];
-      const ownLine = ownAnswerLine(canonical, answers);
-      const mainFacts = ["strength","goal"].map(id=>fact(id,answers,current.notes)).join("");
-      const otherFacts = Object.keys(factTitles).filter(id=>id!=="strength" && id!=="goal").map(id=>fact(id,answers,current.notes)).join("");
-      const reading = character?.reading || (ownLine ? "" : model.resultReason(result, answers, canonical.key));
+      const ownLine = ownAnswerLine(canonical, answers, !character);
+      const mainFacts = strengthAndGoal(answers, current.notes) + fact("learning", answers, current.notes);
+      const otherFacts = ["motives","eagerness","distanceLevel","challenge"].map(id=>fact(id,answers,current.notes)).join("");
+      const markedUnknown = model.items.filter(item => answers[item.id] === "unknown");
+      const hasInput = result.anyAnswered || markedUnknown.length > 0 || model.extras.some(item =>
+        item.multiple ? Array.isArray(answers[item.id]) && answers[item.id].length > 0 : Boolean(answers[item.id]));
+      const bothLiked = !character && result.axes.some(axis => axis.state === "both");
+      const reading = character?.reading || (hasInput && (!ownLine || bothLiked) ? model.resultReason(result, answers, canonical.key) : "");
       const head = '<section class="fp-result-top"><div class="fp-result-copy">' +
         (character ? '<p class="fp-eyebrow">내 러닝 캐릭터</p>' : '') +
-        '<h1>' + escape(canonical.name) + '</h1>' +
-        (reading ? '<p class="fp-reading">'+escape(reading)+'</p>' : '') + ownLine +
+        (character ? '<h1>' + escape(canonical.name) + '</h1>' : ownLine || '<h1>' +
+          (hasInput ? '이번에 고른 답' : '아직 고른 답이 없어요') + '</h1>') +
+        (reading ? '<p class="fp-reading">'+escape(reading)+'</p>' : '') + (character ? ownLine : '') +
         (mainFacts ? '<dl class="fp-facts lap-finish-facts">'+mainFacts+'</dl>' : '') +
         (journey?.changeNote(previousName,canonical,result) || '') +
         (character ? nameProof(result, canonical, answers) :
           (ownLine ? '<details class="fp-name-proof"><summary>내 결과에 캐릭터가 없는 이유</summary><p>멀리 달리기와 빠르게 달리기처럼 두 가지를 따로 물어요. 같은 방식에 ‘좋아’를 두 번 이상 고르고 다른 방식보다 뚜렷하게 좋아할 때 캐릭터가 정해져요.</p></details>' : '') +
-          button("edit","내 답 다시 보기")) +
+          button("edit", hasInput ? "내 답 다시 보기" : "답 고르기")) +
         '</div>'+(character ? '<figure class="fp-runner" data-result-art></figure>' : '')+'</section>';
       const nameChoice = result.choices.length > 1 ? '<section class="fp-section"><label class="fp-select-label">내 카드에 쓸 별명 ' +
         '<select data-fp-change="name">' + result.choices.map(choice => '<option value="' + escape(choice.key) + '"' +
           (choice.key === personalName ? ' selected' : '') + '>' + escape(choice.name) + '</option>').join("") +
         '</select></label><p>여기서 고른 별명은 내 결과와 저장할 이미지에 담겨요. 친구에게 보낼 링크에는 기본 별명 ‘' +
         escape(result.defaultName) + '’이 담겨요.</p></section>' : '';
-      frame("result", head + (otherFacts ? '<section class="fp-section"><h2>내가 달리는 방식</h2><dl class="fp-facts">'+otherFacts+'</dl></section>' : '') +
-        (result.anyAnswered ? '<details class="fp-section fp-axis-details"><summary>달리는 방식별로 내 답 보기</summary><div class="fp-axis-list">' +
-          result.axes.map(axis => axisPanel(axis, answers)).join("") + '</div></details>' : '') +
+      frame("result", head +
+        (result.anyAnswered ? '<section class="fp-section fp-answer-map" aria-labelledby="fp-map-heading"><h2 id="fp-map-heading">한눈에 보는 내 러닝</h2>' +
+          '<p class="fp-map-guide">막대는 세 질문 중 ‘좋아’를 고른 횟수예요. 아래 칸을 누르면 어떤 질문이었는지 볼 수 있어요.</p><div class="fp-axis-list">' +
+          result.axes.map(axis => axisPanel(axis, answers)).join("") + '</div></section>' : markedUnknown.length ?
+          '<details class="fp-section"><summary>‘모르겠어’를 고른 질문 ' + markedUnknown.length + '개</summary>' +
+          proof(markedUnknown.map(item => item.id), answers) + '</details>' : '') +
+        (otherFacts ? '<section class="fp-section"><h2>요즘 나의 러닝</h2><dl class="fp-facts">'+otherFacts+'</dl></section>' : '') +
         nameChoice + '<div data-character-gallery></div><div id="fp-extras"></div><div id="fp-profile"></div>' +
         '<section class="fp-section fp-save"><h2>이번 답 보관하기</h2><p>이 기기에서 지난 답과 다시 비교할 수 있어요. 민감한 답은 보관하지 않아요.</p>' +
         '<div class="fp-actions">' + button("save", "내 보관함에 저장", true) +
         button("archive", "내 보관함") + button("edit", "내 답 다시 보기") + '</div></section>' +
         compareBlock(result), focus);
+      const map = main.querySelector(".fp-answer-map");
+      if (map) {
+        map.addEventListener("click", openChartAnswer);
+        if (!drawnMaps.has(current.id)) {
+          drawnMaps.add(current.id);
+          map.classList.add("fp-map-arrival");
+        }
+      }
       if (character) window.RBPairArt.mount(main.querySelector("[data-result-art]"), window.RBPairArt.select(result,canonical.key));
       if (window.RBPairArt.gallery) main.querySelector("[data-character-gallery]").append(window.RBPairArt.gallery());
       const featureHost = main.querySelector("#fp-extras");
       extras?.mount(featureHost, {result, answers, selectedName:canonical.name, storyState, shared:received,
         onStoryChange: next => { if (next && typeof next === "object") storyState = next; }});
+      const shareCard = featureHost.querySelector(".rpx-card-shell");
+      if (shareCard) main.querySelector(".fp-result-top").after(shareCard);
       const projection = {};
       for (const id of ["learning","distanceLevel","strength","goal"]) if (answers[id]) projection[id] = answers[id];
       window.RBPairsProfile?.mount(main.querySelector("#fp-profile"), result, projection, current.at,
@@ -430,7 +505,10 @@
         snapshot();
         remember("result"); resultView(); window.RBLapSound?.play("finish");
       } else {
-        page++; saveDraft(); remember("quiz"); quiz();
+        const furthest = validPage(current.furthestPage) ? Math.max(page, current.furthestPage) : page;
+        page++;
+        current.furthestPage = Math.max(furthest, page);
+        saveDraft(); remember("quiz"); quiz(!current.finished && page > furthest);
         window.RBLapSound?.play("step");
       }
     }
@@ -504,7 +582,18 @@
     function initial(focus = false) {
       if (extras && (received || location.hash.startsWith("#pairs="))) {
         frame("received", '<section id="fp-received" class="fp-section"></section>', focus);
-        extras.mountReceived(main.firstElementChild, received);
+        const saved=received ? records() : [];
+        extras.mountReceived(main.firstElementChild, received, saved.length ? {
+          options:saved.map(entry=>[entry.id,dateLabel(entry.at)+" · "+
+            model.choiceFor(model.evaluate(entry.answers),entry.personalKey || entry.personalName).name]),
+          open(id) {
+            openSaved(id);
+            if (view!=="result") return;
+            remember("result");
+            const panel=main.querySelector(".rpx-friends");
+            if (panel) { panel.tabIndex=-1; panel.focus(); }
+          }
+        } : null);
       } else home(focus);
     }
     window.addEventListener("popstate", event => {

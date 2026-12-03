@@ -1,5 +1,20 @@
 .lap-intro { margin:0 0 12px; max-width:25em; word-break:keep-all; line-height:1.5; color:#5d5048; }
 .fp-app .lap-nav-icon { min-width:44px; justify-content:center; }
+.fp-taking .fp-progress { position:relative; }
+.lap-quiz-art {
+  position:absolute; inset-inline-start:calc(50% + 29px); top:50%; transform:translateY(-50%);
+  width:clamp(55px,16vw,86px); height:42px; pointer-events:none;
+}
+.lap-quiz-art .lap-lace, .lap-quiz-art .lap-sparrow { transform-box:fill-box; transform-origin:50% 100%; }
+@media (prefers-reduced-motion: no-preference) {
+  .lap-arrival .lap-lace { animation:lap-lace-flick 300ms ease-out; }
+  .lap-arrival .lap-drop { animation:lap-water-drop 300ms ease-in; }
+  .lap-arrival .lap-sparrow { animation:lap-bird-settles 300ms ease-out; }
+}
+@keyframes lap-lace-flick { 0% { transform:rotate(-12deg); } 55% { transform:rotate(6deg); } }
+@keyframes lap-water-drop { 0% { transform:translateY(-4px) scaleY(.82); } 75% { transform:translateY(2px); } }
+@keyframes lap-bird-settles { 0% { transform:translateY(-2px) rotate(-4deg); } 65% { transform:scale(1.04,.94); } }
+@media (max-width:330px), (max-height:500px) { .lap-quiz-art { display:none; } }
 .lap-finish-facts > * { min-width: 0; }
 .lap-change { color: #67442e; background: #fff4df; padding: 8px 12px; border-radius: 6px; }
 
