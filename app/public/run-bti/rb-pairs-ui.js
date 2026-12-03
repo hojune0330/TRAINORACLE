@@ -196,7 +196,7 @@
       storyState = {};
       remember("quiz");
       saveDraft();
-      quiz();
+      quiz(true);
       window.RBLapSound?.play("start");
     }
     function choices(item) {
@@ -225,17 +225,23 @@
           '" value="' + escape(current.notes?.[item.id] || "") + '" placeholder="나만 볼 한 줄 쓰기 (선택)" autocomplete="off"></label>' : '') + '</fieldset>';
     }
     function quiz(animate = false) {
-      const isMatrix = Boolean(pages[page][0].axisId);
-      frame("quiz", '<section class="fp-quiz"><header class="fp-progress">' +
-        '<button data-fp="previous" class="fp-text lap-nav-icon" aria-label="이전" title="이전"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 5-7 7 7 7"/></svg></button><h1 class="fp-sr">러닝 성향 테스트</h1>' +
+      const items = pages[page];
+      const isMatrix = Boolean(items[0].axisId);
+      const layout = isMatrix ? "scale" : items[0].multiple ? "many" : "choices";
+      const compactSet = !isMatrix && choices(items[0]).length <= 4;
+      frame("quiz", '<section class="fp-quiz" data-page="' + (page + 1) + '" data-layout="' + layout +
+        '"'+(compactSet ? ' data-short-set' : '')+'><div class="fp-quiz-head"><header class="fp-progress">' +
+        '<button data-fp="previous" class="fp-text lap-nav-icon" aria-label="이전" title="이전"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg></button><h1 class="fp-sr">러닝 성향 테스트</h1>' +
         '<label for="lap-page-progress"><span class="fp-sr">검사 진행 </span>' + (page + 1) + '/' + pages.length + '</label>' +
-        (journey?.pageArt?.(page + 1, animate) || '') + soundButton()+'</header>' +
+        soundButton()+'</header>' +
         '<progress id="lap-page-progress" value="' + (page + 1) + '" max="' + pages.length +
-        '" aria-valuetext="' + pages.length + '화면 중 ' + (page + 1) + '번째"></progress>' +
+        '" aria-valuetext="' + pages.length + '화면 중 ' + (page + 1) + '번째"></progress></div>' +
+        '<div class="fp-quiz-stage"><div class="fp-stage-illustration" aria-hidden="true">' +
+        (journey?.pageArt?.(page + 1, animate) || '') + '</div><div class="fp-quiz-form">' +
         (page === 1 ? '<p class="fp-guide">처음이라면 해 보고 싶은 정도로 골라요.</p>' : '') +
         '<div class="fp-question-set'+(isMatrix?' fp-scale-set':'')+'">'+
-        pages[page].map(item => question(item, current.answers)).join("") +
-        '</div><div class="fp-quiz-foot">' + (current.finished && page < pages.length - 1 ? button("return-result", "결과로 돌아가기") : '') +
+        items.map(item => question(item, current.answers)).join("") +
+        '</div></div></div><div class="fp-quiz-foot">' + (current.finished && page < pages.length - 1 ? button("return-result", "결과로 돌아가기") : '') +
         button("next", page === pages.length - 1 ? "내 결과 보기" : "다음", true) +
         '</div></section>');
     }
@@ -264,6 +270,7 @@
           field.querySelector("input").value = "";
         }
       }
+      if (input.checked) journey?.acknowledge?.(input.closest(".fp-quiz")?.querySelector(".fp-stage-illustration"));
       if (current.finished) snapshot(); else saveDraft();
     }
     function proof(ids, answers) {

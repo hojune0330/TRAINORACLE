@@ -171,34 +171,43 @@ test("a draft on the old two-question follow-up resumes at its unanswered questi
   }
 });
 
-test("the same three quiz illustrations play once on first forward entry, including across a resumed draft", async t => {
-  for (const rate of [null, 2]) {
+test("all fifteen pages have distinct illustrations independent of answers; history and resume restore a still scene", async t => {
+  const reference = new Map();
+  for (const rate of [null, 0, 2, "unknown"]) {
     const r = runner(t);
     const answers = rate === null ? {} : Object.fromEntries(r.w.RBPairsModel.items.map(item => [item.id, rate]));
-    const expected = new Map([[4, "lace"], [8, "water"], [10, "sparrow"]]);
     for (let number = 1; number <= 15; number++) {
-      const artwork = r.doc.querySelector("[data-pause]");
-      assert.equal(artwork?.dataset.pause, expected.get(number));
-      if (artwork) {
-        assert.ok(artwork.classList.contains("lap-arrival"));
-        assert.equal(artwork.getAttribute("aria-hidden"), "true");
+      const scenes = r.doc.querySelectorAll(".fp-quiz-stage svg.rb-quiz-scene[data-scene]");
+      assert.equal(scenes.length, 1, "one scene on page " + number);
+      const artwork = scenes[0];
+      const id = artwork.dataset.scene;
+      assert.ok(id);
+      assert.equal(artwork.getAttribute("aria-hidden"), "true");
+      assert.ok(artwork.classList.contains("rb-scene-arrives"), "first visit to page " + number);
+      if (rate === null) reference.set(number, id);
+      else assert.equal(id, reference.get(number), "the drawing follows the page, including after a skip");
+      const unchanged = artwork.innerHTML;
+      r.pick(answers);
+      assert.equal(artwork.innerHTML, unchanged, "choosing an answer does not award an illustration");
+      if (number > 1) {
         const popped = new Promise(resolve => r.w.addEventListener("popstate", resolve, {once:true}));
         r.click("previous");
         await popped;
+        assert.equal(r.doc.querySelector(".rb-scene-arrives"), null);
         r.click("next");
-        assert.ok(r.doc.querySelector('[data-pause="' + expected.get(number) + '"]'));
-        assert.equal(r.doc.querySelector(".lap-arrival"), null);
+        assert.equal(r.doc.querySelector("[data-scene]").dataset.scene, id);
+        assert.equal(r.doc.querySelector(".rb-scene-arrives"), null);
       }
       if (number === 4) {
         const draft = JSON.parse(r.w.sessionStorage.getItem("runbti.pairs-1.draft"));
         const resumed = runner(t, draft);
-        assert.ok(resumed.doc.querySelector('[data-pause="lace"]'));
-        assert.equal(resumed.doc.querySelector(".lap-arrival"), null);
+        assert.equal(resumed.doc.querySelector("[data-scene]").dataset.scene, id);
+        assert.equal(resumed.doc.querySelector(".rb-scene-arrives"), null);
         resumed.click("previous"); resumed.click("next");
-        assert.equal(resumed.doc.querySelector(".lap-arrival"), null);
+        assert.equal(resumed.doc.querySelector(".rb-scene-arrives"), null);
       }
-      r.pick(answers);
       r.click("next");
     }
   }
+  assert.equal(new Set(reference.values()).size, 15);
 });

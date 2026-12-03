@@ -1,0 +1,112 @@
+/* Each quiz page provides a sized illustration slot. Keep the feet, the prop
+   and the inked edges inside that slot in both portrait and landscape. */
+.rb-quiz-scene {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  max-inline-size: 100%;
+  pointer-events: none;
+}
+
+.rb-scene-accent,
+.rb-scene-shadow {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+}
+.rb-bird-hop,
+.rb-bird-response {
+  transform-box: view-box;
+  transform-origin: var(--rb-pivot, 50% 70%);
+}
+.rb-scene-ready .rb-scene-loading { display: none; }
+.rb-quiz-scene[data-illustration="laces"] {
+  --rb-pivot: 30% 88%;
+  --rb-entry: rb-lace-tug;
+  --rb-response: rotate(-3deg);
+}
+.rb-quiz-scene[data-illustration="track"] {
+  --rb-pivot: 38% 70%;
+  --rb-entry: rb-cone-hop;
+  --rb-response: translateY(-3.5px) rotate(1.5deg);
+}
+.rb-quiz-scene[data-illustration="water"] {
+  --rb-pivot: 38% 91%;
+  --rb-entry: rb-sip;
+  --rb-response: rotate(-2.5deg);
+}
+.rb-quiz-scene[data-illustration="route"] {
+  --rb-pivot: 54% 73%;
+  --rb-entry: rb-look-around;
+  --rb-response: rotate(2.5deg);
+}
+.rb-quiz-scene[data-illustration="notebook"] {
+  --rb-pivot: 64% 66%;
+  --rb-entry: rb-page-peck;
+  --rb-response: rotate(2deg) scaleY(.975);
+}
+.rb-quiz-scene[data-illustration="bench"] {
+  --rb-pivot: 42% 68%;
+  --rb-entry: rb-feather-fluff;
+  --rb-response: scale(1.03, .965);
+}
+
+/* One short entrance, followed by a still picture while the runner reads. */
+@media (prefers-reduced-motion: no-preference) {
+  .rb-scene-ready.rb-scene-arrives .rb-bird-hop {
+    animation: var(--rb-entry) 1250ms cubic-bezier(.32, .04, .35, 1) both;
+  }
+  .rb-scene-ready.rb-scene-arrives[data-illustration="track"] .rb-scene-shadow {
+    animation: rb-sparrow-shadow 1250ms ease-out both;
+  }
+  .rb-scene-ready.rb-scene-arrives .rb-scene-accent {
+    animation: rb-course-sway 1250ms ease-in-out both;
+  }
+}
+
+@keyframes rb-lace-tug {
+  0%, 100% { transform: none; }
+  24% { transform: rotate(2deg) scaleY(.985); }
+  52% { transform: rotate(-4deg) scaleY(1.02); }
+  75% { transform: rotate(.8deg); }
+}
+@keyframes rb-cone-hop {
+  0%, 100% { transform: none; }
+  17% { transform: scale(1.025, .955); }
+  42% { transform: translate(1px, -7px) rotate(2deg); }
+  62% { transform: scale(1.035, .95); }
+  80% { transform: translateY(-1px); }
+}
+@keyframes rb-sip {
+  0%, 100% { transform: none; }
+  24% { transform: rotate(3.2deg) scaleY(.98); }
+  56% { transform: rotate(-3deg) scaleY(1.024); }
+  78% { transform: rotate(-1deg); }
+}
+@keyframes rb-look-around {
+  0%, 100% { transform: none; }
+  28% { transform: rotate(-3deg) skewX(-1deg); }
+  62% { transform: rotate(2.6deg) skewX(1deg); }
+  82% { transform: rotate(1deg); }
+}
+@keyframes rb-page-peck {
+  0%, 100% { transform: none; }
+  22%, 66% { transform: rotate(2deg) scaleY(.966); }
+  45% { transform: rotate(-2deg) scaleY(1.015); }
+  83% { transform: rotate(-.5deg); }
+}
+@keyframes rb-feather-fluff {
+  0%, 100% { transform: none; }
+  25% { transform: scale(.975, 1.024); }
+  50% { transform: scale(1.045, .95) rotate(1deg); }
+  76% { transform: scale(.99, 1.017) rotate(-.6deg); }
+}
+@keyframes rb-sparrow-shadow {
+  0%, 100% { transform: scaleX(1); opacity: .13; }
+  38% { transform: scaleX(.78); opacity: .07; }
+  58% { transform: scaleX(1.08); opacity: .16; }
+}
+@keyframes rb-course-sway {
+  0%, 100% { transform: none; }
+  42% { transform: translateX(1.5px) rotate(2.5deg); }
+  70% { transform: translateX(-.5px) rotate(-1deg); }
+}
