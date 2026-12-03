@@ -157,6 +157,10 @@ test("unnamed friend cards show only public answers, and private stories cannot 
   assert.equal(host.textContent.split(neutral.quote).length-1,1);
   assert.doesNotMatch(host.textContent,/유니폼|가방|표식/);
   assert.equal(host.querySelectorAll(".rpx-shared-axes div").length,4);
+  const latest=helpers.readShared("#pairs=card3~w4~_~pairs-1~open~_~i:numbers-2~_~_");
+  helpers.mountReceived(host,latest);
+  assert.equal(host.querySelector("h1").textContent,latest.quote);
+  assert.equal(host.textContent.split(latest.quote).length-1,1);
   helpers.mountReceived(host,helpers.readShared("#pairs=card3~w3~_~pairs-1~unanswered~_~_~_~_"));
   assert.match(host.textContent,/공개한 답은 없어요/);
   assert.equal(host.querySelector(".rpx-shared-axes"),null);
@@ -198,7 +202,8 @@ test("skipped tests offer a plain invitation and disclosed episode text survives
   labels.find(c=>c.id==="wear-shoes").label="바뀐 행동";
   assert.equal(helpers.readShared(hash).quote,old.quote);
   helpers.mountReceived(host,old);
-  assert.equal(host.querySelector(".rpx-public-quote small").textContent,"친구가 고른 답");
+  assert.equal(host.querySelector(".rpx-received .rpx-caption").textContent,"친구가 고른 답");
+  assert.equal(host.querySelector(".rpx-received h1").textContent,old.quote);
   assert.equal(host.querySelector(".rpx-received-art"),null);
 });
 

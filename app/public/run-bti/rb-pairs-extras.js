@@ -756,13 +756,15 @@
       panel.append(make("h1","","이 링크를 읽을 수 없어요."),make("p","","친구에게 새 카드 링크를 받아 보세요."));
     } else {
       const character = model().characters[shared.defaultKey];
-      panel.append(make("p","rpx-caption","친구가 보낸 러닝 결과"),make("h1","",shared.defaultName));
+      const answerIsTitle=!character && shared.wording===currentWords && Boolean(shared.quote);
+      panel.append(make("p","rpx-caption",answerIsTitle ? "친구가 고른 답" : "친구가 보낸 러닝 결과"),
+        make("h1","",answerIsTitle ? shared.quote : shared.defaultName));
       if (character) {
         const figure = make("figure","rpx-received-art");
         window.RBPairArt.mount(figure,artFor(shared)); panel.append(figure);
         try { localStorage.setItem(collectionPrefix + shared.defaultKey,"1"); } catch { /* The card can still be read. */ }
       }
-      if (shared.quote) panel.append(publicAnswer("친구가 고른 답",shared.quote));
+      if (shared.quote && !answerIsTitle) panel.append(publicAnswer("친구가 고른 답",shared.quote));
       panel.append(sharedAnswers(shared));
       if (shared.companyText) panel.append(make("p","rpx-speech","함께 뛴다면 · "+shared.companyText));
       if (shared.axes.length) {
@@ -850,18 +852,15 @@
     ctx.font=font(31);
     const captionLines=fitText(ctx,portrait.caption,pageWidth);
     if (!portrait.image) {
-      // Open profiles have no assigned animal. Compose a text card from public content alone.
-      ctx.font=font(52,650);
-      const lines = quote ? fitText(ctx,quote,pageWidth) : [];
-      const y = Math.round((H-titleLines.length*88-lines.length*72)/2);
-      ctx.fillStyle="#1c2b32"; ctx.font=font(72,800);
-      titleLines.forEach((line,i)=>ctx.fillText(line,64,y+i*88));
-      const textY=y+titleLines.length*88+44;
-      if (lines.length) {
-        ctx.fillStyle="#793925";ctx.font=font(29,700);ctx.fillText("내가 고른 답",64,textY);
-        ctx.fillStyle="#283b3b";ctx.font=font(52,650);
-        lines.forEach((line,i)=>ctx.fillText(line,64,textY+82+i*72));
-      }
+        ctx.font=font(76,750);
+        const lines=fitText(ctx,quote || title,pageWidth);
+        const firstLine=Math.round(H/2 - (lines.length-1)*48);
+        if (quote) {
+          ctx.fillStyle="#793925";ctx.font=font(30,700);ctx.fillText("내가 고른 답",64,firstLine-100);
+        }
+        ctx.fillStyle="#1c2b32";ctx.font=font(76,750);
+        lines.forEach((line,i)=>ctx.fillText(line,64,firstLine+i*96));
+        ctx.fillStyle="#d34e37";ctx.fillRect(64,H-(format==="story"?175:46),76,8);
       canvas.setAttribute("aria-label",[title,...(quote?["내가 고른 답",quote]:[])].join(". "));
       return canvas;
     }
