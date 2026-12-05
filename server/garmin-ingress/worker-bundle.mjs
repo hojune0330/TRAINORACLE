@@ -134,7 +134,8 @@ async function boundedBody(request) {
 }
 
 // server/garmin-ingress/worker.mjs
-function createGarminIngressWorker({ keyId, audience, secretHex, publicUrl, originUrl, gatewayAnonJwt }, { fetchImpl = fetch, cryptoImpl = crypto, now = () => Date.now() } = {}) {
+function createGarminIngressWorker({ keyId, audience, secretHex, publicUrl, originUrl, gatewayAnonJwt }, { fetchImpl = fetch, cryptoImpl = crypto, now = () => Date.now(), logOutcome = () => {
+} } = {}) {
   requireConfig({ keyId, audience, secretHex });
   publicUrl = exactIngressUrl(publicUrl);
   originUrl = exactIngressUrl(originUrl, { supabaseOrigin: true });
@@ -145,6 +146,14 @@ function createGarminIngressWorker({ keyId, audience, secretHex, publicUrl, orig
   const keyPromise = cryptoImpl.subtle.importKey("raw", rawKey, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
   rawKey.fill(0);
   return Object.freeze({ async fetch(request) {
+    let sourceVerified = false;
+    const report = (outcome, status) => {
+      if (!sourceVerified) return;
+      try {
+        logOutcome({ event: "garmin_push_ingress", outcome, status });
+      } catch {
+      }
+    };
     try {
       requireIngressRequest(request);
       if (request.url !== publicUrl) deny();
@@ -152,6 +161,7 @@ function createGarminIngressWorker({ keyId, audience, secretHex, publicUrl, orig
       if (request.headers.has("cf-worker") || request.headers.has("x-real-ip")) deny();
       const sourceIp = sourceIpv4(request.headers.get("cf-connecting-ip"));
       if (!inCidrs(sourceIp)) deny();
+      sourceVerified = true;
       const clientId = clientIdHeader(request), body = await boundedBody(request);
       const nonce = hex(cryptoImpl.getRandomValues(new Uint8Array(16))), timestamp = String(Math.floor(now() / 1e3));
       const bodySha256 = hex(await cryptoImpl.subtle.digest("SHA-256", body));
@@ -165,10 +175,18 @@ function createGarminIngressWorker({ keyId, audience, secretHex, publicUrl, orig
       const response = await fetchImpl(originUrl, { method: "POST", headers, body, redirect: "error", cache: "no-store", credentials: "omit", signal: AbortSignal.timeout(2e4) });
       if (response.body) void response.body.cancel().catch(() => {
       });
-      if (response.status !== 200) return ingressResponse([400, 403, 409, 413, 415, 422, 429].includes(response.status) ? response.status : 503, { error: "INGRESS_UNAVAILABLE" });
+      if (response.status !== 200) {
+        const status = [400, 403, 409, 413, 415, 422, 429].includes(response.status) ? response.status : 503;
+        report("upstream_not_acknowledged", status);
+        return ingressResponse(status, { error: "INGRESS_UNAVAILABLE" });
+      }
+      report("upstream_acknowledged", 200);
       return ingressResponse(200, { accepted: true });
     } catch (error) {
-      return ingressResponse(error instanceof IngressError ? error.status : 503, { error: error instanceof IngressError ? error.code : "INGRESS_UNAVAILABLE" });
+      const ingressError = error instanceof IngressError;
+      const status = ingressError ? error.status : 503;
+      report(ingressError ? "ingress_rejected" : "ingress_unavailable", status);
+      return ingressResponse(status, { error: ingressError ? error.code : "INGRESS_UNAVAILABLE" });
     }
   } });
 }
@@ -184,7 +202,7 @@ var worker_default = { async fetch(request, env) {
         publicUrl: env.TRAINORACLE_GARMIN_INGRESS_PUBLIC_URL,
         originUrl: env.TRAINORACLE_GARMIN_INGRESS_ORIGIN_URL,
         gatewayAnonJwt: env.TRAINORACLE_GARMIN_GATEWAY_JWT ?? env.SUPABASE_ANON_KEY
-      });
+      }, { logOutcome: (record) => console.info(record) });
       workers.set(env, worker);
     }
     return await worker.fetch(request);
