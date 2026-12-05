@@ -6,7 +6,14 @@
   "preview_urls": false,
   "keep_vars": true,
   "observability": {
-    "enabled": false
+    "enabled": true,
+    "logs": {
+      "enabled": true,
+      "invocation_logs": false
+    },
+    "traces": {
+      "enabled": false
+    }
   },
   "vars": {
     "TRAINORACLE_GARMIN_INGRESS_KEY_ID": "ingress-20261105",

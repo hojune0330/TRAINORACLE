@@ -85,8 +85,17 @@ node --test server/garmin-ingress/ingress.test.mjs
 ```
 
 Deploy the generated ES module using a current Worker compatibility date and
-turn off invocation/payload logging for this relay. It needs no KV, R2, Durable
-Objects, queues, database, cron, service binding or paid resource. Configure only
+keep automatic invocation logs and tracing off. The Worker writes one structured
+`garmin_push_ingress` event with just a fixed outcome and HTTP status for each
+request that passed its exact webhook URL and direct Garmin-source checks. It
+does not emit request/response objects, URL/query, headers, body, identifiers
+or exception text. Requests that do not pass the source boundary emit no event.
+Filter Workers Logs by `event = garmin_push_ingress`. An
+`upstream_acknowledged` event means the origin returned HTTP 200, not that an
+activity has reached a journal. Missing events alone do not prove that Garmin
+did not send a request (source validation or log collection may have failed).
+The relay needs no KV, R2, Durable Objects, queues, database, cron, or service
+binding. Configure only
 the exact public endpoint; alternate preview/custom hosts fail the URL check.
 For a custom zone, an additional WAF block for this host/path with
 `cf.worker.upstream_zone ne ""` rejects Worker-generated subrequests before the
