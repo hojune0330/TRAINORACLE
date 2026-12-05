@@ -7,3 +7,14 @@
 .device-connections__providers { margin: 16px 0; padding: 0; list-style: none; }
 .device-connections__providers li { display: grid; grid-template-columns: 24px minmax(0, 1fr); column-gap: 12px; row-gap: 4px; padding: 16px 0; border-bottom: 1px solid var(--line); align-items: center; }
 .device-connections__providers li span { grid-column: 2; color: var(--ink-2); font-size: var(--fs-body-sm); }
+
+.coros-panel { display: grid; justify-items: start; gap: var(--space-3); margin: var(--space-4) 0; min-width: 0; }
+.coros-panel h3, .device-connections .coros-panel p { margin: 0; }
+.coros-panel select { width: 100%; max-width: 20rem; min-height: 44px; font: inherit; color: var(--ink); background: var(--surface); padding-inline: var(--space-3); border: 1px solid var(--line); border-radius: 12px; }
+.coros-panel__consent { display: grid; grid-template-columns: 20px minmax(0, 1fr); align-items: start; gap: var(--space-3); min-height: 44px; }
+.coros-panel__consent input { margin: 4px 0 0; width: 18px; height: 18px; }
+.coros-panel__actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.coros-panel__confirmation { display: grid; gap: var(--space-2); }
+.coros-panel__records { display: grid; gap: var(--space-2); margin: 0; width: 100%; list-style: none; padding: 0; }
+.coros-panel__records li { display: grid; gap: var(--space-1); padding-block: var(--space-2); border-bottom: 1px solid var(--line); }
+.coros-panel__records li span { color: var(--ink-2); font-size: var(--fs-body-sm); }

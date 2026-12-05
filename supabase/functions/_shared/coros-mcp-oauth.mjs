@@ -1,4 +1,4 @@
-// Server-only lifecycle orchestration. No production storage or encryption implementation.
+// Server-only OAuth lifecycle; SQL/AES adapter is supplied separately by coros-mcp-store.
 import {
   corosMcpEndpoints, validateCorosMcpDiscovery, createCorosMcpPkce,
   createCorosMcpAuthorizationUrl, createCorosMcpTokenRequest,
@@ -6,7 +6,7 @@ import {
 
 const PREFIX = 'COROS_OAUTH_'
 const SAFE_CODES = new Set(['INVALID_INPUT', 'SCOPE_REJECTED', 'TOKEN_REJECTED', 'SERVER_ONLY', 'INVALID_CONFIG',
-  'DISABLED', 'FAILED', 'STORE_INVALID', 'REQUEST_FAILED', 'HTTP_FAILED', 'RESPONSE_REJECTED', 'DISCOVERY_REJECTED',
+  'ACCESS_DENIED', 'DISABLED', 'FAILED', 'STORE_INVALID', 'REQUEST_FAILED', 'HTTP_FAILED', 'RESPONSE_REJECTED', 'DISCOVERY_REJECTED',
   'REGISTRATION_REJECTED', 'REDIRECT_REJECTED', 'BUSY', 'STALE', 'CALLBACK_REJECTED', 'TRANSACTION_EXPIRED', 'REAUTH_REQUIRED'])
 const fail = code => new Error(PREFIX + code)
 const object = v => v !== null && typeof v === 'object' && !Array.isArray(v)
@@ -47,12 +47,13 @@ function view(s) {
 function empty(s, status = 'reauth_required') {
   s.status = status; s.pending = null; s.credential = null; s.operation = null
 }
-function tokenResponse(value, previous, requestedAt) {
+function tokenResponse(value, previous, requestedAt, requestedScope) {
   if (!object(value) || typeof value.token_type !== 'string' || value.token_type.toLowerCase() !== 'bearer'
       || !Number.isSafeInteger(value.expires_in) || value.expires_in < 1 || value.expires_in > 2592000
       || Object.hasOwn(value, 'error')) throw fail('TOKEN_REJECTED')
   const accessToken = text(value.access_token)
-  const grantedScope = scope(value.scope === undefined && previous ? previous.scope : value.scope)
+  // RFC 6749 section 5.1: when omitted, scope is identical to the issued request.
+  const grantedScope = scope(value.scope === undefined ? previous?.scope ?? requestedScope : value.scope)
   const refreshToken = value.refresh_token === undefined ? previous?.refreshToken ?? null : text(value.refresh_token)
   // Conservative lower bound: never add transport/body latency to token lifetime.
   return { accessToken, refreshToken, scope: grantedScope, expiresAt: requestedAt + value.expires_in * 1000 }
@@ -198,8 +199,15 @@ export function createCorosMcpOAuth({ store, redirectUris, fetchImpl = fetch,
     ])
   }
   return Object.freeze({
-    status(accountId) { return boundary(() => atomic(accountId, view)) },
-    begin({ accountId, region, redirectUri }) { return boundary(async () => {
+    status(accountId) { return boundary(() => atomic(accountId, s => {
+      // A closed tab or interrupted isolate must not leave the next attempt
+      // permanently stuck. Never retry an ambiguous provider side effect.
+      const deadline = s.status === 'authorizing' ? s.pending?.expiresAt
+        : ['registering', 'exchanging', 'refreshing'].includes(s.status) ? s.operation?.expiresAt : null
+      if (Number.isFinite(deadline) && now() >= deadline) empty(s, 'reauth_required')
+      return view(s)
+    })) },
+    begin({ accountId, region, redirectUri, sessionId = null }) { return boundary(async () => {
       corosMcpEndpoints(region)
       if (!allowed.has(redirectUri)) throw fail('REDIRECT_REJECTED')
       const pkce = await createCorosMcpPkce()
@@ -221,27 +229,27 @@ export function createCorosMcpOAuth({ store, redirectUris, fetchImpl = fetch,
         return await atomic(accountId, s => {
           if (s.generation !== binding.generation || s.operation?.id !== pkce.state || now() >= s.operation.expiresAt) throw fail('STALE')
           s.client = client; s.operation = null; s.status = 'authorizing'
-          s.pending = { state: pkce.state, verifier: pkce.verifier, accountId, region, clientId: client.id,
+          s.pending = { state: pkce.state, verifier: pkce.verifier, accountId, region, sessionId, requestedScope: 'mcp.tools', clientId: client.id,
             redirect: redirectUri, generation: s.generation, expiresAt: now() + transactionTtlMs }
           return { ...view(s), authorizationUrl: createCorosMcpAuthorizationUrl({ region, clientId: client.id, redirect: redirectUri,
             state: pkce.state, challenge: pkce.challenge }) }
         })
       } catch (e) { await failOperation(accountId, binding.generation, pkce.state); throw e }
     }) },
-    complete({ accountId, region, clientId, redirectUri, generation, state, code, error }) { return boundary(async () => {
+    complete({ accountId, region, clientId, redirectUri, generation, state, code, error, sessionId = null }) { return boundary(async () => {
       text(state, 128)
       if (error === undefined) text(code, 4096)
       else { text(error, 256); if (code !== undefined) throw fail('INVALID_INPUT') }
       const claim = await atomic(accountId, s => {
         const p = s.pending
-        if (s.status !== 'authorizing' || !p || !same(state, p.state) || p.accountId !== accountId || p.region !== region
+        if (s.status !== 'authorizing' || !p || !same(state, p.state) || p.accountId !== accountId || (p.sessionId ?? null) !== sessionId || p.region !== region
           || p.clientId !== clientId || p.redirect !== redirectUri || p.generation !== generation || s.generation !== generation
           || s.region !== region || s.client?.id !== clientId || s.client.redirect !== redirectUri) throw fail('CALLBACK_REJECTED')
         if (now() >= p.expiresAt) { empty(s); return { expired: true } }
         s.pending = null // One atomic consume BEFORE token exchange; never restored.
         if (error !== undefined) { empty(s, 'disconnected'); return { denied: true, result: view(s) } }
         s.status = 'exchanging'; s.operation = { id: state, expiresAt: now() + timeoutMs + 1000 }
-        return { verifier: p.verifier, client: { ...s.client }, generation, region, expiresAt: s.operation.expiresAt }
+        return { verifier: p.verifier, requestedScope: p.requestedScope, client: { ...s.client }, generation, region, expiresAt: s.operation.expiresAt }
       })
       if (claim.expired) throw fail('TRANSACTION_EXPIRED')
       if (claim.denied) return claim.result
@@ -250,7 +258,7 @@ export function createCorosMcpOAuth({ store, redirectUris, fetchImpl = fetch,
         const req = createCorosMcpTokenRequest({ region, clientId, redirect: redirectUri, code, verifier: claim.verifier })
         await beforeTokenRequest(accountId, claim, state, 'exchanging')
         const requestedAt = now()
-        credential = tokenResponse(await request(req.url, req), null, requestedAt)
+        credential = tokenResponse(await request(req.url, req), null, requestedAt, claim.requestedScope)
         if (now() >= credential.expiresAt) throw fail('TOKEN_REJECTED')
         return await atomic(accountId, s => {
           if (s.generation !== generation || s.operation?.id !== state || s.status !== 'exchanging' || now() >= s.operation.expiresAt) throw fail('STALE')

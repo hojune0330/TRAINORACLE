@@ -111,7 +111,7 @@ test("read requires discovery, rejects calendar invalidity, extra fields and fab
   await assert.rejects(f.client.read(owner, "querySportRecords", range), /TOOL_NOT_DISCOVERED/u)
   await f.client.listReadTools(owner)
   const count = f.calls.length
-  for (const args of [{ ...range, startDate: "20260230" }, { ...range, limit: 0 }, { ...range, endDate: "20260901" }, { ...range, notes: "private" }, { limit: 20 }]) await assert.rejects(f.client.read(owner, "querySportRecords", args))
+  for (const args of [{ ...range, startDate: "20260230" }, { ...range, limit: 0 }, { ...range, endDate: "20260901" }, { ...range, notes: "private" }, { limit: 20, startDate: "20261029" }]) await assert.rejects(f.client.read(owner, "querySportRecords", args))
   assert.equal(f.calls.length, count)
   const detail = await f.client.read(owner, "getActivityDetail", { labelId: "synthetic-activity", sportType: 1 })
   assert.equal(detail.kind, "UNREVIEWED_PROVIDER_RESULT")

@@ -1,4 +1,4 @@
-// Server-only COROS MCP protocol boundary. Not wired to public linking or storage.
+// Server-only COROS MCP protocol boundary; authenticated manual preview is wired by coros-mcp-entry.
 // Sources: COROS Build on MCP / coroslab/COROS-MCP and MCP 2025-03-26.
 export const COROS_MCP_REGIONS = Object.freeze({
   us: "https://mcpus.coros.com",
@@ -92,8 +92,12 @@ function readArguments(name, args) {
   const keys = name === "querySportRecords" ? ["startDate", "endDate", "limit"] : ["labelId", "sportType"]
   if (Object.keys(args).some(key => !keys.includes(key))) throw fail()
   if (name === "querySportRecords") {
-    validDate(args.startDate); validDate(args.endDate)
-    if (args.startDate > args.endDate || !Number.isSafeInteger(args.limit) || args.limit < 1 || args.limit > 100) throw fail()
+    // With both dates omitted COROS uses the latest seven dates in the account timezone.
+    if (Object.hasOwn(args, 'startDate') || Object.hasOwn(args, 'endDate')) {
+      validDate(args.startDate); validDate(args.endDate)
+      if (args.startDate > args.endDate) throw fail()
+    }
+    if (!Number.isSafeInteger(args.limit) || args.limit < 1 || args.limit > 100) throw fail()
   } else {
     text(args.labelId, 256)
     if (!Number.isSafeInteger(args.sportType) || args.sportType < 0) throw fail()

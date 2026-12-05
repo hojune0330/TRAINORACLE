@@ -2,6 +2,7 @@ import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
 import { resolve } from "node:path"
 import test from "node:test"
+import { corosCallback } from "../../supabase/functions/_shared/coros-mcp-entry.mjs"
 import {
   MAX_COROS_BATCH_SIZE,
   normalizeCorosPush,
@@ -147,7 +148,17 @@ test("public endpoints are configured without JWT but push authentication remain
 })
 
 test("callback retains its held state and public status describes release availability", () => {
-  assert.match(callbackFunction, /authorizationAttempt \? 409 : 200/u)
+  assert.match(callbackFunction, /enabled:\s*Deno\.env\.get\('COROS_MCP_ENABLED'\)\s*===\s*'true'/u)
+  const settings = { enabled: false, site: "https://trainoracle.io" }
+  const callback = "https://example.invalid/coros-oauth-callback"
+  const bare = corosCallback(new Request(callback), settings)
+  assert.equal(bare.status, 200)
+  assert.equal(bare.headers.get("location"), null)
+  for (const query of ["?code=test&state=test", "?error=access_denied&state=test"]) {
+    const held = corosCallback(new Request(callback + query), settings)
+    assert.equal(held.status, 409)
+    assert.equal(held.headers.get("location"), null)
+  }
   assert.doesNotMatch(callbackFunction, /accesstoken|client_secret|refresh_token/iu)
   assert.match(statusFunction, /CONNECTIONS_NOT_ENABLED/u)
   assert.match(statusFunction, /publicUserLinking: false/u)
