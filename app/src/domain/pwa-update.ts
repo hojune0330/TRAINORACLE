@@ -1,6 +1,7 @@
 import { isReloadBlocked } from "./screen-recovery"
 import { isAuthSessionQuarantined } from "./account/auth-session-quarantine"
 import { isGarminCallbackReloadBlocked } from "./account/garmin-integration"
+import { isCorosMcpCallbackReloadBlocked } from "./account/coros-mcp-integration"
 
 /** Automatic updates remain enabled, but never discard a volatile draft. */
 export function registerAppServiceWorker(baseUrl: string, reload = () => window.location.reload()): void {
@@ -29,7 +30,7 @@ export function registerAppServiceWorker(baseUrl: string, reload = () => window.
         return element.textContent?.trim() !== ""
       })
     const busySurface = document.querySelector("[aria-busy='true']") !== null
-    if (document.visibilityState !== "visible" || isReloadBlocked() || isAuthSessionQuarantined() || isGarminCallbackReloadBlocked() || inputInProgress || busySurface) {
+    if (document.visibilityState !== "visible" || isReloadBlocked() || isAuthSessionQuarantined() || isGarminCallbackReloadBlocked() || isCorosMcpCallbackReloadBlocked() || inputInProgress || busySurface) {
       retryTimer = setTimeout(resume, 5_000)
       return
     }

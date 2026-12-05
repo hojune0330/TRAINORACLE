@@ -5,6 +5,8 @@ import { MenuAction } from "../components/MenuAction"
 import { InfoDisclosure } from "../components/InfoDisclosure"
 import { GarminConnectionPanel, type GarminConnectionPanelProps, type OpenGarminJournalRecord, type StorageConnectionReadiness } from "../components/GarminConnectionPanel"
 import { RecordAction } from "../components/RecordUI"
+import { CorosConnectionPanel } from "../components/CorosConnectionPanel"
+import { corosMcpEndpoint } from "../domain/account/coros-mcp-integration"
 import { accountJournalConfigured } from "../domain/account/account-journal-api"
 import { garminEndpoint, garminIntegrationEnabled } from "../domain/account/garmin-integration"
 import { useActiveContentScroll } from "../hooks/useActiveContentScroll"
@@ -42,6 +44,7 @@ export function DeviceConnections({ onOpenImport, ownerId = null, onOpenAccount,
   readonly storageReadiness?: StorageConnectionReadiness
   readonly onOpenStorageSettings?: () => void
 }) {
+  const corosEnabled = corosMcpEndpoint() !== null
   const [subview, setSubview] = useState(false)
   const changeSubview = useCallback((active: boolean) => { setSubview(active); onSubviewChange?.(active) }, [onSubviewChange])
   const garminProps = { onSubviewChange: changeSubview, ownerId, onOpenAccount, onOpenJournalRecord, onOpenImport }
@@ -55,10 +58,11 @@ export function DeviceConnections({ onOpenImport, ownerId = null, onOpenAccount,
         ? <WatchConnectionWithConsent key={ownerId} {...garminProps} ownerId={ownerId} />
         : <GarminConnectionPanel {...garminProps} inlineSetup={inlineSetup} onOpenStorageSettings={onOpenStorageSettings} storageReadiness={storageReadiness} />}
       <div hidden={subview}>
-      <InfoDisclosure title="COROS·애플·삼성은 어떻게 연결하나요?">
+      <CorosConnectionPanel {...{ ownerId, onOpenAccount, onOpenStorageSettings }} />
+      <InfoDisclosure title={corosEnabled ? "애플·삼성은 어떻게 연결하나요?" : "COROS·애플·삼성은 어떻게 연결하나요?"}>
       <p>자동 연결은 아직 준비 중이에요. 개별 운동 파일이 있으면 파일 가져오기를 이용해 주세요.</p>
       <ul className="device-connections__providers" aria-label="다른 기기 연결 제공 여부">
-        <li><Watch aria-hidden="true" size={24} /><strong>COROS</strong><span>자동 연결 준비 중</span></li>
+        {!corosEnabled && <li><Watch aria-hidden="true" size={24} /><strong>COROS</strong><span>자동 연결 준비 중</span></li>}
         <li><Heart aria-hidden="true" size={24} /><strong>Apple 건강</strong><span>iOS 앱 연결 준비 중</span></li>
         <li><Activity aria-hidden="true" size={24} /><strong>삼성 헬스 · Health Connect</strong><span>Android 앱 연결 준비 중</span></li>
       </ul>

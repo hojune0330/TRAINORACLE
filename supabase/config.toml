@@ -74,3 +74,7 @@ verify_jwt = false
 # Platform JWT stays enabled. User session / ingress / Cron checks also run.
 [functions.garmin-integration]
 verify_jwt = true
+
+# Authenticated account actions; callback GET is only a first-party handoff.
+[functions.coros-mcp]
+verify_jwt = true

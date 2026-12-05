@@ -1,10 +1,11 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest"
 import { registerAppServiceWorker } from "./pwa-update"
 
-const safety = vi.hoisted(() => ({ blocked: false, authBlocked: false, garminBlocked: false }))
+const safety = vi.hoisted(() => ({ blocked: false, authBlocked: false, garminBlocked: false, corosBlocked: false }))
 vi.mock("./screen-recovery", () => ({ isReloadBlocked: () => safety.blocked }))
 vi.mock("./account/auth-session-quarantine", () => ({ isAuthSessionQuarantined: () => safety.authBlocked }))
 vi.mock("./account/garmin-integration", () => ({ isGarminCallbackReloadBlocked: () => safety.garminBlocked }))
+vi.mock("./account/coros-mcp-integration", () => ({ isCorosMcpCallbackReloadBlocked: () => safety.corosBlocked }))
 
 let swEvents: Record<string, () => void>
 let windowEvents: Record<string, () => void>
@@ -17,6 +18,7 @@ beforeEach(() => {
   safety.blocked = false
   safety.authBlocked = false
   safety.garminBlocked = false
+  safety.corosBlocked = false
   swEvents = {}; windowEvents = {}
   worker = { postMessage: vi.fn() }
   registration = { waiting: worker, update: vi.fn().mockResolvedValue(undefined), addEventListener: vi.fn() }
@@ -153,4 +155,17 @@ it("checks the installed app when restored from page cache or brought online", a
   await vi.advanceTimersByTimeAsync(0)
   windowEvents.online!()
   expect(registration.update).toHaveBeenCalledTimes(2)
+})
+
+it("does not discard an in-memory COROS OAuth return for a new app version", async () => {
+  safety.corosBlocked = true
+  const reload = vi.fn()
+  registerAppServiceWorker("/", reload)
+  await Promise.resolve()
+  expect(worker.postMessage).not.toHaveBeenCalled()
+  safety.corosBlocked = false
+  await vi.advanceTimersByTimeAsync(5_000)
+  expect(worker.postMessage).toHaveBeenCalledOnce()
+  swEvents.controllerchange!()
+  expect(reload).toHaveBeenCalledOnce()
 })

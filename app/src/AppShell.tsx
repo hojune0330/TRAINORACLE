@@ -35,6 +35,7 @@ import { LogEntry } from "./screens/LogEntry"
 import { DeferredMobileScreens } from "./DeferredMobileScreens"
 import { accountFeatureEnabled } from "./domain/account/config"
 import { hasGarminCallback } from "./domain/account/garmin-integration"
+import { hasCorosMcpCallback } from "./domain/account/coros-mcp-integration"
 import { refreshAccountJournalRecordsForImport } from "./domain/account/account-journal-record-service"
 import { loungeEntryIntent } from "./domain/lounge/entry-intent"
 import { loadEntries, localOnlyCount, todayISO } from "./domain/journal-store"
@@ -222,6 +223,8 @@ function ConnectionAccountBackBoundary({ enabled, onBack, children }: {
   return <>{children}</>
 }
 
+const hasWearableCallback = () => hasGarminCallback() || hasCorosMcpCallback()
+
 export function AppShell({ multiPlanRuntime, systemStatus }: {
   readonly multiPlanRuntime?: AppShellMultiPlanRuntime
   readonly systemStatus?: React.ReactNode
@@ -248,7 +251,7 @@ export function AppShell({ multiPlanRuntime, systemStatus }: {
   const consumedAccountAdmission = React.useRef<string | null>(null)
   const [, refreshAccountJournals] = React.useReducer((revision: number) => revision + 1, 0)
   const [v, setV] = React.useState(() => {
-    if (hasGarminCallback()) return INITIAL_VIEW_STATE
+    if (hasWearableCallback()) return INITIAL_VIEW_STATE
     if (arenaInvitation()) return INITIAL_VIEW_STATE
     const recoveryTab = readRecoveryTab()
     const accountEntry = accountFeatureEnabled() && typeof window !== "undefined"
@@ -262,7 +265,7 @@ export function AppShell({ multiPlanRuntime, systemStatus }: {
   React.useEffect(() => { clearRecoveryTab() }, [])
   // A direct route or interrupted-task recovery must never become an introduction.
   const [allowHomeIntroduction] = React.useState(() => v.tab === "home" && !v.accountOpen
-    && !hasGarminCallback() && !oracleEntry.requested && readRecoveryTab() === null && isPlainHomeEntry(window.location))
+    && !hasWearableCallback() && !oracleEntry.requested && readRecoveryTab() === null && isPlainHomeEntry(window.location))
   const [savedToast, setSavedToast] = React.useState<ShellToastState | null>(null)
   const [homeMemoReceipt, setHomeMemoReceipt] = React.useState<HomeMemoReceipt | null>(null)
   const [homeMemoNotice, setHomeMemoNotice] = React.useState<string | null>(null)
@@ -319,9 +322,9 @@ export function AppShell({ multiPlanRuntime, systemStatus }: {
   const [athleteRecordsOpen, setAthleteRecordsOpen] = React.useState(false)
   const [homeDetailOrigin, setHomeDetailOrigin] = React.useState<"home" | "rewards">("home")
   const scrollRegionRef = React.useRef<HTMLElement>(null)
-  const [utilityView, setUtilityView] = React.useState<"more" | "guide" | "minji" | "content" | "rewards" | "minigame" | null>(() => hasGarminCallback() ? "more" : arenaInvitation() || new URLSearchParams(location.search).get("games") === "lounge" ? "minigame" : null)
+  const [utilityView, setUtilityView] = React.useState<"more" | "guide" | "minji" | "content" | "rewards" | "minigame" | null>(() => hasWearableCallback() ? "more" : arenaInvitation() || new URLSearchParams(location.search).get("games") === "lounge" ? "minigame" : null)
   const [utilityOrigin, setUtilityOrigin] = React.useState<"home" | "more">(() => new URLSearchParams(location.search).get("games") === "lounge" ? "home" : "more")
-  const [moreView, setMoreView] = React.useState<MoreView>(() => hasGarminCallback() ? "connections" : "tools")
+  const [moreView, setMoreView] = React.useState<MoreView>(() => hasWearableCallback() ? "connections" : "tools")
   const moreVisibleRef = React.useRef(false)
   moreVisibleRef.current = v.tab === "home" && utilityView === "more" && !v.accountOpen && !v.restoreOpen
   const [decorationInitialDate, setDecorationInitialDate] = React.useState<string | undefined>()

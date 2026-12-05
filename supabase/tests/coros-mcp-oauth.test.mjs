@@ -129,8 +129,12 @@ test('provider denial consumes state without returning provider error', async ()
   assert.equal(result.connected, false); assert.ok(!JSON.stringify(result).includes('private'))
   await rejects(h.api.complete(args), 'CALLBACK_REJECTED'); assert.equal(h.calls.length, 3)
 })
-test('token validation rejects missing scope, expanded scope, token type, expiry, and empty refresh', async () => {
-  for (const patch of [{ scope: undefined }, { scope: 'mcp.tools write' }, { scope: 'profile' }, { token_type: 'MAC' }, { expires_in: 0 }, { expires_in: '3600' }, { refresh_token: '' }]) {
+test('scope omitted from first token defaults only to the authenticated transaction scope (RFC 6749 section 5.1)', async () => {
+  const h=harness(), args=await h.begin(); h.token=async()=>json({access_token:'mock',token_type:'Bearer',expires_in:60});
+  await h.api.complete(args); assert.equal(h.store.records.get('alice').credential.scope,'mcp.tools')
+})
+test('token validation rejects expanded scope, token type, expiry, and empty refresh', async () => {
+  for (const patch of [{ scope: null }, { scope: 'mcp.tools write' }, { scope: 'profile' }, { token_type: 'MAC' }, { expires_in: 0 }, { expires_in: '3600' }, { refresh_token: '' }]) {
     const h = harness(); const args = await h.begin()
     h.token = async () => json({ access_token: 'private', refresh_token: 'private-refresh', token_type: 'Bearer', expires_in: 3600, scope: 'mcp.tools', ...patch })
     await assert.rejects(h.api.complete(args), /^Error: COROS_OAUTH_[A-Z_]+$/u)
