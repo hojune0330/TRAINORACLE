@@ -1,5 +1,6 @@
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
+import { randomUUID } from 'node:crypto'
 import { readFileSync, readdirSync } from 'node:fs'
 import { PGlite } from '@electric-sql/pglite'
 import { pgcrypto } from '@electric-sql/pglite/contrib/pgcrypto'
@@ -41,7 +42,8 @@ before(async()=>{
   for(const name of readdirSync(root).filter(name=>/^[0-9]{4}_.+[.]sql$/u.test(name)&&name<'0066'&&!name.startsWith('0062_')).sort()) await load(name)
   for(const name of ['20261104145316_account_legal_version_20261104.sql',
     '20261114035856_oauth_credential_auth_method_fix.sql','20261114042129_password_account_auth_channel.sql',
-    '20261205123000_coros_mcp_encrypted_store.sql']) await load(name)
+    '20261104103908_garmin_integration_runtime.sql',
+    '20261205123000_coros_mcp_encrypted_store.sql','20261207120000_wearable_oauth_return.sql']) await load(name)
   await approveSyntheticOracleStorage(db)
   for(const name of ['ACCOUNT','AUTH_OAUTH','DEVICE_INTEGRATION']) await setGate(name,true)
   for(const [id,sid] of [[A,SA],[B,SB]]) {
@@ -98,6 +100,76 @@ test('authenticated authority is owner/session/revision-bound, service checks fl
   await role('service_role')
   await assert.rejects(state('read'),/COROS_MCP_ACCESS_DENIED/u)
   await owner('update auth.sessions set not_after=null where id=$1',[SA])
+})
+
+test('COROS mailbox binds provider attempts, denies other sessions and clears on encrypted state change',async()=>{
+  const first=Buffer.alloc(32,21).toString('hex')
+  const second=Buffer.alloc(32,22).toString('hex')
+  const envelope=Buffer.alloc(32,24).toString('base64url')
+  const arm=(digest,expiry='5 minutes')=>db.query("select public.arm_wearable_oauth_return('coros',$1,clock_timestamp()+$2::interval)",[digest,expiry])
+  const read=digest=>value("select public.read_wearable_oauth_return('coros',$1) value",[digest])
+  const deposit=digest=>db.query("select public.deposit_wearable_oauth_return('coros',$1,$2)",[digest,envelope])
+  const bind=(digest,expected,version)=>value(
+    "select public.store_coros_mcp_oauth_return($1,$2,1,array['AUTH_OAUTH'],$3,$4,$5,$6,$7,clock_timestamp()+interval '5 minutes') value",
+    [A,SA,expected,version,iv,blob,digest])
+  const sameOwnerOtherSession=randomUUID()
+  const firstVersion=randomUUID()
+  const nextVersion=randomUUID()
+  await setGate('COROS_MCP',true)
+  await owner('delete from public.coros_mcp_owner_state where user_id=$1',[A])
+  await owner('insert into auth.sessions(id,user_id) values($1,$2)',[sameOwnerOtherSession,A])
+  await auth()
+  await assert.rejects(arm(first),{code:'42501'})
+  await assert.rejects(bind(first,null,firstVersion),{code:'42501'})
+  await role('service_role')
+  assert.deepEqual(await bind(first,null,firstVersion),{ok:true})
+
+  await role('anon')
+  await assert.rejects(arm(first),{code:'42501'})
+  await deposit(first)
+  await auth(B,SB)
+  assert.equal(await read(first),null)
+  await assert.rejects(arm(first),{code:'42501'})
+  await auth(A,sameOwnerOtherSession)
+  assert.equal(await read(first),null)
+  await assert.rejects(arm(first),{code:'42501'})
+  await auth()
+  assert.equal(await read(first),null,'an early callback cannot deposit before the initiating session arms it')
+  await assert.rejects(arm(first,'11 minutes'),{code:'22023'})
+  await assert.rejects(arm(second),{code:'42501'})
+  await arm(first)
+  await role('anon')
+  await deposit(first)
+  await auth()
+  assert.equal(await read(first),envelope)
+  await arm(first)
+  assert.equal(await read(first),envelope)
+  await role('service_role')
+  assert.deepEqual(await bind(second,null,nextVersion),{ok:false},'a stale CAS cannot supersede the active return')
+  await auth()
+  assert.equal(await read(first),envelope)
+
+  await role('service_role')
+  assert.deepEqual(await bind(second,firstVersion,nextVersion),{ok:true})
+  await auth()
+  await assert.rejects(arm(first),{code:'42501'})
+  await arm(second)
+  await role('anon')
+  await deposit(first)
+  await deposit(second)
+  await auth()
+  assert.equal(await read(first),null)
+  assert.equal(await read(second),envelope)
+  await owner('update wearable_oauth_private.coros_returns set expires_at=clock_timestamp() where user_id=$1',[A])
+  await auth()
+  assert.equal(await read(second),null)
+  await assert.rejects(arm(second),{code:'42501'})
+  await owner('select wearable_oauth_private.erase_expired_returns()')
+  assert.equal((await owner('select count(*)::int n from wearable_oauth_private.coros_returns where user_id=$1',[A])).rows[0].n,0)
+  await role('service_role')
+  assert.deepEqual(await bind(second,nextVersion,firstVersion),{ok:true})
+  assert.deepEqual(await state('cas',{old:firstVersion,version:randomUUID()}),{ok:true})
+  assert.equal((await owner('select count(*)::int n from wearable_oauth_private.coros_returns where user_id=$1',[A])).rows[0].n,0)
 })
 
 test('withdrawal and account deletion erase only the matching credential and invalidate old CAS',async()=>{

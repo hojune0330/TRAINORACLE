@@ -264,7 +264,10 @@ Runtime-only environment variables (values are never printed by this service):
 - `SUPABASE_URL`, `SUPABASE_ANON_KEY`; the relay also needs the existing protected
   server `SUPABASE_SERVICE_ROLE_KEY`, never a browser value.
 - `TRAINORACLE_GARMIN_ENABLED=true` is an additional switch, default false.
-- `TRAINORACLE_GARMIN_ALLOWED_ORIGINS` exact HTTPS origins, comma-separated.
+- `TRAINORACLE_GARMIN_ALLOWED_ORIGINS` lists the web origins, comma-separated.
+  The iOS and Android bundles use the exact origins `capacitor://localhost`
+  and `https://localhost`. Set `TRAINORACLE_GARMIN_NATIVE_ENABLED=false` to
+  disable their automatic inclusion. Every user action still requires a JWT.
 - `TRAINORACLE_GARMIN_ATTESTATION_JSON`: `{keyId,key}` 32-byte base64 HMAC key with
   matching RUNTIME scope. `TRAINORACLE_GARMIN_RELAY_ATTESTATION_JSON` must use a
   different RELAY-scoped key. No keys are inserted by the schema candidate.
@@ -284,6 +287,34 @@ Runtime-only environment variables (values are never printed by this service):
   `https://trainoracle.io/?garmin_callback=1`). This separates Garmin codes from
   Supabase login codes; no arbitrary return URL is accepted.
 - `TRAINORACLE_GARMIN_PUSH_ENABLED` and the pinned proxy list described above.
+
+### Returning from Garmin Connect on a phone
+
+The registered HTTPS callback serves both browser and native flows. A return
+in the initiating tab goes directly to the authenticated completion action.
+A new browser context can send an AES-GCM encrypted response to a short-lived
+slot on the original attempt. The initiating session reads it on foreground,
+cold start, or while waiting on screen. A tab sharing the same login can
+continue locally after an authenticated read. An isolated browser offers
+`io.trainoracle.app://oauth/return` to wake the installed bundle. This URL is
+constant. All account binding and PKCE exchange happen in the original session.
+Home-screen web app users can reopen the original icon.
+
+Roll out in this order:
+
+1. Apply the existing `20261205123000_coros_mcp_encrypted_store.sql` prerequisite
+   and `20261207120000_wearable_oauth_return.sql`. The former creates the
+   COROS state table with its feature flag off. The existing Garmin minute job
+   clears expired response envelopes.
+2. Release the Garmin Edge handler and the updated COROS MCP handler before the
+   canonical web callback. Check exact-origin OPTIONS for both native origins.
+3. Build the matching online OAuth mobile profile from TRAINORACLE-MOBILE.
+   In a consented account start a fresh attempt, approve it in Garmin Connect,
+   and return to TrainOracle. Check `complete` succeeded, the attempt has a
+   consumption timestamp, and the same connection reads `ACTIVE`. Repeat
+   for the signed iOS/Android apps and the two mobile browsers. Expired codes
+   from a previous release cannot validate the new path. Use only aggregate
+   status and timestamps as evidence; keep codes, subject IDs and tokens private.
 
 `allowedSummaryFields` defaults to `[]` and is included in `configHash`. Before
 registering a real application/profile, review the exact list and bind its new

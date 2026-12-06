@@ -35,6 +35,7 @@ import { LogEntry } from "./screens/LogEntry"
 import { DeferredMobileScreens } from "./DeferredMobileScreens"
 import { accountFeatureEnabled } from "./domain/account/config"
 import { hasGarminCallback } from "./domain/account/garmin-integration"
+import { hasPendingWearableReturn } from "./domain/account/wearable-oauth-handoff"
 import { hasCorosMcpCallback } from "./domain/account/coros-mcp-integration"
 import { refreshAccountJournalRecordsForImport } from "./domain/account/account-journal-record-service"
 import { loungeEntryIntent } from "./domain/lounge/entry-intent"
@@ -223,7 +224,7 @@ function ConnectionAccountBackBoundary({ enabled, onBack, children }: {
   return <>{children}</>
 }
 
-const hasWearableCallback = () => hasGarminCallback() || hasCorosMcpCallback()
+const hasWearableCallback = () => hasGarminCallback() || hasCorosMcpCallback() || hasPendingWearableReturn()
 
 export function AppShell({ multiPlanRuntime, systemStatus }: {
   readonly multiPlanRuntime?: AppShellMultiPlanRuntime

@@ -4,7 +4,8 @@ import { accountDeletionBoundaryState, onAccountDeletionBoundaryChange } from ".
 import { activeLocalAccount, localJournalScopeGeneration, onLocalJournalScopeChange } from "../domain/account/local-journal-ownership"
 import { isStorageTransmissionHeld } from "../domain/account/storage-transmission-hold"
 import {
-  corosMcpEndpoint, hasCorosMcpCallback, prepareCorosMcpRedirect, requestCorosMcp, takeCorosMcpCallback,
+  corosMcpEndpoint, forgetCorosMcpAttempt, hasCorosMcpCallback, openCorosMcpAuthorization, prepareCorosMcpRedirect,
+  requestCorosMcp, takeCorosMcpCallback, watchCorosMcpCallback,
   type CorosError, type CorosRecord, type CorosRegion, type CorosRequest, type CorosStatus, type CorosTransport,
 } from "../domain/account/coros-mcp-integration"
 
@@ -23,7 +24,6 @@ const errors: Record<CorosError, string> = {
   UNAVAILABLE: "코로스 연결 상태를 확인하지 못했어요. 잠시 뒤 다시 시도해 주세요.",
 }
 
-const defaultNavigate = (url: string) => window.location.assign(url)
 const timeFormat = new Intl.DateTimeFormat("ko-KR", { dateStyle: "medium", timeStyle: "short" })
 type PanelProps = {
   ownerId: string | null
@@ -34,7 +34,7 @@ type PanelProps = {
 }
 
 export function CorosConnectionPanel({
-  ownerId, transport = requestCorosMcp, navigate = defaultNavigate, onOpenAccount, onOpenStorageSettings,
+  ownerId, transport = requestCorosMcp, navigate, onOpenAccount, onOpenStorageSettings,
 }: PanelProps) {
   if (!corosMcpEndpoint()) return null
   if (!ownerId) return <section aria-label="코로스 연결" className="coros-panel">
@@ -46,7 +46,7 @@ export function CorosConnectionPanel({
 }
 
 function ConnectedPanel({ ownerId, transport, navigate, onOpenStorageSettings, onOpenAccount }: {
-  ownerId: string; transport: CorosTransport; navigate: (url: string) => void
+  ownerId: string; transport: CorosTransport; navigate?: (url: string) => void
   onOpenStorageSettings?: () => void; onOpenAccount?: () => void
 }) {
   const id = useId()
@@ -95,10 +95,12 @@ function ConnectedPanel({ ownerId, transport, navigate, onOpenStorageSettings, o
         const safe = prepareCorosMcpRedirect({ authorizationUrl: result.data.authorizationUrl, region: request.region,
           revision: result.revision, owner: ownerId })
         if (!safe) { setProblem("CALLBACK_INVALID"); return }
-        navigate(safe)
+        if (navigate) navigate(safe)
+        else await openCorosMcpAuthorization(safe, ownerId, isCurrent)
       } else if (request.action === "complete") {
         setNotice(result.data.connected ? "코로스 계정을 연결했어요. 이제 운동을 불러올 수 있어요." : "코로스 연결을 완료하지 않았어요.")
       } else if (request.action === "disconnect") {
+        forgetCorosMcpAttempt(ownerId)
         setDisconnectReview(false)
         setConfirmed(false)
         setNotice("트레인오라클에서 코로스 연결을 끊었어요. 코로스에서도 권한을 지우려면 코로스 설정을 확인해 주세요.")
@@ -128,10 +130,16 @@ function ConnectedPanel({ ownerId, transport, navigate, onOpenStorageSettings, o
     }
     const stopScope = onLocalJournalScopeChange(invalidate)
     const stopDeletion = onAccountDeletionBoundaryChange(owner => { if (owner === ownerId) invalidate() })
+    const stopReturn = watchCorosMcpCallback(ownerId, () => active && ownsScope(), (request, revision) => {
+      operation.current?.abort()
+      operation.current = null
+      void send(request, revision)
+    })
     const onStorage = () => { if (!ownsScope()) invalidate() }
     window.addEventListener("storage", onStorage)
     queueMicrotask(() => {
       if (!active || !ownsScope()) return
+      if (operation.current) return
       if (hasCorosMcpCallback()) {
         const callback = takeCorosMcpCallback(ownerId)
         if (callback) void send(callback.request, callback.revision)
@@ -144,6 +152,7 @@ function ConnectedPanel({ ownerId, transport, navigate, onOpenStorageSettings, o
       operation.current = null
       stopScope()
       stopDeletion()
+      stopReturn()
       window.removeEventListener("storage", onStorage)
     }
   }, [ownerId, ownsScope, send])

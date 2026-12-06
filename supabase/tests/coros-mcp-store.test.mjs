@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
 import { createCorosMcpStore } from '../functions/_shared/coros-mcp-store.mjs'
 
 const A='a1111111-1111-4111-8111-111111111111', B='b2222222-2222-4222-8222-222222222222'
@@ -10,6 +11,7 @@ const pending = () => ({...empty(),generation:1,status:'authorizing',pending:{ve
 const denied = { data:null,error:{code:'42501',message:'DO_NOT_LEAK'} }
 function fixture({ initial = null, acceptCas = true } = {}) {
   let state=initial, writes=0, conflicts=0, authReads=0, actions=0, authorized=true
+  const registered=[]
   const config = {
     client: { rpc: async (fn,args) => {
       assert.equal(fn, 'authorize_coros_mcp_state')
@@ -18,19 +20,20 @@ function fixture({ initial = null, acceptCas = true } = {}) {
       return authorized ? {data:['AUTH_OAUTH'],error:null} : denied
     } },
     service: { rpc: async (fn,args) => {
-      assert.equal(fn, 'access_coros_mcp_state')
+      assert.ok(['access_coros_mcp_state','store_coros_mcp_oauth_return'].includes(fn))
       assert.deepEqual(args.p_channels,['AUTH_OAUTH'])
       actions++
       if (!authorized) return denied
       if(args.p_mode==='read') return {data:state ?? {version:null},error:null}
-      assert.equal(args.p_mode,'cas')
+      if (fn === 'access_coros_mcp_state') assert.equal(args.p_mode,'cas')
       if(!acceptCas || (state?.version ?? null)!==args.p_expected) { conflicts++; return {data:{ok:false},error:null} }
+      if (fn === 'store_coros_mcp_oauth_return') registered.push(args)
       writes++
       state={version:args.p_version,iv:args.p_iv,ciphertext:args.p_ciphertext}
       return {data:{ok:true},error:null}
     } }, ownerId:A,sessionId:SA,revision:1,key,
   }
-  return {config, setAuthorized(value){authorized=value}, snapshot:()=>state,
+  return {config, registered, setAuthorized(value){authorized=value}, snapshot:()=>state,
     counts:()=>({writes,conflicts,authReads,actions})}
 }
 
@@ -119,3 +122,21 @@ test('only the allowlisted rollout-off database error is distinguished from a tr
   const storeWithServiceError=await createCorosMcpStore({...db.config,service})
   await assert.rejects(storeWithServiceError.read(A),{message:'COROS_OAUTH_FAILED'})
 })
+
+test('authorizing CAS only sends the digest of the new pending state with original session and expiry',async()=>{
+  const db=fixture()
+  const store=await createCorosMcpStore(db.config)
+  const state='a'.repeat(43)
+  const expiresAt=Date.now()+300000
+  const authorization={...pending(),pending:{state,expiresAt,sessionId:SA,verifier:'synthetic-verifier'}}
+  await store.atomic(A,()=>({record:authorization}))
+  await store.atomic(A,record=>({record}))
+  assert.equal(db.registered.length,1)
+  const bind=db.registered[0]
+  assert.equal(bind.p_owner,A)
+  assert.equal(bind.p_session,SA)
+  assert.equal(bind.p_digest,createHash('sha256').update(state).digest('hex'))
+  assert.equal(bind.p_expires_at,new Date(expiresAt).toISOString())
+  assert.equal(JSON.stringify(bind).includes(state),false)
+  assert.equal(JSON.stringify(bind).includes('synthetic-verifier'),false)
+});

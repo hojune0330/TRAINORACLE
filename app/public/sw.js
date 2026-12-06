@@ -36,6 +36,13 @@ self.addEventListener("fetch", (e) => {
   if (url.origin !== self.location.origin) return; // 외부 요청은 관여하지 않음
   // Recovery probes must reach the server, not an offline shell.
   if (url.searchParams.has("screen-recovery-check")) return;
+  // A cached Response also retains its URL. Never replace the offline shell
+  // with a response whose navigation URL includes one-time credentials.
+  if (req.mode === "navigate" && (url.searchParams.has("garmin_callback") || url.searchParams.has("coros_callback"))) {
+    e.respondWith(fetch(req, { cache: "no-store" }).catch(() =>
+      caches.open(VERSION).then(cache => cache.match("./")).then(hit => hit || Response.error())));
+    return;
+  }
   // The standalone quiz has its own HTML entry; keep the offline app shell intact.
   if (url.pathname.startsWith(RUN_BTI_PATH)) return;
 

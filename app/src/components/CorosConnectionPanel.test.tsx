@@ -1,12 +1,20 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { CorosConnectionPanel } from "./CorosConnectionPanel"
 import { setActiveLocalAccount } from "../domain/account/local-journal-ownership"
 import { captureCorosMcpCallback, prepareCorosMcpRedirect, type CorosTransport } from "../domain/account/coros-mcp-integration"
+import { armWearableReturn, openWearableAuthorization, watchWearableReturn } from "../domain/account/wearable-oauth-handoff"
 import { StrictMode } from "react"
 
 vi.mock("../domain/account/config", () => ({
   accountConfig: () => ({ url: "https://example.supabase.co", anonKey: "test-opaque-public-key" }),
+}))
+
+vi.mock("../domain/account/wearable-oauth-handoff", async importOriginal => ({
+  ...await importOriginal<typeof import("../domain/account/wearable-oauth-handoff")>(),
+  armWearableReturn: vi.fn(async () => {}),
+  openWearableAuthorization: vi.fn(async () => {}),
+  watchWearableReturn: vi.fn(() => () => {}),
 }))
 
 const owner = "938f9efa-7cea-467b-a9a6-54543a8b0a67"
@@ -30,8 +38,10 @@ afterEach(() => {
   cleanup()
   window.history.replaceState(null, "", "/")
   sessionStorage.clear()
+  localStorage.removeItem("trainoracle.coros-connect.v1")
   setActiveLocalAccount(null)
   vi.unstubAllEnvs()
+  vi.restoreAllMocks()
 })
 
 describe("COROS connection UI", () => {
@@ -66,6 +76,60 @@ describe("COROS connection UI", () => {
     expect(transport).toHaveBeenCalledOnce()
     expect(transport.mock.calls[0]?.[1]).toEqual({ action: "complete", state, code: "test-code" })
     expect(transport.mock.calls[0]?.[3]?.(5)).toBe(false)
+  })
+
+  it("arms the default browser handoff and completes a matching return during a status request", async () => {
+    transport.mockResolvedValueOnce({ ok: true, data: disconnected, revision: 4 })
+      .mockResolvedValueOnce({ ok: true, data: { ...disconnected, pending: true, authorizationUrl: authUrl }, revision: 4 })
+      .mockImplementationOnce(() => new Promise(() => {}))
+      .mockResolvedValueOnce({ ok: true, data: connected, revision: 4 })
+    render(<CorosConnectionPanel ownerId={owner} transport={transport} />)
+    const connect = await screen.findByRole("button", { name: "코로스 연결" })
+    fireEvent.change(screen.getByRole("combobox", { name: "코로스 계정 지역" }), { target: { value: "us" } })
+    fireEvent.click(screen.getByRole("checkbox", { name: /최근 운동을 불러오는 데 동의/ }))
+    fireEvent.click(connect)
+    await waitFor(() => expect(openWearableAuthorization).toHaveBeenCalledWith(authUrl))
+    expect(armWearableReturn).toHaveBeenCalledWith("coros", state, expect.any(Number))
+    expect(vi.mocked(armWearableReturn).mock.invocationCallOrder[0]).toBeLessThan(vi.mocked(openWearableAuthorization).mock.invocationCallOrder[0]!)
+
+    const refresh = await screen.findByRole("button", { name: "현재 상태 확인" })
+    await waitFor(() => expect(refresh).toBeEnabled())
+    fireEvent.click(refresh)
+    const statusSignal = transport.mock.calls[2]?.[2]
+    const [, getState, receive] = vi.mocked(watchWearableReturn).mock.lastCall!
+    expect(getState()).toBe(state)
+    act(() => receive("z".repeat(43), "wrong-state"))
+    expect(transport).toHaveBeenCalledTimes(3)
+    act(() => receive(state, "test-return-code"))
+    expect(statusSignal?.aborted).toBe(true)
+    expect(await screen.findByText("코로스 계정을 연결했어요. 이제 운동을 불러올 수 있어요.")).toBeVisible()
+    act(() => receive(state, "replayed-code"))
+    expect(transport.mock.calls[3]?.[1]).toEqual({ action: "complete", state, code: "test-return-code" })
+    expect(transport.mock.calls[3]?.[3]?.(5)).toBe(false)
+    expect(transport).toHaveBeenCalledTimes(4)
+    expect(JSON.stringify(sessionStorage)).not.toContain("test-return-code")
+    expect(JSON.stringify(localStorage)).not.toContain("test-return-code")
+  })
+
+  it("does not use an expired browser return or transfer a live attempt across an account change", async () => {
+    transport.mockResolvedValueOnce({ ok: true, data: disconnected, revision: 4 })
+    const now = Date.now()
+    const clock = vi.spyOn(Date, "now").mockReturnValue(now)
+    prepareCorosMcpRedirect({ authorizationUrl: authUrl, region: "us", revision: 4, owner })
+    render(<CorosConnectionPanel ownerId={owner} transport={transport} navigate={navigate} />)
+    await screen.findByRole("button", { name: "코로스 연결" })
+    const [, getState, receive] = vi.mocked(watchWearableReturn).mock.lastCall!
+    expect(getState()).toBe(state)
+    clock.mockReturnValue(now + 5 * 60 * 1000)
+    expect(getState()).toBeNull()
+    act(() => receive(state, null))
+    expect(transport).toHaveBeenCalledTimes(1)
+
+    clock.mockReturnValue(now)
+    act(() => setActiveLocalAccount("a890874a-1891-4156-acce-6f6a7645d220"))
+    expect(getState()).toBeNull()
+    act(() => receive(state, "wrong-account-code"))
+    expect(transport).toHaveBeenCalledTimes(1)
   })
 
   it("shows the bounded manual preview without saving to the diary", async () => {

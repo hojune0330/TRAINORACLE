@@ -50,6 +50,8 @@ before(async()=>{
   await db.exec(await readFile(new URL('./schema-revision-recheck-candidate.sql',import.meta.url),'utf8'));
   await db.exec(await readFile(new URL('./schema-distinct-activity-candidate.sql',import.meta.url),'utf8'));
   await db.exec(await readFile(new URL('../../supabase/migrations/20261123090000_garmin_weekly_distance.sql',import.meta.url),'utf8'));
+  await db.exec(await readFile(new URL('../../supabase/migrations/20261205123000_coros_mcp_encrypted_store.sql',import.meta.url),'utf8'));
+  await db.exec(await readFile(new URL('../../supabase/migrations/20261207120000_wearable_oauth_return.sql',import.meta.url),'utf8'));
   for (const role of ['anon','authenticated','service_role']) {
     const {rows}=await db.query("select has_function_privilege($1,'public.garmin_weekly_distance_snapshot(uuid,uuid,uuid,date,text)','EXECUTE') as direct",[role]);
     assert.equal(rows[0].direct,false);
@@ -621,6 +623,66 @@ test('ACCOUNT stop during token exchange retains only its encrypted successor fo
     assert.equal(providerCalls.filter(x=>x.url==='/revoke').at(-1).body.token,'PRIVATE_ROTATED_REFRESH_CANARY');
   }finally{providerHook=null;await admin("update public.service_feature_controls set enabled=true where feature_key='ACCOUNT'");}
 });
+test('wearable mailbox keeps only the current Garmin state and completes ACTIVE through the real HTTP handler',async()=>{
+  const first=await call({action:'connect'});
+  const start=await call({action:'connect'});
+  assert.equal(first.status,200);
+  assert.equal(start.status,200);
+  assert.notEqual(start.data.state,first.data.state);
+  const stateDigest=createHash('sha256').update(start.data.state).digest('hex');
+  const supersededDigest=createHash('sha256').update(first.data.state).digest('hex');
+  const missingDigest=Buffer.alloc(32,19).toString('hex');
+  const code='mailbox-provider-code';
+  const material=createHash('sha256').update('trainoracle:wearable-return:v1:garmin:'+start.data.state).digest();
+  const key=await crypto.subtle.importKey('raw',material,'AES-GCM',false,['encrypt','decrypt']);
+  const iv=crypto.getRandomValues(new Uint8Array(12));
+  const payload=Buffer.from('1'+code);
+  const encrypted=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,payload);
+  const envelope=Buffer.concat([iv,Buffer.from(encrypted)]).toString('base64url');
+  const overwrite=Buffer.alloc(60,11).toString('base64url');
+  const read=async digest=>(await db.query("select public.read_wearable_oauth_return('garmin',$1) envelope",[digest])).rows[0].envelope;
+  const deposit=async (digest,blob)=>(await db.query("select public.deposit_wearable_oauth_return('garmin',$1,$2) deposited",[digest,blob])).rows[0].deposited;
+  const sameOwnerOtherSession=randomUUID();
+  await admin('insert into auth.sessions(id,user_id) values($1,$2)',[sameOwnerOtherSession,owner]);
+  await db.exec('reset role; set role anon');
+  await assert.rejects(read(stateDigest),/permission denied/);
+  await assert.rejects(db.query('select return_envelope from public.garmin_oauth_attempts'),/permission denied/);
+  assert.equal(await deposit(missingDigest,envelope),await deposit(supersededDigest,envelope));
+  assert.equal(await deposit(stateDigest,envelope),await deposit(stateDigest,overwrite));
+
+  await setOracleAuth(db,other,otherSid);
+  assert.equal(await read(stateDigest),null);
+  await setOracleAuth(db,owner,sameOwnerOtherSession);
+  assert.equal(await read(stateDigest),null);
+  await setOracleAuth(db,owner,sid);
+  assert.equal(await read(supersededDigest),null);
+  assert.equal(await read(missingDigest),null);
+  const returned=await read(stateDigest);
+  assert.equal(returned,envelope);
+  assert.equal(returned.includes(code),false);
+  const packed=Buffer.from(returned,'base64url');
+  const decrypted=Buffer.from(await crypto.subtle.decrypt({name:'AES-GCM',iv:packed.subarray(0,12)},key,packed.subarray(12)));
+  assert.equal(decrypted[0],'1'.charCodeAt(0));
+  lastChallenge=new URL(start.data.authorizationUrl).searchParams.get('code_challenge');
+  const completed=await call({action:'complete',state:start.data.state,code:decrypted.subarray(1).toString()});
+  assert.equal(completed.status,200,JSON.stringify(completed));
+  const status=await call({action:'status'});
+  assert.equal(status.data.connection.state,'ACTIVE');
+  const persisted=await admin('select c.subject_hash,a.return_envelope,a.consumed_at from public.garmin_connections c join public.garmin_oauth_attempts a using(user_id) where c.user_id=$1',[owner]);
+  assert.equal(persisted.rows[0].subject_hash,sign(identityKey,'garmin-subject-v1:'+subject));
+  assert.equal(persisted.rows[0].return_envelope,null);
+  assert.ok(persisted.rows[0].consumed_at);
+  await db.exec('reset role; set role anon');
+  assert.equal(await deposit(stateDigest,overwrite),await deposit(missingDigest,overwrite));
+  await setOracleAuth(db,owner,sid);
+  assert.equal(await read(stateDigest),null);
+  const replay=await call({action:'complete',state:start.data.state,code});
+  assert.equal(replay.status,200);
+  const exchanges=providerCalls.filter(request=>request.url==='/token');
+  assert.equal(exchanges.length,1);
+  assert.equal(exchanges[0].body.code,code);
+});
+
 test('real purpose-consent withdrawal erases new inbox/parts/credentials and old journal; late events remain denied',async()=>{
   const c=await connect(),received=await receive(c);assert.equal((await confirm(received)).status,200);
   await setOracleAuth(db,owner,sid);const withdrawn=(await db.query('select public.set_account_storage_consent($1,$2,1,$3,false,false) value',[owner,sid,'2026-10-05'])).rows[0].value;assert.equal(withdrawn.healthStorage,false);

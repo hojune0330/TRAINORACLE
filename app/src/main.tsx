@@ -11,7 +11,9 @@ import { captureEmailAuthCallbackFromUrl } from "./domain/account/email-auth-cal
 import { captureOAuthAuthCallbackFromUrl } from "./domain/account/oauth-auth-callback"
 import { capturePasswordAuthCallbackFromUrl } from "./domain/account/password-auth"
 import { captureGarminCallback } from "./domain/account/garmin-integration"
-import { captureCorosMcpCallback } from "./domain/account/coros-mcp-integration"
+import { captureCorosMcpCallback, corosMcpEndpoint } from "./domain/account/coros-mcp-integration"
+import { captureExternalWearableReturn } from "./domain/account/wearable-oauth-handoff"
+import { WearableOAuthReturn } from "./components/WearableOAuthReturn"
 import { retireSharedOriginAuthCredentials } from "./domain/account/auth-origin"
 
 // 토큰 단일 소스: 저장소 루트 CSS를 직접 import (이중 정의 금지)
@@ -46,9 +48,14 @@ const showTrainingLexicon = new URLSearchParams(window.location.search).get("ter
 // in-memory value exactly once.
 // Wearable authorization codes belong to their own server-side exchanges, never
 // the application's Supabase login callback. Scrub them before either consumer.
-captureCorosMcpCallback()
-captureGarminCallback()
-if (!capturePasswordAuthCallbackFromUrl()) {
+const externalReturn = captureExternalWearableReturn(corosMcpEndpoint() !== null)
+const wearableCallbackUrl = new URLSearchParams(window.location.search)
+const sameTabWearable = wearableCallbackUrl.has("garmin_callback") || wearableCallbackUrl.has("coros_callback")
+if (!externalReturn) {
+  captureCorosMcpCallback()
+  captureGarminCallback()
+}
+if (!externalReturn && !sameTabWearable && !capturePasswordAuthCallbackFromUrl()) {
   captureEmailAuthCallbackFromUrl()
   captureOAuthAuthCallbackFromUrl()
 }
@@ -68,7 +75,7 @@ if (import.meta.env.DEV && !showP3PaceHarness && new URLSearchParams(window.loca
 }
 
 // PWA: service worker 등록 (배포 base 경로가 달라도 동작하도록 BASE_URL 기준 상대 등록)
-if ("serviceWorker" in navigator) {
+if (!externalReturn && "serviceWorker" in navigator) {
   window.addEventListener("load", () => {
     const base = import.meta.env.BASE_URL || "/"
     registerAppServiceWorker(base)
@@ -90,7 +97,9 @@ function renderRoot(content: React.ReactNode): void {
   )
 }
 
-if (showTrainingLexicon) {
+if (externalReturn) {
+  renderRoot(<WearableOAuthReturn result={externalReturn} />)
+} else if (showTrainingLexicon) {
   renderRoot(<TrainingLexiconRoute />)
 } else if (showFeedbackBoard) {
   renderRoot(<FeedbackBoardRoute />)

@@ -58,16 +58,24 @@ export async function createCorosMcpStore({ client, service, ownerId, sessionId,
   function checkAccount(accountId) {
     if (accountId !== ownerId) throw fail('ACCESS_DENIED')
   }
-  async function access(mode, expected = null, envelope = null) {
+  async function access(mode, expected = null, envelope = null, pending = null) {
     const channels = await rpc(client, 'authorize_coros_mcp_state', owner)
     if (!Array.isArray(channels) || !channels.length || channels.length > 3
       || new Set(channels).size !== channels.length || !channels.every(name => channelNames.has(name))) {
       throw fail('ACCESS_DENIED')
     }
-    return rpc(service, 'access_coros_mcp_state', {
-      ...owner, p_channels: channels, p_mode: mode, p_expected: expected,
+    const write = {
+      ...owner, p_channels: channels, p_expected: expected,
       p_version: envelope?.version ?? null, p_iv: envelope?.iv ?? null, p_ciphertext: envelope?.ciphertext ?? null,
-    })
+    }
+    if (pending) {
+      const hashed = new Uint8Array(await crypto.subtle.digest('SHA-256', encoder.encode(pending.state)))
+      const digest = Array.from(hashed, byte => byte.toString(16).padStart(2, '0')).join('')
+      return rpc(service, 'store_coros_mcp_oauth_return', {
+        ...write, p_digest: digest, p_expires_at: new Date(pending.expiresAt).toISOString(),
+      })
+    }
+    return rpc(service, 'access_coros_mcp_state', { ...write, p_mode: mode })
   }
   const aad = version => encoder.encode(JSON.stringify(['TrainOracle', 'COROS_MCP', 1, ownerId, revision, version]))
   async function readSnapshot() {
@@ -116,7 +124,9 @@ export async function createCorosMcpStore({ client, service, ownerId, sessionId,
         try { plain = JSON.stringify(next.record) } catch { throw fail('STORE_INVALID') }
         if (typeof plain !== 'string') throw fail('STORE_INVALID')
         if (plain === snapshot.plain || (snapshot.version === null && isFreshEmpty(next.record))) return next.result
-        const response = await access('cas', snapshot.version, await encrypt(plain))
+        const pending = next.record.status === 'authorizing' && next.record.pending?.sessionId === sessionId
+          ? next.record.pending : null
+        const response = await access('cas', snapshot.version, await encrypt(plain), pending)
         if (response?.ok === true) return next.result
         if (response?.ok !== false) throw fail('STORE_INVALID')
       }

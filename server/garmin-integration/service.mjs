@@ -192,7 +192,11 @@ export async function runtimeFromEnvironment(env=process.env,{inProcessTasks=fal
   if(env.TRAINORACLE_GARMIN_REVIEWED_PROFILE_JSON){try{const profile=JSON.parse(env.TRAINORACLE_GARMIN_REVIEWED_PROFILE_JSON);provider=profile.accessLevel==='STARTER'?createGarminStarterProvider(profile):undefined;}catch{provider=undefined;}}
   if(env.TRAINORACLE_JOURNAL_KEYRING_JSON&&env.TRAINORACLE_JOURNAL_ATTESTATION_JSON){journalKeyring=await importJournalKeyring(env.TRAINORACLE_JOURNAL_KEYRING_JSON);journalAttest=await importJournalAttestor(env.TRAINORACLE_JOURNAL_ATTESTATION_JSON);}
   const push=repository&&provider?.kind==='GARMIN_STARTER'?createGarminPushRuntime({repository,vault,provider,identityKey,enabled:enabled&&env.TRAINORACLE_GARMIN_PUSH_ENABLED==='true',trustedProxyAddresses:(env.TRAINORACLE_GARMIN_TRUSTED_PROXY_ADDRESSES??'').split(',').filter(Boolean)}):undefined;
-  return {...createGarminRuntime({repository,vault,provider,identityKey,relayHttpKey,journalKeyring,journalAttest,push,enabled,allowedOrigins:(env.TRAINORACLE_GARMIN_ALLOWED_ORIGINS??'').split(',').map(s=>s.trim()).filter(Boolean)}),
+  // Capacitor serves its bundled UI from these two exact origins. Origin is
+  // only a browser policy; all user actions still authenticate the bearer JWT.
+  const allowedOrigins=(env.TRAINORACLE_GARMIN_ALLOWED_ORIGINS??'').split(',').map(s=>s.trim()).filter(Boolean);
+  if(env.TRAINORACLE_GARMIN_NATIVE_ENABLED!=='false') allowedOrigins.push('capacitor://localhost','https://localhost');
+  return {...createGarminRuntime({repository,vault,provider,identityKey,relayHttpKey,journalKeyring,journalAttest,push,enabled,allowedOrigins}),
     configured:!!(repository&&vault&&provider?.isCurrent()&&identityKey&&(inProcessTasks||relayHttpKey)&&journalKeyring&&journalAttest&&env.TRAINORACLE_GARMIN_RELAY_ATTESTATION_JSON&&env.SUPABASE_SERVICE_ROLE_KEY)};
 }
 export async function serviceFromEnvironment(env=process.env){return createNodeServer((await runtimeFromEnvironment(env)).handler);}

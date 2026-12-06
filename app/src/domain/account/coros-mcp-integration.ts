@@ -6,6 +6,10 @@ import { storageConsentSchema } from "./storage-consent"
 import { accountConfig } from "./config"
 import { supabase } from "./supabase-client"
 import { ACCOUNT_NETWORK_DEADLINE_MS } from "./account-network-deadline"
+import {
+  armWearableReturn, forgetWearableAttempt, openWearableAuthorization, readWearableAttempt,
+  rememberWearableAttempt, watchWearableReturn,
+} from "./wearable-oauth-handoff"
 
 const origins = { us: "https://mcpus.coros.com", eu: "https://mcpeu.coros.com", cn: "https://mcpcn.coros.com" } as const
 const regionSchema = z.enum(["us", "eu", "cn"])
@@ -87,13 +91,57 @@ export function takeCorosMcpCallback(owner: string): { request: CorosCompletion;
   foundCallback = false
   incoming = null
   if (!attempt || attempt.expiresAt <= Date.now()) return null
+  return claimCorosMcpCallback(owner, attempt.complete)
+}
+
+function readCorosMcpAttempt(owner: string) {
+  if (!corosMcpEndpoint()) return null
   try {
-    const parsed = pendingSchema.safeParse(JSON.parse(sessionStorage.getItem(pendingKey) ?? "null"))
-    if (!parsed.success || parsed.data.owner !== owner || parsed.data.state !== attempt.complete.state || parsed.data.expiresAt <= Date.now()) return null
-    sessionStorage.removeItem(pendingKey)
-    if (sessionStorage.getItem(pendingKey) !== null) return null
-    return { request: attempt.complete, revision: parsed.data.revision }
+    const parsed = pendingSchema.safeParse(JSON.parse(readWearableAttempt(pendingKey) ?? "null"))
+    if (!parsed.success || parsed.data.owner !== owner || parsed.data.expiresAt <= Date.now()) return null
+    return parsed.data
   } catch { return null }
+}
+
+function claimCorosMcpCallback(owner: string, request: CorosCompletion) {
+  const attempt = readCorosMcpAttempt(owner)
+  if (!attempt || attempt.state !== request.state) return null
+  forgetWearableAttempt(pendingKey, attempt.state)
+  if (readCorosMcpAttempt(owner)?.state === attempt.state) return null
+  return { request, revision: attempt.revision }
+}
+
+export function watchCorosMcpCallback(
+  owner: string, ownsScope: () => boolean, receive: (request: CorosCompletion, revision: number) => void,
+) {
+  const scope = localJournalScopeGeneration()
+  const isCurrent = () => ownsScope() && scope === localJournalScopeGeneration() && activeLocalAccount() === owner
+  return watchWearableReturn("coros", () => isCurrent() ? readCorosMcpAttempt(owner)?.state ?? null : null, (state, code) => {
+    if (!isCurrent() || (code !== null && !credentialPattern.test(code))) return
+    const request: CorosCompletion = code === null
+      ? { action: "complete", state, error: "access_denied" }
+      : { action: "complete", state, code }
+    const callback = claimCorosMcpCallback(owner, request)
+    if (callback) receive(callback.request, callback.revision)
+  })
+}
+
+export function forgetCorosMcpAttempt(owner: string) {
+  const attempt = readCorosMcpAttempt(owner)
+  if (attempt) forgetWearableAttempt(pendingKey, attempt.state)
+}
+
+export async function openCorosMcpAuthorization(url: string, owner: string, isCurrent: () => boolean) {
+  const attempt = readCorosMcpAttempt(owner)
+  if (!attempt || !isCurrent() || new URL(url).searchParams.get("state") !== attempt.state) return
+  try {
+    await armWearableReturn("coros", attempt.state, attempt.expiresAt)
+    if (!isCurrent() || readCorosMcpAttempt(owner)?.state !== attempt.state) return
+    await openWearableAuthorization(url)
+  } catch (error) {
+    forgetWearableAttempt(pendingKey, attempt.state)
+    throw error
+  }
 }
 
 export function prepareCorosMcpRedirect({ authorizationUrl, region, owner, revision }: {
@@ -113,9 +161,7 @@ export function prepareCorosMcpRedirect({ authorizationUrl, region, owner, revis
       || query.getAll("resource").length !== 1 || query.get("resource") !== origins[region] + "/mcp") return null
     const attempt = pendingSchema.safeParse({ owner, revision, state: query.get("state"), expiresAt: Date.now() + claimWindowMs })
     if (!attempt.success) return null
-    const value = JSON.stringify(attempt.data)
-    sessionStorage.setItem(pendingKey, value)
-    return sessionStorage.getItem(pendingKey) === value ? url.href : null
+    return rememberWearableAttempt(pendingKey, JSON.stringify(attempt.data)) ? url.href : null
   } catch { return null }
 }
 

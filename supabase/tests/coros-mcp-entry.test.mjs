@@ -7,7 +7,7 @@ const ownerId='00000000-0000-4000-8000-000000000001',sessionId='00000000-0000-40
 const json=(x,headers={})=>Response.json(x,{headers})
 const record={labelId:'test-activity',sportName:'Run',distanceM:5000,startedAt:'2026-12-01T14:00:01Z',description:'private note',location:'private route',heartRate:130}
 const wrap=(result)=>({kind:'UNREVIEWED_PROVIDER_RESULT',provider:'COROS_MCP',result})
-function harness({enabled=true}={}){
+function harness({enabled=true,allowedNativeOrigins=[]}={}){
   const records=new Map(), calls=[], mock={auth:{ownerId,sessionId},scope:true,now:Date.parse('2026-12-05T17:00:00Z'),list:{structuredContent:{records:[record]}}}
   const store={read:async id=>{if(!mock.scope)throw Error('COROS_OAUTH_ACCESS_DENIED');return structuredClone(records.get(id))},atomic:async(id,reducer)=>{
     if(!mock.scope)throw Error('COROS_OAUTH_ACCESS_DENIED')
@@ -31,17 +31,35 @@ function harness({enabled=true}={}){
     else {assert.equal(rpc.method,'tools/call');assert.equal(rpc.params.name,'querySportRecords');assert.deepEqual(rpc.params.arguments,{limit:20});result=mock.list;if(mock.afterFetch)mock.afterFetch()}
     return json({jsonrpc:'2.0',id:rpc.id,result})
   }
-  const handler=createCorosHandler({enabled,site,redirectUri,fetchImpl,authenticate:async(token,rev)=>token==='mock-session'&&rev===2?mock.auth:null,makeStore:async()=>store,now:()=>mock.now})
+  const handler=createCorosHandler({enabled,site,redirectUri,allowedNativeOrigins,fetchImpl,authenticate:async(token,rev)=>token==='mock-session'&&rev===2?mock.auth:null,makeStore:async()=>store,now:()=>mock.now})
   const post=(body,headers={})=>handler(new Request('https://project.supabase.co/functions/v1/coros-mcp',{method:'POST',headers:{origin:site,authorization:'Bearer mock-session','content-type':'application/json','x-trainoracle-storage-revision':'2',...headers},body:JSON.stringify(body)}))
   const begin=async()=>{const r=await post({action:'connect',region:'eu',consent:true});assert.equal(r.status,200);return new URL((await r.json()).authorizationUrl).searchParams.get('state')}
   const complete=(state)=>post({action:'complete',state,code:'sample-test-code'})
-  return {mock,post,begin,complete,calls}
+  return {handler,mock,post,begin,complete,calls}
 }
 test('default off, wrong origin/account/consent and invalid commands do not call provider',async()=>{
  const h=harness(),disabled=harness({enabled:false})
  for(const [p,status] of [[disabled.post({action:'connect',region:'eu',consent:true}),503],[h.post({action:'status'},{origin:'https://foreign.test'}),403],[h.post({action:'sync'},{authorization:'Bearer anonymous'}),401],[h.post({action:'sync'},{'x-trainoracle-storage-revision':'0'}),403],[h.post({action:'sync',ownerId}),400],[h.post({action:'connect',consent:false,region:'eu'}),400],[h.post({action:'download',url:'https://elsewhere.test'}),400]])assert.equal((await p).status,status)
  h.mock.scope=false;assert.equal((await h.post({action:'status'})).status,403)
  assert.equal(h.calls.length+disabled.calls.length,0)
+})
+test('only configured exact native origins support preflight and authenticated requests',async()=>{
+ const ios='capacitor://localhost',android='https://localhost',foreign='https://localhost.attacker.test'
+ const h=harness({allowedNativeOrigins:[ios,android,foreign,'*']})
+ const preflight=(handler,origin)=>handler(new Request('https://project.supabase.co/functions/v1/coros-mcp',{method:'OPTIONS',headers:{origin}}))
+ for(const origin of [ios,android]){
+   assert.equal((await preflight(harness().handler,origin)).status,403)
+   const options=await preflight(h.handler,origin)
+   assert.equal(options.status,204)
+   assert.equal(options.headers.get('access-control-allow-origin'),origin)
+   assert.equal((await h.post({action:'status'},{origin})).status,200)
+   assert.equal((await h.post({action:'status'},{origin,authorization:'Bearer anonymous'})).status,401)
+ }
+ for(const origin of [foreign,'*','null','http://localhost','https://localhost:444','capacitor://localhost.evil']){
+   const rejected=await preflight(h.handler,origin)
+   assert.equal(rejected.status,403)
+   assert.equal(rejected.headers.get('access-control-allow-origin'),null)
+ }
 })
 test('real wiring with synthetic OAuth/MCP, one exchange, exact seven-day read, zero raw personal fields, disconnect',async()=>{
  const h=harness(),state=await h.begin(),before=h.calls.length
