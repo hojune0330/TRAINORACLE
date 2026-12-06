@@ -118,18 +118,18 @@ for (const { provider, denied } of [
 
     await page.reload()
     await page.waitForFunction(() => !!window.handoff)
-    await page.evaluate(({ attemptKey, provider, otherProvider, state }) => {
+    await page.evaluate(({ attemptKey, provider, state }) => {
       if (!window.handoff.hasPendingWearableReturn()) throw new Error("cold startup lost pending marker")
       const currentState = () => JSON.parse(window.handoff.readWearableAttempt(attemptKey) ?? "{}").state ?? null
       window.received = []
-      window.handoff.watchWearableReturn(otherProvider, () => state, (_state, _code) => {
+      window.handoff.watchWearableReturn(provider === "coros" ? "garmin" : "coros", () => state, (_state, _code) => {
         throw new Error("return reached the other provider")
       })
       window.handoff.watchWearableReturn(provider, currentState, (state, code) => {
         window.handoff.forgetWearableAttempt(attemptKey, state)
         window.received?.push({ state, code })
       })
-    }, { attemptKey, provider, otherProvider, state })
+    }, { attemptKey, provider, state })
     await expect.poll(() => page.evaluate(() => window.received)).toEqual([{ state, code: denied ? null : code }])
     expect(traffic.join()).not.toContain(code)
     expect(traffic.join()).not.toContain(state)
