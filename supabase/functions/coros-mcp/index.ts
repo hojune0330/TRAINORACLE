@@ -11,6 +11,7 @@ Deno.serve((request: Request) => {
   const key=get('COROS_MCP_STORE_KEY_BASE64'), serviceKey=get('SUPABASE_SERVICE_ROLE_KEY')
   return createCorosHandler({
     site, redirectUri:project+'/functions/v1/coros-oauth-callback',
+    allowedNativeOrigins:get('COROS_MCP_ALLOWED_NATIVE_ORIGINS').split(',').map(origin => origin.trim()),
     enabled:get('COROS_MCP_ENABLED')==='true' && !!serviceKey && !!key && /^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(project),
     authenticate:async(token:string,revision:number)=>{
       const client=createClient(project,get('SUPABASE_ANON_KEY'),{auth:options,

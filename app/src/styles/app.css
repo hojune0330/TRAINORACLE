@@ -3239,3 +3239,16 @@ button:not(:disabled):not([aria-disabled="true"]):active {
   text-overflow: clip;
   white-space: normal;
 }
+.wearable-return {
+  max-width: 30rem;
+  margin: max(12vh, env(safe-area-inset-top)) auto 2rem;
+  padding: 0 1.5rem;
+}
+.wearable-return h1 { font-size: 1.5rem; }
+.wearable-return p { line-height: 1.6; }
+.wearable-return a, .wearable-return button {
+  display: inline-block;
+  margin: .5rem 1rem .5rem 0;
+  padding: .75rem 0;
+  font: inherit;
+}

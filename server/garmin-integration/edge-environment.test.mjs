@@ -58,6 +58,21 @@ test('only in-process Edge tasks can configure without a legacy HTTP relay key',
   assert.equal((await runtimeFromEnvironment(env,{inProcessTasks:true})).configured,true);
 });
 
+test('native Garmin preflight accepts only the exact packaged origins and supports disabling native access',async()=>{
+  const env=await prepareEdgeEnvironment(source(),{fetchImpl:fakeMetadata(null)});
+  const preflight=(runtime,origin)=>runtime.handler(new Request('https://unit.test/api/garmin-integration',{method:'OPTIONS',headers:{origin}}));
+  const runtime=await runtimeFromEnvironment(env,{inProcessTasks:true});
+  for(const origin of ['capacitor://localhost','https://localhost','https://trainoracle.io']){
+    const response=await preflight(runtime,origin);
+    assert.equal(response.status,204);assert.equal(response.headers.get('access-control-allow-origin'),origin);
+  }
+  for(const origin of ['http://localhost','https://localhost:8888','capacitor://trainoracle.io','null']){
+    assert.equal((await preflight(runtime,origin)).status,403);
+  }
+  const disabled=await runtimeFromEnvironment({...env,TRAINORACLE_GARMIN_NATIVE_ENABLED:'false'});
+  assert.equal((await preflight(disabled,'capacitor://localhost')).status,403);
+});
+
 test('pinned root survives journal active-key rotation and missing pinned material fails closed',async()=>{
   const initial=await prepareEdgeEnvironment(source(),{fetchImpl:fakeMetadata(null)});
   const rotated=await prepareEdgeEnvironment(source('journal-next',{'journal-old':rootKey,'journal-next':nextKey}),{fetchImpl:fakeMetadata('journal-old')});
@@ -87,6 +102,8 @@ before(async()=>{
       values($1,$2,$3,$4) returning id into receipt;return receipt;end $$;`);
   await db.exec(await readFile(new URL('../../supabase/migrations/20261105033618_garmin_edge_backend.sql',import.meta.url),'utf8'));
   await db.exec(await readFile(new URL('../../supabase/migrations/20261105034859_garmin_edge_platform_auth.sql',import.meta.url),'utf8'));
+  await db.exec(await readFile(new URL('../../supabase/migrations/20261205123000_coros_mcp_encrypted_store.sql',import.meta.url),'utf8'));
+  await db.exec(await readFile(new URL('../../supabase/migrations/20261207120000_wearable_oauth_return.sql',import.meta.url),'utf8'));
   const env=await prepareEdgeEnvironment(source(),{fetchImpl:fakeMetadata(null)});
   await bootstrapGarminEdge(env,configHash,{fetchImpl:async(url,options)=>{seed=JSON.parse(options.body).input;return Response.json({registered:true});}});
 });
@@ -193,4 +210,24 @@ test('scheduled tick is gated and signs HTTP requests without a project service 
   assert.equal(typeof (await admin('select garmin_private.schedule_tick() result')).rows[0].result,'number');
   await admin('update public.garmin_revocation_outbox set completed_at=clock_timestamp()');
   assert.equal((await admin('select garmin_private.schedule_tick() result')).rows[0].result,null);
+});
+
+test('scheduled tick erases expired return envelopes with the Garmin worker off',async()=>{
+  const owner='11111111-1111-4111-8111-111111111111';
+  const sid='11111111-1111-4111-8111-111111111112';
+  const connection='11111111-1111-4111-8111-111111111113';
+  const epoch='11111111-1111-4111-8111-111111111114';
+  const expiredDigest='a'.repeat(64), liveDigest='b'.repeat(64), envelope='C'.repeat(40);
+  await admin('insert into auth.users(id) values($1) on conflict do nothing',[owner]);
+  await admin(`insert into public.garmin_oauth_attempts
+    (state_hash,user_id,session_id,connection_id,epoch,encrypted_verifier,expires_at,return_envelope)
+    values ($1,$3,$4,$5,$6,'{}',clock_timestamp()-interval '1 minute',$7),
+           ($2,$3,$4,$5,$6,'{}',clock_timestamp()+interval '1 minute',$7)`,
+  [expiredDigest,liveDigest,owner,sid,connection,epoch,envelope]);
+  await asRole('authenticated');
+  await assert.rejects(db.query('select wearable_oauth_private.erase_expired_returns()'),{code:'42501'});
+  assert.equal((await admin('select garmin_private.schedule_tick() result')).rows[0].result,null);
+  const rows=(await admin('select state_hash,return_envelope from public.garmin_oauth_attempts order by state_hash')).rows;
+  assert.deepEqual(rows,[{state_hash:expiredDigest,return_envelope:null},{state_hash:liveDigest,return_envelope:envelope}]);
+  assert.equal((await admin('select count(*) n from net.synthetic_requests')).rows[0].n,0);
 });

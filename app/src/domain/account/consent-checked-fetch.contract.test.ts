@@ -14,6 +14,27 @@ const receipt={userId:A,revision:1,purposeVersion:"2026-10-05",healthStorage:tru
 const init={method:"POST",headers:{Authorization:authorization,apikey:"synthetic-public"},body:'{"private":"synthetic-health"}'}
 beforeEach(()=>{localStorage.clear();rememberStorageConsentRevision(A,1)})
 
+describe("OAuth return metadata", () => {
+  const digest = "a".repeat(64)
+  const request = (body: unknown) => ({ ...init, headers: { ...init.headers, "Content-Type": "application/json" }, body: JSON.stringify(body) })
+  it("allows only the original participant identifiers to reach the server", async () => {
+    const transport = vi.fn<typeof fetch>().mockResolvedValue(new Response("null"))
+    const guarded = createConsentCheckedFetch(origin, transport)
+    const path = origin + "/rest/v1/rpc/read_wearable_oauth_return"
+    const params = { p_digest: digest, p_provider: "garmin" }
+    await guarded(path, request(params))
+    expect(transport).toHaveBeenCalledTimes(1)
+    expect(transport.mock.calls[0]?.[1]?.redirect).toBe("error")
+    transport.mockClear()
+    for (const body of [{ ...params, code: "private" }, { ...params, p_digest: "invalid" }, { ...params, p_provider: "other" }]) {
+      expect((await guarded(path, request(body))).status).toBe(403)
+    }
+    expect((await guarded(path + "?extra=value", request(params))).status).toBe(403)
+    expect((await guarded(path, { ...request(params), headers: { "Content-Type": "application/json" } })).status).toBe(403)
+    expect(transport).not.toHaveBeenCalled()
+  })
+})
+
 describe("own-account settings metadata transport", () => {
   const methods = { expected_user_id_input: A, expected_session_id_input: B }
   const legal = { ...methods, privacy_policy_version_input: "2026-11-04", terms_of_service_version_input: "2026-11-04" }

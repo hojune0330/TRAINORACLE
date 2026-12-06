@@ -10,6 +10,8 @@ import { activityDistance, activityDuration, importedSourceClock } from "./Impor
 import { activeLocalAccount, localJournalScopeGeneration, onLocalJournalScopeChange } from "../domain/account/local-journal-ownership"
 import { currentStorageConsentRevision } from "../domain/account/storage-consent-revision"
 import { accountJournalPreviewEnabled } from "../domain/account/account-journal-api"
+import { openWearableAuthorization, watchWearableReturn } from "../domain/account/wearable-oauth-handoff"
+import { finishGarminAttempt, pendingGarminState, receiveGarminReturn } from "../domain/account/garmin-integration"
 import { clearGarminOperation, readGarminCallback, garminEndpoint, garminErrorMessage, garminIntegrationEnabled, hasGarminCallback,
   GARMIN_SAVE_CONSENT_VERSION, pendingGarminOperation, prepareGarminOperation, rememberGarminAttempt, requestGarminIntegration, safeGarminAuthorizationUrl,
   type GarminConfirmation, type GarminError, type GarminItem, type GarminRequest, type GarminStatus, type GarminTransport } from "../domain/account/garmin-integration"
@@ -54,7 +56,7 @@ export function GarminConnectionPanel(props: GarminConnectionPanelProps) {
   return <GarminConnectionSession key={`${props.ownerId ?? "guest"}:${generation}`} {...props} />
 }
 function GarminConnectionSession({ onSubviewChange, ownerId, onOpenAccount, onOpenImport, onOpenJournalRecord, inlineSetup = false, onOpenStorageSettings, storageReadiness, transport = requestGarminIntegration,
-  configured = garminEndpoint() !== null, featureEnabled = garminIntegrationEnabled() && accountJournalPreviewEnabled(), navigate = url => window.location.assign(url) }: GarminConnectionPanelProps) {
+  configured = garminEndpoint() !== null, featureEnabled = garminIntegrationEnabled() && accountJournalPreviewEnabled(), navigate = openWearableAuthorization }: GarminConnectionPanelProps) {
   const [authorizationPaused, setAuthorizationPaused] = useState(false)
   const [updatesAvailable, setUpdatesAvailable] = useState(false)
   const [lastCheckedAt, setLastCheckedAt] = useState<string | null>(null)
@@ -115,6 +117,15 @@ function GarminConnectionSession({ onSubviewChange, ownerId, onOpenAccount, onOp
   useTaskFlowBack({ enabled: view !== "list" || connectReview, busy, onBack: back })
   useEffect(() => { onSubviewChange?.(view !== "list" || connectReview); return () => onSubviewChange?.(false) }, [view, connectReview, onSubviewChange])
   const callbackStarted = useRef(false)
+  useEffect(() => {
+    if (!ownerId || !configured || !featureEnabled || (storageReadiness !== undefined && storageReadiness !== "ready")) return
+    return watchWearableReturn("garmin", () => activeLocalAccount() === ownerId ? pendingGarminState(ownerId) : null, (state, code) => {
+      if (activeLocalAccount() === ownerId && receiveGarminReturn(ownerId, state, code)) {
+        callbackStarted.current = false
+        setCallbackAvailable(true)
+      }
+    })
+  }, [ownerId, configured, featureEnabled, storageReadiness])
   const live = useRef(true), operation = useRef<AbortController | null>(null)
   useEffect(() => { live.current = true; return () => { live.current = false; operation.current?.abort() } }, [])
   const begin = () => { operation.current?.abort(); const controller = new AbortController(); operation.current = controller; setBusy(true); setError(null); return controller }
@@ -217,7 +228,8 @@ function GarminConnectionSession({ onSubviewChange, ownerId, onOpenAccount, onOp
       if (!("authorizationUrl" in result.data)) { setError("INVALID_RESPONSE"); return }
       const url = safeGarminAuthorizationUrl(result.data.authorizationUrl, result.data.state)
       if (!url || !rememberGarminAttempt(ownerId, result.data)) { setError("LOCAL_STATE_UNAVAILABLE"); return }
-      navigate(url)
+      callbackStarted.current = false
+      await navigate(url)
     } catch { if (current(controller)) setError("UNAVAILABLE") }
     finally { if (current(controller)) setBusy(false) }
   }
@@ -236,10 +248,27 @@ function GarminConnectionSession({ onSubviewChange, ownerId, onOpenAccount, onOp
         return claimed !== null && typeof claimed !== "string"
       })
       if (!current(controller)) return
-      if (!result.ok) { setCallbackError(result.code); return }
+      if (!result.ok) {
+        if (result.code === "UNAVAILABLE" || result.code === "STALE_RESPONSE") {
+          receiveGarminReturn(ownerId, request.state, request.code)
+        } else {
+          finishGarminAttempt(request.state)
+        }
+        setCallbackError(result.code)
+        return
+      }
       if (!("connection" in result.data)) { setCallbackError("INVALID_RESPONSE"); return }
-      setMessage(result.data.connection.state === "ACTIVE" ? "Garmin 계정이 연결됐어요. 새 운동이 도착하면 선택한 방식으로 일지에 반영해요." : "연결 결과를 다시 확인해 주세요.")
-    } catch { if (current(controller)) setCallbackError("UNAVAILABLE") }
+      finishGarminAttempt(request.state)
+      const connection = result.data.connection
+      setStatus(previous => previous ? { ...previous, connection } : previous)
+      setConnectReview(false)
+      setMessage(connection.state === "ACTIVE" ? "Garmin 계정이 연결됐어요. 새 운동이 도착하면 선택한 방식으로 일지에 반영해요." : "연결 결과를 다시 확인해 주세요.")
+    } catch {
+      if (current(controller)) {
+        receiveGarminReturn(ownerId, request.state, request.code)
+        setCallbackError("UNAVAILABLE")
+      }
+    }
     finally { if (current(controller)) { setCallbackAvailable(hasGarminCallback()); setBusy(false) } }
   }
   useEffect(() => {

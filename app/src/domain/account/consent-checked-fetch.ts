@@ -65,6 +65,21 @@ function emptyLoungeIdentityBody(input: RequestInfo | URL, init?: RequestInit): 
   } catch { return false }
 }
 
+// Restoring a login on cold start can precede the local consent revision.
+// These two RPCs accept only attempt identifiers. SQL rechecks the original
+// session and pending attempt. Completing OAuth still requires fresh consent.
+function wearableReturnMetadata(path: string, raw: BodyInit | null | undefined): boolean {
+  if (typeof raw !== "string" || raw.length > 256) return false
+  try {
+    const body = JSON.parse(raw)
+    if (!body || typeof body.p_digest !== "string" || !/^[0-9a-f]{64}$/u.test(body.p_digest)) return false
+    const fields = Object.keys(body).sort().join(",")
+    if (path.endsWith("/arm_wearable_oauth_return")) return fields === "p_digest,p_expires_at,p_provider" && body.p_provider === "coros"
+      && typeof body.p_expires_at === "string" && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/u.test(body.p_expires_at)
+    return fields === "p_digest,p_provider" && (body.p_provider === "garmin" || body.p_provider === "coros")
+  } catch { return false }
+}
+
 function tokenSessionId(authorization: string | null): string | null {
   try {
     const part = authorization?.replace(/^Bearer /u, "").split(".")[1]
@@ -139,6 +154,13 @@ export function createConsentCheckedFetch(serviceUrl: string, transport: typeof 
     const subject = tokenSubject(headers.get("Authorization"))
     const withdrawal = comparison && comparisonWithdrawal(input, init)
     const signal = init?.signal ?? (input instanceof Request ? input.signal : undefined)
+    if (path === "rpc/read_wearable_oauth_return" || path === "rpc/arm_wearable_oauth_return") {
+      if (url.origin !== service.origin || url.search || url.hash || url.username || url.password || signal?.aborted
+        || !subject || !tokenSessionId(headers.get("Authorization")) || isStorageTransmissionHeld(subject)
+        || init?.method?.toUpperCase() !== "POST" || headers.get("Content-Type")?.split(";")[0]?.trim().toLowerCase() !== "application/json"
+        || !wearableReturnMetadata(path, init.body)) return denied()
+      return transport(url.href, { ...init, headers, signal, credentials: "omit", cache: "no-store", redirect: "error" })
+    }
     if (url.origin === service.origin && ACCOUNT_SETTINGS_ROUTES.has(url.pathname)) {
       const method = (init?.method ?? (input instanceof Request ? input.method : "GET")).toUpperCase()
       if (method !== "POST" || url.search || url.hash || url.username || url.password

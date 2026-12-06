@@ -9,7 +9,7 @@ import { syntheticGarminItem as item, syntheticGarminOwner as owner, syntheticGa
 const auth = vi.hoisted(() => ({ getSession: vi.fn(), getUser: vi.fn(), onAuthStateChange: vi.fn() }))
 vi.mock("./supabase-client", () => ({ supabase: async () => ({ auth }) }))
 beforeEach(() => {
-  vi.clearAllMocks(); sessionStorage.clear(); setActiveLocalAccount(owner); rememberStorageConsentRevision(owner, 2)
+  vi.clearAllMocks(); sessionStorage.clear(); localStorage.removeItem("trainoracle.garmin.oauth.v1"); setActiveLocalAccount(owner); rememberStorageConsentRevision(owner, 2)
   vi.stubEnv("VITE_FEATURE_GARMIN_INTEGRATION", "true"); vi.stubEnv("VITE_FEATURE_ACCOUNT_JOURNAL", "true")
   vi.stubEnv("VITE_GARMIN_INTEGRATION_URL", "https://company.example/api/garmin-integration")
   vi.stubEnv("VITE_GARMIN_AUTHORIZATION_ORIGIN", "https://connect.garmin.com")

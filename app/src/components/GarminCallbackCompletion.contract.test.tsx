@@ -15,7 +15,25 @@ function returnFromGarmin(remember = true) {
   captureGarminCallback()
 }
 beforeEach(() => { vi.stubEnv("VITE_GARMIN_AUTHORIZATION_ORIGIN", "https://connect.garmin.com"); setActiveLocalAccount(owner) })
-afterEach(() => { cleanup(); sessionStorage.clear(); readGarminCallback(owner); setActiveLocalAccount(null); vi.unstubAllEnvs() })
+afterEach(() => { cleanup(); sessionStorage.clear(); localStorage.removeItem("trainoracle.garmin.oauth.v1"); readGarminCallback(owner); setActiveLocalAccount(null); vi.unstubAllEnvs() })
+
+it("retries with the same state after a lost completion response", async () => {
+  returnFromGarmin()
+  let sends = 0
+  const transport: GarminTransport = async (_owner, request, _signal, _current, claim) => {
+    if (request.action === "complete") {
+      expect(claim?.()).toBe(true)
+      sends++
+      if (sends === 1) return { ok: false, code: "UNAVAILABLE" }
+      return { ok: true, data: { schemaVersion: GARMIN_VERSION, connection: { ...status.connection, state: "ACTIVE" } } }
+    }
+    return { ok: true, data: status }
+  }
+  render(<GarminConnectionPanel ownerId={owner} configured featureEnabled transport={transport} />)
+  fireEvent.click(await screen.findByRole("button", { name: "다시 확인" }))
+  await waitFor(() => expect(sends).toBe(2))
+  expect(localStorage.getItem("trainoracle.garmin.oauth.v1")).toBeNull()
+})
 
 it("waits for confirmed storage before using a one-time return", async () => {
   returnFromGarmin()

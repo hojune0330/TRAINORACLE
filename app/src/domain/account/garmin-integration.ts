@@ -8,6 +8,7 @@ import { ACCOUNT_NETWORK_DEADLINE_MS } from "./account-network-deadline"
 import { accountJournalPreviewEnabled } from "./account-journal-api"
 import { prepareDeviceActivity, type PreparedDeviceActivity } from "../import/prepared-device-activity"
 import { garminSummarySchema } from "./garmin-summary"
+import { forgetWearableAttempt, readWearableAttempt, rememberWearableAttempt } from "./wearable-oauth-handoff"
 import { garminWeeklyDistanceSchema, matchesGarminWeeks } from "./garmin-weekly-distance"
 
 export const GARMIN_VERSION = "GARMIN_INTEGRATION_V1" as const
@@ -205,7 +206,19 @@ export function captureGarminCallback(): void {
 }
 export function rememberGarminAttempt(owner: string, value: z.infer<typeof connectSchema>): boolean {
   if (!safeGarminAuthorizationUrl(value.authorizationUrl, value.state) || Date.parse(value.expiresAt) <= Date.now() || Date.parse(value.expiresAt) > Date.now() + maxAttemptAgeMs) return false
-  try { const raw = JSON.stringify({ owner, state: value.state, expiresAt: value.expiresAt }); sessionStorage.setItem(attemptKey, raw); return sessionStorage.getItem(attemptKey) === raw } catch { return false }
+  return rememberWearableAttempt(attemptKey, JSON.stringify({ owner, state: value.state, expiresAt: value.expiresAt }))
+}
+export function pendingGarminState(owner: string): string | null {
+  const parsed = attemptSchema.safeParse(JSON.parse(readWearableAttempt(attemptKey) ?? "null"))
+  return parsed.success && parsed.data.owner === owner ? parsed.data.state : null
+}
+export function finishGarminAttempt(state: string): void {
+  forgetWearableAttempt(attemptKey, state)
+}
+export function receiveGarminReturn(owner: string, state: string, code: string | null): boolean {
+  if (pendingGarminState(owner) !== state || capturedCallback) return false
+  capturedCallback = { code: code ?? "", state, error: code === null, holdUntil: Date.now() + maxAttemptAgeMs }
+  return true
 }
 type GarminCompletion = Extract<GarminRequest, { action: "complete" }>
 export function readGarminCallback(owner: string, sending?: GarminCompletion): GarminCompletion | "CALLBACK_INVALID" | "CALLBACK_SESSION_LOST" | "OAUTH_RESTART_REQUIRED" | null {
@@ -216,11 +229,14 @@ export function readGarminCallback(owner: string, sending?: GarminCompletion): G
   const discard = <T extends GarminError>(reason: T) => { capturedCallback = null; return reason }
   try {
     const request = garminRequestSchema.safeParse({ action: "complete", code: callback.code, state: callback.state })
-    if (callback.error || !request.success || request.data.action !== "complete") return discard("CALLBACK_INVALID")
-    const attempt = attemptSchema.safeParse(JSON.parse(sessionStorage.getItem(attemptKey) ?? "null"))
+    const attempt = attemptSchema.safeParse(JSON.parse(readWearableAttempt(attemptKey) ?? "null"))
     if (!attempt.success) return discard("CALLBACK_SESSION_LOST")
     if (attempt.data.owner !== owner || Date.parse(attempt.data.expiresAt) <= Date.now() || callback.state !== attempt.data.state) return discard("OAUTH_RESTART_REQUIRED")
-    if (sending) { capturedCallback = null; sessionStorage.removeItem(attemptKey) }
+    if (callback.error || !request.success || request.data.action !== "complete") {
+      forgetWearableAttempt(attemptKey, callback.state)
+      return discard("CALLBACK_INVALID")
+    }
+    if (sending) capturedCallback = null
     return request.data
   } catch { return discard("CALLBACK_SESSION_LOST") }
 }

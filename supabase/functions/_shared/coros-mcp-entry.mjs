@@ -98,10 +98,11 @@ function errorCode(e) {
   return 'PROVIDER_UNAVAILABLE'
 }
 
-export function createCorosHandler({enabled,site,redirectUri,authenticate,makeStore,fetchImpl=fetch,now=Date.now}) {
+export function createCorosHandler({enabled,site,redirectUri,authenticate,makeStore,allowedNativeOrigins=[],fetchImpl=fetch,now=Date.now}) {
+  const nativeOrigins = new Set(allowedNativeOrigins.filter(origin => origin === 'capacitor://localhost' || origin === 'https://localhost'))
   return async req => {
     const origin=req.headers.get('origin')
-    const cors=validSite(site)&&origin===site ? {'access-control-allow-origin':site,'vary':'Origin','access-control-allow-methods':'POST, OPTIONS','access-control-allow-headers':'authorization, apikey, content-type, x-trainoracle-storage-revision'} : {}
+    const cors=validSite(site)&&(origin===site||nativeOrigins.has(origin)) ? {'access-control-allow-origin':origin,'vary':'Origin','access-control-allow-methods':'POST, OPTIONS','access-control-allow-headers':'authorization, apikey, content-type, x-trainoracle-storage-revision'} : {}
     const json=(status,value)=>new Response(JSON.stringify(value),{status,headers:{...common,...cors,'content-type':'application/json; charset=utf-8'}})
     try {
       if(!cors.vary) return fail('FORBIDDEN_ORIGIN')

@@ -40,6 +40,7 @@ afterEach(() => {
   takeCorosMcpCallback(owner)
   window.history.replaceState(null, "", "/")
   sessionStorage.clear()
+  localStorage.removeItem("trainoracle.coros-connect.v1")
   setActiveLocalAccount(null)
   vi.unstubAllEnvs()
   vi.unstubAllGlobals()
@@ -47,9 +48,9 @@ afterEach(() => {
 
 describe("COROS preview gate and provider OAuth return", () => {
   it("captures the wearable return before general app authentication and routes it to Connections", () => {
-    const begin = bootSource.indexOf("\ncaptureCorosMcpCallback()")
+    const begin = bootSource.indexOf("captureCorosMcpCallback()")
     expect(begin).toBeGreaterThan(-1)
-    expect(begin).toBeLessThan(bootSource.indexOf("if (!capturePasswordAuthCallbackFromUrl())"))
+    expect(begin).toBeLessThan(bootSource.indexOf("!capturePasswordAuthCallbackFromUrl()"))
     expect(appShellSource).toContain("hasGarminCallback() || hasCorosMcpCallback()")
     expect(appShellSource).toContain('hasWearableCallback() ? "connections" : "tools"')
   })
