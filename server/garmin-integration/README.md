@@ -305,9 +305,17 @@ Roll out in this order:
 1. Apply the existing `20261205123000_coros_mcp_encrypted_store.sql` prerequisite
    and `20261207120000_wearable_oauth_return.sql`. The former creates the
    COROS state table with its feature flag off. The existing Garmin minute job
-   clears expired response envelopes.
+   clears expired response envelopes. Then apply
+   `20261207140000_garmin_oauth_retry_lease.sql`: it adds the per-attempt
+   exchange lease to `public.garmin_oauth_attempts` and replaces the attested
+   RPC. Until it is applied, a failed exchange still spends the attempt.
 2. Release the Garmin Edge handler and the updated COROS MCP handler before the
    canonical web callback. Check exact-origin OPTIONS for both native origins.
+   A token exchange that fails with a provider 5xx or timeout now returns
+   `502 PROVIDER_UNAVAILABLE` and releases the lease, so the same state may be
+   retried inside its 10-minute window (the web client retries twice with a
+   short backoff). The attempt is spent only when the final authorization is
+   stored; a second live exchange of one state answers `409 BUSY`.
 3. Build the matching online OAuth mobile profile from TRAINORACLE-MOBILE.
    In a consented account start a fresh attempt, approve it in Garmin Connect,
    and return to TrainOracle. Check `complete` succeeded, the attempt has a
@@ -315,6 +323,8 @@ Roll out in this order:
    for the signed iOS/Android apps and the two mobile browsers. Expired codes
    from a previous release cannot validate the new path. Use only aggregate
    status and timestamps as evidence; keep codes, subject IDs and tokens private.
+   Home-screen web app users are asked to connect from Safari, Chrome or the app;
+   the connection panel and the return page show that guidance in standalone mode.
 
 `allowedSummaryFields` defaults to `[]` and is included in `configHash`. Before
 registering a real application/profile, review the exact list and bind its new

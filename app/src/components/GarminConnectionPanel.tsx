@@ -14,7 +14,8 @@ import { openWearableAuthorization, watchWearableReturn } from "../domain/accoun
 import { finishGarminAttempt, pendingGarminState, receiveGarminReturn } from "../domain/account/garmin-integration"
 import { clearGarminOperation, readGarminCallback, garminEndpoint, garminErrorMessage, garminIntegrationEnabled, hasGarminCallback,
   GARMIN_SAVE_CONSENT_VERSION, pendingGarminOperation, prepareGarminOperation, rememberGarminAttempt, requestGarminIntegration, safeGarminAuthorizationUrl,
-  type GarminConfirmation, type GarminError, type GarminItem, type GarminRequest, type GarminStatus, type GarminTransport } from "../domain/account/garmin-integration"
+  type GarminConfirmation, type GarminError, type GarminItem, type GarminRequest, type GarminResult, type GarminStatus, type GarminTransport } from "../domain/account/garmin-integration"
+import { homeScreenConnectionNotice, isHomeScreenShortcut } from "../domain/account/home-screen-connection"
 import "./garmin-connection-panel.css"
 
 export type GarminJournalOpenResult = "OPENED" | "UNAVAILABLE" | "DRAFT_REVIEW"
@@ -38,6 +39,10 @@ const sportLabel = { RUNNING: "달리기", WALKING: "걷기", CYCLING: "자전�
 const meaningLabel = { TIMER: "타이머 시간", MOVING: "이동 시간", ELAPSED: "경과 시간", UNKNOWN: "종류 미확인" }
 const rowState = { PENDING: "받은 기록 · 저장 전", CONFIRMED: "계정 저장 확인됨", DISMISSED: "목록에서 제외됨", DELETED: "Garmin에서 삭제된 기록", CONFLICT: "다른 수정본 확인 필요" }
 const unknownResult = new Set<GarminError>(["UNAVAILABLE", "INVALID_RESPONSE", "STALE_RESPONSE", "OPERATIONS_PENDING", "JOURNAL_CONTRACT_UNAVAILABLE", "BUSY"])
+// A 5xx or a lease-held completion is worth another try with the same one-time
+// response; a rejected approval or a changed account is not.
+const retryableCompletion = new Set<GarminError>(["UNAVAILABLE", "PROVIDER_UNAVAILABLE", "OPERATIONS_PENDING", "BUSY"])
+const completionRetryDelayMs = [400, 1200]
 function workoutStartLabel(item: GarminItem) {
   if (!item.observation) return "시작 시각 미확인"
   if (!item.clock) return importedSourceClock(item.observation.startedAt)
@@ -75,6 +80,7 @@ function GarminConnectionSession({ onSubviewChange, ownerId, onOpenAccount, onOp
   const [message, setMessage] = useState<string | null>(null), [disconnectReview, setDisconnectReview] = useState(false)
   const [callbackAvailable, setCallbackAvailable] = useState(() => hasGarminCallback())
   const [connectReview, setConnectReview] = useState(false), [saveMode, setSaveMode] = useState<"AUTO" | "REVIEW">("AUTO")
+  const [homeScreenShortcut] = useState(isHomeScreenShortcut)
   const [receiptScopeAcknowledged, setReceiptScopeAcknowledged] = useState(false)
   const [setupDeferred, setSetupDeferred] = useState(false)
   const [view, setView] = useState<"list" | "settings" | "review" | "saved">("list")
@@ -242,12 +248,22 @@ function GarminConnectionSession({ onSubviewChange, ownerId, onOpenAccount, onOp
     try {
       // Keep the one-time response in memory through account restoration and React remounts.
       // Claim this exact response only after transport rechecks identity, just before fetch.
-      const result = await transport(ownerId, request, controller.signal, () => current(controller), () => {
-        if (!current(controller)) return false
-        const claimed = readGarminCallback(ownerId, request)
-        return claimed !== null && typeof claimed !== "string"
-      })
-      if (!current(controller)) return
+      let result: GarminResult | undefined
+      for (let attempt = 0; attempt <= completionRetryDelayMs.length; attempt++) {
+        result = await transport(ownerId, request, controller.signal, () => current(controller), () => {
+          if (!current(controller)) return false
+          const claimed = readGarminCallback(ownerId, request)
+          return claimed !== null && typeof claimed !== "string"
+        })
+        if (!current(controller)) return
+        if (result.ok || !retryableCompletion.has(result.code) || attempt === completionRetryDelayMs.length) break
+        // The server released the attempt on a transient failure. Re-arm the same
+        // response and wait briefly so a short 5xx does not stop the connection.
+        if (!receiveGarminReturn(ownerId, request.state, request.code)) break
+        await new Promise(resolve => setTimeout(resolve, completionRetryDelayMs[attempt]))
+        if (!current(controller)) return
+      }
+      if (!result) { setCallbackError("UNAVAILABLE"); return }
       if (!result.ok) {
         if (result.code === "UNAVAILABLE" || result.code === "STALE_RESPONSE") {
           receiveGarminReturn(ownerId, request.state, request.code)
@@ -385,6 +401,9 @@ function GarminConnectionSession({ onSubviewChange, ownerId, onOpenAccount, onOp
               {canStartConnection && <RecordAction ref={connectTrigger} disabled={busy} onClick={openConnectReview}>{reconnectRequired ? "Garmin 다시 연결" : "Garmin 연결 시작"}</RecordAction>}
             </div>}
           </div>}
+          {homeScreenShortcut && connection?.state !== "ACTIVE" && !needsStorageSetup && <RecordNotice kind="pending" title={homeScreenConnectionNotice.title}>
+            <p>{homeScreenConnectionNotice.body}</p>
+          </RecordNotice>}
           {needsStorageSetup && <RecordNotice kind={storageReadiness === "checking" ? "pending" : "blocked"} title={storageReadiness === "checking" ? "기록 보관 상태를 확인하고 있어요" : storageReadiness === "required" ? "운동을 보관할 동의가 한 번 필요해요" : "기록 보관 상태 확인이 필요해요"}>
             {storageReadiness !== "checking" && <><p>{storageReadiness === "required" ? "연결한 운동을 내 계정에 보관하려면 선택 항목을 확인해 주세요. 저장한 뒤 연결을 이어갈 수 있어요." : "보관 설정에서 현재 상태를 확인해 주세요. 확인 전에는 연결을 시작하지 않아요."}</p>
               {onOpenStorageSettings && <RecordAction disabled={busy} onClick={onOpenStorageSettings}>기록 보관 설정 확인</RecordAction>}</>}
@@ -392,6 +411,7 @@ function GarminConnectionSession({ onSubviewChange, ownerId, onOpenAccount, onOp
           {(view === "list" || view === "settings") && callbackAvailable && !callbackError && <RecordNotice kind="pending" title="Garmin 연결을 확인하고 있어요"><p>잠시만 기다려 주세요.</p></RecordNotice>}
           {(view === "list" || view === "settings") && showConnectReview && canStartConnection && <section aria-label="Garmin 연결 및 저장 동의" className="garmin-panel__setup">
             <h4 ref={setupHeading} id="garmin-connect-title" tabIndex={-1}>{reconnectRequired ? "Garmin 다시 연결하기" : "Garmin 연결하기"}</h4>
+            {homeScreenShortcut && <RecordNotice kind="pending" title={homeScreenConnectionNotice.title}><p>{homeScreenConnectionNotice.body}</p></RecordNotice>}
             <p id="garmin-receipt-scope">Garmin에서 권한을 허용한 뒤 Garmin Connect에 새로 올라오는 운동을 자동으로 받아요. 이미 올라와 있던 운동은 파일로 가져올 수 있어요.</p>
             <p>다음 Garmin 화면에서 운동 기록이 있는 계정으로 로그인하고 데이터 공유를 허용해 주세요.</p>
             <p>Garmin에서 허용한 운동과 세부 수치를 계정에 보관해요. AI 코칭 이용 동의는 포함하지 않아요.</p>

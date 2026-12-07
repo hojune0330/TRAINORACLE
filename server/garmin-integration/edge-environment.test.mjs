@@ -104,6 +104,7 @@ before(async()=>{
   await db.exec(await readFile(new URL('../../supabase/migrations/20261105034859_garmin_edge_platform_auth.sql',import.meta.url),'utf8'));
   await db.exec(await readFile(new URL('../../supabase/migrations/20261205123000_coros_mcp_encrypted_store.sql',import.meta.url),'utf8'));
   await db.exec(await readFile(new URL('../../supabase/migrations/20261207120000_wearable_oauth_return.sql',import.meta.url),'utf8'));
+  await db.exec(await readFile(new URL('../../supabase/migrations/20261207140000_garmin_oauth_retry_lease.sql',import.meta.url),'utf8'));
   const env=await prepareEdgeEnvironment(source(),{fetchImpl:fakeMetadata(null)});
   await bootstrapGarminEdge(env,configHash,{fetchImpl:async(url,options)=>{seed=JSON.parse(options.body).input;return Response.json({registered:true});}});
 });

@@ -17,22 +17,38 @@ function returnFromGarmin(remember = true) {
 beforeEach(() => { vi.stubEnv("VITE_GARMIN_AUTHORIZATION_ORIGIN", "https://connect.garmin.com"); setActiveLocalAccount(owner) })
 afterEach(() => { cleanup(); sessionStorage.clear(); localStorage.removeItem("trainoracle.garmin.oauth.v1"); readGarminCallback(owner); setActiveLocalAccount(null); vi.unstubAllEnvs() })
 
-it("retries with the same state after a lost completion response", async () => {
+it("retries the same state once after a transient completion failure without user action", async () => {
   returnFromGarmin()
   let sends = 0
   const transport: GarminTransport = async (_owner, request, _signal, _current, claim) => {
     if (request.action === "complete") {
       expect(claim?.()).toBe(true)
       sends++
-      if (sends === 1) return { ok: false, code: "UNAVAILABLE" }
+      if (sends === 1) return { ok: false, code: "PROVIDER_UNAVAILABLE" }
       return { ok: true, data: { schemaVersion: GARMIN_VERSION, connection: { ...status.connection, state: "ACTIVE" } } }
     }
     return { ok: true, data: status }
   }
   render(<GarminConnectionPanel ownerId={owner} configured featureEnabled transport={transport} />)
-  fireEvent.click(await screen.findByRole("button", { name: "다시 확인" }))
-  await waitFor(() => expect(sends).toBe(2))
+  await waitFor(() => expect(sends).toBe(2), { timeout: 4000 })
+  await waitFor(() => expect(screen.getByText(/Garmin 계정이 연결됐어요/)).toBeVisible())
   expect(localStorage.getItem("trainoracle.garmin.oauth.v1")).toBeNull()
+  expect(hasGarminCallback()).toBe(false)
+})
+
+it("keeps the approval for a manual retry after the short backoff is spent", async () => {
+  returnFromGarmin()
+  let sends = 0
+  const transport: GarminTransport = async (_owner, request, _signal, _current, claim) => {
+    if (request.action === "complete") { expect(claim?.()).toBe(true); sends++; return { ok: false, code: "UNAVAILABLE" } }
+    return { ok: true, data: status }
+  }
+  render(<GarminConnectionPanel ownerId={owner} configured featureEnabled transport={transport} />)
+  await waitFor(() => expect(sends).toBe(3), { timeout: 6000 })
+  expect(await screen.findByText(/응답을 받지 못했어요/)).toBeVisible()
+  expect(hasGarminCallback()).toBe(true)
+  fireEvent.click(screen.getByRole("button", { name: "다시 확인" }))
+  await waitFor(() => expect(sends).toBeGreaterThan(3), { timeout: 5000 })
 })
 
 it("waits for confirmed storage before using a one-time return", async () => {

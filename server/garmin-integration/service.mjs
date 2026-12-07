@@ -135,12 +135,23 @@ export function createGarminRuntime({repository,vault,provider,identityKey,relay
         const challenge=createHash('sha256').update(verifier).digest('base64url');return respond(200,{authorizationUrl:provider.authorizationUrl(state,challenge),state,expiresAt:new Date(now()+600000).toISOString()});
       }
       if(input.action==='complete') {
-        const attempt=await call({action:'consume',stateHash:sha(input.state)});
+        // One short lease per state: a retried completion after a transient provider
+        // outage is allowed, while two live exchanges of the same code are not.
+        const lease=randomUUID(),stateHash=sha(input.state);
+        const attempt=await call({action:'consume',stateHash,lease});
         if(attempt.kind!=='already_connected'){
-          const {verifier}=await vault.open(attempt.encryptedVerifier,context(auth.ownerId,attempt.connectionId,attempt.epoch,'pkce',sha(input.state)));
-          const credentials=await provider.exchange(input.code,verifier);
+          const {verifier}=await vault.open(attempt.encryptedVerifier,context(auth.ownerId,attempt.connectionId,attempt.epoch,'pkce',stateHash));
+          let credentials;
+          try{credentials=await provider.exchange(input.code,verifier);}
+          catch(error){
+            // Garmin 5xx or a timeout may have issued nothing. Return the attempt to
+            // its 10-minute window instead of spending it; the client may retry the
+            // same state. A permanent rejection simply fails the retry again.
+            try{await call({action:'release',stateHash,lease});}catch{}
+            throw error;
+          }
           try{const subject=await provider.subject(credentials);credentials.permissions=await provider.permissions(credentials);if(!credentials.permissions.includes('ACTIVITY_EXPORT'))fail(409,'PROVIDER_PERMISSION_REQUIRED');
-            await call({action:'complete',stateHash:sha(input.state),subjectHash:subjectHash(subject),permissions:credentials.permissions,credential:await vault.seal(credentials,credentialsContext(auth.ownerId,attempt.connectionId,attempt.epoch))});}
+            await call({action:'complete',stateHash,lease,subjectHash:subjectHash(subject),permissions:credentials.permissions,credential:await vault.seal(credentials,credentialsContext(auth.ownerId,attempt.connectionId,attempt.epoch))});}
           catch(error){try{await provider.revoke(credentials);}catch{}throw error;}
         }
         return respond(200,{connection:connection((await call({action:'status'})).connection)});
