@@ -52,6 +52,7 @@ before(async()=>{
   await db.exec(await readFile(new URL('../../supabase/migrations/20261123090000_garmin_weekly_distance.sql',import.meta.url),'utf8'));
   await db.exec(await readFile(new URL('../../supabase/migrations/20261205123000_coros_mcp_encrypted_store.sql',import.meta.url),'utf8'));
   await db.exec(await readFile(new URL('../../supabase/migrations/20261207120000_wearable_oauth_return.sql',import.meta.url),'utf8'));
+  await db.exec(await readFile(new URL('../../supabase/migrations/20261207140000_garmin_oauth_retry_lease.sql',import.meta.url),'utf8'));
   for (const role of ['anon','authenticated','service_role']) {
     const {rows}=await db.query("select has_function_privilege($1,'public.garmin_weekly_distance_snapshot(uuid,uuid,uuid,date,text)','EXECUTE') as direct",[role]);
     assert.equal(rows[0].direct,false);
@@ -264,6 +265,39 @@ test('refresh lease stores rotated encrypted credentials; replayed/ambiguous lea
 test('withdrawal during OAuth exchange rejects activation; changed storage revision never adopted automatically',async()=>{const start=await call({action:'connect'});lastChallenge=new URL(start.data.authorizationUrl).searchParams.get('code_challenge');let called=false;providerHook=async()=>{if(called)return;called=true;await admin('update public.account_storage_consents set revision=revision+1 where user_id=$1',[owner]);};const result=await call({action:'complete',state:start.data.state,code:'x'});assert.equal(result.status,409);assert.equal(result.data.error,'CONSENT_CHANGED');await admin('update public.account_storage_consents set revision=1 where user_id=$1',[owner]);});
 test('rejected origin, unsigned relay, stale epoch and scope expansion make no successful import',async()=>{assert.equal((await call({action:'status'},{origin:'https://evil.example'})).status,403);const c=await connect();assert.equal((await relay(event(c),'/internal/garmin/events',{'x-trainoracle-relay-signature':'0'.repeat(64)})).status,403);assert.equal((await relay(event(c,{epoch:randomUUID()}))).data.error,'CONNECTION_CHANGED');assert.equal((await relay(event(c,{subject:'wrong-subject'}))).data.error,'CONNECTION_CHANGED');assert.equal((await admin('select count(*) n from public.garmin_inbox')).rows[0].n,0);});
 test('provider redirects and unapproved scope expansion fail closed without activation',async()=>{for(const m of ['redirect','extra_scope']){const start=await call({action:'connect'});lastChallenge=new URL(start.data.authorizationUrl).searchParams.get('code_challenge');mode=m;const completed=await call({action:'complete',state:start.data.state,code:'x'});assert.equal(completed.status,502);assert.notEqual((await call({action:'status'})).data.connection.state,'ACTIVE');mode='normal';}});
+test('a transient token exchange outage leaves the same state retryable inside its window',async()=>{
+  const start=await call({action:'connect'});lastChallenge=new URL(start.data.authorizationUrl).searchParams.get('code_challenge');
+  mode='token_error';
+  const failed=await call({action:'complete',state:start.data.state,code:'synthetic-code'});
+  assert.equal(failed.status,502,JSON.stringify(failed));assert.equal(failed.data.error,'PROVIDER_UNAVAILABLE');
+  const row=(await admin('select consumed_at,lease_id,completed from public.garmin_oauth_attempts where state_hash=$1',[sha(start.data.state)])).rows[0];
+  assert.equal(row.consumed_at,null);assert.equal(row.lease_id,null);assert.equal(row.completed,false);
+  assert.equal((await call({action:'status'})).data.connection.state,'PENDING');
+  mode='normal';
+  const completed=await call({action:'complete',state:start.data.state,code:'synthetic-code'});
+  assert.equal(completed.status,200,JSON.stringify(completed));assert.equal(completed.data.connection.state,'ACTIVE');
+  assert.equal(providerCalls.filter(c=>c.url==='/token').length,2);
+  const settled=(await admin('select consumed_at,completed from public.garmin_oauth_attempts where state_hash=$1',[sha(start.data.state)])).rows[0];
+  assert.ok(settled.consumed_at);assert.equal(settled.completed,true);
+});
+test('concurrent completions exchange one code once and answer the second with BUSY',async()=>{
+  const start=await call({action:'connect'});lastChallenge=new URL(start.data.authorizationUrl).searchParams.get('code_challenge');
+  let releaseExchange;const gate=new Promise(resolve=>{releaseExchange=resolve});
+  providerHook=async ({path})=>{if(path==='/token')await gate;};
+  const first=call({action:'complete',state:start.data.state,code:'synthetic-code'});
+  let leased=false;
+  for(let i=0;i<100&&!leased;i++){
+    leased=!!(await admin('select lease_id from public.garmin_oauth_attempts where state_hash=$1',[sha(start.data.state)])).rows[0].lease_id;
+    if(!leased)await new Promise(resolve=>setTimeout(resolve,20));
+  }
+  assert.equal(leased,true,'the first completion must hold the exchange lease');
+  const second=await call({action:'complete',state:start.data.state,code:'synthetic-code'});
+  assert.equal(second.status,409,JSON.stringify(second));assert.equal(second.data.error,'BUSY');
+  releaseExchange();
+  const settled=await first;assert.equal(settled.status,200,JSON.stringify(settled));assert.equal(settled.data.connection.state,'ACTIVE');
+  assert.equal(providerCalls.filter(c=>c.url==='/token').length,1);
+  assert.equal((await call({action:'complete',state:start.data.state,code:'synthetic-code'})).status,200);
+});
 test('AES AAD binds owner, epoch, purpose, revision and parts; normalized observations reject extra/raw fields',async()=>{const ctx={ownerId:owner,epoch:'a',purpose:'test'},sealed=await vault.seal({secret:'CANARY'},ctx);assert.deepEqual(await vault.open(sealed,ctx),{secret:'CANARY'});for(const patch of [{ownerId:other},{epoch:'b'},{purpose:'different'}])await assert.rejects(()=>vault.open(sealed,{...ctx,...patch}));assert.throws(()=>prepareObservation({...observation(),memo:'private'}));assert.throws(()=>prepareDetail([{offsetSeconds:0,latitude:37}],['heartRateBpm']));assert.throws(()=>prepareDetail([{offsetSeconds:1},{offsetSeconds:0}],[]));});
 test('table access and forged RPC bypass denied to authenticated users; session revocation blocks status',async()=>{await setOracleAuth(db,owner,sid);await assert.rejects(()=>db.query('select * from public.garmin_connections'));await assert.rejects(()=>db.query('select public.garmin_integration_attested($1,$2,$3)',['{}','0'.repeat(64),'runtime']));await admin("update auth.sessions set not_after=clock_timestamp()-interval '1 second' where id=$1",[sid]);assert.equal((await call({action:'status'})).status,403);await admin("update auth.sessions set not_after=clock_timestamp()+interval '1 hour' where id=$1",[sid]);});
 test('invalid dates, unknown offsets, raw fields and undeclared detail sensors are rejected without normalization guesses',()=>{
