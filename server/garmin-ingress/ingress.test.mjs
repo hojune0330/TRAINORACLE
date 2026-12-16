@@ -91,7 +91,7 @@ test('edge signs exact bytes and Node preserves them for existing Garmin source 
     return Response.json({queued:1,syntheticPrivateOriginField:'not-reflected'});
   });
   const worker=createGarminIngressWorker({...config,publicUrl,originUrl},{now:()=>at,fetchImpl:async(url,options)=>{
-    assert.equal(url,originUrl);assert.equal(options.redirect,'error');assert.equal(options.credentials,'omit');
+    assert.equal(url,originUrl);assert.equal(options.redirect,'manual');assert.equal(options.credentials,'omit');
     assert.equal(options.headers.get('authorization'),null);assert.equal(options.headers.get('cf-connecting-ip'),null);
     return handler(new Request(url,options),{peerAddress:'127.0.0.1'});
   }});
@@ -180,9 +180,15 @@ test('bounded bytes reject excess/encoding/false Content-Length, with no handler
 });
 
 test('origin failure/redirect/network exception never becomes ACK and raw origin data is not reflected',async()=>{
-  for(const status of [204,301,400,403,409,413,422,429,500,503]){
-    const worker=createGarminIngressWorker({...config,publicUrl,originUrl},{now:()=>at,fetchImpl:async()=>new Response(status===204?null:'SYNTHETIC_PRIVATE',{status,headers:{location:'https://elsewhere.example.test','set-cookie':'private=yes'}})});
+  for(const status of [204,301,302,303,307,308,400,403,409,413,422,429,500,503]){
+    const calls=[];
+    const worker=createGarminIngressWorker({...config,publicUrl,originUrl},{now:()=>at,fetchImpl:async(url,options)=>{
+      calls.push([url,options.redirect]);
+      return new Response(status===204?null:'SYNTHETIC_PRIVATE',{status,headers:{location:'https://elsewhere.example.test','set-cookie':'private=yes'}});
+    }});
     const response=await worker.fetch(direct());assert.notEqual(response.status,200);assert.equal(response.headers.get('set-cookie'),null);assert.equal(response.headers.get('location'),null);assert.equal((await response.text()).includes('SYNTHETIC_PRIVATE'),false);
+    assert.deepEqual(calls,[[originUrl,'manual']]);
+    if(status>=300&&status<400)assert.equal(response.status,503);
   }
   const worker=createGarminIngressWorker({...config,publicUrl,originUrl},{now:()=>at,fetchImpl:async()=>{throw new Error('SYNTHETIC_SECRET');}});
   assert.deepEqual(await (await worker.fetch(direct())).json(),{error:'INGRESS_UNAVAILABLE'});

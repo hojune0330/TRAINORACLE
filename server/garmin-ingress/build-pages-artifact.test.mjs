@@ -136,7 +136,7 @@ test('artifact module signs synthetic direct-origin bytes and blocks spoofed sou
   assert.equal(forwarded.options.headers.get('cf-connecting-ip'), null);
   assert.equal(forwarded.options.headers.get('x-trainoracle-ingress-body-sha256'), hash(source));
   assert.match(forwarded.options.headers.get('x-trainoracle-ingress-signature'), /^[a-f0-9]{64}$/);
-  assert.equal(forwarded.options.redirect, 'error');
+  assert.equal(forwarded.options.redirect, 'manual');
   assert.equal(forwarded.options.credentials, 'omit');
   for (const options of [{cf: false}, {headers: {'cf-worker': 'another.example'}}, {headers: {'x-real-ip': '204.77.162.1'}}, {headers: {'cf-connecting-ip': '192.0.2.1'}}, {url: 'https://preview.synthetic-ingress.pages.dev/webhooks/garmin'}]) {
     const denied = await worker.fetch(request(options));

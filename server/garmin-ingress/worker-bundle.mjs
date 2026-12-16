@@ -181,7 +181,7 @@ function createGarminIngressWorker({ keyId, audience, secretHex, publicUrl, orig
       for (const name of ["keyId", "audience", "timestamp", "nonce", "sourceIp", "bodySha256"]) headers.set(INGRESS_HEADERS[name], fields[name]);
       headers.set(INGRESS_HEADERS.signature, signature);
       if (supabaseOrigin) headers.set("authorization", `Bearer ${gatewayAnonJwt}`);
-      const response = await fetchImpl(originUrl, { method: "POST", headers, body, redirect: "error", cache: "no-store", credentials: "omit", signal: AbortSignal.timeout(2e4) });
+      const response = await fetchImpl(originUrl, { method: "POST", headers, body, redirect: "manual", cache: "no-store", credentials: "omit", signal: AbortSignal.timeout(2e4) });
       if (response.body) void response.body.cancel().catch(() => {
       });
       if (response.status !== 200) {
