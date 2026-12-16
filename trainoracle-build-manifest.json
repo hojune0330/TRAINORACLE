@@ -1,11 +1,11 @@
 {
   "kind": "TRAINORACLE_RELEASE_BUILD_PACKAGE",
-  "sourceSha": "0de8e120930d74663be68b5b820684840f8bb35f",
-  "previousPagesSha": "ed7345eca9ecd3a9eb2ccdd0d6a7089821a929a7",
+  "sourceSha": "7ef2924486e5acd7b9180583f568f63d3de35c23",
+  "previousPagesSha": "e4eddb86c73030c45ac4f6751ed823d8d420705c",
   "deploymentStatus": "NOT_PUBLISHED",
   "previewOnly": false,
   "accountHeld": true,
-  "publicConfigurationSourceSha": "ed7345eca9ecd3a9eb2ccdd0d6a7089821a929a7",
+  "publicConfigurationSourceSha": "e4eddb86c73030c45ac4f6751ed823d8d420705c",
   "oracleV2Enabled": true,
   "files": {
     ".nojekyll": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -1313,5 +1313,5 @@
     "sw.js": "7281e4e446b788e69820da8b9800fd41adecab8081835ab73dfd0305ba805773"
   },
   "backendVerification": "NOT_CONFIRMED",
-  "builtAt": "2026-12-16T18:11:27.635Z"
+  "builtAt": "2026-12-16T18:54:02.018Z"
 }
