@@ -140,6 +140,7 @@ function createGarminIngressWorker({ keyId, audience, secretHex, publicUrl, orig
   publicUrl = exactIngressUrl(publicUrl);
   originUrl = exactIngressUrl(originUrl, { supabaseOrigin: true });
   if (new URL(publicUrl).origin === new URL(originUrl).origin) unavailable();
+  const directWorker = publicUrl === "https://trainoracle-garmin-ingress.hojune0330.workers.dev/webhooks/garmin";
   const supabaseOrigin = new URL(originUrl).pathname.startsWith("/functions/v1/");
   if (supabaseOrigin && (typeof gatewayAnonJwt !== "string" || !/^eyJ[A-Za-z0-9_-]+\.eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(gatewayAnonJwt))) unavailable();
   const rawKey = keyFromHex(secretHex);
@@ -162,10 +163,11 @@ function createGarminIngressWorker({ keyId, audience, secretHex, publicUrl, orig
       if (!request.cf || typeof request.cf !== "object" || typeof request.cf.colo !== "string" || !request.cf.colo) deny();
       check = "worker_chain";
       if (request.headers.has("cf-worker")) deny();
-      check = "proxy_chain";
-      if (request.headers.has("x-real-ip")) deny();
       check = "peer_format";
       const sourceIp = sourceIpv4(request.headers.get("cf-connecting-ip"));
+      check = "proxy_chain";
+      const duplicate = request.headers.get("x-real-ip");
+      if (duplicate !== null && (!directWorker || duplicate !== sourceIp)) deny();
       check = "peer_range";
       if (!inCidrs(sourceIp)) deny();
       check = null;

@@ -9,8 +9,11 @@ Garmin migration and encrypted durable ingestion path are unchanged.
 
 1. Garmin sends `POST /webhooks/garmin` directly to the configured Cloudflare
    Worker URL. The Worker requires Cloudflare runtime metadata, a canonical IPv4
-   `CF-Connecting-IP` in the existing Garmin CIDRs, and no `CF-Worker`,
-   `x-real-ip`, or browser `Origin` header. Do not chain another CDN, Worker,
+   `CF-Connecting-IP` in the existing Garmin CIDRs, and no `CF-Worker` or
+   browser `Origin` header. Only on the pinned direct workers.dev URL, the
+   runtime may present an identical `X-Real-IP`. A mismatch, empty value or
+   list fails closed. The duplicate is never a source of identity. Pages and
+   custom hosts still reject its presence. Do not chain another CDN, Worker,
    service binding, or user-controlled reverse proxy in front of this route.
 2. The Worker reads at most **6,500,000 raw bytes**, without parsing health JSON.
    It generates a random 128-bit nonce and signs protocol version, key ID,
@@ -94,8 +97,9 @@ response content, URLs, headers, identifiers and exception text.
   have no verified source. The fixed stages distinguish request format or
   Origin (`request`), absent Cloudflare metadata (`runtime`), Worker chaining
   (`worker_chain`), a proxy marker (`proxy_chain`), and an invalid or
-  non-allowlisted peer (`peer_format`, `peer_range`). Even a matching
-  X-Real-IP value fails the direct-only check. Do not infer the sender from
+  non-allowlisted peer (`peer_format`, `peer_range`). The direct Worker checks
+  canonical peer syntax, any duplicate IP, then the unchanged Garmin ranges.
+  Do not infer the sender from
   these counters or use them to authorize a new source.
 - `garmin_push_ingress` contains a fixed outcome and HTTP status after the
   source checks pass. `upstream_acknowledged` confirms an HTTP 200 from the
