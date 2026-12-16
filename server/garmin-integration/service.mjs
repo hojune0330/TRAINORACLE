@@ -192,7 +192,7 @@ export function createGarminRuntime({repository,vault,provider,identityKey,relay
 export function createGarminHandler(options){return createGarminRuntime(options).handler;}
 
 export function createNodeServer(handler){const server=createServer(async(req,res)=>{try{const request=new Request(`http://localhost${req.url}`,{method:req.method,headers:req.headers,...(['GET','HEAD'].includes(req.method)?{}:{body:req,duplex:'half'})});const result=await handler(request,{peerAddress:req.socket.remoteAddress});res.writeHead(result.status,Object.fromEntries(result.headers));res.end(Buffer.from(await result.arrayBuffer()));}catch{res.writeHead(503,{'content-type':'application/json','cache-control':'no-store'});res.end('{"error":"OPERATIONS_PENDING"}');}});server.requestTimeout=25000;server.headersTimeout=10000;server.maxHeadersCount=40;return server;}
-export async function runtimeFromEnvironment(env=process.env,{inProcessTasks=false}={}){
+export async function runtimeFromEnvironment(env=process.env,{inProcessTasks=false,logOutcome=(_record)=>{}}={}){
   const enabled=env.TRAINORACLE_GARMIN_ENABLED==='true';let repository,vault,provider,journalKeyring,journalAttest,identityKey,relayHttpKey;
   if(env.SUPABASE_URL&&env.SUPABASE_ANON_KEY&&env.TRAINORACLE_GARMIN_ATTESTATION_JSON&&env.TRAINORACLE_GARMIN_VAULT_JSON){
     repository=createSupabaseRepository({url:env.SUPABASE_URL,publishableKey:env.SUPABASE_ANON_KEY,attestation:JSON.parse(env.TRAINORACLE_GARMIN_ATTESTATION_JSON),relayAttestation:env.TRAINORACLE_GARMIN_RELAY_ATTESTATION_JSON?JSON.parse(env.TRAINORACLE_GARMIN_RELAY_ATTESTATION_JSON):undefined,serviceRoleKey:env.SUPABASE_SERVICE_ROLE_KEY});
@@ -202,7 +202,7 @@ export async function runtimeFromEnvironment(env=process.env,{inProcessTasks=fal
   // already-authenticated status/local disconnect inaccessible after a restart.
   if(env.TRAINORACLE_GARMIN_REVIEWED_PROFILE_JSON){try{const profile=JSON.parse(env.TRAINORACLE_GARMIN_REVIEWED_PROFILE_JSON);provider=profile.accessLevel==='STARTER'?createGarminStarterProvider(profile):undefined;}catch{provider=undefined;}}
   if(env.TRAINORACLE_JOURNAL_KEYRING_JSON&&env.TRAINORACLE_JOURNAL_ATTESTATION_JSON){journalKeyring=await importJournalKeyring(env.TRAINORACLE_JOURNAL_KEYRING_JSON);journalAttest=await importJournalAttestor(env.TRAINORACLE_JOURNAL_ATTESTATION_JSON);}
-  const push=repository&&provider?.kind==='GARMIN_STARTER'?createGarminPushRuntime({repository,vault,provider,identityKey,enabled:enabled&&env.TRAINORACLE_GARMIN_PUSH_ENABLED==='true',trustedProxyAddresses:(env.TRAINORACLE_GARMIN_TRUSTED_PROXY_ADDRESSES??'').split(',').filter(Boolean)}):undefined;
+  const push=repository&&provider?.kind==='GARMIN_STARTER'?createGarminPushRuntime({repository,vault,provider,identityKey,logOutcome,enabled:enabled&&env.TRAINORACLE_GARMIN_PUSH_ENABLED==='true',trustedProxyAddresses:(env.TRAINORACLE_GARMIN_TRUSTED_PROXY_ADDRESSES??'').split(',').filter(Boolean)}):undefined;
   // Capacitor serves its bundled UI from these two exact origins. Origin is
   // only a browser policy; all user actions still authenticate the bearer JWT.
   const allowedOrigins=(env.TRAINORACLE_GARMIN_ALLOWED_ORIGINS??'').split(',').map(s=>s.trim()).filter(Boolean);

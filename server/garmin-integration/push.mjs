@@ -1,36 +1,53 @@
 import {randomUUID} from 'node:crypto';
 import {authenticateGarminPush,parseGarminPush,normalizeGarminActivity} from './garmin-starter.mjs';
-import {canonical,sha,sign,stableUuid,boundedJson,fail,prepareObservation,prepareDetail,IntegrationError} from './primitives.mjs';
+import {canonical,sha,sign,stableUuid,boundedJson,fail,prepareObservation,prepareDetail,IntegrationError,DeferredItemError} from './primitives.mjs';
 
 const ctx=(ownerId,connectionId,epoch,purpose,record)=>({ownerId,connectionId,epoch,purpose,record});
 /** Actual Starter PUSH ingest. The provider source is checked at the TCP/proxy
  * boundary. A minimal encrypted durable job is acknowledged before normalization,
  * journal mutation or outbound provider HTTP. No PING/PULL/history route exists. */
-export function createGarminPushRuntime({repository,vault,provider,identityKey,enabled=false,trustedProxyAddresses=[],testDeliveryCidrs,allowLocalHttp=false}) {
+export function createGarminPushRuntime({repository,vault,provider,identityKey,enabled=false,trustedProxyAddresses=[],testDeliveryCidrs,allowLocalHttp=false,logOutcome=()=>{}}) {
   if(testDeliveryCidrs&&!allowLocalHttp)fail(503,'CONFIGURATION_INVALID');
   const configHash=provider?.configHash;
   const relay=input=>repository.relay({configHash,...input});
   const subjectHash=subject=>sign(identityKey,`garmin-subject-v1:${subject}`);
-  return {
-    async ingress(request,peerAddress){
+  async function receive(request,peerAddress,counts){
       if(!enabled||provider?.kind!=='GARMIN_STARTER'||!provider.isCurrent())fail(503,'PROVIDER_CONFIGURATION_PENDING');
       if(request.headers.get('origin'))fail(403,'ACCESS_DENIED');
       authenticateGarminPush(request,peerAddress,{clientId:provider.clientId,trustedProxyAddresses,...(testDeliveryCidrs?{deliveryCidrs:testDeliveryCidrs}:{})});
-      const rows=parseGarminPush(await boundedJson(request,6_500_000),{allowedSummaryFields:provider.allowedSummaryFields});let queued=0,ignored=0;
+      counts.stage='parse';
+      const rows=parseGarminPush(await boundedJson(request,6_500_000),{allowedSummaryFields:provider.allowedSummaryFields});
+      // parseGarminPush accepts exactly one supported feed and 1..50 rows.
+      counts.feed=rows[0].feed;
+      counts.received=rows.length;
       for(const row of rows){
+        counts.stage='resolve';
         const hashed=subjectHash(row.userId);let connection;
         try{connection=await relay({action:'resolveSubject',subjectHash:hashed});}
-        catch(error){if(error instanceof IntegrationError&&error.code==='CONNECTION_CHANGED'){ignored++;continue;}throw error;}
+        catch(error){if(error instanceof IntegrationError&&error.code==='CONNECTION_CHANGED'){counts.unmatched++;continue;}throw error;}
+        counts.stage='enqueue';
         if(['userPermissionsChange','deregistrations'].includes(row.feed)){
           await relay({action:'enqueue',connectionId:connection.connectionId,epoch:connection.epoch,subjectHash:hashed,feed:row.feed,
-            ...(row.feed==='userPermissionsChange'?{permissions:row.permissions,changeTime:row.changeTimeInSeconds}:{})});queued++;continue;
+            ...(row.feed==='userPermissionsChange'?{permissions:row.permissions,changeTime:row.changeTimeInSeconds}:{})});counts.lifecycle++;continue;
         }
-        if(connection.state!=='ACTIVE'){ignored++;continue;}
+        if(connection.state!=='ACTIVE'){counts.inactive++;continue;}
         const text=canonical(row),id=stableUuid(['trainoracle.garmin.push.v1',connection.connectionId,connection.epoch,sha(text)]),bytes=Buffer.from(text);
         const parts=[];for(let start=0;start<bytes.length;start+=128000){parts.push(await vault.seal(bytes.subarray(start,start+128000).toString('base64'),ctx(connection.ownerId,connection.connectionId,connection.epoch,'push',`${id}:${parts.length}`)));}
-        await relay({action:'enqueue',id,connectionId:connection.connectionId,epoch:connection.epoch,subjectHash:hashed,feed:row.feed,encryptedParts:parts});queued++;
+        await relay({action:'enqueue',id,connectionId:connection.connectionId,epoch:connection.epoch,subjectHash:hashed,feed:row.feed,encryptedParts:parts});counts.queued++;
       }
-      return {kind:'queued',queued,ignored};
+      counts.stage='acknowledged';
+      // Keep the historical wire response. Lifecycle updates happen inline.
+      return {kind:'queued',queued:counts.queued+counts.lifecycle,ignored:counts.unmatched+counts.inactive};
+  }
+  return {
+    async ingress(request,peerAddress){
+      const counts={event:'garmin_push_result',stage:'authorize',feed:null,received:0,queued:0,lifecycle:0,unmatched:0,inactive:0};
+      try{return await receive(request,peerAddress,counts);}
+      finally{
+        // One aggregate per delivery, including partial batches. Never report
+        // unvalidated feed names, request fields, hashes or exception text.
+        try{logOutcome(counts);}catch{/* Logging cannot affect the ACK. */}
+      }
     },
     async processOne(){
       if(!enabled||provider?.kind!=='GARMIN_STARTER'||!provider.isCurrent())fail(503,'PROVIDER_CONFIGURATION_PENDING');
@@ -60,7 +77,7 @@ export function createGarminPushRuntime({repository,vault,provider,identityKey,e
       }catch(error){
         if(error instanceof IntegrationError&&['CONNECTION_CHANGED','CONSENT_CHANGED'].includes(error.code))outcome='STALE';
         else if(error instanceof IntegrationError&&error.status===422)outcome='REVIEW_REQUIRED';
-        else throw error; // lease expires; exact same durable job can retry safely
+        else throw new DeferredItemError(error); // This job stays leased while other jobs can proceed.
       }
       await relay({action:'completeJob',id:job.id,lease,outcome});return {processed:outcome==='PROCESSED'?1:0,reviewRequired:outcome==='REVIEW_REQUIRED'?1:0,stale:outcome==='STALE'?1:0};
     },

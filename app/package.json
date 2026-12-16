@@ -46,6 +46,7 @@
     "@radix-ui/react-radio-group": "1.5.1",
     "@supabase/supabase-js": "^2.109.0",
     "@use-gesture/react": "^10.3.1",
+    "@zip.js/zip.js": "2.26.0",
     "lucide-react": "^0.468.0",
     "phaser": "3.90.0",
     "react": "^18.3.1",

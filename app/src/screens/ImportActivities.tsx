@@ -7,6 +7,7 @@ import { PickStage, ReviewStage, SavedStage } from "./import-activities/ImportSt
 import type { ReadFailure } from "./import-activities/ImportStages"
 import { mono, secondaryBtn } from "./import-activities/styles"
 import { ActivityFileReadError, MAX_IMPORT_FILE_BYTES, readActivityFileText, readActivityFileBytes } from "./import-activities/read-file"
+import { isZip, readActivityBatch, type ImportReadResult, type ReadProgress } from "./import-activities/read-batch"
 import { useActiveContentScroll } from "../hooks/useActiveContentScroll"
 import { useOrderedStepMotion } from "../hooks/useOrderedStepMotion"
 import { accountJournalRecordsEnabled } from "../domain/account/account-journal-record-service"
@@ -30,6 +31,7 @@ import "./import-activities/import-method.css"
 export type ImportMethod = "automatic" | "file"
 
 type ImportAnalysisCandidate = {
+  readonly format: ImportFormat
   readonly entryId: string | null
   readonly sourceObservationKey: string
   readonly contentRevisionFingerprint: string
@@ -39,8 +41,16 @@ type ImportAnalysisCandidate = {
 
 type Stage =
   | { readonly step: "pick" }
-  | { readonly step: "review"; readonly drafts: readonly ImportDraft[]; readonly result: ActivityParseResult }
+  | { readonly step: "review"; readonly drafts: readonly ImportDraft[]; readonly result: ImportReadResult }
   | { readonly step: "saved"; readonly outcome: ImportSaveResult; readonly format: ImportFormat; readonly analysisCandidates: readonly ImportAnalysisCandidate[] }
+
+function newActivityRows(drafts: readonly ImportDraft[]) {
+  return drafts.flatMap((draft, index) => (
+    draft.duplicateOf === null && draft.reconciliationCandidates.length === 0
+      && !draft.requiresIdentityChoice && draft.batchDuplicateOf === undefined
+      && !draft.identityCandidates?.length ? [index] : []
+  ))
+}
 
 /** One shell/account lifetime, memory only. Never put file contents in history or storage. */
 export type ImportReviewSession = {
@@ -72,6 +82,8 @@ export function ImportActivities({ onBack, onOpenLog, onOpenEntry, onOpenAnalysi
   const [selected, setSelected] = React.useState<ReadonlySet<number>>(restored?.selected ?? new Set())
   const [intents, setIntents] = React.useState<ReadonlyMap<number, ImportSaveIntent>>(restored?.intents ?? new Map())
   const [busy, setBusy] = React.useState(false)
+  const [progress, setProgress] = React.useState<ReadProgress>()
+  const [saving, setSaving] = React.useState<string>()
   const busyRef = React.useRef(false)
   const confirmation = React.useRef<ReturnType<typeof createAccountImportConfirmation> | null>(null)
   const fileInputRef = React.useRef<HTMLInputElement>(null)
@@ -120,57 +132,48 @@ export function ImportActivities({ onBack, onOpenLog, onOpenEntry, onOpenAnalysi
     readControllerRef.current?.abort(); readControllerRef.current = null
     confirmation.current?.dispose(); confirmation.current = null
     reviewSnapshot.current = null
-    busyRef.current = false; setBusy(false); setStage({ step: "pick" })
+    busyRef.current = false; setBusy(false); setStage({ step: "pick" }); setProgress(undefined); setSaving(undefined)
     setSelected(new Set()); setIntents(new Map()); setFailure(null); setReviewError(null)
   })
 
   React.useEffect(() => () => { readControllerRef.current?.abort(); confirmation.current?.dispose() }, [])
 
-  const handleFile = async (file: File) => {
-    if (busyRef.current) return
+  const handleFile = async (files: readonly File[]) => {
+    const file = files[0]
+    if (!file || busyRef.current) return
+    const batch = files.length > 1 || isZip(file.name)
     const current = captureScope()
     busyRef.current = true
     confirmation.current?.dispose(); confirmation.current = null
     setBusy(true)
     setFailure(null)
     setReviewError(null)
-    if (file.size > MAX_IMPORT_FILE_BYTES) {
+    setProgress(batch ? { files: 0, activities: 0 } : undefined)
+    if (!batch && file.size > MAX_IMPORT_FILE_BYTES) {
       busyRef.current = false
       setBusy(false)
       setFailure("too-large")
       return
     }
-    if (/\.zip$/i.test(file.name)) {
-      busyRef.current = false; setBusy(false); setFailure("unsupported-format"); return
-    }
 
     readControllerRef.current?.abort()
     const controller = new AbortController()
     readControllerRef.current = controller
-    let text: string | Uint8Array
-    try {
-      text = /\.fit$/i.test(file.name) ? await readActivityFileBytes(file, controller.signal) : await readActivityFileText(file, controller.signal)
-    } catch (error) {
-      if (!current() || readControllerRef.current !== controller) return
-      if (readControllerRef.current === controller) readControllerRef.current = null
-      setBusy(false)
-      busyRef.current = false
-      setFailure(error instanceof ActivityFileReadError ? error.kind : "unreadable")
-      return
-    }
-    if (!current() || controller.signal.aborted) return
-
     let parsed = false
     try {
-      const formats = ["tcx", "fit", "gpx", "csv", "json"] as const
-      const result = await parseActivityFileAsync(text, Intl.DateTimeFormat().resolvedOptions().timeZone, {
-        observations: { csv: formats.includes("csv"), json: formats.includes("json"), gpx: formats.includes("gpx") },
-      }, controller.signal)
+      const result: ImportReadResult = batch ? await readActivityBatch(files, controller.signal, value => {
+        if (current() && readControllerRef.current === controller) setProgress(value)
+      }) : await parseActivityFileAsync(
+        /\.fit$/i.test(file.name) ? await readActivityFileBytes(file, controller.signal) : await readActivityFileText(file, controller.signal),
+        Intl.DateTimeFormat().resolvedOptions().timeZone, { observations: { csv: true, json: true, gpx: true } }, controller.signal,
+      )
       if (!current() || controller.signal.aborted || readControllerRef.current !== controller) return
       parsed = true
       if (result.activities.length === 0) {
         const codes = result.issues?.map(issue => issue.code) ?? []
-        setFailure(codes.includes("FILE_TOO_LARGE") ? "too-large"
+        setFailure(result.batch ? result.batch.limited || result.batch.oversized ? "batch-limit"
+          : result.batch.failed ? "batch-unreadable" : "batch-empty"
+          : codes.includes("FILE_TOO_LARGE") ? "too-large"
           : codes.includes("ACTIVITY_LIMIT_EXCEEDED") ? "too-many-records"
             : codes.includes("POINT_LIMIT_EXCEEDED") || codes.includes("LAP_LIMIT_EXCEEDED") ? "too-many-segments"
               : codes.includes("UNSUPPORTED_FORMAT") ? "unsupported-format"
@@ -178,22 +181,20 @@ export function ImportActivities({ onBack, onOpenLog, onOpenEntry, onOpenAnalysi
                 : result.skipped > 0 || result.format !== "unknown" ? "empty" : "unreadable")
         setStage({ step: "pick" }); return
       }
+      if (batch) setProgress(value => value && { ...value, checking: true })
       const drafts = accountJournalRecordsEnabled()
         ? await buildAccountImportDrafts(result.activities) : buildImportDrafts(result.activities)
       if (!current() || controller.signal.aborted) return
       if (drafts === null) { setFailure("account-unavailable"); return }
-      const separate = drafts.flatMap((draft, index) => (
-        draft.duplicateOf === null && draft.reconciliationCandidates.length === 0
-          && !(formats.some(format => format === result.format)
-            && (draft.requiresIdentityChoice || (draft.identityCandidates?.length ?? 0) > 0)) ? [index] : []
-      ))
+      const separate = newActivityRows(drafts)
       setSelected(new Set(separate))
       setIntents(new Map(separate.map((index) => [index, { kind: "SAVE_SEPARATE" }])))
       reviewSnapshot.current = null
       setStage({ step: "review", drafts, result })
     } catch (error) {
       if (current() && readControllerRef.current === controller) {
-        setFailure(error instanceof ActivityParseCancelled ? "cancelled" : parsed ? "account-unavailable" : "unreadable")
+        setFailure(error instanceof ActivityParseCancelled ? "cancelled" : error instanceof ActivityFileReadError ? error.kind
+          : parsed ? "account-unavailable" : "unreadable")
       }
     }
     finally {
@@ -229,14 +230,15 @@ export function ImportActivities({ onBack, onOpenLog, onOpenEntry, onOpenAnalysi
       const intent = intents.get(index)
       if (intent === undefined) return
       if (draft.activity.observation && draft.requiresIdentityChoice && intent.kind === "SAVE_SEPARATE" && intent.confirmedSeparate !== true) return
-      chosen.push({ draft, intent })
+      chosen.push({ draft, intent, format: draft.activity.observation?.format })
     }
     if (chosen.length === 0) return
 
     const format = importFormat(stage.result.format)
     const analysisCandidates = chosen.flatMap(({ draft, intent }): ImportAnalysisCandidate[] => {
       const observation = draft.activity.observation
-      return intent.kind === "EXCLUDE" || observation?.format !== format ? [] : [{
+      return intent.kind === "EXCLUDE" || !observation ? [] : [{
+        format: observation.format,
         entryId: "entryId" in intent ? intent.entryId : null,
         sourceObservationKey: observation.sourceObservationKey,
         contentRevisionFingerprint: observation.contentRevisionFingerprint,
@@ -250,7 +252,9 @@ export function ImportActivities({ onBack, onOpenLog, onOpenEntry, onOpenAnalysi
     reviewSnapshot.current = stage
     const account = accountJournalRecordsEnabled()
     try {
-      if (account) confirmation.current ??= createAccountImportConfirmation(chosen, format)
+      if (account) confirmation.current ??= createAccountImportConfirmation(chosen, format, (completed, total) => {
+        if (current() && total > 1) setSaving(`${total}건 중 ${completed + 1}번째 기록 확인 중`)
+      })
       const outcome = account ? await confirmation.current!.confirm() : confirmImportDrafts(chosen, format)
       if (!current() || !outcome) return
       setStage({ step: "saved", outcome, format, analysisCandidates })
@@ -259,7 +263,7 @@ export function ImportActivities({ onBack, onOpenLog, onOpenEntry, onOpenAnalysi
         ...(account ? { account: 0, pending: 0 } : {}), saved: 0, failed: chosen.length,
         total: chosen.length, stopReason: "SAVE_REJECTED",
       } })
-    } finally { if (current()) { busyRef.current = false; setBusy(false) } }
+    } finally { if (current()) { busyRef.current = false; setBusy(false); setSaving(undefined) } }
   }
 
   const changeActivity = async (index: number, activity: ImportedActivity) => {
@@ -364,6 +368,7 @@ export function ImportActivities({ onBack, onOpenLog, onOpenEntry, onOpenAnalysi
           </button>}
           <PickStage
             busy={busy}
+            progress={progress}
             failure={failure}
             fileInputRef={fileInputRef}
             onFile={handleFile}
@@ -375,6 +380,7 @@ export function ImportActivities({ onBack, onOpenLog, onOpenEntry, onOpenAnalysi
         {stage.step === "review" && (
           <ReviewStage
             busy={busy}
+            saving={saving}
             drafts={stage.drafts}
             result={stage.result}
             selected={selected}
@@ -386,6 +392,15 @@ export function ImportActivities({ onBack, onOpenLog, onOpenEntry, onOpenAnalysi
               return next
             })}
             onToggle={toggle}
+            onSelectNew={select => {
+              const rows = select ? newActivityRows(stage.drafts) : []
+              setSelected(new Set(rows))
+              if (select) setIntents(previous => {
+                const next = new Map(previous)
+                for (const row of rows) next.set(row, { kind: "SAVE_SEPARATE" })
+                return next
+              })
+            }}
             onActivityChange={(index, activity) => { void changeActivity(index, activity) }}
             onSave={handleSave}
             onRestart={() => { reviewSnapshot.current = stage; setStage({ step: "pick" }); setFailure(null) }}
@@ -405,9 +420,11 @@ export function ImportActivities({ onBack, onOpenLog, onOpenEntry, onOpenAnalysi
                 const outcome = await confirmation.current!.confirm()
                 if (current() && outcome) setStage({ ...stage, outcome })
               } catch { if (current()) setReviewError("저장 상태를 확인하지 못했어요. 기존 결과는 유지했어요. 다시 시도해 주세요.") }
-              finally { if (current()) { busyRef.current = false; setBusy(false) } }
+              finally { if (current()) { busyRef.current = false; setBusy(false); setSaving(undefined) } }
             } : undefined}
             outcome={stage.outcome}
+            saving={saving}
+            batch={reviewSnapshot.current?.result.batch}
             analysisAvailable={hasConfirmedImportAnalysis(stage)}
             onOpenLog={onOpenLog}
             onOpenEntry={onOpenEntry}
@@ -430,11 +447,12 @@ function importFormat(format: ActivityParseResult["format"]): ImportFormat {
 }
 
 /** A different format's switch or a pending receipt cannot make this batch analysable. */
-function hasConfirmedImportAnalysis({ outcome, format, analysisCandidates }: Extract<Stage, { step: "saved" }>): boolean {
-  if ((outcome.account ?? 0) === 0 || !fileAnalysisFormats().some(allowed => allowed === format)) return false
+function hasConfirmedImportAnalysis({ outcome, analysisCandidates }: Extract<Stage, { step: "saved" }>): boolean {
+  if ((outcome.account ?? 0) === 0) return false
+  const allowedFormats = fileAnalysisFormats()
   const confirmed = readCurrentConfirmedAccountJournalProjection().filter(entry => entry.kind === "post-session"
-    && entry.fileObservation?.format === format && analysisCandidates.some(candidate =>
-      (candidate.entryId === null || candidate.entryId === entry.id)
+    && allowedFormats.some(format => format === entry.fileObservation?.format) && analysisCandidates.some(candidate =>
+      candidate.format === entry.fileObservation?.format && (candidate.entryId === null || candidate.entryId === entry.id)
       && candidate.sourceObservationKey === entry.fileObservation!.sourceObservationKey
       && candidate.contentRevisionFingerprint === entry.fileObservation!.contentRevisionFingerprint
       && candidate.sport === (entry.fileObservation!.confirmation?.sport ?? null)

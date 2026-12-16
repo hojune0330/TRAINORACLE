@@ -368,7 +368,8 @@ test('issued Starter wire profile fixes default OAuth scopes, verifies ACTIVITY_
   garminWireMode=true;
   const starter=createGarminStarterProvider({accessLevel:'STARTER',clientId:'synthetic-client',clientSecret:'PRIVATE_CLIENT_SECRET_CANARY',evidenceReference:'SYNTHETIC_LOCAL_ONLY',validUntil:'2099-01-01T00:00:00Z',redirectUri:'https://app.example.test/?garmin_callback=1',allowedDetailFields:['heartRateBpm','powerWatts'],allowedSummaryFields:GARMIN_SUMMARY_FIELDS},{allowLocalHttp:true,testEndpoints:{authorizationEndpoint:`${providerUrl}/authorize`,tokenEndpoint:`${providerUrl}/token`,subjectEndpoint:`${providerUrl}/subject`,permissionsEndpoint:`${providerUrl}/permissions`,registrationEndpoint:`${providerUrl}/registration`}});
   await admin('update public.garmin_integration_controls set config_hash=$1',[starter.configHash]);
-  const push=createGarminPushRuntime({repository,vault,provider:starter,identityKey,enabled:true,allowLocalHttp:true,testDeliveryCidrs:['127.0.0.1/32']});
+  const logs=[];
+  const push=createGarminPushRuntime({repository,vault,provider:starter,identityKey,enabled:true,allowLocalHttp:true,testDeliveryCidrs:['127.0.0.1/32'],logOutcome:event=>logs.push(event)});
   const server=createNodeServer(createGarminHandler({...options(),provider:starter,push}));const url=await listen(server);
   const signedProcess=async()=>{const path='/internal/garmin/process',timestamp=String(Date.now());const response=await fetch(url+path,{method:'POST',headers:{'content-type':'application/json','x-trainoracle-relay-timestamp':timestamp,'x-trainoracle-relay-signature':sign(relayHttpKey,`${timestamp}\n${path}\n{}`)},body:'{}'});return {status:response.status,data:await response.json()};};
   const postPush=async body=>{const response=await fetch(url+'/webhooks/garmin',{method:'POST',headers:{'content-type':'application/json','garmin-client-id':'synthetic-client'},body:JSON.stringify(body)});return {status:response.status,data:await response.json()};};
@@ -381,7 +382,11 @@ test('issued Starter wire profile fixes default OAuth scopes, verifies ACTIVITY_
     const summary=Object.fromEntries(GARMIN_SUMMARY_FIELDS.map((field,index)=>[field,field==='deviceName'?'Synthetic Fenix':field==='averageHeartRateInBeatsPerMinute'?null:field==='steps'?0:field==='averagePaceInMinutesPerKilometer'?0.5975272352046997:index+0.125]));
     const wire={activityDetails:[{userId:subject,summaryId:'official-shape-detail',activityId:123456,summary:{startTimeInSeconds:startTime,startTimeOffsetInSeconds:32400,durationInSeconds:3600,distanceInMeters:10000,activityType:'RUNNING',activityName:'PRIVATE_NOTE_MUST_NOT_PERSIST'},samples:[{startTimeInSeconds:startTime,heartRate:125,powerInWatts:250},{startTimeInSeconds:startTime+1,heartRate:126}],laps:[{startTimeInSeconds:startTime}]}]};
     Object.assign(wire.activityDetails[0].summary,summary);
+    const unknown=structuredClone(wire);unknown.activityDetails[0].userId='PRIVATE_UNMATCHED_SUBJECT';
+    const ignored=await postPush(unknown);assert.equal(ignored.status,200);assert.equal(ignored.data.ignored,1);assert.equal(ignored.data.queued,0);
+    assert.deepEqual(logs.pop(),{event:'garmin_push_result',stage:'acknowledged',feed:'activityDetails',received:1,queued:0,lifecycle:0,unmatched:1,inactive:0});
     const accepted=await postPush(wire);assert.equal(accepted.status,200,JSON.stringify(accepted));assert.equal((await admin('select count(*) n from public.garmin_inbox')).rows[0].n,0,'ACK only enqueues, never processes activity inline');assert.equal((await admin('select count(*) n from public.garmin_push_jobs')).rows[0].n,1);
+    assert.deepEqual(logs.pop(),{event:'garmin_push_result',stage:'acknowledged',feed:'activityDetails',received:1,queued:1,lifecycle:0,unmatched:0,inactive:0});
     assert.equal((await signedProcess()).data.processed,1);const list=await call({action:'inbox'},{url});assert.equal(list.status,200,JSON.stringify(list));const item=list.data.items[0];assert.equal(item.observation.durationMeaning,'UNKNOWN');assert.equal(item.observation.timeZone,'UTC');assert.equal(item.clock.localDate,'2026-11-04');assert.equal(item.clock.offsetSeconds,32400);
     assert.deepEqual(item.source.summary,summary);assert.equal(JSON.stringify(item).includes('PRIVATE_NOTE_MUST_NOT_PERSIST'),false);
     const stored=(await admin('select encrypted_context from public.garmin_inbox where inbox_id=$1',[item.inboxId])).rows[0];assert.equal(JSON.stringify(stored).includes('Synthetic Fenix'),false);
@@ -435,7 +440,12 @@ test('issued Starter wire profile fixes default OAuth scopes, verifies ACTIVITY_
     assert.equal(afterConflict.groups[0].distanceMeters,10000);
     const permissions={userPermissionsChange:[{userId:subject,summaryId:'permission-change',permissions:[],changeTimeInSeconds:Date.now()/1000|0}]};assert.equal((await postPush(permissions)).status,200);assert.equal((await call({action:'status'},{url})).data.connection.state,'ERROR');assert.equal((await call({action:'inbox'},{url})).status,409);
     assert.equal((await call(weeklyInput,{url})).status,409);
+    assert.equal((await postPush(wire)).data.ignored,1);
+    assert.deepEqual(logs.pop(),{event:'garmin_push_result',stage:'acknowledged',feed:'activityDetails',received:1,queued:0,lifecycle:0,unmatched:0,inactive:1});
     assert.equal((await postPush({deregistrations:[{userId:subject}]})).status,200);assert.equal((await call({action:'status'},{url})).data.connection.state,'REVOKED');
+    assert.deepEqual(logs.pop(),{event:'garmin_push_result',stage:'acknowledged',feed:'deregistrations',received:1,queued:0,lifecycle:1,unmatched:0,inactive:0});
+    assert.equal((await postPush({PRIVATE_UNSUPPORTED_FEED:[{}]})).status,422);
+    assert.deepEqual(logs.pop(),{event:'garmin_push_result',stage:'parse',feed:null,received:0,queued:0,lifecycle:0,unmatched:0,inactive:0});
   }finally{await close(server);}
 });
 test('official summary allowlist is approval-hash bound and keeps absent/null/zero distinct without title ingestion',()=>{

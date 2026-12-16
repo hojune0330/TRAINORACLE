@@ -62,7 +62,7 @@ function sameImportedSnapshot(left: JournalEntry, right: JournalEntry) {
 }
 
 /** One confirmed batch freezes IDs, timestamps and bodies across retries. No file is uploaded. */
-export function createAccountImportConfirmation(selections: readonly ImportDraftSelection[], format: ImportFormat) {
+export function createAccountImportConfirmation(selections: readonly ImportDraftSelection[], defaultFormat: ImportFormat, onProgress?: (completed: number, total: number) => void) {
   const scope = createAccountImportScope()
   const chosen = structuredClone(selections)
   const prepared = new Map<number, Prepared>()
@@ -91,7 +91,7 @@ export function createAccountImportConfirmation(selections: readonly ImportDraft
   let running: Promise<ImportSaveResult | null> | null = null
   for (const [index, selection] of chosen.entries()) {
     if (selection.intent.kind === "SAVE_SEPARATE") prepared.set(index, {
-      entry: toImportedEntry(selection.draft.activity, format, {
+      entry: toImportedEntry(selection.draft.activity, selection.format ?? defaultFormat, {
         includeFileObservation: includeFileObservation && selection.draft.activity.observation !== undefined,
       }), merged: false,
     })
@@ -112,8 +112,9 @@ export function createAccountImportConfirmation(selections: readonly ImportDraft
       ? { ...(lastResult ?? { ...result, failed: chosen.length }), stopReason: "ACCOUNT_UNAVAILABLE" } : null
     const freshDrafts = includeFileObservation ? buildImportDrafts(chosen.filter(row => row.intent.kind !== "EXCLUDE")
       .map(row => row.draft.activity), readAccountJournalProjection()) : []
-    for (const [index, { draft, intent }] of chosen.entries()) {
+    for (const [index, { draft, intent, format = defaultFormat }] of chosen.entries()) {
       if (!scope.current()) return null
+      onProgress?.(index, chosen.length)
       if (intent.kind === "EXCLUDE") { result.excluded++; continue }
       if (invalidRows.has(index)) { result.conflicts++; continue }
       const duplicateRow = duplicateRows.get(index)

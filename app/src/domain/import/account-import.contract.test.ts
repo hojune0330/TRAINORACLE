@@ -65,6 +65,31 @@ afterEach(() => { cleanup(); batches.splice(0).forEach(batch => batch.dispose())
 describe("explicit file identity choices", () => {
   beforeEach(() => vi.stubEnv("VITE_FEATURE_FILE_ANALYSIS_TCX", "true"))
 
+  it("holds an automatic Garmin match even when it arrives after the file review", async () => {
+    const source = observedActivity()
+    const draft = (await buildAccountImportDrafts([source]))![0]!
+    const automatic = { ...waiting(), id: "garmin-synthetic", title: "Garmin 운동", distanceKm: "5", durationMin: "30",
+      fieldProvenance: { distanceKm: { provenance: "DERIVED" as const, derivedFrom: ["import:provider-activity"], derivationRuleId: "import:GARMIN:provider-v1" } } }
+    putAccountJournalProjection("A", automatic)
+    expect((await buildAccountImportDrafts([source]))![0]).toMatchObject({ duplicateOf: automatic.id, requiresIdentityChoice: true })
+    expect(await observedBatch([{ draft, intent: { kind: "SAVE_SEPARATE" } }]).confirm())
+      .toMatchObject({ account: 0, conflicts: 1 })
+    expect(api.persist).not.toHaveBeenCalled()
+  })
+
+  it("saves mixed formats with their own provenance and reports per-item progress", async () => {
+    const gpx = parseActivityFile('<gpx><trk><trkseg><trkpt lat="37" lon="127"><time>2026-07-22T00:00:00Z</time></trkpt></trkseg></trk></gpx>',
+      "UTC", { observations: { gpx: true } }).activities[0]!
+    const drafts = (await buildAccountImportDrafts([observedActivity(), gpx]))!
+    const progress = vi.fn()
+    const confirmation = createAccountImportConfirmation(drafts.map(draft => ({ draft, intent: { kind: "SAVE_SEPARATE" },
+      format: draft.activity.observation!.format })), "tcx", progress)
+    batches.push(confirmation)
+    expect(await confirmation.confirm()).toMatchObject({ account: 2, saved: 2, failed: 0 })
+    expect(api.persist.mock.calls.map(([entry]) => entry.fileObservation.format)).toEqual(["tcx", "gpx"])
+    expect(progress.mock.calls).toEqual([[0, 2], [1, 2]])
+  })
+
   it("reuses an upgraded legacy key only after the exact rich source is selected and reread", async () => {
     const source = parseActivityFile(`<TrainingCenterDatabase><Activities><Activity Sport="Running"><Id>2026-07-20T07:00:00Z</Id><Lap StartTime="2026-07-20T07:00:00Z"><TotalTimeSeconds>1800</TotalTimeSeconds><DistanceMeters>5000</DistanceMeters></Lap></Activity></Activities></TrainingCenterDatabase>`, "UTC").activities[0]!
     const { schemaVersion, source: transport, sourceObservationKey, contentRevisionFingerprint, completeness, sourceIdentityFingerprint, detail, ...input } = source.observation!

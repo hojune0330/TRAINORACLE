@@ -85,15 +85,24 @@ node --test server/garmin-ingress/ingress.test.mjs
 ```
 
 Deploy the generated ES module using a current Worker compatibility date and
-keep automatic invocation logs and tracing off. The Worker writes one structured
-`garmin_push_ingress` event with just a fixed outcome and HTTP status for each
-request that passed its exact webhook URL and direct Garmin-source checks. It
-does not emit request/response objects, URL/query, headers, body, identifiers
-or exception text. Requests that do not pass the source boundary emit no event.
-Filter Workers Logs by `event = garmin_push_ingress`. An
-`upstream_acknowledged` event means the origin returned HTTP 200, not that an
-activity has reached a journal. Missing events alone do not prove that Garmin
-did not send a request (source validation or log collection may have failed).
+keep automatic invocation logs and tracing off. Only POST requests to the
+exact configured URL emit application events. Preview hosts, query strings,
+alternate paths and other methods remain silent. Events exclude request and
+response content, URLs, headers, identifiers and exception text.
+
+- Group `garmin_push_rejected` by `stage` and sum `count`. These requests
+  have no verified source. The fixed stages distinguish request format or
+  Origin (`request`), absent Cloudflare metadata (`runtime`), Worker chaining
+  (`worker_chain`), a proxy marker (`proxy_chain`), and an invalid or
+  non-allowlisted peer (`peer_format`, `peer_range`). Even a matching
+  X-Real-IP value fails the direct-only check. Do not infer the sender from
+  these counters or use them to authorize a new source.
+- `garmin_push_ingress` contains a fixed outcome and HTTP status after the
+  source checks pass. `upstream_acknowledged` confirms an HTTP 200 from the
+  origin. Use the Edge `garmin_push_result` and `garmin_queue_tick` events
+  to check for queued activities and saves. Missing events alone do not
+  establish whether Garmin sent a request.
+
 The relay needs no KV, R2, Durable Objects, queues, database, cron, or service
 binding. Configure only
 the exact public endpoint; alternate preview/custom hosts fail the URL check.

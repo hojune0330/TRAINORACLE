@@ -3,6 +3,9 @@ import assert from 'node:assert/strict';
 import {createHash,createHmac} from 'node:crypto';
 import {createGarminEdgeHandler,createTickClaim,CRON_PATH,CRON_HEADERS,cronSignatureText} from './edge-runtime.mjs';
 import {createGarminRuntime} from './service.mjs';
+import {createGarminPushRuntime} from './push.mjs';
+import {createGarminAutosave} from './autosave.mjs';
+import {IntegrationError,DeferredItemError} from './primitives.mjs';
 import {INGRESS_HEADERS,INGRESS_VERSION,signatureText} from '../garmin-ingress/protocol.mjs';
 
 const at=Date.parse('2026-11-05T00:00:00Z'),base='https://synthetic.supabase.co/functions/v1/garmin-integration';
@@ -22,8 +25,8 @@ function ingress({body='{"activities":[]}',headers={},nonce='02'.repeat(16)}={})
   const signature=createHmac('sha256',Buffer.from(env.TRAINORACLE_GARMIN_INGRESS_SECRET_HEX,'hex')).update(signatureText(value)).digest('hex');
   return request('/webhooks/garmin',body,{'garmin-client-id':value.clientId,...Object.fromEntries(Object.entries(INGRESS_HEADERS).map(([name,header])=>[header,name==='signature'?signature:name==='version'?INGRESS_VERSION:value[name]])),...headers});
 }
-function setup({handler=()=>Response.json({ok:true}),runTask=async()=>{},claimTick=async()=>true,environment=env}={}){
-  return createGarminEdgeHandler({env:environment,runtime:{handler,runTask,configured:true},now:()=>at,claimTick});
+function setup({handler=()=>Response.json({ok:true}),runTask=async()=>{},claimTick=async()=>true,environment=env,now=()=>at,logOutcome}={}){
+  return createGarminEdgeHandler({env:environment,runtime:{handler,runTask,configured:true},now,claimTick,logOutcome});
 }
 
 test('app route preserves JWT, consent and body while unknown/internal routes never reach core',async()=>{
@@ -68,7 +71,7 @@ test('cron rejects absent/forged/expired credentials and payloads before claimin
   assert.equal(claims,0);assert.equal(runs,0);
 });
 
-test('cron atomically claims across isolates and runs each fixed task once without HTTP',async()=>{
+test('idle cron atomically claims across isolates and runs each fixed task once without HTTP',async()=>{
   const nonces=new Set(),seen=[];
   const claimTick=async claim=>{assert.match(claim.nonceHash,/^[a-f0-9]{64}$/);assert.equal(claim.timestamp,at/1000);if(nonces.has(claim.nonceHash))return false;nonces.add(claim.nonceHash);return true;};
   const make=()=>setup({claimTick,runTask:async task=>seen.push(task)});
@@ -76,6 +79,78 @@ test('cron atomically claims across isolates and runs each fixed task once witho
   assert.deepEqual(seen,['process','autosave','maintenance','revocations']);
   assert.equal((await make()(tick())).status,409);assert.equal(seen.length,4);
   assert.equal((await make()(tick({fields:{nonce:'03'.repeat(16)}}))).status,200);assert.equal(seen.length,8);
+});
+
+test('signed tick alternates bounded queue work, reserves a first turn for housekeeping and logs only counters',async()=>{
+  const seen=[],logs=[];
+  const handle=setup({logOutcome:value=>logs.push(value),runTask:async task=>{
+    seen.push(task);
+    return task==='process'?{processed:1,source:'private',stale:'private'}:{saved:1,reviewRequired:1000,identity:'private'};
+  }});
+  const response=await handle(tick());
+  const tasks={process:'COMPLETED',autosave:'COMPLETED',maintenance:'COMPLETED',revocations:'COMPLETED'};
+  assert.deepEqual(await response.json(),{schemaVersion:'TRAINORACLE_GARMIN_CRON_V1',tasks});
+  assert.deepEqual(seen.slice(0,4),Object.keys(tasks));
+  assert.deepEqual(seen.slice(4),Array.from({length:7},()=>['process','autosave']).flat());
+  assert.deepEqual(logs,[{event:'garmin_queue_tick',processed:8,processReviewRequired:0,stale:0,saved:8,saveReviewRequired:0,tasks}]);
+});
+
+test('stale and review outcomes advance the queue, new work wakes idle autosave, work stops when empty or out of time',async()=>{
+  const process=[{stale:1},{reviewRequired:1},{processed:1},{processed:0}],save=[{saved:0},{saved:1},{reviewRequired:1},{saved:0}];
+  const logs=[],seen=[];
+  const handle=setup({logOutcome:value=>logs.push(value),runTask:async task=>{
+    seen.push(task);
+    if(task==='process')return process.shift();
+    if(task==='autosave')return save.shift();
+  }});
+  assert.equal((await handle(tick())).status,200);
+  assert.equal(seen.length,10);
+  assert.deepEqual([process,save],[[],[]]);
+  assert.deepEqual(logs[0],{event:'garmin_queue_tick',processed:1,stale:1,processReviewRequired:1,saved:1,saveReviewRequired:1,
+    tasks:{process:'COMPLETED',autosave:'COMPLETED',maintenance:'COMPLETED',revocations:'COMPLETED'}});
+  let elapsed=0;
+  const calls=[];
+  const timed=setup({now:()=>at+elapsed,logOutcome:()=>{throw new Error('logger failure');},runTask:async task=>{
+    calls.push(task);if(calls.length===5)elapsed=45000;
+    return {processed:1,saved:1};
+  }});
+  assert.equal((await timed(tick())).status,200);
+  assert.deepEqual(calls,['process','autosave','maintenance','revocations','process']);
+});
+
+test('only a leased or deferred failure permits moving past a bad item and preserves the failed tick result',async()=>{
+  const logs=[];
+  const push=createGarminPushRuntime({enabled:true,provider:{kind:'GARMIN_STARTER',isCurrent:()=>true},
+    repository:{relay:async()=>({job:{encrypted_parts:[{}]}})},vault:{open:async()=>{throw new Error('private');}}});
+  const auto=createGarminAutosave({repository:{autosave:async(_,input)=>input.action==='next'?{row:{}}:{kind:'deferred'}},
+    decode:async()=>{throw new Error('private');}});
+  let processCalls=0,saveCalls=0;
+  const handle=setup({logOutcome:value=>logs.push(value),runTask:async task=>{
+    if(task==='process')return ++processCalls===2?{processed:1}:push.processOne();
+    if(task==='autosave')return ++saveCalls===2?{saved:1}:auto();
+  }});
+  const response=await handle(tick());
+  assert.equal(response.status,503);assert.deepEqual([processCalls,saveCalls],[3,3]);
+  assert.deepEqual(logs,[{event:'garmin_queue_tick',processed:1,processReviewRequired:0,stale:0,saved:1,saveReviewRequired:0,
+    tasks:{process:'RETRY_PENDING',autosave:'RETRY_PENDING',maintenance:'COMPLETED',revocations:'COMPLETED'}}]);
+  const noDeferral=createGarminAutosave({repository:{autosave:async()=>({row:{}})},decode:async()=>{throw new IntegrationError(503,'OPERATIONS_PENDING');}});
+  await assert.rejects(noDeferral(),error=>error instanceof IntegrationError&&!(error instanceof DeferredItemError));
+});
+
+test('partial PUSH reports only validated aggregate counts and a telemetry failure cannot alter delivery',async()=>{
+  const logs=[],provider={kind:'GARMIN_STARTER',isCurrent:()=>true,clientId:'synthetic-client'};
+  let enqueues=0;
+  const repository={relay:async input=>{
+    if(input.action==='resolveSubject')return {state:'ACTIVE',ownerId:'private',connectionId:'private',epoch:'private'};
+    if(++enqueues===2)throw new Error('private');
+  }};
+  const create=logOutcome=>createGarminPushRuntime({repository,provider,vault:{seal:async()=>({})},identityKey:cronKey,enabled:true,logOutcome});
+  const body=JSON.stringify({activities:[1,2].map(n=>({userId:'private',summaryId:n,activityName:'private'}))});
+  const push=create(event=>logs.push(event));
+  await assert.rejects(push.ingress(ingress({body}),'204.77.162.1'),/private/);
+  assert.deepEqual(logs,[{event:'garmin_push_result',stage:'enqueue',feed:'activities',received:2,queued:1,lifecycle:0,unmatched:0,inactive:0}]);
+  const brokenLogger=create(()=>{throw new Error('offline');});
+  assert.deepEqual(await brokenLogger.ingress(ingress({body}),'204.77.162.1'),{kind:'queued',queued:2,ignored:0});
 });
 
 test('cron gateway JWT alias stays separate from a modern API key and still needs HMAC',async()=>{

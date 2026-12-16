@@ -1,4 +1,4 @@
-import {stableUuid, IntegrationError} from './primitives.mjs';
+import {stableUuid, IntegrationError, DeferredItemError} from './primitives.mjs';
 import {allCandidatesDistinct} from './distinct-activity.mjs';
 
 export const SAVE_CONSENT_VERSION='GARMIN_AUTO_SAVE_2026_11_05';
@@ -22,7 +22,9 @@ export function createGarminAutosave({repository,configHash,decode,sourceContext
       return {saved:result.kind==='saved'?1:0,reviewRequired:result.kind==='review_required'?1:0};
     } catch(error) {
       if(error instanceof IntegrationError&&['CONNECTION_CHANGED','CONSENT_CHANGED','SOURCE_CHANGED'].includes(error.code))return {saved:0,reviewRequired:0};
-      try { await repository.autosave(null,{...target,action:'defer'}); } catch { /* Original failure is retried without exposing payloads. */ }
+      let deferred;
+      try { deferred=await repository.autosave(null,{...target,action:'defer'}); } catch { /* Original failure is retried without exposing payloads. */ }
+      if(deferred?.kind==='deferred')throw new DeferredItemError(error);
       throw error;
     }
   };

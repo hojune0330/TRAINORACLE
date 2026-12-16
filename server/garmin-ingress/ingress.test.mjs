@@ -181,7 +181,30 @@ test('real local HTTP hop preserves signed bytes; direct network bypass is denie
   }finally{server.closeAllConnections();await new Promise(resolve=>server.close(resolve));}
 });
 
-test('Garmin ingress logs only sanitized outcomes for source-verified webhook requests',async()=>{
+test('only exact POST prechecks emit a fixed rejection counter, with direct-peer protections intact',async()=>{
+  const logs=[];
+  let forwarded=0;
+  const worker=createGarminIngressWorker({...config,publicUrl,originUrl},{
+    logOutcome:value=>logs.push(value),fetchImpl:async()=>{forwarded++;return new Response(null,{status:200});},
+  });
+  for(const [input,stage,status=403] of [
+    [{headers:{'content-type':'text/private'}},'request',415],
+    [{headers:{origin:'https://private.example.test'}},'request'],
+    [{cf:false},'runtime'],
+    [{headers:{'cf-worker':'private.example.test','x-real-ip':sourceIp}},'worker_chain'],
+    [{headers:{'x-real-ip':sourceIp}},'proxy_chain'],
+    [{headers:{'cf-connecting-ip':'private-malformed'}},'peer_format'],
+    [{headers:{'cf-connecting-ip':'192.0.2.3','x-forwarded-for':sourceIp}},'peer_range'],
+  ]){
+    const response=await worker.fetch(direct({...input,payload:'private-health-payload'}));
+    assert.equal(response.status,status);
+    assert.deepEqual(logs.splice(0),[{event:'garmin_push_rejected',stage,count:1}]);
+    assert.equal((await response.text()).includes(stage),false);
+  }
+  assert.equal(forwarded,0);
+});
+
+test('Garmin ingress separates sanitized outcomes for verified sources and ignores unrelated traffic',async()=>{
   const logs=[];
   const privateInput='private-health-payload';
   const headers={'garmin-client-id':'private-client',authorization:'Bearer private-token',cookie:'private-cookie'};
@@ -201,8 +224,8 @@ test('Garmin ingress logs only sanitized outcomes for source-verified webhook re
     {url:publicUrl+'/'},
     {url:publicUrl+'?diagnostic=private-query'},
     {method:'GET'},
-    {cf:false},
-    {headers:{'cf-connecting-ip':'1.1.1.1'}},
+    {method:'OPTIONS'},
+    {url:publicUrl.replace('synthetic-ingress','private-preview'),cf:false},
   ])assert.equal((await worker.fetch(direct(input))).ok,false);
   assert.deepEqual(logs,[]);
   assert.equal(forwarded,0);
@@ -232,6 +255,7 @@ test('telemetry failure does not change a Garmin ACK',async()=>{
   const response=await worker.fetch(direct());
   assert.equal(response.status,200);
   assert.deepEqual(await response.json(),{accepted:true});
+  assert.equal((await worker.fetch(direct({headers:{'x-real-ip':sourceIp}}))).status,403);
 });
 
 test('deployed Worker sends the redacted event to the console',async(t)=>{
@@ -245,10 +269,12 @@ test('deployed Worker sends the redacted event to the console',async(t)=>{
   const logger=t.mock.method(console,'info',()=>{});
   const fetchMock=t.mock.method(globalThis,'fetch',async()=>new Response(null,{status:200}));
   assert.equal((await deployedWorker.fetch(direct({url:publicUrl+'?private-query'}),env)).status,403);
+  assert.equal((await deployedWorker.fetch(direct({headers:{'x-real-ip':sourceIp}}),env)).status,403);
   assert.equal((await deployedWorker.fetch(direct(),env)).status,200);
   assert.equal(fetchMock.mock.callCount(),1);
-  assert.equal(logger.mock.callCount(),1);
-  assert.deepEqual(logger.mock.calls[0].arguments,[{
+  assert.equal(logger.mock.callCount(),2);
+  assert.deepEqual(logger.mock.calls[0].arguments,[{event:'garmin_push_rejected',stage:'proxy_chain',count:1}]);
+  assert.deepEqual(logger.mock.calls[1].arguments,[{
     event:'garmin_push_ingress',outcome:'upstream_acknowledged',status:200,
   }]);
 });
