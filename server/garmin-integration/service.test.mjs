@@ -19,6 +19,8 @@ import {createGarminPushRuntime} from './push.mjs';
 const require=createRequire(new URL('../../supabase/tests/local-postgres/package.json',import.meta.url));
 const {PGlite}=require('@electric-sql/pglite');const {pgcrypto}=require('@electric-sql/pglite/contrib/pgcrypto');
 const db=new PGlite({extensions:{pgcrypto}});
+let originalDetailDispatcher;
+const detailEnrichmentSql=await readFile(new URL('../../supabase/migrations/20261217052000_garmin_confirmed_detail_enrichment.sql',import.meta.url),'utf8');
 const owner=randomUUID(),other=randomUUID(),sid=randomUUID(),otherSid=randomUUID();
 const jwt=(sub,session_id)=>`synthetic.${Buffer.from(JSON.stringify({sub,session_id,exp:Math.floor(Date.now()/1000)+3600})).toString('base64url')}.local`;
 const token=jwt(owner,sid),otherToken=jwt(other,otherSid),serviceToken='SYNTHETIC_SERVICE_ROLE_ONLY';
@@ -53,6 +55,8 @@ before(async()=>{
   await db.exec(await readFile(new URL('../../supabase/migrations/20261205123000_coros_mcp_encrypted_store.sql',import.meta.url),'utf8'));
   await db.exec(await readFile(new URL('../../supabase/migrations/20261207120000_wearable_oauth_return.sql',import.meta.url),'utf8'));
   await db.exec(await readFile(new URL('../../supabase/migrations/20261207140000_garmin_oauth_retry_lease.sql',import.meta.url),'utf8'));
+  originalDetailDispatcher=(await admin("select pg_get_functiondef('public.garmin_integration_attested(text,text,text)'::regprocedure) as code")).rows[0].code;
+  await db.exec(detailEnrichmentSql);
   for (const role of ['anon','authenticated','service_role']) {
     const {rows}=await db.query("select has_function_privilege($1,'public.garmin_weekly_distance_snapshot(uuid,uuid,uuid,date,text)','EXECUTE') as direct",[role]);
     assert.equal(rows[0].direct,false);
@@ -448,6 +452,81 @@ test('issued Starter wire profile fixes default OAuth scopes, verifies ACTIVITY_
     assert.deepEqual(logs.pop(),{event:'garmin_push_result',stage:'parse',feed:null,received:0,queued:0,lifecycle:0,unmatched:0,inactive:0});
   }finally{await close(server);}
 });
+for(const scenario of ['unchanged','changed-summary','edited-journal','legacy','legacy-edited','legacy-changed'])test(`Starter summary autosave then detail: ${scenario}`,async()=>{
+  const legacy=scenario.startsWith('legacy'),edited=scenario==='edited-journal'||scenario==='legacy-edited';
+  garminWireMode=true;
+  const starter=createGarminStarterProvider({accessLevel:'STARTER',clientId:'synthetic-client',clientSecret:'PRIVATE_CLIENT_SECRET_CANARY',evidenceReference:'SYNTHETIC_LOCAL_ONLY',validUntil:'2099-01-01T00:00:00Z',redirectUri:'https://app.example.test/?garmin_callback=1',allowedDetailFields:['heartRateBpm','powerWatts'],allowedSummaryFields:GARMIN_SUMMARY_FIELDS},{allowLocalHttp:true,testEndpoints:{authorizationEndpoint:`${providerUrl}/authorize`,tokenEndpoint:`${providerUrl}/token`,subjectEndpoint:`${providerUrl}/subject`,permissionsEndpoint:`${providerUrl}/permissions`,registrationEndpoint:`${providerUrl}/registration`}});
+  await admin('update public.garmin_integration_controls set config_hash=$1',[starter.configHash]);
+  const push=createGarminPushRuntime({repository,vault,provider:starter,identityKey,enabled:true,allowLocalHttp:true,testDeliveryCidrs:['127.0.0.1/32']});
+  const server=createNodeServer(createGarminHandler({...options(),provider:starter,push})),url=await listen(server);
+  const postPush=async body=>{const response=await fetch(url+'/webhooks/garmin',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});assert.equal(response.status,200);return response.json();};
+  const task=async path=>{const timestamp=String(Date.now()),response=await fetch(url+path,{method:'POST',headers:{'content-type':'application/json','x-trainoracle-relay-timestamp':timestamp,'x-trainoracle-relay-signature':sign(relayHttpKey,`${timestamp}\n${path}\n{}`)},body:'{}'});assert.equal(response.status,200);return response.json();};
+  try{
+    const start=await call({action:'connect'},{url});assert.equal(start.status,200);lastChallenge=new URL(start.data.authorizationUrl).searchParams.get('code_challenge');
+    assert.equal((await call({action:'complete',state:start.data.state,code:'synthetic-code'},{url})).status,200);
+    const connected=await call({action:'status',experience:true},{url});
+    assert.equal((await call({action:'preferences',epoch:connected.data.connection.epoch,expectedPreferenceRevision:connected.data.experience.preferenceRevision,saveMode:'AUTO',consentVersion:saveVersion},{url})).status,200);
+    const startTime=Date.parse('2026-11-04T01:00:00Z')/1000;
+    const summary={activityId:123456,summaryId:'same-summary',startTimeInSeconds:startTime,startTimeOffsetInSeconds:32400,durationInSeconds:3600,distanceInMeters:10000,activityType:'RUNNING'};
+    const activity={activities:[{userId:subject,...summary}]};
+    const detail={activityDetails:[{userId:subject,activityId:summary.activityId,summaryId:summary.summaryId,summary:{...summary,...(scenario==='changed-summary'?{distanceInMeters:11000}:{})},samples:[{startTimeInSeconds:startTime,heartRate:125,powerInWatts:250},{startTimeInSeconds:startTime+1,heartRate:126}],laps:[{startTimeInSeconds:startTime}]}]};
+    assert.equal((await postPush(activity)).queued,1);
+    assert.equal((await task('/internal/garmin/process')).processed,1);
+    assert.equal((await task('/internal/garmin/autosave')).saved,1);
+    const original=(await call({action:'inbox',experience:true},{url})).data.items[0];
+    assert.equal(original.state,'CONFIRMED');assert.equal(original.savedAutomatically,true);assert.equal(original.detailManifest.length,0);
+    const previous=(await admin('select document_id,revision,encrypted_payload from public.account_journal_documents where document_id=$1',[original.documentId])).rows[0];
+    const before=(await admin('select receipt,confirmation_operation from public.garmin_inbox where inbox_id=$1',[original.inboxId])).rows[0];
+    if(edited)await admin('update public.account_journal_documents set revision=revision+1 where document_id=$1',[original.documentId]);
+    if(scenario==='legacy-changed')detail.activityDetails[0].summary.distanceInMeters=11000;
+    if(legacy)await admin(originalDetailDispatcher);
+    assert.equal((await postPush(detail)).queued,1);
+    const processed=await task('/internal/garmin/process');
+    if(legacy){
+      assert.equal(processed.reviewRequired,1);
+      assert.equal((await call({action:'inbox',experience:true},{url})).data.items[0].state,'CONFLICT');
+      if(scenario==='legacy'){
+        // The first false conflict also stops the same-day distinctness check.
+        for(const offset of [7200,300]){
+          const more={...summary,activityId:summary.activityId+offset,summaryId:'later-'+offset,startTimeInSeconds:startTime+offset};
+          await postPush({activities:[{userId:subject,...more}]});
+          assert.equal((await task('/internal/garmin/process')).processed,1);
+          await postPush({activityDetails:[{userId:subject,activityId:more.activityId,summaryId:more.summaryId,summary:more,
+            samples:[{startTimeInSeconds:more.startTimeInSeconds,heartRate:125}],laps:[]}]});
+          assert.equal((await task('/internal/garmin/process')).processed,1);
+          assert.equal((await task('/internal/garmin/autosave')).reviewRequired,1);
+        }
+      }
+      await db.exec('reset role');
+      await db.exec(detailEnrichmentSql);
+    }
+    const updated=(await call({action:'inbox',experience:true},{url})).data.items.find(x=>x.inboxId===original.inboxId);
+    if(scenario==='unchanged'||scenario==='legacy'){
+      if(!legacy){assert.equal(processed.processed,1);assert.equal(processed.reviewRequired,0);}
+      assert.equal(updated.state,'CONFIRMED');assert.equal(updated.savedAutomatically,true);assert.equal(updated.documentId,original.documentId);assert.equal(updated.journalEntryId,original.journalEntryId);assert.equal(updated.journalDate,original.journalDate);
+      assert.equal(updated.detailManifest.length,1);assert.equal(updated.revision,original.revision+1);
+      const part=await call({action:'detail',inboxId:updated.inboxId,expectedRevision:updated.revision,partIndex:0},{url});assert.equal(part.status,200);assert.equal(part.data.samples[0].heartRateBpm,125);
+      const after=(await admin('select receipt,confirmation_operation from public.garmin_inbox where inbox_id=$1',[original.inboxId])).rows[0];assert.deepEqual(after,before);
+      assert.deepEqual((await admin('select document_id,revision,encrypted_payload from public.account_journal_documents where document_id=$1',[original.documentId])).rows[0],previous);
+      const week=await call({action:'weeklyDistance',today:'2026-11-04'},{url});assert.equal(week.status,200);assert.equal(week.data.weeklyDistance.current.includedEntryIds.includes(original.journalEntryId),true);assert.equal(week.data.weeklyDistance.current.groups[0].distanceMeters,10000);
+      assert.equal((await postPush(detail)).queued,1);assert.equal((await task('/internal/garmin/process')).processed,0);
+      assert.equal((await admin('select count(*) n from public.account_journal_documents')).rows[0].n,1);
+      assert.equal((await call({action:'inbox',experience:true},{url})).data.items.find(x=>x.inboxId===original.inboxId).state,'CONFIRMED');
+      if(scenario==='legacy'){
+        assert.equal((await task('/internal/garmin/autosave')).saved,1);
+        assert.equal((await task('/internal/garmin/autosave')).reviewRequired,1);
+        assert.equal((await admin('select count(*) n from public.account_journal_documents')).rows[0].n,2);
+        assert.equal((await admin("select count(*) n from public.garmin_inbox where state='PENDING' and auto_review_required")).rows[0].n,1);
+      }
+    }else{
+      assert.equal(processed.reviewRequired,1);assert.equal(updated.state,'CONFLICT');assert.equal(updated.documentId,original.documentId);
+      assert.equal((await admin('select count(*) n from public.account_journal_documents')).rows[0].n,1);
+      const after=(await admin('select document_id,revision,encrypted_payload from public.account_journal_documents where document_id=$1',[original.documentId])).rows[0];
+      assert.equal(after.revision,edited?previous.revision+1:previous.revision);assert.deepEqual(after.encrypted_payload,previous.encrypted_payload);
+    }
+  }finally{await close(server);}
+});
+
 test('official summary allowlist is approval-hash bound and keeps absent/null/zero distinct without title ingestion',()=>{
   const settings={accessLevel:'STARTER',clientId:'synthetic',clientSecret:'synthetic',evidenceReference:'SYNTHETIC_ONLY',validUntil:'2099-01-01T00:00:00Z',redirectUri:'https://app.example.test/?garmin_callback=1'};
   const closed=createGarminStarterProvider(settings),allowed=createGarminStarterProvider({...settings,allowedSummaryFields:['averageHeartRateInBeatsPerMinute','steps']});

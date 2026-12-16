@@ -1,6 +1,8 @@
 .garmin-panel { min-width: 0; display: grid; gap: 16px; font: 400 var(--fs-body) / 1.6 var(--sans); overflow-wrap: anywhere; }
 .garmin-panel p { margin: 0; }
 .garmin-panel__actions { display: flex; flex-wrap: wrap; gap: 12px; }
+.garmin-panel__saved-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr)); gap: 8px; }
+.garmin-panel__saved-actions > button.record-action { min-height: 44px; padding-inline: 8px; }
 .garmin-panel__record { border-top: 1px solid var(--line); padding-block: 20px; display: grid; gap: 12px; min-width: 0; }
 .garmin-panel__record h4 { font-size: var(--fs-body); margin: 0; }
 .garmin-panel__facts { margin: 0; }
