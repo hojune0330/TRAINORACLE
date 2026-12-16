@@ -58,7 +58,9 @@ export function createGarminIngressWorker({keyId,audience,secretHex,publicUrl,or
       // The public anon JWT satisfies the platform gateway only. It cannot
       // replace the signed Garmin envelope or a user's authenticated session.
       if(supabaseOrigin)headers.set('authorization',`Bearer ${gatewayAnonJwt}`);
-      const response=await fetchImpl(originUrl,{method:'POST',headers,body,redirect:'error',cache:'no-store',credentials:'omit',signal:AbortSignal.timeout(20000)});
+      // Workers before 2026-12-22 reject redirect mode "error" before dispatch.
+      // Never follow a Location with the signed body. Reject every 3xx below.
+      const response=await fetchImpl(originUrl,{method:'POST',headers,body,redirect:'manual',cache:'no-store',credentials:'omit',signal:AbortSignal.timeout(20000)});
       // ACK only the existing durable ingress handler's 200; do not reflect an
       // origin body, headers, redirects, errors or credentials to the sender.
       if(response.body)void response.body.cancel().catch(()=>{});
