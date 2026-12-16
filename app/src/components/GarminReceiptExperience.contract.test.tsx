@@ -34,6 +34,25 @@ it("shows the first saved workout automatically and opens its exact journal", as
   expect(screen.queryByRole("button", { name: "새 기록 확인" })).toBeNull()
 })
 
+it.each(["받은 운동", "저장된 운동"])("opens a confirmed workout and its journal, then returns to %s", async list => {
+  const open = vi.fn(async () => "OPENED" as const)
+  const other = { ...saved, inboxId: "other-activity", journalEntryId: "other-journal", documentId: "other-document" }
+  const transport: GarminTransport = async (_owner, request) => request.action === "status"
+    ? success({ ...status, pendingCount: 0, experience })
+    : success({ schemaVersion: GARMIN_VERSION, items: [other, saved], nextCursor: null })
+  render(<div className="app-scroll-region"><GarminConnectionPanel ownerId={owner} configured featureEnabled transport={transport} onOpenJournalRecord={open} /></div>)
+  if (list === "저장된 운동") fireEvent.click(await screen.findByRole("button", { name: "저장된 운동 보기" }))
+  expect(await screen.findByRole("heading", { name: list })).toBeVisible()
+  fireEvent.click(screen.getAllByRole("button", { name: "운동 상세 보기" })[1])
+  expect(await screen.findByRole("heading", { name: "운동 상세" })).toBeVisible()
+  await act(async () => { fireEvent.click(screen.getByRole("button", { name: "저장한 일지 열기" })) })
+  expect(open).toHaveBeenCalledWith(receipt.date, receipt.journalEntryId, expect.any(Function))
+  fireEvent.click(screen.getByRole("button", { name: "뒤로" }))
+  await waitFor(() => expect(screen.getAllByRole("button", { name: "운동 상세 보기" })[1]).toHaveFocus())
+  expect(screen.getByRole("heading", { name: list })).toBeVisible()
+  expect(screen.queryByRole("heading", { name: "운동 상세" })).toBeNull()
+})
+
 it("does not replace a review opened while a passive inbox request is in flight", async () => {
   let resolve!: (result: GarminResult) => void
   let inboxCalls = 0

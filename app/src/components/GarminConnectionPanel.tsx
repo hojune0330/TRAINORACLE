@@ -90,6 +90,7 @@ function GarminConnectionSession({ onSubviewChange, ownerId, onOpenAccount, onOp
   passiveView.current = { view, selectedId, busy, connectReview, disconnectReview, reviewed, pending, items }
   const origin = useRef<{ label: string; scroll: number; view: typeof view; selectedId: string | null }[]>([])
   const heading = useRef<HTMLDivElement | null>(null)
+  const detailButtons = useRef(new Map<string, HTMLButtonElement>())
   const connectTrigger = useRef<HTMLButtonElement | null>(null)
   const setupHeading = useRef<HTMLHeadingElement | null>(null)
   const openConnectReview = () => {
@@ -111,7 +112,8 @@ function GarminConnectionSession({ onSubviewChange, ownerId, onOpenAccount, onOp
     const previous = origin.current.pop()
     setView(previous?.view ?? "list"); setSelectedId(previous?.selectedId ?? null); setConnectReview(false)
     requestAnimationFrame(() => {
-      const target = [...(heading.current?.closest(".garmin-panel")?.querySelectorAll("button") ?? [])].find(button => button.textContent === previous?.label)
+      const target = selectedId && view === "saved" ? detailButtons.current.get(selectedId)
+        : [...(heading.current?.closest(".garmin-panel")?.querySelectorAll("button") ?? [])].find(button => button.textContent === previous?.label)
       ;(target ?? heading.current)?.focus({ preventScroll: true })
       if (previous) {
         const region = heading.current?.closest(".app-scroll-region")
@@ -488,6 +490,7 @@ function GarminConnectionSession({ onSubviewChange, ownerId, onOpenAccount, onOp
             {visibleItems.map(item => {
               const observation = item.observation, key = `${item.inboxId}:${item.revision}`, receipt = receipts[item.inboxId] ?? (item.state === "CONFIRMED" && item.documentId && item.journalEntryId && (item.journalDate || item.clock) ? { schemaVersion: "GARMIN_INTEGRATION_V1" as const, kind: "already_confirmed" as const, documentId: item.documentId, journalEntryId: item.journalEntryId, revision: item.revision, date: item.journalDate ?? item.clock!.localDate } : undefined), retry = pending[item.inboxId]
               const pendingRequest = ownerId ? pendingGarminOperation(ownerId, item.inboxId) : null
+              const canViewDetail = !selectedId && observation && item.state === "CONFIRMED"
               const retryChanged = !!pendingRequest && (pendingRequest.expectedRevision !== item.revision || pendingRequest.consentRevision !== currentStorageConsentRevision(ownerId!))
               return <article key={key} className="garmin-panel__record">
                 <h4>{observation ? sportLabel[observation.sport] : "삭제된 운동"}</h4>
@@ -517,8 +520,13 @@ function GarminConnectionSession({ onSubviewChange, ownerId, onOpenAccount, onOp
                   <p>{journalOpenNotice.result === "DRAFT_REVIEW" ? "이동 전에 작성 중인 내용의 저장 여부를 확인해 주세요. 일지를 다시 저장할 필요는 없어요."
                     : "계정의 해당 일지를 다시 불러오지 못했어요. 저장 확인 결과는 유지돼요. 연결 상태를 확인한 뒤 다시 열어 주세요."}</p>
                 </RecordNotice>}
-                {receipt && onOpenJournalRecord && <RecordAction priority="secondary" disabled={busy}
-                  onClick={() => void openJournal(item.inboxId, receipt)}>{openingJournal === item.inboxId ? "일지 확인 중…" : journalOpenNotice?.inboxId === item.inboxId ? "저장한 일지 다시 열기" : "저장한 일지 열기"}</RecordAction>}
+                {(canViewDetail || (receipt && onOpenJournalRecord)) && <div className="garmin-panel__saved-actions">
+                  {canViewDetail && <RecordAction priority="secondary" disabled={busy}
+                    ref={button => { if (button) detailButtons.current.set(item.inboxId, button); else detailButtons.current.delete(item.inboxId) }}
+                    onClick={() => enter("saved", item.inboxId)}>운동 상세 보기</RecordAction>}
+                  {receipt && onOpenJournalRecord && <RecordAction priority="secondary" disabled={busy}
+                    onClick={() => void openJournal(item.inboxId, receipt)}>{openingJournal === item.inboxId ? "일지 확인 중…" : journalOpenNotice?.inboxId === item.inboxId ? "저장한 일지 다시 열기" : "저장한 일지 열기"}</RecordAction>}
+                </div>}
               </article>
             })}
             {view === "list" && (items.length > overviewItems.length || cursor) && <p className="garmin-panel__receipt">최근 받은 목록 중 {overviewItems.length}개를 보여줘요. 나머지는 아래 목록 버튼에서 볼 수 있어요.</p>}
