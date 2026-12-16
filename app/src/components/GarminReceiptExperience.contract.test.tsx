@@ -43,12 +43,19 @@ it.each(["받은 운동", "저장된 운동"])("opens a confirmed workout and it
   render(<div className="app-scroll-region"><GarminConnectionPanel ownerId={owner} configured featureEnabled transport={transport} onOpenJournalRecord={open} /></div>)
   if (list === "저장된 운동") fireEvent.click(await screen.findByRole("button", { name: "저장된 운동 보기" }))
   expect(await screen.findByRole("heading", { name: list })).toBeVisible()
-  fireEvent.click(screen.getAllByRole("button", { name: "운동 상세 보기" })[1])
+  const secondDetail = () => {
+    const buttons = screen.getAllByRole("button", { name: "운동 상세 보기" })
+    expect(buttons).toHaveLength(2)
+    const second = buttons[1]
+    if (!second) throw new Error("Missing second workout detail action")
+    return second
+  }
+  fireEvent.click(secondDetail())
   expect(await screen.findByRole("heading", { name: "운동 상세" })).toBeVisible()
   await act(async () => { fireEvent.click(screen.getByRole("button", { name: "저장한 일지 열기" })) })
   expect(open).toHaveBeenCalledWith(receipt.date, receipt.journalEntryId, expect.any(Function))
   fireEvent.click(screen.getByRole("button", { name: "뒤로" }))
-  await waitFor(() => expect(screen.getAllByRole("button", { name: "운동 상세 보기" })[1]).toHaveFocus())
+  await waitFor(() => expect(secondDetail()).toHaveFocus())
   expect(screen.getByRole("heading", { name: list })).toBeVisible()
   expect(screen.queryByRole("heading", { name: "운동 상세" })).toBeNull()
 })
