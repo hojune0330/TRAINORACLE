@@ -48,7 +48,7 @@ export type ImportSaveIntent =
   | { readonly kind: "USE_EXISTING"; readonly entryId: string; readonly expectedSavedAt: string }
   | { readonly kind: "EXCLUDE" }
 
-export type ImportDraftSelection = { readonly draft: ImportDraft; readonly intent: ImportSaveIntent }
+export type ImportDraftSelection = { readonly draft: ImportDraft; readonly intent: ImportSaveIntent; readonly format?: ImportFormat }
 
 export type ImportSaveResult = {
   /** Only per-record server confirmations or verified existing records, never aggregate guesses. */
@@ -146,6 +146,7 @@ export function buildImportDrafts(
   existing: readonly JournalEntry[] = loadEntries(),
 ): ImportDraft[] {
   const firstNoId = new Map<string, number>()
+  const firstStart = new Map<number, number>()
   const noIdCounts = new Map<string, number>()
   const entryCounts = new Map<string, number>()
   for (const entry of existing) entryCounts.set(entry.id, (entryCounts.get(entry.id) ?? 0) + 1)
@@ -156,11 +157,12 @@ export function buildImportDrafts(
   }
   return activities.map((activity, sourceIndex) => {
     const observation = parseFileObservation(activity.observation)
+    const started = observation?.startedAt ? Date.parse(observation.startedAt) : null
     const duplicate = existing.find(
       (entry): entry is PostSessionEntry =>
         entry.kind === "post-session"
-        && entry.date === activity.date
-        && looksLikeSameActivity(entry, activity),
+        && ((entry.date === activity.date && looksLikeSameActivity(entry, activity))
+          || (started !== null && !!entry.fileObservation?.startedAt && Date.parse(entry.fileObservation.startedAt) === started)),
     )
     // Capture depth is not identity. AM/PM candidates stay unselected until
     // the athlete chooses one exact entry and confirms its saved revision.
@@ -174,9 +176,20 @@ export function buildImportDrafts(
       const { id, savedAt, activitySlot, title } = entry
       return [{ id, savedAt, activitySlot, title, kind }]
     })
-    const batchDuplicateOf = observation?.sourceActivityId === null ? firstNoId.get(observation.sourceObservationKey) : undefined
+    const sameStart = started === null ? undefined : firstStart.get(started)
+    if (started !== null && sameStart === undefined) firstStart.set(started, sourceIndex)
+    const previous = sameStart === undefined ? undefined : activities[sameStart]?.observation
+    // Differing revisions of a stable ID must reach the existing conflict
+    // checks together. Do not silently prefer the earlier revision.
+    const matchingStart = previous && observation && (previous.format !== observation.format || sameFileObservation(previous, observation))
+      ? sameStart : undefined
+    const batchDuplicateOf = matchingStart ?? (observation?.sourceActivityId === null ? firstNoId.get(observation.sourceObservationKey) : undefined)
     if (observation?.sourceActivityId === null && batchDuplicateOf === undefined) firstNoId.set(observation.sourceObservationKey, sourceIndex)
-    const requiresIdentityChoice = observation !== null && (observation.sourceActivityId === null
+    // The same workout can arrive via Garmin auto-save or with a different file format.
+    // Similarity requires review, never an automatic merge or an overwrite.
+    const requiresIdentityChoice = (observation !== null && duplicate !== undefined && !identityCandidates.some(candidate => candidate.kind === "REUSE"))
+      || (sameStart !== undefined && activities[sameStart]?.observation?.format !== observation?.format)
+      || observation !== null && (observation.sourceActivityId === null
       ? duplicate !== undefined || identityCandidates.length > 0 || (noIdCounts.get(observation.sourceObservationKey) ?? 0) > 1
       : !identityCandidates.some(candidate => candidate.kind === "REUSE") && identityCandidates.some(candidate => candidate.kind === "ATTACH" || candidate.kind === "CORRECTION"))
     return { activity, duplicateOf: duplicate?.id ?? null, reconciliationCandidates,
@@ -230,7 +243,7 @@ export type ImportDraftConfirmationResult = ImportSaveResult & {
  */
 export function confirmImportDrafts(
   selections: readonly ImportDraftSelection[],
-  format: ImportFormat,
+  defaultFormat: ImportFormat,
 ): ImportDraftConfirmationResult {
   if (legacyJournalWritesBlocked()) return { saved: 0, merged: 0, conflicts: 0, failed: selections.length, total: loadEntries().length }
   let saved = 0
@@ -245,7 +258,7 @@ export function confirmImportDrafts(
     if (!confirmedEntries.some(item => item.id === entry.id)) confirmedEntries.push({ id: entry.id, date: entry.date })
   }
 
-  for (const { draft, intent } of selections) {
+  for (const { draft, intent, format = defaultFormat } of selections) {
     if (intent?.kind === "EXCLUDE") { excluded++; continue }
     if (intent?.kind === "SAVE_SEPARATE") {
       const observation = parseFileObservation(draft.activity.observation)

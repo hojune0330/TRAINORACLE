@@ -2,7 +2,7 @@ import React from "react"
 import { ArrowLeft, Upload } from "lucide-react"
 import { ContextualIllustration } from "../../components/ContextualIllustration"
 import { compactDate } from "../../domain/dates"
-import type { ActivityParseResult } from "../../domain/import/activity-file"
+import type { BatchSummary, ImportReadResult, ReadProgress } from "./read-batch"
 import type { ImportDraft, ImportSaveIntent, ImportSaveResult } from "../../domain/import/import-draft"
 import { mono, secondaryBtn } from "./styles"
 import { TermHelp } from "../../components/TermHelp"
@@ -17,13 +17,15 @@ import "./file-analysis.css"
 import { RecordAction, RecordChoice, RecordNotice, RecordStateList } from "../../components/RecordUI"
 import "../../components/next-action.css"
 
-export type ReadFailure = "unreadable" | "unsupported-format" | "empty" | "too-large" | "too-many-records" | "too-many-segments" | "cancelled" | "account-unavailable" | null
+export type ReadFailure = "unreadable" | "unsupported-format" | "empty" | "too-large" | "too-many-records" | "too-many-segments" | "cancelled" | "account-unavailable"
+  | "batch-empty" | "batch-limit" | "batch-unreadable" | null
 
-export function PickStage({ busy, failure, fileInputRef, onFile, onCancel }: {
+export function PickStage({ busy, failure, progress, fileInputRef, onFile, onCancel }: {
   readonly busy: boolean
   readonly failure: ReadFailure
+  readonly progress?: ReadProgress
   readonly fileInputRef: React.RefObject<HTMLInputElement>
-  readonly onFile: (file: File) => void | Promise<void>
+  readonly onFile: (files: readonly File[]) => void | Promise<void>
   readonly onCancel: () => void
 }) {
   const [source, setSource] = React.useState<"" | "garmin" | "coros" | "health">("")
@@ -42,6 +44,7 @@ export function PickStage({ busy, failure, fileInputRef, onFile, onCancel }: {
       <RecordAction disabled={busy} onClick={() => fileInputRef.current?.click()}>
         <Upload size={18} aria-hidden="true" /> 파일이 있어요 · 바로 선택
       </RecordAction>
+      <p className="import-review__time-notice">Garmin에서 받은 ZIP을 그대로 선택하세요. FIT, TCX, GPX 파일은 여러 개를 한 번에 고를 수 있어요.</p>
 
       <section aria-label="운동 파일 준비" className="import-preparation">
         <button type="button" ref={preparationButton} className="app-choice-control import-preparation__toggle"
@@ -69,9 +72,9 @@ export function PickStage({ busy, failure, fileInputRef, onFile, onCancel }: {
             <p>운동을 기록한 원래 서비스에서 개별 운동의 TCX·GPX를 내보낼 수 있는지 확인해 주세요. CSV·JSON도 지원하는 날짜·거리·시간 형식만 읽어요.</p>
             <p>지원 파일이 없으면 지금 가져오지 않아도 돼요. 수면·HRV 자동 연결은 제공하지 않아요.</p>
           </> : <ol>
-            <li>{source === "garmin" ? "Garmin Connect" : "COROS"}에서 가져올 운동 기록을 열어요.</li>
-            <li>활동 내보내기에서 FIT·TCX 또는 GPX 파일을 이 기기에 저장해요. ZIP 파일은 먼저 압축을 풀어 주세요.</li>
-            <li>위의 파일 선택으로 거리·시간을 확인한 뒤, 원하는 기록만 저장해요.</li>
+            <li>{source === "garmin" ? "Garmin 계정에서 내 데이터를 내보내 ZIP 파일을 받거나 Garmin Connect에서 운동을 내보내세요." : "COROS에서 운동 기록을 열고 FIT, TCX 또는 GPX 파일로 내보내세요."}</li>
+            <li>위에서 파일을 선택하세요. ZIP 안에서는 운동 파일만 읽어요.</li>
+            <li>날짜와 거리를 확인한 뒤 원하는 기록만 저장하세요.</li>
           </ol>}
         </>}
         <button type="button" style={secondaryBtn} disabled={busy} onClick={() => {
@@ -105,18 +108,20 @@ export function PickStage({ busy, failure, fileInputRef, onFile, onCancel }: {
         id="import-file"
         type="file"
         hidden
-        accept=".fit,.csv,.json,.tcx,.gpx,text/csv,application/json,application/xml,text/xml,application/octet-stream"
+        multiple
+        accept=".fit,.csv,.json,.tcx,.gpx,.zip,application/zip,application/x-zip-compressed,text/csv,application/json,application/xml,text/xml,application/octet-stream"
         disabled={busy}
         onChange={(event) => {
-          const file = event.currentTarget.files?.[0]
+          const files = Array.from(event.currentTarget.files ?? [])
           event.currentTarget.value = ""
-          if (file !== undefined) void onFile(file)
+          if (files.length) void onFile(files)
         }}
       />
-      <p className="import-preparation__formats">FIT · TCX · GPX · 지원 CSV·JSON / 한 번에 파일 1개, 최대 10MB</p>
+      <p className="import-preparation__formats">ZIP 최대 2GB, 운동 파일은 개당 10MB, 한 번에 최대 1,000건이에요. CSV와 JSON은 하나씩 선택하세요.</p>
       {busy && (
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
-          <p role="status" style={{ ...mono, fontSize: "var(--fs-body-sm)", color: "var(--ink-3)", margin: 0 }}>읽는 중…</p>
+        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
+          <p role="status" style={{ ...mono, fontSize: "var(--fs-body-sm)", color: "var(--ink-3)", margin: 0 }}>{progress?.checking ? "기존 일지와 대조 중이에요."
+            : progress ? `파일 ${progress.files}개 확인, 운동 ${progress.activities}건 읽음` : "읽는 중…"}</p>
           <button type="button" onClick={onCancel} style={{ ...secondaryBtn, width: "auto", minHeight: 44 }}>
             가져오기 취소
           </button>
@@ -126,7 +131,10 @@ export function PickStage({ busy, failure, fileInputRef, onFile, onCancel }: {
       {failure !== null && (
         <RecordNotice kind={failure === "empty" ? "empty" : failure === "cancelled" ? "blocked" : "error"} title={failure === "empty" ? "파일에 활동이 없어요" : failure === "cancelled" ? "가져오기를 취소했어요" : "파일을 확인해 주세요"} headingLevel={2} announce="assertive" data-testid="import-failure">
           <div style={{ ...mono, fontSize: "var(--fs-body)", color: "var(--ink)", lineHeight: 1.6 }}>
-            {failure === "unsupported-format" ? "아직 지원하지 않는 파일 형식이에요. 건강앱의 전체 ZIP·XML 백업 대신 개별 운동의 FIT·TCX·GPX 또는 지원하는 CSV·JSON을 골라 주세요." : failure === "account-unavailable" ? "계정 기록을 조회하지 못했어요. 연결과 로그인을 확인한 뒤 다시 시도해 주세요." : failure === "empty"
+            {failure === "batch-empty" ? "FIT, TCX, GPX 운동 파일을 찾지 못했어요. ZIP에 운동 파일이 들어 있는지 확인해 주세요."
+              : failure === "batch-limit" ? "한 번에 읽을 수 있는 크기나 개수를 넘었어요. ZIP을 풀고 운동 파일을 나눠 선택해 주세요."
+              : failure === "batch-unreadable" ? "운동을 읽지 못했어요. 암호가 없고 손상되지 않은 ZIP이나 개별 운동 파일을 선택해 주세요."
+              : failure === "unsupported-format" ? "아직 지원하지 않는 파일 형식이에요. 건강앱의 전체 ZIP·XML 백업 대신 개별 운동의 FIT·TCX·GPX 또는 지원하는 CSV·JSON을 골라 주세요." : failure === "account-unavailable" ? "계정 기록을 조회하지 못했어요. 연결과 로그인을 확인한 뒤 다시 시도해 주세요." : failure === "empty"
               ? "파일은 읽었지만 일지로 옮길 활동을 찾지 못했어요. 날짜·거리·시간이 비어 있는 파일일 수 있어요."
               : failure === "too-many-records" ? "한 파일에서 읽을 수 있는 운동은 1,000개까지예요. 기간을 나눠 내보내 주세요."
                 : failure === "too-many-segments" ? "구간이나 위치 기록이 너무 많아요. 운동을 나눈 파일로 다시 골라 주세요."
@@ -149,19 +157,35 @@ export function PickStage({ busy, failure, fileInputRef, onFile, onCancel }: {
   )
 }
 
-export function ReviewStage({ drafts, result, selected, intents, onIntent, onToggle, onSave, onRestart, onActivityChange, busy = false }: {
+function BatchReport({ batch }: { readonly batch: Readonly<BatchSummary> }) {
+  return <div className="import-review__time-notice" data-testid="batch-summary">
+    <span>운동 파일 {batch.files}개를 읽었어요.</span>
+    {batch.failed > 0 && <span> 읽지 못한 파일 {batch.failed}개.</span>}
+    {batch.oversized > 0 && <span> 크기를 초과한 파일 {batch.oversized}개.</span>}
+    {batch.ignored > 0 && <span> 지원 대상이 아닌 파일 {batch.ignored}개는 건너뛰었어요.</span>}
+    {batch.limited && <p role="alert">한 번에 처리할 수 있는 기록 수나 용량을 넘어 일부만 읽었어요. 나머지는 ZIP을 풀고 파일을 나눠 선택해 주세요.</p>}
+  </div>
+}
+
+export function ReviewStage({ drafts, result, selected, intents, onIntent, onToggle, onSelectNew, onSave, onRestart, onActivityChange, saving, busy = false }: {
+  readonly saving?: string
   readonly busy?: boolean
   readonly drafts: readonly ImportDraft[]
-  readonly result: ActivityParseResult
+  readonly result: ImportReadResult
   readonly selected: ReadonlySet<number>
   readonly intents: ReadonlyMap<number, ImportSaveIntent>
   readonly onIntent: (index: number, intent: ImportSaveIntent | undefined) => void
   readonly onToggle: (index: number) => void
+  readonly onSelectNew?: (select: boolean) => void
   readonly onSave: () => void
   readonly onRestart: () => void
   readonly onActivityChange?: (index: number, activity: ImportedActivity) => void
 }) {
-  const analysisEnabled = accountJournalRecordsEnabled() && fileAnalysisFormats().some(format => format === result.format)
+  const allowed = accountJournalRecordsEnabled() ? fileAnalysisFormats() : []
+  const canAnalyze = (activity: ImportedActivity) => allowed.some(format => format === (activity.observation?.format ?? result.format))
+  const analysisEnabled = drafts.some(draft => canAnalyze(draft.activity))
+  const [visible, setVisible] = React.useState(10)
+  const duplicates = drafts.filter(draft => draft.duplicateOf !== null || draft.batchDuplicateOf !== undefined || !!draft.identityCandidates?.length).length
   const detailEnabled = drafts.some(draft => draft.activity.observation !== undefined)
   const chosenCount = drafts.filter((_, index) => selected.has(index)).length
   const [previewIndex, setPreviewIndex] = React.useState<number | null>(null)
@@ -176,6 +200,14 @@ export function ReviewStage({ drafts, result, selected, intents, onIntent, onTog
         운동 <b>{drafts.length}건</b>을 읽었어요. 저장할 것만 골라 주세요.
       </p>
       <p className="import-review__selection" aria-live="polite">{drafts.length}건 중 <strong>{chosenCount}건 선택</strong> · 아직 저장 전</p>
+      {result.batch && <BatchReport batch={result.batch} />}
+      {result.batch && duplicates > 0 && <p className="import-review__time-notice">기존 일지나 이번에 고른 운동과 겹칠 수 있는 {duplicates}건은 처음에 선택하지 않았어요.</p>}
+      {result.batch && onSelectNew && drafts.length > 1 && <div className="app-choice-group">
+        <button type="button" className="app-choice-control" disabled={busy}
+          onClick={() => onSelectNew(true)}>새 운동만 선택</button>
+        <button type="button" className="app-choice-control" disabled={busy || chosenCount === 0}
+          onClick={() => onSelectNew(false)}>전체 해제</button>
+      </div>}
       {result.skipped > 0 && (
         <div data-testid="import-skipped" style={{ ...mono, fontSize: "var(--fs-body-sm)", color: "var(--ink-3)", lineHeight: 1.6, border: "1px solid var(--line)", padding: "9px 12px" }}>
           날짜나 기록을 읽지 못한 활동 {result.skipped}건은 목록에서 빠졌어요. 없는 값을 채워 넣지 않으려고 일부러 건너뛰어요.
@@ -200,7 +232,7 @@ export function ReviewStage({ drafts, result, selected, intents, onIntent, onTog
         <p>읽지 못한 값은 추측해서 채우지 않아요. 원본 파일은 바뀌지 않아요.</p>
       </InfoDisclosure>}
       <div className="import-review__rows">
-        {drafts.map((draft, index) => {
+        {drafts.slice(0, visible).map((draft, index) => {
           const { activity } = draft
           const intent = intents.get(index)
           const facts = importedActivityFactLabels(activity)
@@ -265,16 +297,19 @@ export function ReviewStage({ drafts, result, selected, intents, onIntent, onTog
                 </p>}
                 {sameStoredSource && <p>이미 보관한 원본과 같은 기록이에요. 다시 확인해도 새 일지로 중복 저장하지 않아요.</p>}
                 {detailEnabled && draft.batchDuplicateOf !== undefined && <p style={{ fontSize: "var(--fs-body-sm)", color: "var(--ink-3)", lineHeight: 1.6 }}>
-                  이 파일의 운동 {draft.batchDuplicateOf + 1}과 기록 값이 같고 원본 ID가 없어요. 서로 다른 운동인지 확인해 주세요.
+                  운동 {draft.batchDuplicateOf + 1}과 시작 시각이나 기록이 같아요. 서로 다른 운동인지 확인해 주세요.
                 </p>}
                 {detailEnabled && draft.identityCandidates?.some(candidate => candidate.kind === "CORRECTION")
                   && <p style={{ fontSize: "var(--fs-body-sm)", color: "var(--ink-3)", lineHeight: 1.6 }}>기존 원본 기록과 값이 달라요. 같은 운동이면 기존 일지에서 정정해 주세요.</p>}
-                {analysisEnabled && onActivityChange && <FileObservationReview activity={activity} disabled={busy}
+                {canAnalyze(activity) && onActivityChange && <FileObservationReview activity={activity} disabled={busy}
                   onChange={next => onActivityChange(index, next)} />}
             </RecordChoice>
           )
         })}
       </div>
+      {visible < drafts.length && <RecordAction priority="secondary" disabled={busy} onClick={() => setVisible(n => n + 20)}>
+        운동 더 보기 ({visible}/{drafts.length}건)
+      </RecordAction>}
       {drafts.some(({ activity }) => {
         const { file, meaning } = importedActivityFactLabels(activity)
         return file && (meaning === "UNKNOWN" || meaning === "SOURCE_DEFINED")
@@ -295,16 +330,18 @@ export function ReviewStage({ drafts, result, selected, intents, onIntent, onTog
           : saveCount === 0 ? `고른 ${excludedCount}건 가져오기에서 제외`
             : excludedCount > 0 ? `${saveCount}건 저장 · ${excludedCount}건 제외` : `고른 ${saveCount}건 일지에 저장`}
       </RecordAction>
-      {busy && <p id="import-write-state" role="status">{accountJournalRecordsEnabled() ? "계정 저장 확인 중" : "이 브라우저에 저장 중"}</p>}
+      {busy && <p id="import-write-state" role="status">{saving ?? (accountJournalRecordsEnabled() ? "계정 저장 확인 중" : "이 브라우저에 저장 중")}</p>}
       </div>
       <RecordAction priority="secondary" disabled={busy} onClick={onRestart}>다른 파일 고르기</RecordAction>
     </div>
   )
 }
 
-export function SavedStage({ outcome, analysisAvailable = false, onOpenLog, onOpenEntry, onOpenAnalysis, onOpenSummary, onRestart, onReview, onRetry, busy = false }: {
+export function SavedStage({ outcome, saving, batch, analysisAvailable = false, onOpenLog, onOpenEntry, onOpenAnalysis, onOpenSummary, onRestart, onReview, onRetry, busy = false }: {
   readonly busy?: boolean
   readonly analysisAvailable?: boolean
+  readonly saving?: string
+  readonly batch?: Readonly<BatchSummary>
   readonly onRetry?: () => void
   readonly onReview?: () => void
   readonly outcome: ImportSaveResult
@@ -335,6 +372,8 @@ export function SavedStage({ outcome, analysisAvailable = false, onOpenLog, onOp
     disabled={busy} onClick={action.onClick}>{action.label}</RecordAction>
   if (outcome.account !== undefined) return <div className="next-action-result import-result" data-testid="import-saved" role="status">
     <h2>계정 가져오기 결과</h2>
+    {saving && <p>{saving}</p>}
+    {batch && <BatchReport batch={batch} />}
     <ul className="import-result__counts" aria-label="저장 상태별 기록 수">
       <li><span>계정에 저장됨</span>{" "}<strong>{outcome.account}건</strong></li>
       {(outcome.pending ?? 0) > 0 && <li data-attention="true"><span>저장 확인 대기</span>{" "}<strong>{outcome.pending}건</strong></li>}
@@ -373,6 +412,7 @@ export function SavedStage({ outcome, analysisAvailable = false, onOpenLog, onOp
     <div style={{ marginTop: 20, display: "flex", flexDirection: "column", gap: 14 }}>
       <div data-testid="import-saved" style={{ border: "1px solid var(--line)", borderRadius: "var(--r-task-surface)", background: "var(--surface)", padding: "14px 16px" }}>
         <div style={{ ...mono, fontSize: "var(--fs-body-sm)", color: "var(--ink-3)", lineHeight: 1.5, letterSpacing: "0.1em" }}>{resultLabel}</div>
+        {batch && <BatchReport batch={batch} />}
         <div style={{ fontFamily: "var(--sans)", fontSize: 16, fontWeight: 500, marginTop: 5 }}>
           {onlyExcluded ? `${outcome.excluded}건 가져오기에서 제외` : <>새 일지 {outcome.saved}건 저장 · 기존 일지 {outcome.merged ?? 0}건 보완</>}
           {(outcome.reused ?? 0) > 0 && <p>이미 보관된 같은 기록 {outcome.reused}건을 확인했어요.</p>}

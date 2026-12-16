@@ -131,7 +131,8 @@ describe("ImportActivities — 고르기 단계", () => {
     expect(guide).toHaveAttribute("aria-hidden", "true")
     expect(container.querySelectorAll("img")).toHaveLength(1)
     expect(screen.getByTestId("import-privacy-notice")).toBeVisible()
-    expect(screen.getByLabelText(/가져올 운동 파일 선택/u)).toHaveAttribute("accept", ".fit,.csv,.json,.tcx,.gpx,text/csv,application/json,application/xml,text/xml,application/octet-stream")
+    expect(screen.getByLabelText(/가져올 운동 파일 선택/u)).toHaveAttribute("multiple")
+    expect(screen.getByLabelText(/가져올 운동 파일 선택/u)).toHaveAttribute("accept", ".fit,.csv,.json,.tcx,.gpx,.zip,application/zip,application/x-zip-compressed,text/csv,application/json,application/xml,text/xml,application/octet-stream")
     expect(loadEntries()).toEqual([])
 
     await pickFile(user, upload(tcxFile([tcxLap("2026-07-20T06:00:00Z", 10000, 3000)])))
