@@ -2,12 +2,10 @@ import { cleanup, render, screen, waitFor } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { homeScreenReturnNotice } from "../domain/account/home-screen-connection"
 
-const hasPending = vi.fn(() => false)
-vi.mock("../domain/account/wearable-oauth-handoff", () => ({
+vi.mock("../domain/account/wearable-oauth-handoff", async importOriginal => ({
+  ...await importOriginal<typeof import("../domain/account/wearable-oauth-handoff")>(),
   depositWearableReturn: vi.fn(async () => undefined),
   canFinishWearableReturnHere: vi.fn(async () => false),
-  hasPendingWearableReturn: () => hasPending(),
-  wearableWakeUrl: "io.trainoracle.app://oauth/return",
 }))
 
 const { WearableOAuthReturn } = await import("./WearableOAuthReturn")
@@ -18,7 +16,14 @@ const displayMode = (matches: boolean) => vi.fn((query: string) => ({
   removeListener: () => undefined, dispatchEvent: () => false,
 })) as unknown as typeof window.matchMedia
 
-afterEach(() => { cleanup(); hasPending.mockReturnValue(false); vi.unstubAllGlobals(); vi.restoreAllMocks() })
+const garmin = "trainoracle.garmin.oauth.v1", coros = "trainoracle.coros-connect.v1"
+const save = (key: string, state: string, offset = 120000) =>
+  localStorage.setItem(key, JSON.stringify({ state, owner: "synthetic", expiresAt: Date.now() + offset }))
+afterEach(() => {
+  cleanup()
+  for (const key of [garmin, coros]) { localStorage.removeItem(key); sessionStorage.removeItem(key) }
+  vi.unstubAllGlobals(); vi.restoreAllMocks()
+})
 
 describe("wearable return page", () => {
   it("offers the wake link to a normal mobile browser", async () => {
@@ -35,9 +40,27 @@ describe("wearable return page", () => {
   })
   it("points the same browser at its own pending result instead of the app scheme", async () => {
     vi.stubGlobal("matchMedia", displayMode(false))
-    hasPending.mockReturnValue(true)
+    save(garmin, result.state)
     render(<WearableOAuthReturn result={result} />)
     expect(await screen.findByRole("link", { name: "이 브라우저에서 확인" })).toHaveAttribute("href", "/")
     expect(screen.queryByRole("link", { name: "설치한 앱 열기" })).toBeNull()
+  })
+  it.each([
+    [garmin, "y".repeat(43), 120000],
+    [coros, result.state, 120000],
+    [garmin, result.state, -1000],
+  ] as const)("keeps the app return available for an unrelated or expired %s request", async (key, state, offset) => {
+    vi.stubGlobal("matchMedia", displayMode(false))
+    save(key, state, offset)
+    render(<WearableOAuthReturn result={result} />)
+    const link = await screen.findByRole("link", { name: "설치한 앱 열기" })
+    expect(link).toHaveAttribute("href", "io.trainoracle.app://oauth/return")
+    expect(screen.queryByRole("link", { name: "이 브라우저에서 확인" })).toBeNull()
+    expect(screen.getByText(/계속 대기 중이면/)).toBeVisible()
+  })
+  it("distinguishes cancellation from waiting for account confirmation", async () => {
+    render(<WearableOAuthReturn result={{ ...result, code: null }} />)
+    expect(await screen.findByText(/승인을 취소했어요/)).toBeVisible()
+    expect(screen.queryByText(/연결됨/)).toBeNull()
   })
 })

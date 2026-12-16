@@ -46,8 +46,13 @@ export function forgetWearableAttempt(key: string, state: string): void {
   }
 }
 
-export function hasPendingWearableReturn(): boolean {
-  return Object.values(keys).some(key => readWearableAttempt(key) !== null)
+export function hasPendingWearableReturn(forReturn?: Pick<Return, "provider" | "state">): boolean {
+  if (!forReturn) return Object.values(keys).some(key => readWearableAttempt(key) !== null)
+  // A different provider or an abandoned attempt in Safari must never hide
+  // the button that wakes the app that owns this return.
+  const key = keys[forReturn.provider]
+  const attempt = entry("localStorage", key) ?? entry("sessionStorage", key)
+  return attempt?.state === forReturn.state
 }
 
 export async function openWearableAuthorization(url: string): Promise<void> {
