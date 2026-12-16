@@ -9,6 +9,7 @@ import {
 import { setActiveLocalAccount } from "./local-journal-ownership"
 import { loadAccountStorageConsent } from "./storage-consent"
 import { accountDeletionBoundaryState, onAccountDeletionBoundaryChange } from "./account-deletion-boundary"
+import { captureWorkoutReturn, clearWorkoutReturn } from "./saved-workout-return"
 
 export type VerifiedAccountScopeStatus = "LOADING" | "READY" | "FAILED"
 
@@ -33,7 +34,7 @@ export function requestVerifiedAccountScopeRefresh(): void {
 type VerifiedAccountScopeDependencies = {
   readonly loadStorageConsent?: (userId: string) => Promise<unknown>
   readonly currentUser: (options: { readonly throwOnFailure: true }) => Promise<AccountUser | null>
-  readonly onAuthChange: (listener: (user: AccountUser | null) => void) => () => void
+  readonly onAuthChange: typeof onAuthChange
   readonly loadPrivateProfileSetupStatus: (input: { readonly userId: string }) => Promise<{
     readonly ok: boolean
     readonly ready: boolean
@@ -66,15 +67,19 @@ export function startVerifiedAccountScope(
   let active = true
   let generation = 0
   let hintedOwner: string | null = null
+  let repeatedOwner: string | null = null
 
   const revoke = (status: AuthState, viewStatus: VerifiedAccountScopeStatus) => {
+    clearWorkoutReturn()
     generation += 1
     dependencies.setActiveLocalAccount(null)
     dependencies.setAccountAuthState(status)
     onStatus(viewStatus)
   }
 
-  const verifyHint = async (hintedUserId: string | null) => {
+  const verifyHint = async (hintedUserId: string | null, repeated = false) => {
+    clearWorkoutReturn()
+    const restore = repeated && hintedUserId && hintedOwner === hintedUserId ? captureWorkoutReturn(hintedUserId) : undefined
     hintedOwner = hintedUserId
     const ticket = ++generation
     dependencies.setActiveLocalAccount(null)
@@ -127,6 +132,7 @@ export function startVerifiedAccountScope(
       }
       if (!stillCurrent()) return
       dependencies.setActiveLocalAccount(hintedUserId)
+      restore?.()
       dependencies.setAccountAuthState("RESOLVING")
       onStatus("READY")
     } catch {
@@ -136,12 +142,14 @@ export function startVerifiedAccountScope(
 
   const handleAuthChange = (user: AccountUser | null) => {
     // Clear the previous user's local storage namespace before verification.
-    void verifyHint(user?.id ?? null)
+    const repeated = repeatedOwner !== null && repeatedOwner === user?.id
+    repeatedOwner = null
+    void verifyHint(user?.id ?? null, repeated)
   }
   let stopAuth: () => void = () => undefined
   const subscribeAuth = () => {
     stopAuth()
-    stopAuth = dependencies.onAuthChange(handleAuthChange)
+    stopAuth = dependencies.onAuthChange(handleAuthChange, { onRepeatedSignIn: owner => { repeatedOwner = owner } })
   }
   subscribeAuth()
   const stopDeletion = onAccountDeletionBoundaryChange(owner => {
@@ -168,6 +176,7 @@ export function startVerifiedAccountScope(
 
   async function verifyCurrentSession() {
     if (!active) return
+    clearWorkoutReturn()
     if (dependencies.isQuarantined()) {
       revoke("FAILED", "FAILED")
       return
@@ -192,6 +201,7 @@ export function startVerifiedAccountScope(
   return () => {
     if (!active) return
     active = false
+    clearWorkoutReturn()
     generation += 1
     stopAuth()
     stopQuarantine()

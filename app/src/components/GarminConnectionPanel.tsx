@@ -9,6 +9,7 @@ import { GarminActivityDetail } from "./GarminActivityDetail"
 import { activityDistance, activityDuration, importedSourceClock } from "./ImportedActivityMetrics"
 import { activeLocalAccount, localJournalScopeGeneration, onLocalJournalScopeChange } from "../domain/account/local-journal-ownership"
 import { currentStorageConsentRevision } from "../domain/account/storage-consent-revision"
+import { takeWorkoutReturn, trackSavedWorkout } from "../domain/account/saved-workout-return"
 import { accountJournalPreviewEnabled } from "../domain/account/account-journal-api"
 import { openWearableAuthorization, watchWearableReturn } from "../domain/account/wearable-oauth-handoff"
 import { finishGarminAttempt, pendingGarminState, receiveGarminReturn } from "../domain/account/garmin-integration"
@@ -85,6 +86,7 @@ function GarminConnectionSession({ onSubviewChange, ownerId, onOpenAccount, onOp
   const [setupDeferred, setSetupDeferred] = useState(false)
   const [view, setView] = useState<"list" | "settings" | "review" | "saved">("list")
   const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [detailTab, setDetailTab] = useState(0)
   // Read at response time: a user may enter review while a passive request is in flight.
   const passiveView = useRef({ view, selectedId, busy, connectReview, disconnectReview, reviewed, pending, items })
   passiveView.current = { view, selectedId, busy, connectReview, disconnectReview, reviewed, pending, items }
@@ -103,6 +105,7 @@ function GarminConnectionSession({ onSubviewChange, ownerId, onOpenAccount, onOp
     requestAnimationFrame(() => connectTrigger.current?.focus({ preventScroll: true }))
   }
   const enter = (next: typeof view, id: string | null = null) => {
+    setDetailTab(0)
     origin.current.push({ label: document.activeElement?.textContent ?? "", scroll: heading.current?.closest(".app-scroll-region")?.scrollTop ?? window.scrollY, view, selectedId })
     setView(next); setSelectedId(id)
     requestAnimationFrame(() => heading.current?.focus())
@@ -141,6 +144,19 @@ function GarminConnectionSession({ onSubviewChange, ownerId, onOpenAccount, onOp
   const send = (request: GarminRequest, controller: AbortController) => transport(ownerId!, request, controller.signal, () => current(controller))
   const ready = configured && featureEnabled && status?.capability.enabled === true
 
+  useEffect(() => {
+    if (view !== "saved" || !ownerId || !ready || busy || error || callbackAvailable ||
+      status?.connection.state !== "ACTIVE" || !status.connection.epoch) return
+    const consent = currentStorageConsentRevision(ownerId)
+    if (!consent) return
+    const row = selectedId ? items.find(item => item.inboxId === selectedId) : null
+    if (selectedId && (!row?.observation || row.state !== "CONFIRMED" || pending[row.inboxId])) return
+    return trackSavedWorkout({
+      owner: ownerId, epoch: status.connection.epoch, consent,
+      detail: row ? { id: row.inboxId, revision: row.revision, tab: detailTab, fromSaved: origin.current.at(-1)?.view === "saved" } : null,
+    })
+  }, [view, ownerId, ready, busy, error, callbackAvailable, status, selectedId, items, pending, detailTab])
+
   async function openJournal(inboxId: string, receipt: GarminConfirmation) {
     if (!onOpenJournalRecord || busy) return
     const controller = begin(); setOpeningJournal(inboxId); setJournalOpenNotice(null)
@@ -161,9 +177,11 @@ function GarminConnectionSession({ onSubviewChange, ownerId, onOpenAccount, onOp
     if (background) operation.current = controller
     try {
       let canRead = ready && status?.connection.state === "ACTIVE"
+      let resume: ReturnType<typeof takeWorkoutReturn> = null
       if (!next) {
         const result = await send({ action: "status", experience: true }, controller)
         if (!current(controller)) return false
+        if (!loaded && !background && !callbackAvailable) resume = takeWorkoutReturn(ownerId)
         if (!result.ok) {
           setError(result.code)
           if (["AUTH_REQUIRED", "ACCESS_DENIED", "STORAGE_CONSENT_REQUIRED", "CONSENT_CHANGED"].includes(result.code)) {
@@ -181,6 +199,7 @@ function GarminConnectionSession({ onSubviewChange, ownerId, onOpenAccount, onOp
           if (refreshed) lastSaved.current = savedAt
         }
         setStatus(result.data); canRead = featureEnabled && result.data.capability.enabled && result.data.connection.state === "ACTIVE"
+        if (resume?.epoch !== result.data.connection.epoch) resume = null
         if (!canRead) { setItems([]); setCursor(null); setLoaded(false); return true }
       }
       if (!canRead) return true
@@ -202,6 +221,17 @@ function GarminConnectionSession({ onSubviewChange, ownerId, onOpenAccount, onOp
       }
       setUpdatesAvailable(false)
       setItems(previous => next ? [...previous.filter(item => !rows.some(row => row.inboxId === item.inboxId)), ...rows] : rows)
+      if (resume && Date.now() < resume.until && resume.generation === localJournalScopeGeneration() &&
+        activeLocalAccount() === ownerId && currentStorageConsentRevision(ownerId) === resume.consent &&
+        passiveView.current.view === "list" && !passiveView.current.connectReview && !hasGarminCallback()) {
+        const detail = resume.detail
+        if (!detail || rows.some(row => row.inboxId === detail.id && row.revision === detail.revision &&
+          row.state === "CONFIRMED" && row.observation && !pendingGarminOperation(ownerId, row.inboxId))) {
+          origin.current = [{ label: "저장된 운동 보기", scroll: 0, view: "list", selectedId: null }]
+          if (detail?.fromSaved) origin.current.push({ label: "운동 상세 보기", scroll: 0, view: "saved", selectedId: null })
+          setView("saved"); setSelectedId(detail?.id ?? null); setDetailTab(detail?.tab ?? 0)
+        }
+      }
       // Changed revisions require a fresh explicit review.
       setReviewed({}); setReceipts({}); setJournalOpenNotice(null); setCursor(result.data.nextCursor); setLoaded(true)
       setPending(previous => ({ ...(next ? previous : {}), ...Object.fromEntries(rows.flatMap(item => {
@@ -500,7 +530,8 @@ function GarminConnectionSession({ onSubviewChange, ownerId, onOpenAccount, onOp
                   <p>{activityDistance(observation.distanceMeters)} · {meaningLabel[observation.durationMeaning]} {activityDuration(observation.durationSeconds)}</p>
                   {needsReview(item) && (view === "review" || view === "list") && <RecordAction disabled={busy} onClick={() => enter("review", item.inboxId)}>기록 확인</RecordAction>}
                 </>}
-                {selectedId && observation && <GarminActivityDetail ownerId={ownerId!} item={item} transport={transport} />}
+                {selectedId && observation && <GarminActivityDetail ownerId={ownerId!} item={item} transport={transport}
+                  initialTab={detailTab} onTabChange={setDetailTab} />}
                 {selectedId && item.state === "PENDING" && item.clock && <GarminJournalComparison ownerId={ownerId!} date={item.clock.localDate} />}
                 {selectedId && <>
                 {retryChanged ? <RecordNotice kind="conflict" title="이전 요청 이후 원본이나 동의가 바뀌었어요"><p>이전 저장 결과와 현재 기록을 확인한 뒤, 바뀐 원본을 다시 검토해 주세요.</p>
