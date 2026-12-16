@@ -446,13 +446,31 @@ export async function currentUser(options?: { throwOnFailure?: boolean }): Promi
 }
 
 /** 세션 변화 구독. 반환값은 해제 함수. flag OFF면 no-op 해제 함수. */
-export function onAuthChange(listener: (user: AccountUser | null) => void, options?: { ignoreInitialSession?: boolean }): () => void {
+export function onAuthChange(listener: (user: AccountUser | null) => void, options?: { ignoreInitialSession?: boolean; onRepeatedSignIn?: (ownerId: string) => void }): () => void {
   let unsubscribe: (() => void) | null = null
   let cancelled = false
+  // An untrusted event hint for restoring navigation only; never an auth proof.
+  // Kept in this subscription's memory and discarded on any other event.
+  let previous: { owner: string; token: string; expiresAt: number } | null = null
   void supabase().then((client) => {
     if (client === null || cancelled) return
     const { data } = client.auth.onAuthStateChange((_event, session) => {
-      if (cancelled || options?.ignoreInitialSession && _event === "INITIAL_SESSION") return
+      if (cancelled) return
+      if (options?.onRepeatedSignIn) {
+        const owner = session?.user?.id, token = session?.access_token, expiresAt = session?.expires_at
+        const current = (_event === "INITIAL_SESSION" || _event === "SIGNED_IN")
+          && typeof owner === "string" && owner.length > 0 && typeof token === "string" && token.length > 0
+          && typeof expiresAt === "number" && Number.isFinite(expiresAt) && expiresAt * 1000 > Date.now()
+          ? { owner, token, expiresAt } : null
+        const repeated = _event === "SIGNED_IN" && current && previous
+          && previous.expiresAt * 1000 > Date.now() && current.owner === previous.owner
+          && current.token === previous.token && current.expiresAt === previous.expiresAt
+        previous = current
+        if (repeated && current) {
+          try { options.onRepeatedSignIn(current.owner) } catch { /* listener and revalidation must still run */ }
+        }
+      }
+      if (options?.ignoreInitialSession && _event === "INITIAL_SESSION") return
       listener(session?.user ? toAccountUser(session.user) : null)
     })
     unsubscribe = () => data.subscription.unsubscribe()
@@ -460,6 +478,7 @@ export function onAuthChange(listener: (user: AccountUser | null) => void, optio
   }).catch(() => undefined)
   return () => {
     cancelled = true
+    previous = null
     unsubscribe?.()
   }
 }

@@ -17,16 +17,17 @@ const sport = { RUNNING: "달리기", WALKING: "걷기", CYCLING: "자전거", O
 function sampleElapsedTime(seconds: number) {
   return seconds >= 60 && Number.isSafeInteger(seconds) ? `${activityDuration(seconds)} (원본 ${seconds}초)` : `${seconds}초`
 }
-type Props = { readonly ownerId: string; readonly transport?: GarminTransport } & ({ readonly item: GarminItem; readonly documentId?: never } | { readonly documentId: string; readonly item?: never })
+type Props = { readonly ownerId: string; readonly transport?: GarminTransport; readonly initialTab?: number; readonly onTabChange?: (tab: number) => void } & ({ readonly item: GarminItem; readonly documentId?: never } | { readonly documentId: string; readonly item?: never })
 
 export function GarminActivityDetail(props: Props) {
   const generation = useSyncExternalStore(onLocalJournalScopeChange, localJournalScopeGeneration, () => 0)
   return <ProviderDetailSession key={`${props.ownerId}:${generation}:${props.documentId ?? `${props.item.inboxId}:${props.item.revision}:${props.item.state}`}`} {...props} />
 }
-function ProviderDetailSession({ ownerId, item: initialItem, documentId, transport = requestGarminIntegration }: Props) {
+function ProviderDetailSession({ ownerId, item: initialItem, documentId, transport = requestGarminIntegration, initialTab = 0, onTabChange }: Props) {
   const [item, setItem] = useState<GarminItem | null>(initialItem ?? null), [samples, setSamples] = useState<GarminSample[] | null>(null)
   const [busy, setBusy] = useState(false), [error, setError] = useState<GarminError | null>(null), [progress, setProgress] = useState("")
-  const [view, setView] = useState(0), [lapCount, setLapCount] = useState(20), [positionStart, setPositionStart] = useState(0)
+  const [view, setView] = useState(initialTab), [lapCount, setLapCount] = useState(20), [positionStart, setPositionStart] = useState(0)
+  useEffect(() => { onTabChange?.(view) }, [view, onTabChange])
   const titleId = useId(), active = useRef(true), operation = useRef<AbortController | null>(null)
   const chartSamples = useMemo(() => item && samples ? garminChartSamples(item, samples) : [], [item, samples])
   const current = (controller: AbortController) => active.current && operation.current === controller && !controller.signal.aborted

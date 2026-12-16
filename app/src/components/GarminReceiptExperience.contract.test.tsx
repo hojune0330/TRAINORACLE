@@ -4,8 +4,9 @@ import { GarminConnectionPanel } from "./GarminConnectionPanel"
 import { GarminJournalPreview } from "./GarminActivityDetail"
 import { GARMIN_VERSION, type GarminItem, type GarminTransport, type GarminResult } from "../domain/account/garmin-integration"
 import { syntheticGarminOwner as owner, syntheticGarminItem as item, syntheticGarminStatus as status, syntheticGarminReceipt as receipt } from "./GarminConnectionPanel.test-fixtures"
-import { setActiveLocalAccount } from "../domain/account/local-journal-ownership"
+import { activeLocalAccount, setActiveLocalAccount } from "../domain/account/local-journal-ownership"
 import { rememberStorageConsentRevision } from "../domain/account/storage-consent-revision"
+import { startVerifiedAccountScope } from "../domain/account/verified-account-scope"
 
 beforeEach(() => { sessionStorage.clear(); setActiveLocalAccount(owner); rememberStorageConsentRevision(owner, 2) })
 afterEach(() => { cleanup(); setActiveLocalAccount(null); vi.restoreAllMocks() })
@@ -58,6 +59,54 @@ it.each(["받은 운동", "저장된 운동"])("opens a confirmed workout and it
   await waitFor(() => expect(secondDetail()).toHaveFocus())
   expect(screen.getByRole("heading", { name: list })).toBeVisible()
   expect(screen.queryByRole("heading", { name: "운동 상세" })).toBeNull()
+})
+
+it.each(["repeat", "relogin", "denied", "revision", "epoch", "consent"])("rechecks the server before resuming a saved graph after another tab signs in (%s)", async scenario => {
+  const user = { id: owner, email: null, phone: null, provider: null }
+  let notify!: () => void, resumed = false, checks = 0
+  const stop = startVerifiedAccountScope(() => {}, {
+    currentUser: async () => { checks++; return user },
+    onAuthChange: (listener, options) => {
+      notify = () => {
+        if (scenario !== "relogin") options?.onRepeatedSignIn?.(owner)
+        listener(user)
+      }
+      return () => {}
+    },
+    loadPrivateProfileSetupStatus: async () => ({ ok: true, ready: !(resumed && scenario === "denied") }),
+    loadStorageConsent: async () => { if (resumed && scenario === "consent") rememberStorageConsentRevision(owner, 3) },
+    setActiveLocalAccount, setAccountAuthState: () => {}, isQuarantined: () => false, subscribeQuarantine: () => () => {},
+  })
+  const transport: GarminTransport = async (_owner, request) => request.action === "status"
+    ? success({ ...status, connection: resumed && scenario === "epoch" ? { ...status.connection, epoch: "abcde000-0000-4000-8000-000000000010" } : status.connection, pendingCount: 0, experience })
+    : success({ schemaVersion: GARMIN_VERSION, items: [resumed && scenario === "revision" ? { ...saved, revision: saved.revision + 1 } : saved], nextCursor: null })
+  const panel = () => render(<div className="app-scroll-region"><GarminConnectionPanel ownerId={owner} configured featureEnabled transport={transport} /></div>)
+  try {
+    await waitFor(() => expect(activeLocalAccount()).toBe(owner))
+    // Initial session lookup, identity check, profile check and consent check.
+    expect(checks).toBe(4)
+    const first = panel()
+    fireEvent.click(await screen.findByRole("button", { name: "저장된 운동 보기" }))
+    fireEvent.click(screen.getByRole("button", { name: "운동 상세 보기" }))
+    fireEvent.click(screen.getByRole("tab", { name: "그래프" }))
+    expect(screen.getByRole("tab", { name: "그래프" })).toHaveAttribute("aria-selected", "true")
+    resumed = true
+    act(() => { notify(); expect(activeLocalAccount()).toBeNull(); first.unmount() })
+    expect(screen.queryByRole("tab", { name: "그래프" })).toBeNull()
+    await waitFor(() => expect(checks).toBe(scenario === "denied" ? 5 : 7))
+    if (scenario === "denied") { expect(activeLocalAccount()).toBeNull(); return }
+    expect(activeLocalAccount()).toBe(owner)
+    panel()
+    if (scenario === "repeat") {
+      expect(await screen.findByRole("tab", { name: "그래프" })).toHaveAttribute("aria-selected", "true")
+      fireEvent.click(screen.getByRole("button", { name: "뒤로" }))
+      expect(await screen.findByRole("button", { name: "운동 상세 보기" })).toBeVisible()
+      expect(screen.getByRole("heading", { name: "저장된 운동" })).toBeVisible()
+    } else {
+      expect(await screen.findByRole("button", { name: "운동 상세 보기" })).toBeVisible()
+      expect(screen.queryByRole("tab", { name: "그래프" })).toBeNull()
+    }
+  } finally { act(() => { stop() }) }
 })
 
 it("does not replace a review opened while a passive inbox request is in flight", async () => {
