@@ -79,6 +79,53 @@ describe("explicit email and password authentication", () => {
     expect(await api.completePasswordAuthCallback()).toMatchObject({ state: "SIGNED_IN", verifiedUserId: owner }); expect(guard.isAuthSessionQuarantined()).toBe(false); expect(api.isPasswordRecoveryActive()).toBe(false); expect(mocks.client.auth.signOut).not.toHaveBeenCalled()
   })
 })
+describe("password mail return addresses", () => {
+  afterEach(() => { vi.unstubAllGlobals() })
+  function setPage(href: string, native: boolean) {
+    const openAuthorization = vi.fn()
+    vi.stubGlobal("window", {
+      location: new URL(href), sessionStorage, localStorage, dispatchEvent: window.dispatchEvent.bind(window),
+      trainOracleOAuth: native ? { openAuthorization } : undefined,
+    })
+    return openAuthorization
+  }
+  it.each(["capacitor://localhost", "https://localhost"])("sends %s signup, resend and recovery mail to the public account page", async origin => {
+    const openAuthorization = setPage(origin + "/index.html?from=app#private", true)
+    prepare("signup")
+    expect((await api.signUpWithEmailPassword(email, secret, attemptId)).state).toBe("EMAIL_CONFIRMATION_REQUIRED")
+    expect((await api.resendPasswordSignupEmail(email)).state).toBe("EMAIL_CONFIRMATION_REQUIRED")
+    const signup = mocks.client.auth.signUp.mock.calls[0]![0].options.emailRedirectTo
+    expect(signup).toBe(`https://trainoracle.io/?account=1&password_action=signup&password_flow=${attemptId}`)
+    expect(mocks.client.auth.resend.mock.calls[0]![0].options.emailRedirectTo).toBe(signup)
+    expect((await api.requestPasswordRecovery(email)).state).toBe("RECOVERY_EMAIL_SENT")
+    expect(mocks.client.auth.resetPasswordForEmail.mock.calls[0]![1].redirectTo)
+      .toMatch(/^https:\/\/trainoracle\.io\/\?account=1&password_action=recovery&password_flow=[a-f0-9]{32}$/u)
+    expect(openAuthorization).not.toHaveBeenCalled()
+
+    // The mail browser has no app intent or PKCE verifier. Confirmation cannot grant it a session.
+    vi.unstubAllGlobals()
+    sessionStorage.clear()
+    expect(api.capturePasswordAuthCallbackFromUrl({ href: signup + "&code=" + code, replaceState: vi.fn() })).toBe(true)
+    expect((await api.completePasswordAuthCallback()).state).toBe("PASSWORD_LOGIN_REQUIRED")
+    expect(mocks.client.auth.exchangeCodeForSession).not.toHaveBeenCalled()
+  })
+  it.each([
+    ["https://trainoracle.io/account", false],
+    ["https://preview.example/app/", true],
+    ["https://localhost/", false],
+    ["capacitor://localhost/", false],
+    ["https://localhost:8443/", true],
+    ["capacitor://localhost:8100/", true],
+    ["capacitor://localhost.example/", true],
+    ["http://localhost/", true],
+  ] as const)("keeps the web return path on %s with bridge=%s", async (page, native) => {
+    setPage(page + "?old=query#private", native)
+    prepare("signup")
+    expect((await api.signUpWithEmailPassword(email, secret, attemptId)).state).toBe("EMAIL_CONFIRMATION_REQUIRED")
+    expect(mocks.client.auth.signUp.mock.calls[0]![0].options.emailRedirectTo)
+      .toBe(`${page}?account=1&password_action=signup&password_flow=${attemptId}`)
+  })
+})
 describe("password recovery has no ordinary account authority", () => {
   it("lets a signup link in another browser continue to password login without claiming email confirmation", async () => {
     const href = `https://trainoracle.example/?account=1&password_action=signup&password_flow=${attemptId}&code=${code}`
