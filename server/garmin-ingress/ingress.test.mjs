@@ -2,6 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash,createHmac} from 'node:crypto';
 import {createServer} from 'node:http';
+import {readFileSync} from 'node:fs';
 import deployedWorker,{createGarminIngressWorker} from './worker.mjs';
 import {createSignedGarminIngress,createIngressReplayCache,signedGarminIngressFromEnvironment} from './signed-ingress.mjs';
 import {INGRESS_MODE,INGRESS_VERSION,INGRESS_HEADERS,INGRESS_BODY_MAX_BYTES,signatureText} from './protocol.mjs';
@@ -25,6 +26,43 @@ function signed({url=originUrl,payload=body,method='POST',changes={},headers={}}
   return new Request(url,{method,headers:{...values,...headers},...(['GET','HEAD'].includes(method)?{}:{body:payload})});
 }
 const node=(handler=()=>Response.json({queued:1}),options={})=>createSignedGarminIngress(handler,{...config,now:()=>at,...options});
+
+test('direct workers.dev accepts only an exact IP echo and still gates the signed relay on the Garmin peer',async()=>{
+  const url=JSON.parse(readFileSync(new URL('./wrangler.jsonc',import.meta.url),'utf8')).vars.TRAINORACLE_GARMIN_INGRESS_PUBLIC_URL;
+  const logs=[],received=[];
+  const verifier=node((request,transport)=>{
+    received.push(transport.peerAddress);
+    return Response.json({queued:1});
+  });
+  const worker=createGarminIngressWorker({...config,publicUrl:url,originUrl},{
+    now:()=>at,logOutcome:event=>logs.push(event),
+    fetchImpl:async(target,init)=>{
+      assert.equal(target,originUrl);
+      assert.equal(init.headers.has('x-real-ip'),false);
+      assert.equal(init.headers.has('x-forwarded-for'),false);
+      return verifier(new Request(target,init));
+    },
+  });
+  for(const [headers,stage] of [
+    [{'cf-worker':'','x-real-ip':sourceIp},'worker_chain'],
+    [{'cf-worker':'same.example','x-real-ip':sourceIp},'worker_chain'],
+    [{'cf-connecting-ip':'','x-real-ip':sourceIp},'peer_format'],
+    [{'cf-connecting-ip':'204.77.162.01','x-real-ip':'204.77.162.01'},'peer_format'],
+    [{'cf-connecting-ip':'192.0.2.3','x-real-ip':sourceIp},'proxy_chain'],
+    [{'x-real-ip':'204.77.162.2'},'proxy_chain'],
+    [{'x-real-ip':''},'proxy_chain'],
+    [{'x-real-ip':sourceIp+', '+sourceIp},'proxy_chain'],
+    [{'cf-connecting-ip':'192.0.2.3','x-real-ip':'192.0.2.3','x-forwarded-for':sourceIp},'peer_range'],
+  ]){
+    assert.equal((await worker.fetch(direct({url,headers}))).status,403);
+    assert.deepEqual(logs.splice(0),[{event:'garmin_push_rejected',stage,count:1}]);
+  }
+  assert.deepEqual(received,[]);
+  for(const headers of [{},{'x-real-ip':sourceIp}]){
+    assert.equal((await worker.fetch(direct({url,headers}))).status,200);
+  }
+  assert.deepEqual(received,[sourceIp,sourceIp]);
+});
 
 test('Supabase origin keeps platform JWT and signed Garmin authentication together',async()=>{
   const hosted='https://texspxlpjungyarkvtkc.supabase.co/functions/v1/garmin-integration/webhooks/garmin';

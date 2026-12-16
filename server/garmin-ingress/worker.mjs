@@ -7,6 +7,9 @@ import {INGRESS_VERSION,INGRESS_HEADERS,IngressError,deny,unavailable,requireCon
 export function createGarminIngressWorker({keyId,audience,secretHex,publicUrl,originUrl,gatewayAnonJwt},{fetchImpl=fetch,cryptoImpl=crypto,now=()=>Date.now(),logOutcome=()=>{}}={}){
   requireConfig({keyId,audience,secretHex});publicUrl=exactIngressUrl(publicUrl);originUrl=exactIngressUrl(originUrl,{supabaseOrigin:true});
   if(new URL(publicUrl).origin===new URL(originUrl).origin)unavailable();
+  // The direct workers.dev runtime can expose a duplicate internal IP header.
+  // Keep the original, stricter rule on Pages, custom hosts and previews.
+  const directWorker=publicUrl==='https://trainoracle-garmin-ingress.hojune0330.workers.dev/webhooks/garmin';
   const supabaseOrigin=new URL(originUrl).pathname.startsWith('/functions/v1/');
   if(supabaseOrigin&&(typeof gatewayAnonJwt!=='string'||!/^eyJ[A-Za-z0-9_-]+\.eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(gatewayAnonJwt)))unavailable();
   const rawKey=keyFromHex(secretHex);
@@ -32,10 +35,14 @@ export function createGarminIngressWorker({keyId,audience,secretHex,publicUrl,or
       if(!request.cf||typeof request.cf!=='object'||typeof request.cf.colo!=='string'||!request.cf.colo)deny();
       check='worker_chain';
       if(request.headers.has('cf-worker'))deny();
-      check='proxy_chain';
-      if(request.headers.has('x-real-ip'))deny();
       check='peer_format';
       const sourceIp=sourceIpv4(request.headers.get('cf-connecting-ip'));
+      // Never authorize from X-Real-IP, X-Forwarded-For or a caller hint.
+      // A Worker subrequest may change both IP headers, so the unconditional
+      // CF-Worker veto above must run even when these values match.
+      check='proxy_chain';
+      const duplicate=request.headers.get('x-real-ip');
+      if(duplicate!==null&&(!directWorker||duplicate!==sourceIp))deny();
       check='peer_range';
       if(!inCidrs(sourceIp))deny();
       check=null;
