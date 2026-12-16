@@ -6,6 +6,14 @@ export const ID = /^[A-Za-z0-9._:-]{1,200}$/;
 export const object = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 export const exact = (value, allowed, required = allowed) => object(value) && Object.keys(value).every(k => allowed.includes(k)) && required.every(k => Object.hasOwn(value, k));
 export class IntegrationError extends Error { constructor(status, code) { super(code); this.status = status; this.code = code; } }
+// Only a claimed PUSH job or a confirmed autosave deferral can signal that a
+// second selection will skip the failed item. Preserve single-item HTTP errors.
+export class DeferredItemError extends IntegrationError {
+  constructor(error) {
+    super(error instanceof IntegrationError ? error.status : 503,
+      error instanceof IntegrationError ? error.code : 'OPERATIONS_PENDING');
+  }
+}
 export const fail = (status, code) => { throw new IntegrationError(status, code); };
 export const sha = value => createHash('sha256').update(value).digest('hex');
 export function canonical(value) {

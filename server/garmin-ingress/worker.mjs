@@ -13,22 +13,32 @@ export function createGarminIngressWorker({keyId,audience,secretHex,publicUrl,or
   const keyPromise=cryptoImpl.subtle.importKey('raw',rawKey,{name:'HMAC',hash:'SHA-256'},false,['sign']);
   rawKey.fill(0);
   return Object.freeze({async fetch(request){
-    // Only report direct, allowlisted deliveries to the exact webhook. Do not
-    // put request, response or exception objects into Cloudflare's log stream.
-    let sourceVerified=false;
+    // Count rejected POSTs only on the configured URL. They are untrusted
+    // traffic, never evidence of a Garmin delivery. Other traffic stays silent.
+    let check='request';
     const report=(outcome,status)=>{
-      if(!sourceVerified)return;
-      try{logOutcome({event:'garmin_push_ingress',outcome,status});}
+      if(request.method!=='POST'||request.url!==publicUrl)return;
+      try{
+        if(check)logOutcome({event:'garmin_push_rejected',stage:check,count:1});
+        else logOutcome({event:'garmin_push_ingress',outcome,status});
+      }
       catch{/* Telemetry must not turn a delivery into a failure. */}
     };
     try{
       requireIngressRequest(request);if(request.url!==publicUrl)deny();
       // request.cf is runtime metadata, not a header. Tests explicitly supply a
       // synthetic marker; a normal Request outside Cloudflare fails closed.
+      check='runtime';
       if(!request.cf||typeof request.cf!=='object'||typeof request.cf.colo!=='string'||!request.cf.colo)deny();
-      if(request.headers.has('cf-worker')||request.headers.has('x-real-ip'))deny();
-      const sourceIp=sourceIpv4(request.headers.get('cf-connecting-ip'));if(!inCidrs(sourceIp))deny();
-      sourceVerified=true;
+      check='worker_chain';
+      if(request.headers.has('cf-worker'))deny();
+      check='proxy_chain';
+      if(request.headers.has('x-real-ip'))deny();
+      check='peer_format';
+      const sourceIp=sourceIpv4(request.headers.get('cf-connecting-ip'));
+      check='peer_range';
+      if(!inCidrs(sourceIp))deny();
+      check=null;
       const clientId=clientIdHeader(request),body=await boundedBody(request);
       const nonce=hex(cryptoImpl.getRandomValues(new Uint8Array(16))),timestamp=String(Math.floor(now()/1000));
       const bodySha256=hex(await cryptoImpl.subtle.digest('SHA-256',body));

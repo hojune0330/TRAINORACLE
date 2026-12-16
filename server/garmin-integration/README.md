@@ -20,6 +20,31 @@ retried using the persisted successor. Provider-returned access/refresh expiry
 is renewed with 600 seconds of headroom. Operating approval may have no expiry;
 an explicitly configured expiry or revoked approval is still honored.
 
+The Edge tick makes at most eight selections from each of the PUSH and
+autosave queues. It runs maintenance and revocations before any second
+selection, stops polling empty queues, and starts no new work after 45
+seconds. Calls already in flight may finish later. Each PUSH selection keeps
+its own database lease. Autosave retains the existing consent, revision and
+collision checks. The single-item HTTP endpoints are unchanged.
+
+Use the Edge function logs to distinguish delivery from processing.
+
+- `garmin_push_result` is one aggregate per delivery reaching the PUSH adapter.
+  On success `stage` is `acknowledged`. Otherwise it marks the interrupted step
+  and counts may be partial. `unmatched` includes unknown subjects and failed
+  configuration or storage eligibility matches. `inactive` means the matched
+  connection was not active. `queued` counts accepted activity submissions,
+  including idempotent retries. `lifecycle` counts inline permission changes
+  and deregistrations. An HTTP 200 alone does not prove a new job exists.
+- `garmin_queue_tick` reports processed, stale, saved and separate review
+  counts plus fixed task outcomes. Idle, successful ticks are silent.
+  A processing success does not imply a journal save. Review preferences,
+  duplicate checks and explicit consent still apply.
+
+Redeploy the `garmin-integration` Edge function with its full import graph
+and JWT verification enabled to activate these changes. They require no new
+database objects, Worker deployment or secret changes.
+
 See [delivery evidence](../../reports/operations/GARMIN_BACKEND_SIMPLIFICATION_2026-11-05.md)
 for deployed state and remaining provider activation. The historical candidate
 description below is not current deployment evidence.

@@ -146,22 +146,29 @@ function createGarminIngressWorker({ keyId, audience, secretHex, publicUrl, orig
   const keyPromise = cryptoImpl.subtle.importKey("raw", rawKey, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
   rawKey.fill(0);
   return Object.freeze({ async fetch(request) {
-    let sourceVerified = false;
+    let check = "request";
     const report = (outcome, status) => {
-      if (!sourceVerified) return;
+      if (request.method !== "POST" || request.url !== publicUrl) return;
       try {
-        logOutcome({ event: "garmin_push_ingress", outcome, status });
+        if (check) logOutcome({ event: "garmin_push_rejected", stage: check, count: 1 });
+        else logOutcome({ event: "garmin_push_ingress", outcome, status });
       } catch {
       }
     };
     try {
       requireIngressRequest(request);
       if (request.url !== publicUrl) deny();
+      check = "runtime";
       if (!request.cf || typeof request.cf !== "object" || typeof request.cf.colo !== "string" || !request.cf.colo) deny();
-      if (request.headers.has("cf-worker") || request.headers.has("x-real-ip")) deny();
+      check = "worker_chain";
+      if (request.headers.has("cf-worker")) deny();
+      check = "proxy_chain";
+      if (request.headers.has("x-real-ip")) deny();
+      check = "peer_format";
       const sourceIp = sourceIpv4(request.headers.get("cf-connecting-ip"));
+      check = "peer_range";
       if (!inCidrs(sourceIp)) deny();
-      sourceVerified = true;
+      check = null;
       const clientId = clientIdHeader(request), body = await boundedBody(request);
       const nonce = hex(cryptoImpl.getRandomValues(new Uint8Array(16))), timestamp = String(Math.floor(now() / 1e3));
       const bodySha256 = hex(await cryptoImpl.subtle.digest("SHA-256", body));

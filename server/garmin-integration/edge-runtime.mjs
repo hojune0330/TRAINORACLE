@@ -2,6 +2,7 @@ import {Buffer} from 'node:buffer';
 import {createHash,createHmac,timingSafeEqual} from 'node:crypto';
 import {createSignedGarminIngress} from '../garmin-ingress/signed-ingress.mjs';
 import {INGRESS_MODE,validId} from '../garmin-ingress/protocol.mjs';
+import {DeferredItemError} from './primitives.mjs';
 
 // Existing Node-compatible pure adapters use Buffer; Deno does not promise the
 // Node global. No listener, filesystem, or environment access is installed here.
@@ -11,7 +12,8 @@ export const CRON_VERSION='TRAINORACLE_GARMIN_CRON_V1';
 export const CRON_PATH='/internal/garmin/tick';
 export const CRON_HEADERS=Object.freeze({keyId:'x-trainoracle-cron-key-id',timestamp:'x-trainoracle-cron-timestamp',nonce:'x-trainoracle-cron-nonce',signature:'x-trainoracle-cron-signature'});
 const BASES=['/functions/v1/garmin-integration','/garmin-integration'];
-const TASKS=Object.freeze(['process','autosave','maintenance','revocations']);
+const QUEUE_ROUNDS=8;
+const TICK_BUDGET_MS=45_000;
 const hex64=value=>typeof value==='string'&&/^[a-f0-9]{64}$/.test(value);
 const response=(status,value)=>Response.json(value,{status,headers:{'cache-control':'no-store','pragma':'no-cache','x-content-type-options':'nosniff','referrer-policy':'no-referrer'}});
 class EdgeError extends Error{constructor(status,code){super(code);this.status=status;this.code=code;}}
@@ -58,8 +60,11 @@ export function createTickClaim({env,fetchImpl=fetch}){
 }
 
 /** All public paths are explicitly mapped. The original user JWT and consent
- * revision reach the existing handler; public callers never reach runTask. */
-export function createGarminEdgeHandler({env,runtime,now=()=>Date.now(),fetchImpl=fetch,claimTick}={}){
+ * revision reach the existing handler; public callers never reach runTask.
+ * @param {{env: Record<string,string|undefined>, runtime: {handler: Function, runTask: Function, configured?: boolean},
+ * now?: ()=>number, fetchImpl?: typeof fetch, claimTick?: Function, logOutcome?: (record: Record<string,unknown>)=>void}} [options]
+ */
+export function createGarminEdgeHandler({env,runtime,now=()=>Date.now(),fetchImpl=fetch,claimTick,logOutcome=()=>{}}={}){
   if(!runtime||typeof runtime.handler!=='function'||typeof runtime.runTask!=='function')reject(503,'OPERATIONS_PENDING');
   let signedIngress;
   const claim=claimTick??createTickClaim({env,fetchImpl});
@@ -85,13 +90,50 @@ export function createGarminEdgeHandler({env,runtime,now=()=>Date.now(),fetchImp
     if(timestamp<current()-60||timestamp>current()+10)reject();
     const nonceHash=createHash('sha256').update(`${fields.keyId}:${fields.nonce}`).digest('hex');
     if(!await claim({nonceHash,timestamp}))reject(409,'TICK_REPLAY');
-    // One leased item per task, bounded wall time. The database queue survives
-    // interruption, and a later authenticated tick resumes expired leases.
-    const started=now(),tasks={};let failed=false;
-    for(const task of TASKS){
-      if(now()-started>=45000){tasks[task]='DEFERRED';continue;}
-      try{await runtime.runTask(task);tasks[task]='COMPLETED';}
-      catch{tasks[task]='RETRY_PENDING';failed=true;}
+    // Each call still selects one item under the existing DB lease or autosave
+    // revision checks. Never prefetch rows or start another call past budget.
+    const started=now(),tasks={},counts={processed:0,processReviewRequired:0,stale:0,saved:0,saveReviewRequired:0};
+    let failed=false;
+    async function run(task){
+      if(now()-started>=TICK_BUDGET_MS){tasks[task]??='DEFERRED';return false;}
+      try{
+        const result=await runtime.runTask(task);
+        tasks[task]??='COMPLETED';
+        // Only the fixed single-item counters can enter logs or drive polling.
+        const review=result?.reviewRequired===1?1:0;
+        if(task==='process'){
+          const processed=result?.processed===1?1:0,stale=result?.stale===1?1:0;
+          counts.processed+=processed;counts.stale+=stale;counts.processReviewRequired+=review;
+          return processed+stale+review>0;
+        }
+        if(task==='autosave'){
+          const saved=result?.saved===1?1:0;
+          counts.saved+=saved;counts.saveReviewRequired+=review;
+          return saved+review>0;
+        }
+      }catch(error){
+        const firstFailure=tasks[task]!=='RETRY_PENDING';
+        tasks[task]='RETRY_PENDING';failed=true;
+        // A failed selection must not spin. Try another item only if the
+        // failed one is leased/deferred, at most once per queue per tick.
+        return firstFailure&&error instanceof DeferredItemError;
+      }
+      return false;
+    }
+    let processMore=true,saveMore=true;
+    for(let round=0;round<QUEUE_ROUNDS&&(processMore||saveMore);round++){
+      const before=counts.processed;
+      if(processMore)processMore=await run('process');
+      // A newly ingested activity can make an idle autosave queue ready.
+      if(saveMore||(counts.processed>before&&tasks.autosave!=='RETRY_PENDING'))saveMore=await run('autosave');
+      if(round===0){
+        // No backlog can consume the maintenance or revocation turn.
+        await run('maintenance');
+        await run('revocations');
+      }
+    }
+    if(failed||Object.values(counts).some(Boolean)||Object.values(tasks).includes('DEFERRED')){
+      try{logOutcome({event:'garmin_queue_tick',...counts,tasks:{...tasks}});}catch{/* No retries for a logging failure. */}
     }
     return response(failed?503:200,{schemaVersion:CRON_VERSION,tasks});
   }
