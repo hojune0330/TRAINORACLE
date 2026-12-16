@@ -377,7 +377,11 @@ function GarminConnectionSession({ onSubviewChange, ownerId, onOpenAccount, onOp
   const received = items.filter(item => item.state !== "DELETED" && item.state !== "DISMISSED")
   const confirmed = received.filter(item => item.state === "CONFIRMED")
   const processing = received.filter(item => item.state === "PENDING" && !needsReview(item))
-  const reconnectRequired = connection?.state === "REVOKED" || status?.experience?.reconnectRequired === true
+  const missingAttempt = connection?.state === "PENDING" && ownerId && !callbackAvailable && !pendingGarminState(ownerId)
+  const pendingHint = missingAttempt
+    ? "이 기기에서 이전 요청을 찾지 못했어요. 연결을 시작한 앱이나 탭으로 돌아가거나 여기서 다시 연결해 주세요."
+    : "Garmin에서 허용한 뒤 이 화면으로 돌아오세요. 이미 허용했다면 잠시 기다려 주세요."
+  const reconnectRequired = missingAttempt || connection?.state === "REVOKED" || status?.experience?.reconnectRequired === true
   return <section className="garmin-panel" aria-labelledby={inlineConnectReview ? "garmin-connect-title" : "garmin-title"} aria-busy={busy || undefined}>
     {!inlineConnectReview && <div ref={heading} tabIndex={-1} className="garmin-panel__heading">
       {(view !== "list" || connectReview) && <RecordAction priority="secondary" disabled={busy} onClick={() => window.history.back()}>뒤로</RecordAction>}
@@ -418,6 +422,8 @@ function GarminConnectionSession({ onSubviewChange, ownerId, onOpenAccount, onOp
               {onOpenStorageSettings && <RecordAction disabled={busy} onClick={onOpenStorageSettings}>기록 보관 설정 확인</RecordAction>}</>}
           </RecordNotice>}
           {(view === "list" || view === "settings") && callbackAvailable && !callbackError && <RecordNotice kind="pending" title="Garmin 연결을 확인하고 있어요"><p>잠시만 기다려 주세요.</p></RecordNotice>}
+          {view === "list" && connection?.state === "PENDING" && !callbackAvailable && !callbackError && !needsStorageSetup && !error &&
+            <p className="garmin-panel__receipt" role="status">{pendingHint}</p>}
           {(view === "list" || view === "settings") && showConnectReview && canStartConnection && <section aria-label="Garmin 연결 및 저장 동의" className="garmin-panel__setup">
             <h4 ref={setupHeading} id="garmin-connect-title" tabIndex={-1}>{reconnectRequired ? "Garmin 다시 연결하기" : "Garmin 연결하기"}</h4>
             {homeScreenShortcut && <RecordNotice kind="pending" title={homeScreenConnectionNotice.title}><p>{homeScreenConnectionNotice.body}</p></RecordNotice>}
@@ -434,7 +440,7 @@ function GarminConnectionSession({ onSubviewChange, ownerId, onOpenAccount, onOp
           {view === "settings" && <div className="garmin-panel__settings">
           <RecordStateList label="Garmin 연결과 수신 상태" items={[
             { id: "connection", state: { phase: "connection", status: connection?.state === "ACTIVE" ? "connected" : connection?.state === "DISCONNECTED" || connection?.state === "REVOKED" ? "disconnected" : "unknown" },
-              detail: connection?.state === "PENDING" ? "Garmin에서 허용한 뒤 앱으로 돌아와 연결을 마무리해 주세요." : reconnectRequired ? "Garmin 권한을 다시 확인해 주세요." : connection?.state === "ERROR" ? "연결 상태를 다시 확인해 주세요." : undefined },
+              detail: connection?.state === "PENDING" ? pendingHint : reconnectRequired ? "Garmin 권한을 다시 확인해 주세요." : connection?.state === "ERROR" ? "연결 상태를 다시 확인해 주세요." : undefined },
             { id: "receipt", state: { phase: "receipt", status: connection ? connection.lastSyncAt ? "received" : "none" : "unknown" },
               detail: connection?.lastSyncAt ? `마지막 수신 확인: ${importedSourceClock(connection.lastSyncAt)}` : undefined },
           ]} />

@@ -3,6 +3,7 @@ import { createPasswordRecoveryClient } from "./password-recovery-client"
 import { supabase } from "./supabase-client"
 import type { AuthVerificationResult } from "./auth"
 import { authReturnUrl } from "./auth"
+import { hasNativeOAuthBridge } from "./home-screen-connection"
 import { clearPendingAccountSetupForAttempt, markPendingAccountAuthStarted, markPendingAccountAuthVerified, normalizeAuthEmail, readPendingAccountSetup, isAuthOnlyAccountAttempt } from "./auth-onboarding"
 import { authSessionQuarantinePhase, beginAuthSessionQuarantine, clearAuthSessionQuarantine, markAuthSessionExchangeStarted, withAuthSessionQuarantineLock } from "./auth-session-quarantine"
 
@@ -39,7 +40,14 @@ function storeIntent(purpose: Intent["purpose"], email: string, nonce?: string):
 function clearIntent(nonce: string) { try { if (readIntent()?.nonce === nonce) sessionStorage.removeItem(key) } catch { /* no authority from storage failure */ } }
 function returnUrl(intent: Intent) {
   const raw = authReturnUrl(); if (!raw) throw new Error("AUTH_RETURN_UNAVAILABLE")
-  const url = new URL(raw); url.searchParams.set("password_action", intent.purpose.toLowerCase()); url.searchParams.set("password_flow", intent.nonce); return url.href
+  const current = new URL(raw)
+  // Mail opens outside the WebView. Its iOS URL can have an opaque origin.
+  const packaged = (current.protocol === "capacitor:" || current.protocol === "https:")
+    && current.host === "localhost" && !current.username && !current.password && hasNativeOAuthBridge()
+  const url = packaged ? new URL("https://trainoracle.io/?account=1") : current
+  url.searchParams.set("password_action", intent.purpose.toLowerCase())
+  url.searchParams.set("password_flow", intent.nonce)
+  return url.href
 }
 function validNewPassword(password: string) { return password.length >= PASSWORD_MIN_LENGTH && password.length <= PASSWORD_MAX_LENGTH }
 async function close(client: Client, nonce: string): Promise<boolean> {

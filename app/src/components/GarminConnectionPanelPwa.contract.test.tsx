@@ -27,9 +27,18 @@ describe("home screen shortcut guidance", () => {
     expect(await screen.findByText(homeScreenConnectionNotice.title)).toBeVisible()
     expect(screen.getByText(homeScreenConnectionNotice.body)).toBeVisible()
   })
-  it("stays out of a normal browser tab", async () => {
+  it("offers a retry for a pending request without shortcut guidance in a normal browser", async () => {
     vi.stubGlobal("matchMedia", displayMode(false))
     render(<GarminConnectionPanel ownerId={owner} configured featureEnabled transport={pendingTransport} />)
+    expect(await screen.findByText("Garmin 다시 연결")).toBeVisible()
+    expect(screen.queryByText(homeScreenConnectionNotice.title)).toBeNull()
+  })
+  it("keeps the first connection action in a normal browser with no prior attempt", async () => {
+    vi.stubGlobal("matchMedia", displayMode(false))
+    const disconnected: GarminTransport = async () => ({
+      ok: true, data: { ...status, pendingCount: 0, connection: { ...status.connection, state: "DISCONNECTED" } },
+    })
+    render(<GarminConnectionPanel ownerId={owner} configured featureEnabled transport={disconnected} />)
     expect(await screen.findByText("Garmin 연결 시작")).toBeVisible()
     expect(screen.queryByText(homeScreenConnectionNotice.title)).toBeNull()
   })

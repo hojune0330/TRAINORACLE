@@ -104,3 +104,18 @@ it("keeps a lost return-session explanation after later PENDING status checks", 
   await waitFor(() => expect(actions).toEqual(["status", "status"]))
   expect(notice).toBeVisible()
 })
+
+it("offers a fresh connection if a pending approval has expired without sending complete", async () => {
+  const actions: string[] = []
+  const transport: GarminTransport = async (_owner, request) => {
+    actions.push(request.action)
+    return { ok: true, data: { ...status, connection: { ...status.connection, state: "PENDING" } } }
+  }
+  const key = "trainoracle.garmin.oauth.v1"
+  localStorage.setItem(key, JSON.stringify({ state: "x".repeat(43), owner, expiresAt: new Date(Date.now() - 5000).toISOString() }))
+  render(<GarminConnectionPanel ownerId={owner} configured featureEnabled transport={transport} />)
+  expect(await screen.findByText(/이 기기에서 이전 요청을 찾지 못했어요/)).toBeVisible()
+  expect(screen.getByRole("button", { name: "Garmin 다시 연결" })).toBeEnabled()
+  expect(actions).toEqual(["status"])
+  expect(localStorage.getItem(key)).toBeNull()
+})
