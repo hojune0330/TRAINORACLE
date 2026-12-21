@@ -2,13 +2,17 @@ import { readFileSync } from "node:fs"
 import { describe, expect, it } from "vitest"
 
 describe("role based visual emphasis", () => {
-  it("uses the root type tokens, stronger role specificity, wrapping, and a short non-text accent", () => {
+  it("uses fixed heading sizes, stronger role specificity, and wrapping without a double accent", () => {
     const tokens = readFileSync("../colors_and_type.css", "utf8")
     const css = readFileSync("src/styles/emphasis-system.css", "utf8")
     const main = readFileSync("src/main.tsx", "utf8")
     expect(tokens).toContain("--fs-app-title: 24px")
-    expect(tokens).toContain("--fs-app-hero: clamp(26px, 6vw, 32px)")
-    expect(tokens).toContain("--fw-app-heading: 700")
+    expect(tokens).toContain("--fs-app-hero: 26px")
+    expect(tokens).toContain("--fw-app-heading: 800")
+    const track = readFileSync("src/styles/track-system.css", "utf8")
+    expect(track).toContain("--fs-app-hero: 30px")
+    expect(track).toContain(".app-shell .app-heading--accent::before { content: none; }")
+    expect(main.indexOf('import "./styles/track-system.css"')).toBeGreaterThan(main.indexOf('import "./styles/emphasis-system.css"'))
     expect(css).toContain(".app-heading.app-heading {")
     expect(css).toContain(".app-heading.app-heading--section { font-size: var(--fs-h3); }")
     expect(css).toContain("overflow-wrap: anywhere")
@@ -39,7 +43,7 @@ describe("role based visual emphasis", () => {
     expect(css).toContain("min-height: var(--app-touch-min)")
     const plan = readFileSync("src/screens/PlanBeta.tsx", "utf8")
     const layout = readFileSync("src/styles/plan-beta.css", "utf8")
-    expect(plan).toContain('<div className="plan-instant-entry" hidden={recordsOpen || notationReaderOpen}>')
+    expect(plan).toContain('<div className="plan-instant-entry" hidden={recordsOpen || notationReaderOpen} {...answerActivation}>')
     expect(layout).toMatch(/\.plan-instant-entry\s*\{\s*padding:\s*var\(--space-4\) var\(--space-5\)/u)
   })
 })

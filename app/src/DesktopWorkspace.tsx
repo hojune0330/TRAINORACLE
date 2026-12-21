@@ -18,7 +18,7 @@ export default function DesktopWorkspace({ multiPlanRuntime }: { readonly multiP
   return (
     <div style={{
       minHeight: "100vh",
-      background: "#E4E2DA",
+      background: "var(--ui-bg)",
       padding: "40px 30px",
       display: "flex", flexDirection: "column", gap: 20,
       fontFamily: "var(--sans)", color: "var(--ink)",

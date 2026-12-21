@@ -2,6 +2,11 @@ import type { TrendBucket, TrendMetric } from "../../domain/trend-analysis"
 
 export type DisplayTrendMetric = Exclude<TrendMetric, "RPE">
 
+// A low score must not fill a bar just because it is the highest visible score.
+export function trendChartCeiling(metric: DisplayTrendMetric, values: readonly number[]): number {
+  return metric === "MOOD" || metric === "PAIN_MAX" ? 5 : Math.max(1, ...values)
+}
+
 export type TrendMetricOption = {
   readonly metric: DisplayTrendMetric
   readonly buttonLabel: string

@@ -13,6 +13,7 @@
 import { GLOSSARY, type TermId } from "../domain/glossary"
 import { usePopover, PopCard } from "./Popover"
 import { useAppOverlayNavigation } from "./AppOverlayNavigation"
+import { CircleHelp } from "lucide-react"
 
 export function TermHelp({ term }: { term: TermId }) {
   const { open, toggle, close, wrapRef } = usePopover()
@@ -34,16 +35,7 @@ export function TermHelp({ term }: { term: TermId }) {
           verticalAlign: "middle",
         }}
       >
-        <span aria-hidden="true" style={{
-          width: 14, height: 14,
-          border: `1px solid ${accent}`, borderRadius: "50%",
-          boxSizing: "border-box",
-          background: open ? accent : "transparent",
-          color: open ? "var(--bg)" : accent,
-          fontFamily: "var(--mono)", fontSize: 8.5, fontWeight: 700,
-          lineHeight: 1,
-          display: "inline-flex", alignItems: "center", justifyContent: "center",
-        }}>?</span>
+        <CircleHelp aria-hidden="true" size={21} color={accent} strokeWidth={open ? 2.8 : 2} />
       </button>
 
       <PopCard

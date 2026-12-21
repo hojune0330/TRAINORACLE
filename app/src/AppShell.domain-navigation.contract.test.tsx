@@ -101,12 +101,13 @@ describe("single shell navigation slot", () => {
     await waitFor(() => expect(region().scrollTop).toBe(135))
   })
 
-  it("replaces the global dock with Journal, keeps mode, and restores origin scroll and focus", async () => {
+  it("keeps one global dock above Journal navigation history, preserves mode and restores origin scroll and focus", async () => {
     render(<AppShell />)
     expect(within(globalDock()).getAllByRole("button").map(button => button.textContent)).toEqual(["홈", "일지", "기록", "훈련", "오라클"])
     region().scrollTop = 145
     await userEvent.click(within(globalDock()).getByRole("button", { name: "일지" }))
-    expect(screen.queryByRole("navigation", { name: "주 탭" })).toBeNull()
+    expect(within(globalDock()).getByRole("button", { name: "일지" })).toHaveAttribute("aria-current", "page")
+    expect(within(domainDock("일지")).getByRole("button", { name: "일지" })).toHaveAttribute("aria-current", "page")
     expect(document.querySelectorAll(".app-tab-bar")).toHaveLength(1)
     await userEvent.click(within(domainDock("일지")).getByRole("button", { name: "몸 기록" }))
     expect(screen.getByRole("heading", { name: "몸 기록 화면" })).toBeVisible()
@@ -194,8 +195,9 @@ describe("single shell navigation slot", () => {
       await waitFor(() => expect(resume).toBeTypeOf("function"))
       await waitFor(() => expect(window.history.state.trainoracleDomain).toBe(token))
       act(() => { unsafe = false; resume?.() })
-      await waitFor(() => expect(globalDock()).toBeVisible())
-      expect(screen.getByRole("heading", { name: "홈 화면" })).toBeVisible()
+      expect(await screen.findByRole("heading", { name: "홈 화면" })).toBeVisible()
+      expect(within(globalDock()).getByRole("button", { name: "홈" })).toHaveAttribute("aria-current", "page")
+      expect(screen.queryByRole("navigation", { name: "오라클 메뉴" })).toBeNull()
     } finally { stop() }
   })
 

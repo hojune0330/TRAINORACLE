@@ -1,0 +1,314 @@
+@media screen {
+  .app-shell .home-hub {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    gap: 22px;
+    box-sizing: border-box;
+    max-width: none;
+    padding: 0 var(--track-gutter) 32px;
+    background: var(--bg);
+  }
+  .home-hub > :where(section, div, aside) { min-width: 0; }
+  .app-shell .home-hub__header {
+    margin-inline: calc(-1 * var(--track-gutter));
+    padding: 9px var(--track-gutter);
+    background: var(--surface);
+  }
+  .app-shell .home-hub__brand { letter-spacing: 0; font: 880 17px/1.2 var(--sans); }
+  .app-shell .home-hub__identity { gap: 6px; }
+  .app-shell .home-hub__identity-art { display: block; width: 42px; height: 42px; }
+  .app-shell .home-hub__more { color: var(--ink); background: var(--surface-2); }
+  .app-shell .home-hub__purpose { font-size: 12px; }
+  .app-shell .home-hub__intro { margin: 0; }
+  .app-shell .home-hub :is(.home-hub__training, .home-hub__work-area, .home-hub__announcements, .home-hub__summary) {
+    margin: 0;
+    padding: 0;
+    border: none;
+  }
+  .app-shell .home-hub__work-area { container-type: inline-size; }
+  .app-shell .home-hub__section-heading { margin: 0 0 12px; }
+  .app-shell .home-hub__section-heading button { display: flex; gap: 4px; align-items: center; font-size: var(--fs-body-sm); }
+  .app-shell .home-hub__section-heading .app-heading { font-size: 21px; }
+  .home-hub .track-start {
+    position: relative;
+    isolation: isolate;
+    container-type: inline-size;
+    margin: -22px calc(-1 * var(--track-gutter)) 0;
+    background-color: var(--track-sky);
+    color: var(--ink);
+  }
+  .track-start__scene {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 58% center;
+    z-index: -1;
+    user-select: none;
+    pointer-events: none;
+  }
+  .track-start__copy {
+    box-sizing: border-box;
+    width: 100%;
+    aspect-ratio: 2;
+    padding: 20px 46% 24px var(--track-gutter);
+    display: flex;
+    flex-direction: column;
+    align-items: start;
+    justify-content: center;
+    gap: 8px;
+  }
+  .home-hub .track-start .app-heading,
+  .home-hub .track-start strong {
+    margin: 0;
+    color: var(--ink);
+    font: 860 26px/1.18 var(--sans);
+    overflow-wrap: anywhere;
+  }
+  .home-hub .track-start .app-heading--accent, .home-hub .track-start p {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    margin: 0;
+    color: var(--brand-ink);
+    font: 720 14px/1.35 var(--sans);
+  }
+  .home-hub .track-start .app-heading--accent svg { fill: var(--track-sun); }
+  .home-hub .track-start .track-start__go {
+    display: inline-flex;
+    width: fit-content;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    margin-top: 6px;
+    max-width: 100%;
+    min-height: 46px;
+    padding: 10px 18px;
+    font: 760 16px/1.35 var(--sans);
+    background: var(--ink);
+    color: var(--surface);
+    border: none;
+    border-radius: var(--r-action);
+    overflow-wrap: anywhere;
+  }
+  .track-start__go svg { stroke-width: 2.6; }
+  .home-hub .track-start .track-start__go:focus-visible { outline-color: var(--ink); outline-offset: 3px; }
+}
+@container (max-width: 364px) {
+  .track-start__copy { gap: 5px; padding-block: 15px 20px; }
+  .home-hub .track-start .app-heading:not(.app-heading--accent),
+  .home-hub .track-start strong { font-size: 22px; }
+  .home-hub .track-start .track-start__go { font-size: 14px; padding: 8px 12px; gap: 6px; }
+}
+@container (min-width: 450px) {
+  .track-start__copy { gap: 12px; padding-inline-start: 32px; }
+  .home-hub .track-start .app-heading:not(.app-heading--accent), .home-hub .track-start strong { font-size: 32px; }
+}
+@container (min-width: 570px) {
+  .track-start__copy { padding-inline-start: 40px; gap: 16px; }
+  .home-hub .track-start .app-heading:not(.app-heading--accent), .home-hub .track-start strong { font-size: 40px; }
+  .home-hub .track-start .app-heading--accent, .home-hub .track-start p { font-size: 16px; }
+  .home-hub .track-start .track-start__go { padding-inline: 22px; min-height: 52px; gap: 16px; font-size: 17px; }
+}
+
+@media screen {
+  .app-shell .home-hub__record-options {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: stretch;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .home-hub__record-options:empty, .home-hub__record-options .home-hub__connected:empty { display: none; }
+  .app-shell .home-hub__record-options :is(.automatic-connection-entry, .home-hub__workout-entry) {
+    width: 100%;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    text-align: start;
+    gap: 6px;
+    padding: 10px;
+    min-height: 70px;
+    margin: 0;
+    border: 0;
+    border-radius: var(--r-task-surface);
+    font: 740 15px/1.35 var(--sans);
+    background: var(--category-record-wash);
+    color: var(--ink);
+    overflow-wrap: anywhere;
+  }
+  .app-shell .home-hub__record-options .home-hub__workout-entry { background: var(--category-training-wash); }
+  .home-hub__record-options .home-hub__workout-entry svg { color: var(--ink-3); margin-inline-start: auto; }
+  .app-shell .home-hub__record-options .contextual-illustration {
+    width: 46px;
+    height: 46px;
+    object-fit: contain;
+    flex-shrink: 0;
+  }
+  .home-hub__record-options .automatic-connection-entry__description { font-weight: 500; color: var(--ink-2); }
+  .home-hub__record-options .automatic-connection-entry__status { color: var(--brand-ink); }
+  .home-hub__inline-memo .memo-input--compact .memo-input__purpose-options {
+    background: var(--bg);
+    border: 0;
+    gap: 8px;
+    padding: 0;
+  }
+  .home-hub__inline-memo .memo-input--compact .memo-input__purpose-option {
+    flex: 1 1 110px;
+    color: var(--ink-2);
+    border: 1px solid var(--line);
+    justify-content: center;
+    background: var(--surface);
+  }
+  .home-hub__inline-memo .memo-input--compact .memo-input__purpose-option[data-selected="true"] {
+    color: var(--brand-ink);
+    border-color: var(--brand);
+    background: var(--category-record-wash);
+  }
+  .home-hub__inline-memo .memo-input--compact input[type="radio"] { width: 16px; height: 16px; }
+  .home-hub__inline-memo .memo-input--compact .memo-input__purpose { margin: 9px 0 0; }
+  .home-hub__inline-memo .memo-input__tools { justify-content: space-between; gap: 0 16px; }
+  .home-hub__inline-memo .memo-input__tools > details > summary { color: var(--ink-2); font-weight: 620; }
+  .home-hub__inline-memo .memo-input__tools > details[open] { flex-basis: 100%; }
+  .home-hub .evening-checkin__home-save { margin-top: 4px; }
+  .app-shell .home-hub .evening-checkin__home-save .home-hub__primary {
+    min-height: 48px;
+    border-radius: var(--r-action);
+    font: 760 16px/1.4 var(--sans);
+  }
+  .home-hub .track-shortcuts, .home-hub .track-shortcuts .category-shortcuts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 0;
+    border: 0;
+    margin: 0;
+    background: transparent;
+  }
+  .home-hub .track-shortcuts .category-shortcuts { flex: var(--shortcut-columns, 2) 1 10px; }
+  .home-hub .track-shortcuts .category-shortcuts:has(> :only-child) { flex-basis: 0; }
+  .home-hub .track-shortcuts .category-shortcut {
+    flex: 1 1 0;
+    flex-direction: column;
+    text-align: center;
+    background: var(--category-wash);
+    border-radius: var(--r-task-surface);
+    justify-content: center;
+    gap: 4px;
+    padding: 12px 2px;
+    color: var(--ink);
+  }
+  .home-hub .track-shortcuts .category-shortcut__illustration { flex: none; width: 56px; height: 56px; }
+  .app-shell .home-hub .home-hub__inline-memo .memo-input > textarea { display: block; margin-bottom: 0; }
+  .home-hub__inline-memo .journal-writing-decoration-preview__content { background-color: var(--bg); }
+  .home-hub .track-shortcuts .category-shortcut__label { font-weight: 740; font-size: 14px; }
+  .app-shell .home-hub > .coach-today { padding: 0; }
+  .home-hub .track-start + .coach-tools { margin: 14px 0; gap: 8px; }
+  .home-hub .track-start + .coach-tools button {
+    flex: 1 0 max-content;
+    min-height: 56px;
+    padding: 8px;
+    color: var(--ink);
+    background: var(--category-record-wash);
+    border-radius: var(--r-action);
+    justify-content: center;
+  }
+  .home-hub .track-start + .coach-tools button + button { background: var(--category-journal-wash); }
+  .home-hub .track-start + .coach-tools button svg { width: 20px; }
+}
+@container (min-width: 260px) {
+  .app-shell .home-hub__record-options:has(.automatic-connection-entry:only-child):has(.home-hub__workout-entry):not(:has(.automatic-connection-entry__status)) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .home-hub__record-options:has(.automatic-connection-entry:only-child) .home-hub__workout-entry svg { display: none; }
+}
+@container (max-width: 335px) {
+  .app-shell .home-hub__record-options :is(.home-hub__workout-entry, .automatic-connection-entry) {
+    padding: 8px 4px;
+    font-size: 14px;
+    gap: 2px;
+    justify-content: center;
+  }
+  .app-shell .home-hub__record-options .contextual-illustration { width: 36px; height: 36px; }
+}
+@media screen and (min-width: 900px) {
+  .app-shell .home-hub {
+    --track-gutter: 32px;
+    grid-template-columns: minmax(0, 1.45fr) minmax(342px, 1fr);
+    gap: 24px 32px;
+  }
+  .app-shell .home-hub > :not(.home-hub__work-area, .coach-home-links) { grid-column: 1; }
+  .app-shell .home-hub > :is(.home-hub__header, [role="alert"], [role="status"]) { grid-column: 1 / -1; }
+  .app-shell .home-hub > :is(.home-hub__work-area, .coach-home-links) {
+    grid-column: 2;
+    grid-row: 2 / span 5;
+    margin: 0;
+  }
+  .app-shell .home-hub:has(> [role="alert"], > [role="status"]) > :is(.home-hub__work-area, .coach-home-links) {
+    grid-row: auto;
+  }
+  .app-shell .home-hub .track-start { margin: -24px 0 0 calc(-1 * var(--track-gutter)); }
+  .app-shell .home-hub__header { padding-block: 14px; }
+  .app-shell .home-hub .home-hub__section-heading { margin: 2px 0 16px; }
+  .app-shell .home-hub .home-hub__section-heading .app-heading { font-size: 23px; }
+  .app-shell .home-hub .home-hub__record-options { margin-bottom: 20px; }
+  .app-shell .home-hub .track-shortcuts .category-shortcut { padding-block: 18px; }
+  .app-shell .home-hub .track-shortcuts .category-shortcut__illustration { width: 72px; height: 72px; }
+  .app-shell .home-hub .track-shortcuts .category-shortcut__label { font-size: 16px; }
+}
+@media screen and (hover: hover) and (pointer: fine) {
+  .home-hub .track-start .track-start__go:hover { background: var(--brand-ink); }
+  .home-hub .track-shortcuts button:hover,
+  .home-hub .home-hub__record-options :is(.home-hub__workout-entry, .automatic-connection-entry):hover {
+    outline: 2px solid var(--category-ink);
+    outline-offset: -2px;
+  }
+}
+
+@media screen {
+  .app-shell .home-hub__identity-copy .app-heading { margin: 2px 0 0; color: var(--ink-2); font: 620 13px/1.3 var(--sans); }
+  .app-shell .home-hub__training > .app-heading { margin: 0 0 6px; }
+  .app-shell .home-hub .home-hub__plan-entry { padding-block: 4px; font: 800 21px/1.35 var(--sans); }
+  .app-shell .home-hub__training:not(:has(.home-hub__training-days)) .home-hub__plan-entry {
+    background: var(--category-training-wash);
+    border-radius: var(--r-action);
+    padding: 14px 16px;
+    color: var(--category-training);
+    font-size: 17px;
+  }
+  .app-shell .home-hub__training-days { border: 0; }
+  .app-shell .home-hub__training-day { display: flow-root; }
+  .app-shell .home-hub__training-day h3 { font: 770 17px/1.3 var(--sans); margin-bottom: 8px; }
+  .app-shell .home-hub__training-day time { font-weight: 560; }
+  .app-shell .home-hub__today-art { float: right; width: 76px; height: 76px; margin: 0 0 8px 12px; }
+  .app-shell .home-hub__training-role { align-items: center; }
+  .app-shell .home-hub__training-day .home-hub__training-slot h4 {
+    clear: both;
+    font: 780 19px/1.35 var(--sans);
+    overflow-wrap: anywhere;
+  }
+  .app-shell .home-hub__training-day:first-child h4 { font-size: 23px; }
+  .app-shell .home-hub__training-day:first-child .home-hub__text-action {
+    min-height: 44px;
+    justify-content: center;
+    padding: 10px 16px;
+    margin-top: 12px;
+    gap: 6px;
+    border-radius: var(--r-action);
+    background: var(--category-training-wash);
+    color: var(--category-training);
+    font: 700 15px/1.4 var(--sans);
+  }
+  .app-shell .home-hub__training-day + .home-hub__training-day { border-color: var(--hair); }
+  .app-shell .home-hub__training-day:has(> .home-hub__training-slot--rest:only-of-type):not(:first-child) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .app-shell .home-hub__training-day:has(> .home-hub__training-slot--rest:only-of-type):not(:first-child) h3 { margin: 0; }
+}

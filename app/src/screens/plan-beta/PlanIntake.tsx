@@ -1,4 +1,5 @@
 import React from "react"
+import { RunProgress } from "../../coach/RunProgress"
 import { ArrowLeft, CalendarDays, ChevronRight, Medal, Pencil } from "lucide-react"
 import {
   EXPERIENCE_BANDS,
@@ -156,11 +157,11 @@ export function PlanIntake({
         <h1 ref={questionRef} tabIndex={-1} className="active-content-scroll-target" id="plan-intake-title">{meta.title}</h1>
         {meta.helpTerm !== null && <TermHelp term={meta.helpTerm} />}
       </div>
-      {showQuickProgress && <p className="plan-intake__quick-progress" aria-live="polite" aria-atomic="true">
-        질문 {quickQuestionNumber}/3
-      </p>}
+      {showQuickProgress && <div className="plan-intake__quick-progress" aria-live="polite" aria-atomic="true">
+        <RunProgress course="intake" current={quickQuestionNumber} />
+      </div>}
       {meta.copy && <p className="plan-copy">{meta.copy}</p>}
-      {step === "experience" && !refining && <p className="plan-copy">달려 본 경험에 맞는 훈련을 골라요.</p>}
+      {step === "experience" && <p className="plan-copy">요즘 무리 없이 하는 훈련을 기준으로 골라 주세요.</p>}
       {step === "preview" && (
         <>
           <dl className="plan-shape-preview" aria-label="미리보기 기준">

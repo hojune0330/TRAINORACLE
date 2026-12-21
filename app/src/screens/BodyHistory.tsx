@@ -1,6 +1,7 @@
 import React from "react"
 import { ArrowLeft, ChevronRight } from "lucide-react"
 import { AppHeading } from "../components/AppHeading"
+import { ContextualIllustration } from "../components/ContextualIllustration"
 import type { JournalEntry } from "../domain/journal-schema"
 import { projectBodyHistory, type BodyHistoryPart } from "../domain/body-history"
 import { useTaskFlowBack } from "../hooks/useTaskFlowBack"
@@ -136,11 +137,13 @@ export function BodyHistory({
 
       {selectedPart === null ? (
         <>
-          <button type="button" className="body-history__primary" onClick={() => writeToday()}>
-            <span>{recordActionLabel}</span>
-            <ChevronRight aria-hidden="true" size={18} />
-          </button>
-          {history.parts.length > 0 && (
+          {history.parts.length === 0 ? (
+            <div className="body-history__welcome">
+              <ContextualIllustration image="preference-refresh" size="medium" />
+              <h2>오늘 몸은 어때요?</h2>
+              <p>불편했던 곳을 남기면 부위별로 모아 볼 수 있어요.</p>
+            </div>
+          ) : (
             <section className="body-history__part-list" aria-label="기록한 부위">
               <h2 className="body-history__section-heading">기록한 부위</h2>
               <ul>
@@ -165,6 +168,10 @@ export function BodyHistory({
               </ul>
             </section>
           )}
+          <button type="button" className="body-history__primary" onClick={() => writeToday()}>
+            <span>{recordActionLabel}</span>
+            <ChevronRight aria-hidden="true" size={18} />
+          </button>
         </>
       ) : (
         <div className="body-history__detail">

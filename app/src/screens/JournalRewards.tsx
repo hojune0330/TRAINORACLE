@@ -64,13 +64,14 @@ function useRewardDecorationState(): DecorationState {
 
 export type JournalRewardsProps = {
   readonly onBack: () => void
+  readonly onWriteToday?: () => void
   readonly onOpenMore?: () => void
   readonly onDecorateToday?: () => void
   readonly initialDate?: string
   readonly previewMonth?: string
 }
 
-export function JournalRewards({ onBack, onOpenMore, initialDate, previewMonth }: JournalRewardsProps) {
+export function JournalRewards({ onBack, onOpenMore, onWriteToday, initialDate, previewMonth }: JournalRewardsProps) {
   const owner = React.useSyncExternalStore(onLocalJournalScopeChange, activeLocalAccount, () => null)
   const [date] = React.useState(() => {
     if (initialDate) return initialDate
@@ -78,7 +79,10 @@ export function JournalRewards({ onBack, onOpenMore, initialDate, previewMonth }
     const dates = loadEntries().map(entry => entry.date).filter(day => day <= today).sort().reverse()
     return dates.includes(today) ? today : dates[0] ?? today
   })
-  return <LogDetail key={`${owner ?? "device"}:${date}`} date={date} onBack={onBack} decorationStudio={{ onDone: onBack, previewMonth, materialsFooter: <InfoDisclosure title="포인트와 활동 보상"><JournalRewardDetails onOpenMore={onOpenMore} /></InfoDisclosure> }} />
+  return <LogDetail key={`${owner ?? "device"}:${date}`} date={date} onBack={onBack} decorationStudio={{
+    onDone: onBack, onWriteToday, previewMonth,
+    materialsFooter: <InfoDisclosure title="포인트와 활동 보상"><JournalRewardDetails onOpenMore={onOpenMore} /></InfoDisclosure>,
+  }} />
 }
 
 function JournalRewardDetails({ onOpenMore }: Pick<JournalRewardsProps, "onOpenMore">) {

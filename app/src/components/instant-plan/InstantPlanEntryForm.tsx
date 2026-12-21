@@ -1,6 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react"
 import type { FormEvent, SyntheticEvent } from "react"
-import { ArrowLeft, ArrowRight, Pencil } from "lucide-react"
+import { ArrowLeft, ArrowRight, ChevronRight, Pencil } from "lucide-react"
 import type { InstantPlanEntry } from "../../domain/instant-plan-contract"
 import { TEN_K_GOAL_MINUTES, tenKGoalPaceLabel } from "../../domain/goal-program-calendar"
 import { useTaskFlowBack } from "../../hooks/useTaskFlowBack"
@@ -270,7 +270,7 @@ export function InstantPlanEntryForm({
           <p className="instant-plan__hint instant-plan__entry-context">
             기록이 없어도 계획안을 미리 볼 수 있어요. 결과를 확인한 뒤 직접 골라야 계획이 저장돼요.
           </p>
-          <div className="instant-plan__step-choices app-choice-group" role="group" aria-labelledby={`${id}-event-heading`}
+          <div className="instant-plan__step-choices app-choice-group track-distances" role="group" aria-labelledby={`${id}-event-heading`}
             aria-describedby={errors.event ? `${id}-event-error` : undefined}>
             {EVENTS.map((option, index) => (
               <button key={option.value} ref={index === 0 ? eventButtonRef : undefined}
@@ -278,7 +278,7 @@ export function InstantPlanEntryForm({
                 aria-pressed={event === String(option.value)}
                 aria-describedby={errors.event ? `${id}-event-error` : undefined}
                 onClick={() => { setEvent(String(option.value)); setErrors({}); setStep(eventReturnStep) }}>
-                {option.label}
+                <span>{option.label}</span><ChevronRight size={16} aria-hidden="true"/>
               </button>
             ))}
           </div>
@@ -303,6 +303,7 @@ export function InstantPlanEntryForm({
               <button key={value} className="instant-plan__step-choice app-choice-control app-choice-control--answer" type="button" disabled={disabled}
                 aria-labelledby={`${id}-basis-${value}`} aria-describedby={`${id}-basis-${value}-hint`}
                 aria-pressed={basisChosen && kind === value} onClick={() => chooseBasis(value)}>
+                <ContextualIllustration image={value === "CURRENT_RECORD" ? "record-stopwatch" : value === "GOAL_ONLY" ? "training-map" : "running-shoe"} />
                 <span className="instant-plan__basis-text">
                   <span id={`${id}-basis-${value}`}>{label}</span>
                   <span id={`${id}-basis-${value}-hint`} className="instant-plan__hint">{description}</span>

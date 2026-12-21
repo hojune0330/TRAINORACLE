@@ -1,0 +1,19 @@
+/* Shared by the bundled app and the standalone quiz and support pages. */
+:root {
+  --ui-bg: #F7F9FC;
+  --ui-surface: #FFFFFF;
+  --ui-surface-2: #EDF1F6;
+  --ui-ink: #142138;
+  --ui-ink-2: #35435A;
+  --ui-ink-3: #57657A;
+  --ui-line: #DBE2EC;
+  --ui-line-2: #B2BED0;
+  --ui-brand: #007461;
+  --ui-brand-ink: #003F39;
+  --ui-track-focus: #075AC7;
+  --ui-category-oracle: #6840BC;
+  --ui-category-oracle-wash: #F1EBFF;
+  --ui-category-record-wash: #E0F6EF;
+  --ui-category-training: #1856CE;
+  --ui-category-training-wash: #E5EFFF;
+}

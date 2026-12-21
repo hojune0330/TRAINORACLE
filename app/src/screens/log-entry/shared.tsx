@@ -1,4 +1,5 @@
 import React, { type ReactNode } from "react"
+import { ArrowLeft, X } from "lucide-react"
 import { TermHelp } from "../../components/TermHelp"
 import type { TermId } from "../../domain/glossary"
 import type { JournalEntry } from "../../domain/journal-store"
@@ -251,19 +252,14 @@ export function TopBar({ onBack, onExit, children }: {
   readonly children: ReactNode
 }) {
   return (
-    <div className="entry-topbar" style={{
-      padding: "12px 16px", borderBottom: "1px solid var(--line)",
-      display: "grid", gridTemplateColumns: "max-content minmax(0, 1fr) max-content", gap: "var(--space-2)", alignItems: "center", flexShrink: 0,
-    }}>
-      <button type="button" onClick={onBack} style={{
-        background: "transparent", border: 0, cursor: "pointer",
-        minWidth: 64, minHeight: 44, padding: "4px 8px",
-        fontFamily: "var(--sans)", fontSize: 14, color: "var(--ink-2)",
-        letterSpacing: "0.06em", whiteSpace: "nowrap", wordBreak: "keep-all",
-      }}>← 뒤로</button>
+    <div className="entry-topbar track-topbar">
+      <button type="button" className="track-control" aria-label="← 뒤로" title="뒤로" onClick={onBack}>
+        <ArrowLeft size={21} aria-hidden="true" />
+      </button>
       <h1 className="entry-topbar__title app-chrome-title" style={{ wordBreak: "keep-all", overflowWrap: "anywhere" }}>{children}</h1>
-      {onExit ? <button type="button" onClick={onExit} style={{ minWidth: 64, minHeight: 44, border: 0, background: "transparent", color: "var(--ink-2)", font: "inherit", cursor: "pointer", whiteSpace: "nowrap", wordBreak: "keep-all" }}>나가기</button>
-        : <div aria-hidden="true" style={{ width: 64 }} />}
+      {onExit && <button type="button" className="track-control" aria-label="나가기" title="나가기" onClick={onExit}>
+        <X size={21} aria-hidden="true" />
+      </button>}
     </div>
   )
 }

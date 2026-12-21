@@ -3,6 +3,7 @@ import { AccessibleTrendTable } from "./AccessibleTrendTable"
 import {
   formatTrendValue,
   monthText,
+  trendChartCeiling,
 } from "./trend-display"
 import type { DisplayTrendMetric } from "./trend-display"
 
@@ -19,7 +20,7 @@ export function MonthlyTrendBars({
 }: MonthlyTrendBarsProps) {
   const barHeight = 54
   const values = buckets.flatMap((bucket) => bucket.kind === "DATA" ? [bucket.median] : [])
-  const max = Math.max(...values, 1)
+  const max = trendChartCeiling(metric, values)
   const ariaValues = buckets.map((bucket) => bucket.kind === "MISSING"
     ? `${monthText(bucket.label)} 기록 없음`
     : `${monthText(bucket.label)} 중앙값 ${formatTrendValue(metric, bucket.median)}`)
@@ -84,7 +85,8 @@ export function MonthlyTrendBars({
                   width: "100%",
                   height: `${(bucket.median / max) * barHeight}px`,
                   display: "block",
-                  background: "var(--ink-2)",
+                  background: "var(--category-oracle)",
+                  borderRadius: "6px 6px 0 0",
                 }} />
               )}
             </div>

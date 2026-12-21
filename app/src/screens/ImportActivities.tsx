@@ -25,7 +25,8 @@ import { captureReaderPosition, restoreReaderPosition, type ReaderPosition } fro
 import { useNavigationReturnFrame } from "../hooks/useNavigationReturnFrame"
 import { DeviceConnections } from "./DeviceConnections"
 import type { OpenGarminJournalRecord } from "../components/GarminConnectionPanel"
-import { FileUp, Link2 } from "lucide-react"
+import { ArrowLeft, FileUp, Link2 } from "lucide-react"
+import { ContextualIllustration } from "../components/ContextualIllustration"
 import "./import-activities/import-method.css"
 
 export type ImportMethod = "automatic" | "file"
@@ -319,20 +320,21 @@ export function ImportActivities({ onBack, onOpenLog, onOpenEntry, onOpenAnalysi
   }
 
   return (
-    <div ref={pageRef} className="import-flow" onFocusCapture={rememberReviewPosition} style={{ padding: "18px 20px 90px" }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+    <div ref={pageRef} className="import-flow" onFocusCapture={rememberReviewPosition}>
+      <header className="utility-header">
         {onBack && (
           <button
             type="button" onClick={() => { if (!requestBrowserBackLayer()) onBack?.() }} disabled={busy} aria-label="뒤로"
-            style={{ ...secondaryBtn, width: 44, minWidth: 44, minHeight: 44, fontSize: 18 }}
-          >←</button>
+            title="뒤로"
+          ><ArrowLeft size={21} aria-hidden="true" /></button>
         )}
         <div>
           <AppHeading ref={headingRef} tabIndex={-1} as="h1" variant="screen" accent className="import-activities__title">
             운동 가져오기
           </AppHeading>
         </div>
-      </div>
+        {method === "automatic" && !connectionSubview && <ContextualIllustration image="watch-file-v2" />}
+      </header>
 
       <div className="import-method app-choice-group" role="group" aria-label="운동 기록 가져오는 방법" hidden={connectionSubview}>
         <button type="button" className="app-choice-control" aria-pressed={method === "automatic"} disabled={busy} onClick={() => selectMethod("automatic")}>

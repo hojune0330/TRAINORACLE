@@ -29,6 +29,20 @@ afterEach(async () => {
 })
 
 describe("visual training guide interaction", () => {
+  it("moves focus and selection together across steps without wrapping", () => {
+    render(<VisualTrainingGuide guide={fixture} />)
+    const first = screen.getByRole("button", { name: /1 달리기 10분/ })
+    const second = screen.getByRole("button", { name: /2 걷기 1분/ })
+    first.focus()
+    fireEvent.keyDown(first, { key: "ArrowLeft" })
+    expect(first).toHaveFocus()
+    fireEvent.keyDown(first, { key: "ArrowRight" })
+    expect(second).toHaveFocus()
+    expect(second).toHaveAttribute("aria-pressed", "true")
+    fireEvent.keyDown(second, { key: "ArrowLeft" })
+    expect(first).toHaveFocus()
+    expect(first).toHaveAttribute("aria-pressed", "true")
+  })
   it("keeps exact amounts visible and opens a voluntary Mari explanation for the selected step", () => {
     render(<VisualTrainingGuide guide={fixture} />)
     expect(screen.queryByRole("dialog")).toBeNull()

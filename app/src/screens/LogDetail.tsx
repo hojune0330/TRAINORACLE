@@ -1,9 +1,10 @@
 import React from "react"
-import { ChevronDown } from "lucide-react"
+import { ChevronDown, House } from "lucide-react"
 import { accountJournalRecordsEnabled, deleteAccountJournalRecord, undoAccountJournalDeletion } from "../domain/account/account-journal-record-service"
 import { accountJournalProjectionStatus, readAccountJournalPrivateEntry } from "../domain/account/account-journal-projection"
 import { activeLocalAccount, journalOwner, localJournalScopeGeneration, onLocalJournalScopeChange } from "../domain/account/local-journal-ownership"
 import { canEditJournalEntry } from "../domain/journal-edit-policy"
+import { derivePlanExecutionRelation } from "../domain/plan-execution-relation"
 import { AccountJournalHistory } from "./account/AccountJournalHistory"
 import { IndexCard, MoodStrip } from "../components/JournalPrimitives"
 import { BodyRecordSummary } from "../components/BodyRecordSummary"
@@ -24,6 +25,7 @@ import { hasImportedField, isImportedField } from "../domain/field-provenance"
 import { painLevelsRequireReview } from "../safety/memo-safety"
 import { cardDate, dowOf, seasonOf } from "../domain/dates"
 import { RaceSelfCheckSummary, SavedMemo } from "./log-entry/SavedEntryContext"
+import { EffortScale } from "./log-entry/IntensitySummaryPanel"
 import { CheckinRow, EntryDeleteRow, ImportedChip, SyncChip, TopBar2 } from "./journal-detail-primitives"
 import { JournalDetailActions } from "./journal-detail-actions"
 import { JournalDecorationSurface } from "./journal/JournalDecorationSurface"
@@ -54,7 +56,12 @@ export type LogDetailProps = {
   readonly readOnly?: boolean
   readonly entries?: readonly JournalEntry[]
   readonly readComplete?: boolean | undefined
-  readonly decorationStudio?: { readonly onDone: () => void; readonly previewMonth?: string; readonly materialsFooter?: React.ReactNode }
+  readonly decorationStudio?: {
+    readonly onDone: () => void
+    readonly onWriteToday?: () => void
+    readonly previewMonth?: string
+    readonly materialsFooter?: React.ReactNode
+  }
 }
 
 export function LogDetail(props: LogDetailProps) {
@@ -106,6 +113,16 @@ function savedClock(iso: string): string {
 
 function compactSummary(parts: readonly (string | null | undefined | false)[]): string {
   return parts.filter((part): part is string => typeof part === "string" && part.length > 0).join(" · ") || "세부 내용 펼쳐보기"
+}
+
+// A quick entry keeps its default title even if the logged time slot changed.
+function reportedCompletion(entry: PostSessionEntry): string | null {
+  if (entry.activityOutcome !== "COMPLETED" || !entry.plannedSessionLink
+    || entry.fieldProvenance?.activityOutcome?.provenance !== "EXPLICIT") return null
+  const slot = entry.activitySlot !== "SINGLE" && entry.fieldProvenance.activitySlot?.provenance === "EXPLICIT"
+    ? entry.activitySlot : undefined
+  const relation = derivePlanExecutionRelation(entry.activityOutcome, slot, entry.plannedSessionLink)
+  return relation === "AS_PLANNED" ? "계획대로 완료" : relation === "MODIFIED" ? "시간대를 바꿔 완료" : "운동 완료"
 }
 
 function sessionSummary(entry: PostSessionEntry): string {
@@ -424,14 +441,18 @@ function LogDetailJournal({ date, onBack, onAddEntry, onEditEntry, onJournalSave
 
   return (
     <div className={`journal-detail-page${decorationStudio ? " paper-grid" : " journal-detail-page--reader"}`}>
-      {!readOnly && !decorationStudio && <button type="button" className="quick-log__secondary" style={{ minHeight: 44 }} onClick={() => setSleepInnOpen(true)}>우리 집 친구들</button>}
       {sleepInnOpen && <React.Suspense fallback={<p role="status">친구 방을 여는 중이에요.</p>}>
         <SleepInnEntry key={date} date={date} entryId={entries.find(entry => entry.id === initialEntryId && entry.kind === "evening")?.id}
           sourceJournal={{ entryId: initialEntryId }}
           onBack={() => { setSleepInnOpen(false); setRev(value => value + 1) }} onJournalSaved={entry => { onJournalSaved?.(entry); setRev(value => value + 1) }} />
       </React.Suspense>}
       {!decorationStudio && (readerControls === undefined ? <TopBar2 onBack={onBack}>일지</TopBar2> : readerControls)}
-      <PageFrame key={date} date={date} hasEntries={entries.length > 0} pageTopRef={pageTopRef} initiallyOpen={decorationStudio !== undefined} onDone={decorationStudio?.onDone} previewMonth={decorationStudio?.previewMonth} materialsFooter={decorationStudio?.materialsFooter}>
+      <PageFrame key={date} date={date} hasEntries={entries.length > 0} pageTopRef={pageTopRef}
+        emptyStudio={!!decorationStudio && !readOnly && snapshot.complete && !initialEntryId && !onAddEntry && entries.length === 0}
+        initiallyOpen={decorationStudio !== undefined} onDone={decorationStudio?.onDone} onWriteToday={decorationStudio?.onWriteToday}
+        previewMonth={decorationStudio?.previewMonth} materialsFooter={decorationStudio?.materialsFooter}
+        readerAction={!readOnly && !decorationStudio && <button type="button" className="journal-detail-page__friends"
+          onClick={() => setSleepInnOpen(true)}><House size={17} aria-hidden="true" />우리 집 친구들</button>}>
 
       <div className="journal-detail-page__date" role="heading" aria-level={1} aria-label={`${calendarDayLabel(date)} 일지`}>
         <IndexCard date={cardDate(date)} dow={dowOf(date)} season={seasonOf(date)} />
@@ -495,9 +516,6 @@ function LogDetailJournal({ date, onBack, onAddEntry, onEditEntry, onJournalSave
           <div className="hand" style={{ fontSize: 22, color: "var(--pencil)", lineHeight: 1.35 }}>
             이 날의 일지는 아직 비어 있어요.
           </div>
-          <div style={{ marginTop: 12, fontFamily: "var(--mono)", fontSize: "var(--fs-mono-sm)", color: "var(--ink-3)", letterSpacing: "0.04em", lineHeight: 1.6 }}>
-            {decorationStudio ? <>일지를 저장한 뒤 그림을 붙일 수 있어요.<br />달력은 지금 꾸밀 수 있어요.</> : null}
-          </div>
           {!readOnly && onAddEntry !== undefined && (
             <button type="button" className="journal-empty-state__add" onClick={() => onAddEntry(date)}>
               첫 일지 쓰기
@@ -522,6 +540,16 @@ function LogDetailJournal({ date, onBack, onAddEntry, onEditEntry, onJournalSave
             ? { c: "LOG", n: "빠른 기록", cls: "rest", term: null }
             : SYSTEM_META[entry.system] ?? { c: "??", n: entry.system, cls: "rest", term: null }
           const shownRpe = journalRpeLabel(entry)
+          const bodyAnswer = !readOnly && !decorationStudio && readerControls != null
+            && entry.fieldProvenance?.painCheckStatus?.provenance === "EXPLICIT"
+            && !Object.values(entry.painParts ?? {}).some(level => level > 0)
+            && (!entry.bodyPartMetadata || entry.bodyPartMetadata.observations?.length === 0)
+            ? entry.painCheckStatus === "SIGNAL_REPORTED" ? "불편한 곳 있음"
+              : entry.painCheckStatus === "NO_SIGNAL_REPORTED" ? "불편한 곳 없음" : null
+            : null
+          const quickTitle = entry.captureDepth === "QUICK" && entry.title === "계획대로 완료"
+          const completionAnswer = !readOnly && quickTitle ? reportedCompletion(entry) : null
+          const sessionTitle = completionAnswer || entry.title || "훈련 기록"
           const metrics = ([
             ["거리", entry.distanceKm, "km"],
             [importedTimeLabel(entry), entry.durationMin, "분"],
@@ -534,7 +562,7 @@ function LogDetailJournal({ date, onBack, onAddEntry, onEditEntry, onJournalSave
               entryRef={viewKey === targetKey ? captureEntryTarget : undefined}
               panelId={panelId}
               kindLabel="훈련"
-              title={entry.title || "훈련 기록"}
+              title={sessionTitle}
               summary={sessionSummary(entry)}
               savedAt={entry.savedAt}
               position={displayIndex + 1}
@@ -550,7 +578,7 @@ function LogDetailJournal({ date, onBack, onAddEntry, onEditEntry, onJournalSave
                   {storageLabel !== null && <SyncChip label={storageLabel} />}
                   {imported && <ImportedChip />}
                 </div>
-                <div className="journal-entry-card__title">{entry.title || "훈련 기록"}</div>
+                <div className="journal-entry-card__title">{sessionTitle}</div>
                 {metrics.length > 0 && <div className="journal-entry-metrics">
                   {metrics.map(([label, value, unit], metricIndex) => (
                     <div key={label} className="journal-entry-metric" data-last={metricIndex === metrics.length - 1 ? "true" : undefined}>
@@ -559,6 +587,7 @@ function LogDetailJournal({ date, onBack, onAddEntry, onEditEntry, onJournalSave
                         <span className="journal-entry-metric__number">{value}</span>
                         <span className="journal-entry-metric__unit">{unit}</span>
                       </div>
+                      {label === "힘든 정도" && <EffortScale value={entry.rpe} />}
                     </div>
                   ))}
                 </div>}
@@ -566,7 +595,8 @@ function LogDetailJournal({ date, onBack, onAddEntry, onEditEntry, onJournalSave
                 {open && !readOnly && isGarminProviderEntry(entry)
                   && <GarminJournalActivityDetail entryId={entry.id} durationMissing={entry.durationMin === ""} />}
                 <BodyRecordSummary entry={entry} />
-                <SavedMemo entry={entry} text={entry.memo} fontSize={19} />
+                {bodyAnswer && <div className="journal-private-answer"><p>몸 상태 <strong>{bodyAnswer}</strong></p></div>}
+                <SavedMemo entry={entry} text={entry.memo} fontSize={19} reportedRpeVisible={shownRpe !== null && entry.rpe > 0} />
                 <JournalOriginalPlan entry={entry} />
                 {!readOnly && <EntryDeleteRow entryId={entry.id} onDelete={() => setPendingDelete({ id: entry.id, label: "훈련" })} />}
                 {!readOnly && <AccountJournalHistory entryId={entry.id} />}

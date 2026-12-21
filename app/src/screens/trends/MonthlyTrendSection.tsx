@@ -1,5 +1,5 @@
 import React from "react"
-import { Check, ChevronDown, X } from "lucide-react"
+import { Activity, Check, ChevronDown, Route, Smile, Timer, X } from "lucide-react"
 import { SectionLb } from "../../components/JournalPrimitives"
 import { AppHeading } from "../../components/AppHeading"
 import { InfoDisclosure } from "../../components/InfoDisclosure"
@@ -21,6 +21,8 @@ import {
 } from "./trend-display"
 import type { DisplayTrendMetric } from "./trend-display"
 import "./monthly-trend-details.css"
+
+const metricIcons = { DISTANCE_KM: Route, SECONDS_PER_KM: Timer, MOOD: Smile, PAIN_MAX: Activity }
 
 function validMetric(value: string | undefined): value is DisplayTrendMetric {
   return TREND_METRIC_OPTIONS.some(item => item.metric === value)
@@ -118,6 +120,7 @@ export function MetricSelectorSheet({ metric, onSelect, onClose, returnFocusTo }
           const nextIndex = (index + (event.key === "ArrowDown" ? 1 : -1) + TREND_METRIC_OPTIONS.length) % TREND_METRIC_OPTIONS.length
           options?.[nextIndex]?.focus()
         }}>
+        {React.createElement(metricIcons[item.metric], { size: 20, "aria-hidden": true })}
         <span>{item.buttonLabel}</span>
         <Check size={18} aria-hidden="true" className="monthly-metric-sheet__check" />
       </button>)}

@@ -5,6 +5,9 @@ import { InfoDisclosure } from "../../components/InfoDisclosure"
 import { accountJournalRecordsEnabled } from "../../domain/account/account-journal-record-service"
 import { FormFinalizationRecovery, useFormFinalization } from "./useFormFinalization"
 import { ChevronRight, FilePenLine, RotateCcw } from "lucide-react"
+import { JournalStepAnswer } from "./JournalStepAnswer"
+import { EFFORT_BANDS } from "../../components/effort-bands"
+import { RunProgress } from "../../coach/RunProgress"
 import { compactDate, dowOf, isoToDate } from "../../domain/dates"
 import { derivedProvenance, explicitOrMissing } from "../../domain/field-provenance"
 import {
@@ -580,6 +583,14 @@ function QuickSessionFormEditor({
     </div>
   }
 
+  const question = ["outcome", "slot", "rpe", "pain", "review"].indexOf(activeQuestion) + 1
+  const rest = step === "review" && !performed(outcome)
+  const progress = question > 0 && step !== "saved"
+    ? <RunProgress course={rest ? "rest" : "log"} current={rest ? 2 : question} /> : null
+  const effortButton = (item: typeof RPE_OPTIONS[number]) => (
+    <button data-auto-advance key={item.value} type="button" aria-label={`힘든 정도 ${item.value}/10, ${item.detail}`}
+      aria-pressed={effortAnswered && rpe === item.value} onClick={() => selectRpe(item.value)}>{item.value}</button>
+  )
   return (
     <div className="quick-log" aria-busy={saving} {...answerActivation}>
       <fieldset disabled={saving} style={{ border: 0, margin: 0, padding: 0, minWidth: 0 }}>
@@ -587,7 +598,8 @@ function QuickSessionFormEditor({
       {navigation.dialog}
       <FormFinalizationRecovery recovery={finalization} onBack={draft.back(onBack)} />
       {saving && <p role="status">저장 중이에요.</p>}
-      <TaskFlowStep stepKey={activeQuestion} title={taskTitle} summary={outcomeLabel === undefined ? undefined : recordSummary}
+      {progress}
+      <TaskFlowStep stepKey={activeQuestion} title={taskTitle} className={progress ? "quick-log__course" : undefined} summary={outcomeLabel === undefined ? undefined : recordSummary}
         summaryFirst={step === "review"} actions={taskFlowActions} busy={saving} motion={motion}>
       {saveError !== null && <p className="quick-log__error" role="alert">{saveError}</p>}
       <div className="quick-log__stage">
@@ -600,8 +612,9 @@ function QuickSessionFormEditor({
           <section>
             {planLink !== undefined && <div className="quick-log__plan-source">계획 {planLink.sessionDay}일차 · {planLink.sessionSlot === "AM" ? "오전" : "오후"}</div>}
             {planLink && <PlannedWorkoutContext entryId={entryId} date={date} link={planLink} />}
-            <div className="quick-log__choices app-choice-group">
-              {outcomes.map((item) => <button data-auto-advance className="app-choice-control app-choice-control--answer" key={item.value} type="button" aria-pressed={outcome === item.value} onClick={() => selectOutcome(item.value)}><span>{item.label}</span><ChevronRight aria-hidden="true" /></button>)}
+            <div className="quick-log__choices app-choice-group track-answers">
+              {outcomes.map(item => <JournalStepAnswer key={item.value} {...item}
+                selected={outcome === item.value} onChoose={() => selectOutcome(item.value)} />)}
             </div>
             <InfoDisclosure purpose="actions" title="메모·운동 내용 먼저 쓰기">
               <div className="quick-log__choices app-choice-group">
@@ -613,15 +626,23 @@ function QuickSessionFormEditor({
         )}
         {step === "activity" && activityQuestion === "slot" && <section>
           {planLink && <p>계획은 {planLink.sessionSlot === "AM" ? "오전" : "오후"}이에요. 실제로 한 시간대를 골라 주세요.</p>}
-          <div className="quick-log__choices app-choice-group">
-            {[...ACTIVITY_SLOTS].sort((a, b) => Number(b.value === planLink?.sessionSlot) - Number(a.value === planLink?.sessionSlot)).map(item => <button data-auto-advance className="app-choice-control app-choice-control--answer" key={item.value} type="button" aria-pressed={slot === item.value} onClick={() => selectSlot(item.value)}>{item.label}<ChevronRight aria-hidden="true" /></button>)}
+          <div className="quick-log__choices app-choice-group track-answers">
+            {[...ACTIVITY_SLOTS].sort((a, b) => Number(b.value === planLink?.sessionSlot) - Number(a.value === planLink?.sessionSlot)).map(item =>
+              <JournalStepAnswer key={item.value} {...item} selected={slot === item.value} onChoose={() => selectSlot(item.value)} />
+            )}
           </div>
         </section>}
         {step === "effort" && effortQuestion === "rpe" && (
           <section>
-            <p>1 아주 가벼움 · 10 최대 노력</p>
             <div className="quick-log__rpe-scale" role="group" aria-label="힘든 정도 1부터 10까지">
-              {RPE_OPTIONS.map((item) => <button data-auto-advance key={item.value} type="button" aria-label={`힘든 정도 ${item.value}/10, ${item.detail}`} aria-pressed={effortAnswered && rpe === item.value} onClick={() => selectRpe(item.value)}>{item.value}</button>)}
+              {EFFORT_BANDS.map((label, index) => (
+                <div className="quick-log__effort-pair" role="group" aria-label={label} key={label}>
+                  <span><i className="track-effort" aria-hidden="true">
+                    {EFFORT_BANDS.map((band, i) => <i key={band} data-reached={i <= index || undefined}/>)}
+                  </i>{label}</span>
+                  {RPE_OPTIONS.slice(2 * index, 2 * index + 2).map(effortButton)}
+                </div>
+              ))}
             </div>
             <button data-auto-advance className="quick-log__unknown" type="button" aria-pressed={effortAnswered && rpe === 0} onClick={() => selectRpe(0)}>모르겠어요 · 비워 둘게요</button>
             <InfoDisclosure title="숫자별 느낌"><dl className="quick-log__rpe-guide">{RPE_OPTIONS.map(item => <div key={item.value}><dt>{item.value}</dt><dd>{item.detail}</dd></div>)}</dl></InfoDisclosure>

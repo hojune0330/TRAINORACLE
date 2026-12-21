@@ -87,7 +87,7 @@ export function AppShellFrame({
   readonly onTab: (tab: AppTab) => void
   readonly onStartRecording?: () => void
   readonly hideTabBar?: boolean
-  readonly domainDock?: { readonly state: DomainDockState; readonly hasOrigin: boolean; readonly onExit: () => void }
+  readonly domainDock?: { readonly state: DomainDockState; readonly hasOrigin: boolean; readonly onExit: () => void; readonly inline?: boolean }
   readonly wideTask?: boolean
   readonly wideResults?: boolean
 }) {
@@ -120,13 +120,15 @@ export function AppShellFrame({
   return (
     <ShellToastHostProvider>
       <InlineJournalSaveResultContext.Provider value={resultHost}>
-      <div className={`app-shell${taskSurface ? " app-shell--task" : wideResults ? " app-shell--results" : ""}`} data-reduced-motion={reduced || undefined} style={{
+      <div className={`app-shell${taskSurface ? " app-shell--task" : wideResults ? " app-shell--results" : ""}`}
+        data-tab={tab} data-reduced-motion={reduced || undefined} style={{
         background: "var(--bg)",
         display: "flex", flexDirection: "column",
         maxWidth: "var(--app-shell-max-width)", margin: "0 auto",
       }}>
         <main ref={scrollRegionRef} className="app-scroll-region">
           {systemStatus}
+          {!hideTabBar && !showResult && domainDock?.inline && <DomainDock key="sections" {...domainDock} />}
           <div hidden={showResult} style={showResult ? undefined : { display: "contents" }}>{children}</div>
           {showResult && savedToast && <JournalSaveResult result={savedToast} onClose={onDismissToast}
             onOpenSaved={onOpenSaved} onDecorateSaved={onDecorateSaved}
@@ -152,7 +154,7 @@ export function AppShellFrame({
             />
           </ShellToastOutlet>
         )}
-        {!hideTabBar && !showResult && (domainDock
+        {!hideTabBar && !showResult && (domainDock && !domainDock.inline
           ? <DomainDock {...domainDock} />
           : <TabBar tab={tab} onTab={onTab} onStartRecording={onStartRecording ?? (() => onTab("log"))} />)}
       </div>

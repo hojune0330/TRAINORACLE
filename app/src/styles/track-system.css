@@ -1,0 +1,206 @@
+/* Track Day: interface chrome only. Workout colors and exported journal art
+   have their own semantics and never inherit a destination's accent. */
+@media screen {
+  .app-shell {
+    --track-gutter: 20px;
+    --track-accent: var(--brand);
+    --track-wash: var(--category-record-wash);
+    border-inline: none;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+  }
+  .app-shell[data-tab="plan"] {
+    --track-accent: var(--category-training);
+    --track-wash: var(--category-training-wash);
+  }
+  .app-shell[data-tab="journal"] {
+    --track-accent: var(--category-journal);
+    --track-wash: var(--category-journal-wash);
+  }
+  .app-shell[data-tab="trends"] {
+    --track-accent: var(--category-oracle);
+    --track-wash: var(--category-oracle-wash);
+  }
+
+  .app-shell .app-heading--accent::before { content: none; }
+  .app-shell .app-heading {
+    line-height: 1.28;
+    text-wrap: balance;
+    letter-spacing: 0;
+  }
+  .app-shell .app-heading--section { font-size: 19px; }
+  .app-shell :is(button, a, summary):not(:disabled, [aria-disabled="true"]) {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .app-shell :is(button, summary, input, select, textarea, a, [role="tab"]):focus-visible {
+    outline: 3px solid var(--track-focus);
+    outline-offset: 2px;
+  }
+  .app-shell :is(button, a, summary, input, select, textarea) { scroll-margin-block: 12px; }
+  .app-shell :is(button, a, summary) > svg { flex-shrink: 0; }
+  .app-shell :where(button:not(:disabled), summary, a[href]) { cursor: pointer; }
+  .app-shell :where(button:disabled) { cursor: default; }
+  .app-shell .app-scroll-region { scroll-padding-block-end: 12px; }
+
+  .app-shell .app-navigation-dock {
+    margin: 0 auto;
+    width: 100%;
+    max-width: none;
+    padding: 7px 10px calc(7px + var(--app-shell-tab-bar-safe-area));
+    border: 0;
+    border-top: 1px solid var(--hair);
+    border-radius: 0;
+    gap: 4px;
+    background: var(--surface);
+  }
+  .app-shell .app-navigation-dock .app-tab-bar__button {
+    min-height: 56px;
+    padding: 6px 2px;
+    gap: 3px;
+    border-radius: var(--r-task-surface);
+    transition: background-color var(--dur-fast), color var(--dur-fast);
+  }
+  .app-shell .app-navigation-dock .app-tab-bar__button > svg { stroke-width: 2.15; }
+  .app-shell .app-navigation-dock .app-tab-bar__button span { font: 690 12px/1.35 var(--sans); }
+  .app-shell .app-navigation-dock .app-tab-bar__button[data-active="true"] span { font-weight: 850; }
+  .app-shell .app-navigation-dock [data-category="home"] {
+    --category-ink: var(--brand-ink);
+    --category-wash: var(--track-mint);
+  }
+  .app-shell .app-navigation-dock .app-tab-bar__button[data-active="true"] > svg {
+    stroke-width: 2.5;
+    fill: color-mix(in srgb, currentColor 12%, transparent);
+  }
+  .app-shell .app-navigation-dock .app-tab-bar__button.app-tab-bar__record {
+    color: var(--surface);
+    background: var(--brand);
+    justify-self: center;
+    width: min(100%, 62px);
+    border: none;
+  }
+  .app-shell .app-navigation-dock .app-tab-bar__button.app-tab-bar__record > svg {
+    stroke-width: 2.75;
+    color: inherit;
+  }
+  .app-shell .app-navigation-dock button:focus-visible { outline-offset: -2px; }
+  .app-shell .app-navigation-dock .app-tab-bar__record:focus-visible {
+    outline-color: var(--track-sun);
+    outline-offset: -4px;
+  }
+  .app-shell :is(button.category-card, .category-disclosure > summary) {
+    min-height: 64px;
+    padding: 12px 14px;
+  }
+  .app-shell .category-card__title { font-weight: 760; }
+  .app-shell .category-card__description { font-size: var(--fs-body-sm); }
+}
+
+@media screen and (max-width: 379px) {
+  .app-shell { --track-gutter: 16px; }
+  .app-shell .app-navigation-dock { gap: 2px; padding-inline: 6px; }
+  .app-shell .app-navigation-dock .app-tab-bar__button { min-width: 0; }
+}
+@media screen and (min-width: 540px) {
+  .app-shell:not(.app-shell--results) { --app-shell-max-width: 680px; }
+  .app-shell { --track-gutter: 28px; --fs-app-hero: 30px; }
+  .app-shell .app-navigation-dock { padding-inline: 24px; gap: 8px; }
+}
+@media screen and (min-width: 900px) {
+  .app-shell:not(.app-shell--results) { --app-shell-max-width: 780px; }
+  .app-shell:not(.app-shell--task):has(.training-home-screen) { --app-shell-max-width: 1160px; }
+  .app-shell .app-navigation-dock {
+    padding-inline: max(24px, calc((100% - 730px) / 2));
+    padding-block: 10px max(10px, env(safe-area-inset-bottom, 0px));
+  }
+  .app-shell .app-navigation-dock .app-tab-bar__button {
+    flex-direction: row;
+    gap: 8px;
+    min-height: 48px;
+  }
+  .app-shell .app-navigation-dock .app-tab-bar__button span { font-size: var(--fs-body); }
+  .app-shell .app-navigation-dock .app-tab-bar__button.app-tab-bar__record { width: 100%; }
+}
+
+@media screen and (hover: hover) and (pointer: fine) {
+  .app-shell .app-navigation-dock .app-tab-bar__button:not([data-active="true"], .app-tab-bar__record):hover,
+  .app-shell .category-card:enabled:hover,
+  .app-shell .category-disclosure > summary:hover {
+    background-color: var(--category-wash, var(--surface-2));
+    color: var(--category-ink, var(--ink));
+  }
+  .app-shell .app-navigation-dock .app-tab-bar__button.app-tab-bar__record:hover {
+    background-color: var(--brand-ink);
+  }
+}
+
+@keyframes track-pick {
+  0% { translate: 0 2px; }
+  52% { translate: 0 -3px; }
+  100% { translate: 0; }
+}
+@media screen and (prefers-reduced-motion: no-preference) {
+  .app-shell:not([data-reduced-motion="true"]) .app-navigation-dock [data-active="true"] > svg {
+    animation: track-pick 200ms var(--ease-out);
+  }
+  .app-shell:not([data-reduced-motion="true"]) :where(.app-navigation-dock button, .category-card,
+    .category-disclosure > summary, .track-control, .track-shortcuts button, .home-hub__more) {
+    transition: scale var(--dur-fast) var(--track-spring), background-color var(--dur-fast), color var(--dur-fast);
+  }
+  .app-shell:not([data-reduced-motion="true"]) :is(.app-navigation-dock button, .category-card,
+    .category-disclosure > summary, .track-control, .track-shortcuts button, .home-hub__more):not(:disabled, [aria-disabled="true"]):active {
+    scale: .966;
+    transition-duration: var(--dur-instant);
+  }
+}
+
+@media screen {
+  .app-shell .coach-sections {
+    display: flex;
+    background: var(--surface);
+    padding: 10px var(--track-gutter);
+    gap: 6px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .app-shell .coach-sections button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+    gap: 6px;
+    flex: 0 1 auto;
+    padding-inline: 12px;
+    min-height: 44px;
+    color: var(--ink-3);
+    font: 690 15px/1.4 var(--sans);
+    border-radius: var(--r-action);
+  }
+  .app-shell .coach-sections .coach-sections__exit {
+    background: var(--surface-2);
+    color: var(--ink);
+    margin-right: 4px;
+    padding-inline: 0;
+  }
+  .app-shell .coach-sections[data-domain] button[aria-current="page"] {
+    background-color: var(--category-wash);
+    color: var(--category-ink);
+    font-weight: 790;
+  }
+  .app-shell .coach-sections button[aria-current="page"]::after { content: none; }
+  .app-shell .coach-sections button[aria-current="page"] svg { stroke-width: 2.5; }
+}
+@media screen and (max-width: 460px) {
+  .app-shell .coach-sections { padding-inline: 12px; gap: 3px; }
+  .app-shell .coach-sections button { padding-inline: 8px; font-size: 14px; }
+}
+@media screen and (max-width: 359px) {
+  .app-shell .coach-sections button[data-category] > svg { display: none; }
+}
+@media screen and (min-width: 900px) {
+  .app-shell .coach-sections { gap: 12px; }
+  .app-shell .coach-sections button { padding-inline: 18px; }
+}

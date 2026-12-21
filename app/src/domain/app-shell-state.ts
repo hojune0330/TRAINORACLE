@@ -62,6 +62,8 @@ export function viewForTab(tab: AppTab, entryType: EntryType = "choose"): AppVie
  * 강조하면 사용자가 일반 운동을 경기로 저장하는 것처럼 오해할 수 있다.
  */
 export function tabForChrome(state: AppViewState): AppTab {
+  // The daily reader belongs to Journal even if its back button returns home.
+  if (state.tab === "home" && state.detailDate !== null) return "journal"
   if (
     state.tab === "log"
     && ["quick-session", "post-session", "evening"].includes(state.entryType)
@@ -98,6 +100,7 @@ export function shouldResetTabView(
 ): boolean {
   if (overlayOpen) return true
   if (tab !== state.tab) return true
+  if (tab === "home" && state.detailDate !== null) return true
   // 같은 탭이지만 하위 화면에 들어가 있다면, 탭바는 그 탭의 첫 화면으로
   // 돌려보내야 한다. viewForTab의 기본값과 다른 상태가 곧 "하위 화면"이다.
   return state.entryType !== viewForTab(tab).entryType

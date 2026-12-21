@@ -1,0 +1,231 @@
+/* The rail and month calendar use the same planned roles. Empty and
+   external days intentionally have no training mark. */
+@media screen {
+  .app-shell .plan-day-deck .plan-date-rail {
+    --day-width: max(52px, 3.45em);
+    grid-auto-columns: var(--day-width);
+    column-gap: 4px;
+    padding-inline: max(0px, calc((100% - var(--day-width)) / 2));
+    padding-block: 3px;
+    margin: 0;
+    align-items: stretch;
+  }
+  .app-shell .plan-date-rail button[data-date] {
+    display: grid;
+    grid-template-rows: auto auto 1fr;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 0;
+    color: var(--ink-2);
+    font: 620 14px/1.35 var(--sans);
+  }
+  .app-shell .plan-date-rail button[aria-current="date"] > span { color: var(--category-training); }
+  .app-shell .plan-date-rail button[data-date] strong { width: 40px; height: 40px; font: 760 17px/1.3 var(--sans); }
+  .app-shell .plan-date-rail button[aria-current="date"][aria-pressed="true"] strong { text-decoration: none; }
+  .app-shell .plan-date-rail button[aria-pressed="true"] { background: var(--category-training-wash); }
+  .app-shell .plan-date-rail .plan-date-rail__roles,
+  .app-shell .plan-date-rail .plan-date-rail__roles > span {
+    display: flex;
+    gap: 2px;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+  }
+  .app-shell .plan-date-rail .plan-date-rail__roles > span {
+    padding: 4px 3px;
+    font: 670 12px/1.3 var(--sans);
+    border-radius: 8px;
+    color: var(--ink);
+    background: var(--surface-2);
+  }
+  .app-shell .plan-date-rail .plan-date-rail__roles svg { width: 13px; height: 13px; }
+  .app-shell .plan-date-rail .plan-date-rail__roles [data-tone="main"] { background: var(--calendar-main); }
+  .app-shell .plan-date-rail .plan-date-rail__roles [data-tone="base"] { background: var(--calendar-base); }
+  .app-shell .plan-date-rail .plan-date-rail__roles [data-tone="recovery"] { background: var(--calendar-recovery); }
+  .app-shell .plan-date-rail .plan-date-rail__roles [data-tone="off"] { background: var(--calendar-off); }
+  .plan-date-rail__slot-label { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; }
+}
+
+@media screen {
+  .app-shell .plan-result-header .plan-back {
+    display: inline-grid;
+    place-items: center;
+    min-height: 44px;
+    border: none;
+    border-radius: var(--r-action);
+    background: var(--surface-2);
+  }
+  .app-shell .plan-result-header h1, .app-shell .active-plan__edit-heading h1 { font: 780 22px/1.3 var(--sans); }
+  .app-shell .plan-result-header { gap: 12px; margin-bottom: 18px; }
+  .app-shell .plan-candidate-overview__quality h3 { font: 740 16px/1.4 var(--sans); color: var(--category-training); }
+  .app-shell .plan-candidate-overview__quality h4 { margin-block: 0 12px; font: 750 17px/1.4 var(--sans); }
+  .app-shell .plan-candidate-overview__quality > ol { margin-block: 10px; }
+  .app-shell .plan-candidate-overview__quality > ol > li {
+    background: var(--surface);
+    padding: 16px;
+    border: 0;
+    border-radius: var(--r-task-surface);
+  }
+  .app-shell .plan-candidate-overview__quality li + li { margin-top: 10px; }
+  .app-shell .plan-candidate-overview__quality li summary { padding-block: 10px; min-height: 44px; }
+  .app-shell .active-plan__edit-heading { margin-block: 0 12px; gap: 10px; }
+  .app-shell .plan-training-flow[data-presentation="prescription-calendar"] {
+    margin-block: 10px 0;
+    padding-block: 4px;
+  }
+  .app-shell .plan-training-flow__tools .view-switcher { width: 100%; box-sizing: border-box; }
+  .app-shell .plan-training-flow__tools .view-switcher__item { flex: 1; justify-content: center; min-height: 44px; }
+  .app-shell .plan-training-flow__tools .view-switcher__label { font-size: 15px; }
+  .app-shell .plan-training-flow__date-tools .plan-day-deck__today {
+    padding-inline: 14px;
+    border: 0;
+    color: var(--category-training);
+    background: var(--category-training-wash);
+    font-weight: 720;
+  }
+  .app-shell .plan-day-deck__controls { gap: 2px; }
+  .app-shell .plan-day-deck__controls button {
+    color: var(--ink);
+    background: var(--surface);
+    border-radius: var(--r-action);
+  }
+  .app-shell .plan-day-deck__controls output { min-width: 58px; color: var(--ink-2); font: 670 14px/1.4 var(--sans); }
+  .app-shell .plan-day-deck__controls button:disabled { color: var(--ink-4); background: transparent; }
+  .app-shell .plan-training-flow > .coach-range { margin-block: 4px; }
+  .app-shell .plan-training-flow > .coach-range > summary { min-height: 44px; padding-block: 6px; }
+  .app-shell .plan-day-deck:has(> .plan-date-rail) { margin-top: 6px; }
+  .app-shell .plan-day-deck .plan-schedule-preview > li > header time { font: 760 17px/1.4 var(--sans); color: var(--ink); }
+  .app-shell .plan-day-card__session[data-navigation-card] .category-card { border-color: transparent; }
+  .app-shell .plan-day-card__session .category-card__title { font: 800 20px/1.35 var(--sans); }
+  .app-shell .plan-day-card__session .category-card__description { color: var(--ink-2); font-size: 15px; line-height: 1.55; }
+  .app-shell .plan-day-card__session .category-card__label { font: 680 14px/1.5 var(--sans); }
+  .app-shell .plan-day-card__session .category-icon { align-self: start; }
+  :is(.app-shell, .plan-day-reader) .plan-day-card__session .active-plan__journal-action:not(:disabled) {
+    display: inline-flex;
+    min-height: 46px;
+    gap: 8px;
+    justify-content: center;
+    align-items: center;
+    background: var(--category-record-wash);
+    color: var(--brand-ink);
+    border: none;
+    border-radius: var(--r-action);
+    font-weight: 730;
+  }
+}
+@media screen and (min-width: 620px) {
+  .app-shell .plan-training-flow__tools:has(.plan-training-flow__date-tools) {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 16px;
+  }
+  .app-shell .plan-day-deck .plan-date-rail { --day-width: 68px; }
+}
+@media screen and (max-width: 359px) {
+  .app-shell .plan-result-header .plan-heading-row { flex-basis: 0; }
+  .app-shell .plan-result-header h1 { font-size: 19px; }
+  .app-shell .plan-day-card__session .category-card { padding: 12px; gap: 8px; }
+}
+
+/* The dialog is a portal. The patch ends at the paper edge: the user's
+   memo palette, artwork and export layout are owned by WorkoutMemoSheet. */
+@media screen {
+  dialog.plan-day-reader, dialog.plan-day-reader::backdrop { background: var(--bg); }
+  .plan-day-reader .plan-day-reader__header {
+    background: var(--surface);
+    padding-block: max(10px, env(safe-area-inset-top)) 10px;
+    border: none;
+  }
+  .plan-day-reader .plan-day-reader__header h2 { font-size: 17px; font-weight: 770; }
+  .plan-day-reader .plan-day-reader__body { padding-top: 4px; }
+  .plan-day-reader .plan-day-reader__content > .plan-day-card__session { padding-top: 4px; }
+  .plan-day-reader .plan-day-card__session > header[data-compact-meta] {
+    align-items: center;
+    justify-content: space-between;
+    gap: 0 8px;
+    padding: 0;
+    margin: 0 0 10px;
+    border: 0;
+  }
+  .plan-day-reader .plan-flow-code-help__trigger .plan-session-flow-code {
+    font-size: 13px;
+    min-height: 34px;
+    padding: 6px 10px;
+    gap: 6px;
+    border: none;
+    border-radius: var(--r-action);
+    background: var(--category-training-wash);
+    color: var(--category-training);
+  }
+  .plan-day-reader .plan-session-flow-code > svg { flex-shrink: 0; }
+  .plan-day-reader :is(button, summary, a, select):focus-visible {
+    outline: 3px solid var(--track-focus);
+    outline-offset: 2px;
+  }
+  .workout-memo-tool .workout-memo-tool__toolbar { gap: 10px; max-width: none; }
+  .workout-memo-tool .workout-memo-tool__toolbar .workout-memo-tool__layouts {
+    padding: 4px;
+    border-radius: var(--r-task-surface);
+    border: 0;
+    background: var(--surface-2);
+    overflow: visible;
+    gap: 4px;
+    flex-basis: 180px;
+  }
+  .workout-memo-tool .workout-memo-tool__toolbar .workout-memo-tool__layouts button.app-choice-control {
+    min-height: 44px;
+    border: 0;
+    padding: 8px;
+    border-radius: var(--r-action);
+    color: var(--ink-2);
+    font: 670 15px/1.4 var(--sans);
+    background: transparent;
+  }
+  .workout-memo-tool .workout-memo-tool__toolbar .workout-memo-tool__layouts button.app-choice-control[aria-pressed="true"] {
+    color: var(--category-training);
+    background: var(--surface);
+    font-weight: 780;
+  }
+  .workout-memo-tool .workout-memo-tool__wording { color: var(--ink-2); font-size: 14px; }
+  .workout-memo-tool .workout-memo-tool__wording select {
+    min-width: 88px;
+    min-height: 44px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-action);
+    font: 650 16px/1.4 var(--sans);
+  }
+  .workout-memo-tool .workout-memo-tool__body .workout-track { margin-block: 8px; }
+  .workout-memo-tool .workout-memo-tool__body .plan-session-record-action :is(button, a) { width: 100%; }
+  .visual-guide .visual-guide__steps { padding: 5px 5px 9px; scroll-snap-type: x proximity; }
+  .visual-guide .visual-guide__steps > li { scroll-snap-align: center; }
+  .visual-guide .visual-guide__steps button[aria-pressed] { gap: 3px; padding: 12px; }
+  .visual-guide .visual-guide__steps .visual-guide__step-top > span {
+    display: inline-grid;
+    place-items: center;
+    border-radius: 50%;
+    width: 26px;
+    height: 26px;
+    color: var(--ink-2);
+    background: var(--surface-2);
+    font-weight: 780;
+  }
+  .visual-guide .visual-guide__steps [aria-pressed="true"] .visual-guide__step-top > span {
+    color: var(--surface);
+    background: var(--category-training);
+  }
+  .visual-guide .visual-guide__steps button[aria-pressed="true"] strong { text-decoration: none; }
+  .visual-guide .visual-guide__controls { align-items: center; justify-content: center; }
+  .visual-guide .visual-guide__controls button[aria-pressed] {
+    background: var(--category-training);
+    color: var(--surface);
+    border-color: transparent;
+    font-weight: 700;
+  }
+  .visual-guide .visual-guide__explain { font-weight: 720; background: var(--category-record-wash); color: var(--brand-ink); border: none; }
+  .visual-guide .visual-guide__selection { gap: 8px; }
+}
+@media screen and (min-width: 800px) {
+  .plan-day-reader .plan-day-reader__header {
+    padding-inline: max(20px, calc((100% - 48rem) / 2));
+  }
+}

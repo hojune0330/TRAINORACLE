@@ -62,7 +62,7 @@ function ConnectedDataSession({ entries, today, onOpenImport, onOpenDay }: Props
   const latestFacts = latest && [latest.date, latest.distanceKm.trim() && latest.distanceKm.trim() + " km", latest.durationMin.trim() && latest.durationMin.trim() + "분"].filter(Boolean)
   const connected = status?.connection.state === "ACTIVE"
   return <section className="home-hub__connected" aria-label="연결된 운동과 몸 상태">
-    {onOpenImport && <AutomaticConnectionEntry onOpen={onOpenImport}
+    {onOpenImport && <AutomaticConnectionEntry illustrated onOpen={onOpenImport}
       label={failed ? "연결 확인 필요" : connected ? "Garmin 연결됨" : enabled && !status ? "연결 확인 중" : undefined}
       description={failed ? "연결 상태를 확인하지 못했어요. 눌러서 다시 확인해 주세요."
         : connected ? !status.capability.enabled ? "지금은 운동 수신을 사용할 수 없어요."

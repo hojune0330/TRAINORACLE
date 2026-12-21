@@ -108,7 +108,7 @@ test("routes the home decoration card into the real journal editor with points",
   if (isDesktop) {
     expect(drawerGeometry?.drawerTop ?? 0).toBeGreaterThanOrEqual(50)
     expect(drawerGeometry?.drawerBottom ?? 900).toBeLessThanOrEqual(850)
-    expect(drawerGeometry?.paperDrawerOverlap ?? 0).toBeGreaterThan(300)
+    expect(drawerGeometry?.paperDrawerOverlap ?? 1).toBeLessThanOrEqual(0)
     expect(drawerGeometry?.paperVisibleWidth ?? 0).toBeGreaterThan(400)
   } else {
     expect(drawerGeometry?.drawerTop ?? 0).toBeGreaterThan(0)
@@ -151,4 +151,33 @@ test("routes the home decoration card into the real journal editor with points",
   await expect(page.getByRole("button", { name: "일지 꾸미기 열기" })).toBeVisible()
 
   expect(consoleErrors).toEqual([])
+})
+
+test("returns to the sample on draft back, but to home after decorating the first saved entry", async ({ page }) => {
+  await page.goto("/?app=1")
+  const button = (name: string | RegExp) => page.getByRole("button", { name, exact: typeof name === "string" })
+  await button("일지 꾸미기").click()
+  await button("새벽 러닝 미리보기").click()
+  await button("오늘 일지 쓰기").click()
+  await expect(button("운동을 마쳤어요")).toBeVisible()
+  await page.goBack()
+  await expect(button("새벽 러닝 미리보기")).toHaveAttribute("aria-pressed", "true")
+
+  await button("오늘 일지 쓰기").click()
+  await button("운동을 마쳤어요").click()
+  // Both first answers have the same center. Choose a distinct point, not a double tap.
+  await button("오전").click({ position: { x: 38, y: 24 } })
+  await button(/힘든 정도 4\/10/).click()
+  await button("없어요").click()
+  await button("이대로 저장").click()
+  await button("일지 꾸미기").click()
+  await button("맑은 날 바로 붙이기").click()
+  await expect(page.getByTestId("journal-decoration-item-0")).toBeVisible()
+  await button("꾸미기 완료").click()
+  await expect(button("일지 꾸미기 열기")).toBeVisible()
+  await button(/나가기/).click()
+  await expect(page.getByRole("heading", { name: "훈련과 기록", exact: true })).toBeVisible()
+  await button("일지 꾸미기").click()
+  await expect(page.getByTestId("journal-decoration-item-0")).toBeVisible()
+  await expect(page.getByText("예시 일지", { exact: true })).toHaveCount(0)
 })

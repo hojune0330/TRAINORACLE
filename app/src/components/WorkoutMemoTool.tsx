@@ -208,9 +208,10 @@ function WorkoutMemoExporter({ session, date, state = "PREVIEW", reviewedExplana
     <div id={panelId} hidden={!open}>
     {open && <div className="workout-memo-tool__body">
       <WorkoutMemoSheet memo={presentation} paper={paper} stamp={stamp} hideDate={hideDate} onExplanationToggle={setExplanationOpen} />
-      {visualGuide && <VisualTrainingGuide guide={visualGuide} disabled={busy || exporting} />}
-
-      {primaryAction && <div className="plan-session-record-action">{primaryAction}</div>}
+      {reading && group === "brief" && primaryAction && <div className="plan-session-record-action">{primaryAction}</div>}
+      {visualGuide && <VisualTrainingGuide key={group} guide={visualGuide} disabled={busy || exporting}
+        initiallyExpanded={group === "detail"} />}
+      {(!reading || group === "detail") && primaryAction && <div className="plan-session-record-action">{primaryAction}</div>}
       {reading && allowExport && <button className="workout-memo-tool__export-entry" type="button" ref={entry} aria-expanded={exporting} aria-controls={exportId}
         onClick={() => exporting ? closeExport() : setExporting(true)}><Download size={18} aria-hidden="true" />{exporting ? "가져가기 닫기" : "메모 가져가기"}</button>}
       {showTools && <div ref={exportPanel} id={exportId} className="workout-memo-tool__export-panel">

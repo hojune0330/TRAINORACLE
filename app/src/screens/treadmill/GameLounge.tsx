@@ -1,5 +1,5 @@
 import React from 'react'
-import { ArrowLeft, ChevronRight, Check, Gamepad2, Trophy } from 'lucide-react'
+import { ArrowLeft, ChevronRight, Check, Gamepad2, Search, Trophy } from 'lucide-react'
 import { GAME_CATALOG, loungeGame } from './game-catalog'
 import type { LoungeGameId, LoungePlay } from './game-catalog'
 import { SoloParty } from './SoloParty'
@@ -143,7 +143,7 @@ export function GameLounge({ onBack, backLabel, renderTour, onJournalSaved, navi
         </section>}
         <div className="game-lounge__section-heading"><h2>어떤 게임을 할까요?</h2></div>
         {showSleepInn && <React.Suspense fallback={null}><SleepInnLoungeEntry onJournalSaved={onJournalSaved} initialOpen={!navigation.managed && !petHomeOpened} onOpened={markPetHomeOpened} onVisibilityChange={setPetHomeVisible} /></React.Suspense>}
-        <label className="game-lounge__search"><span className="sr-only">게임 검색</span><input type="search" placeholder="게임 이름이나 종류로 찾기" value={query} onChange={e => setQuery(e.target.value)} /></label>
+        <label className="game-lounge__search"><span className="sr-only">게임 검색</span><Search aria-hidden="true" size={18} /><input type="search" placeholder="게임 이름이나 종류로 찾기" value={query} onChange={e => setQuery(e.target.value)} /></label>
         <div className="game-lounge__filters" role="group" aria-label="참가 방식으로 게임 찾기">{(['all', 'solo', 'friends'] as const).map(value => <button key={value} aria-pressed={filter === value} onClick={() => setFilter(value)}>{value === 'all' ? '전체' : value === 'solo' ? '혼자' : '친구와'}</button>)}</div>
         <div className="game-lounge__catalog">{games.map(item => <button key={item.id} className="game-lounge__game" data-game-open={item.id} onClick={e => open(item.id, e.currentTarget)} aria-label={`${item.name} 게임 소개`}>
           <GameArt id={item.id} /><span className="game-lounge__game-copy"><span className="game-lounge__eyebrow">{item.category}</span><strong>{item.name}</strong><span>{item.goal}</span><small>{item.friends ? '혼자 · 친구와 1:1' : '혼자 플레이'}<i aria-hidden="true">·</i>{item.id === 'defense' ? '6웨이브' : item.id === 'tour' ? '도시마다 90초' : '한 라운드 90초'}</small></span><ChevronRight size={20} /></button>)}</div>

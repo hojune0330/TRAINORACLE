@@ -1,6 +1,7 @@
 import React from "react"
 import { ArrowLeft, ArrowRight, Calculator, CalendarDays, Save } from "lucide-react"
 import { AppHeading } from "../components/AppHeading"
+import { RunProgress } from "../coach/RunProgress"
 import { CategoryCard } from "../components/CategoryCard"
 import { InfoDisclosure } from "../components/InfoDisclosure"
 import { useActiveContentScroll } from "../hooks/useActiveContentScroll"
@@ -306,6 +307,9 @@ export function AthleteRecords({ onBack, onSaved, backLabel = "계획으로", in
           <ArrowLeft aria-hidden="true" size={17} />
           {backLabel}
         </button>
+        {!updateRecord && !pendingRecord && (
+          <RunProgress course="race" current={entryStep === "event" ? 1 : entryStep === "time" ? 2 : 3} />
+        )}
         <AppHeading as="h1" variant="screen" accent id="athlete-records-title" ref={headingRef} tabIndex={-1}>{stepHeading}</AppHeading>
       </header>
 

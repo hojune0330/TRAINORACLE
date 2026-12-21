@@ -57,7 +57,7 @@ afterEach(() => {
 afterEach(() => vi.useRealTimers())
 
 describe("plan schedule preview", () => {
-  it("hides the memo date only when the day reader supplies both date and AM/PM selection", () => {
+  it("shows one reader date and keeps the time slot visible for single and double sessions", () => {
     const props = { startDate: "2026-08-17", frameLengthDays: 7 as const, showRpeGuide: false,
       readerRequest: { day: 1, slot: "PM" as const, sequence: 1 } }
     const view = render(<PlanSchedulePreview {...props} sessions={sessions} />)
@@ -66,7 +66,9 @@ describe("plan schedule preview", () => {
     expect(within(reader).getByRole("article", { name: "훈련 메모 미리보기" }).querySelector("header")).toBeNull()
     view.rerender(<PlanSchedulePreview {...props} sessions={[sessions[1]!]} />)
     expect(within(reader).queryByRole("navigation", { name: "오전·오후 바로가기" })).toBeNull()
-    expect(within(reader).getByRole("article", { name: "훈련 메모 미리보기" }).querySelector("header")).toBeVisible()
+    expect(within(reader).getByRole("heading", { name: "2026년 8월 17일 월요일" })).toBeVisible()
+    expect(reader.querySelector(".plan-session-role")).toHaveTextContent("오후")
+    expect(within(reader).getByRole("article", { name: "훈련 메모 미리보기" }).querySelector("header")).toBeNull()
   })
 
   it("returns focus to the current daily rail after advancing the reader date, never the inert old card", async () => {

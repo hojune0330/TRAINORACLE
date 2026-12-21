@@ -14,6 +14,7 @@ export function DataSafetyNotice({ onOpenAccount }: {
         data-testid="data-safety-notice"
         style={{
           border: "1px solid var(--line)",
+          borderRadius: "var(--r-task-surface)",
           background: "var(--surface)",
           padding: "10px 13px",
         }}
@@ -31,7 +32,7 @@ export function DataSafetyNotice({ onOpenAccount }: {
             onClick={onOpenAccount}
             style={{
               marginTop: 8, minHeight: 44, padding: "0 14px",
-              fontFamily: "var(--sans)", fontSize: 12.5, fontWeight: 600,
+              fontFamily: "var(--sans)", fontSize: 15, fontWeight: 700,
               color: "var(--bg)", background: "var(--ink)",
               border: 0, borderRadius: "var(--r-md)", cursor: "pointer",
             }}

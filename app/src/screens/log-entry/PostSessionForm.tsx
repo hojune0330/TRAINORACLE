@@ -1,6 +1,8 @@
 import React from "react"
 import { JournalWritingDecorationPreview } from "../journal/JournalDecorationPreview"
 import { Plus, ChevronUp } from "lucide-react"
+import { useAutoAdvanceActivation } from "../../hooks/useAutoAdvanceActivation"
+import { JournalStepAnswer } from "./JournalStepAnswer"
 import { FormInputDraftBoundary, useFormInputDraft, useRecoveredFormInput } from "./useFormInputDraft"
 import type { ObjectiveEditorDraft, ExerciseEditorDraft } from "./form-input-draft"
 import { hasExerciseLog, type ExerciseLog } from "../../domain/exercise-log"
@@ -86,6 +88,7 @@ export function PostSessionForm(props: EntryFormProps) {
 
 function PostSessionFormEditor({ onBack, onExit, onDone, targetDate, initialEntry, plannedSessionLink }: EntryFormProps) {
   const recovered = useRecoveredFormInput("post-session")
+  const formStart = React.useRef<HTMLDivElement>(null)
   const input = recovered?.input
   const initial = initialEntry?.kind === "post-session" ? initialEntry : undefined
   const isEditing = initial !== undefined
@@ -143,6 +146,7 @@ function PostSessionFormEditor({ onBack, onExit, onDone, targetDate, initialEntr
     setEditingFromReview(false)
     setTask("review")
   }
+  const answerActivation = useAutoAdvanceActivation(`${entryId}:${task}`)
   const chooseOutcome = (value: DetailedOutcome) => {
     setActivityOutcome(value)
     setTitle((current) => GENERATED_OUTCOME_TITLES.has(current) ? OUTCOME_TITLES[value] : current)
@@ -405,7 +409,7 @@ function PostSessionFormEditor({ onBack, onExit, onDone, targetDate, initialEntr
   }
 
   return (
-    <div style={{ paddingBottom: task === "review" ? 100 : 24 }} aria-busy={saving}>
+    <div className="post-session-form" ref={formStart} style={{ paddingBottom: task === "review" ? 100 : 24 }} aria-busy={saving} {...answerActivation}>
       <fieldset disabled={saving} style={{ border: 0, margin: 0, padding: 0, minWidth: 0 }}>
       <TopBar onBack={goBackFlow} onExit={navigation.exit}>훈련 후 · 기록</TopBar>
       {navigation.dialog}
@@ -421,7 +425,7 @@ function PostSessionFormEditor({ onBack, onExit, onDone, targetDate, initialEntr
         </div>
       )}
 
-      <TaskFlowStep stepKey={task} title={taskTitle[task]} busy={saving}
+      <TaskFlowStep stepKey={task} title={taskTitle[task]} busy={saving} scrollFrom={formStart}
         actions={task === "review" ? <StickyBar onSave={persist} error={saveError && !accountEnabled && !accountNotice}
           label={saving ? "저장 중" : isEditing ? "수정 저장" : undefined} /> : (
           <div className="task-flow__actions">
@@ -477,19 +481,18 @@ function PostSessionFormEditor({ onBack, onExit, onDone, targetDate, initialEntr
       </div>}
 
       {task === "outcome" && <FormSec compact lb="운동 결과 · 선택">
-        <div className="journal-progressive-edit app-choice-group" role="group" aria-label="운동 결과 수정">
+        <div className="journal-progressive-edit app-choice-group track-answers" role="group" aria-label="운동 결과 수정">
           {DETAILED_OUTCOMES.map(([value, label]) => (
-            <button className="app-choice-control app-choice-control--answer" key={value} type="button" aria-pressed={activityOutcome === value}
-              disabled={importedObjective && isNonPerformedOutcome(value)} onClick={() => chooseOutcome(value)}>{label}</button>
+            <JournalStepAnswer key={value} value={value} label={label} selected={activityOutcome === value}
+              disabled={importedObjective && isNonPerformedOutcome(value)} onChoose={() => chooseOutcome(value)} />
           ))}
         </div>
         {importedObjective && <p role="note">가져온 활동 값이 있어 휴식·건너뜀으로 변경할 수 없는 기록이에요.</p>}
       </FormSec>}
       {task === "slot" && recordsPerformance && <FormSec compact lb="운동 시간대 · 선택">
-        <div className="journal-progressive-edit app-choice-group" role="group" aria-label="운동 시간대 수정">
+        <div className="journal-progressive-edit app-choice-group track-answers" role="group" aria-label="운동 시간대 수정">
           {DETAILED_SLOTS.map(([value, label]) => (
-            <button className="app-choice-control app-choice-control--answer" key={value} type="button" aria-pressed={activitySlot === value}
-              onClick={() => chooseSlot(value)}>{label}</button>
+            <JournalStepAnswer key={value} value={value} label={label} selected={activitySlot === value} onChoose={() => chooseSlot(value)} />
           ))}
         </div>
       </FormSec>}
@@ -508,7 +511,7 @@ function PostSessionFormEditor({ onBack, onExit, onDone, targetDate, initialEntr
             >
               <span className={`energy-dot energy-dot--${energySystem.key.toLowerCase().replace("_", "-")}`} aria-hidden="true" />
               <span className="journal-energy-picker__label">
-                <strong>{energySystem.pickerLabel}</strong>
+                <strong>{energySystem.shortLabel}</strong>
                 <small>{energySystem.code}</small>
               </span>
             </button>

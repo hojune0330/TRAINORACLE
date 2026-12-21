@@ -1,5 +1,5 @@
 import React from "react"
-import { Check, Clock3 } from "lucide-react"
+import { ArrowRight, Check, Clock3, Palette } from "lucide-react"
 import type { ShellToastState } from "./AppShellFrame"
 import { receiptPresentation } from "./AppChrome"
 import { TaskFlowStep } from "./TaskFlowStep"
@@ -44,13 +44,15 @@ export function JournalSaveResult({ result, onClose, onOpenSaved, onDecorateSave
   const confirmed = result.storageStatus === "CONFIRMED"
     || (result.storageStatus === undefined && result.storageMessage === undefined)
 
+  const showFinishAfterNotices = confirmed && !needsReview && !!onOpenSaved
+  const finishActions = <>
+    {onOpenSaved && <button type="button" className="journal-save-result__primary" onClick={onOpenSaved}>기록 보기<ArrowRight size={19} aria-hidden="true" /></button>}
+    <button type="button" className="journal-save-result__secondary" onClick={close}>{closeLabel}</button>
+  </>
   return <div className="journal-save-result" data-storage-state={confirmed ? "confirmed" : "pending"}>
     <TaskFlowStep stepKey={`saved-${result.receipt.savedDate}`} title={result.storageMessage ?? presentation.title}
       headingAccessory={confirmed && !needsReview ? <CompanionMotion key={result.receipt.savedDate} motion="nod" autoPlay size={80} /> : undefined}
-      actions={<>
-        {onOpenSaved && <button type="button" className="journal-save-result__primary" onClick={onOpenSaved}>기록 보기</button>}
-        <button type="button" className="journal-save-result__secondary" onClick={close}>{closeLabel}</button>
-      </>}>
+      actions={!showFinishAfterNotices && finishActions}>
       {(!confirmed || needsReview || result.receipt.kind !== "generic") && <div className="journal-save-result__intro">
         <div className="journal-save-result__intro-copy">
           <div className="journal-save-result__mark" aria-hidden="true" data-storage-state={confirmed ? "confirmed" : "pending"}>{confirmed ? <Check size={20} /> : <Clock3 size={20} />}</div>
@@ -67,10 +69,11 @@ export function JournalSaveResult({ result, onClose, onOpenSaved, onDecorateSave
       </div>}
       {result.storageStatus === "CONFIRMED" && result.savedJournal && !needsReview
         && <PetJournalSaveLink key={result.savedJournal.id} journal={result.savedJournal} />}
-      {summary && <div className="journal-save-result__summary">{summary}</div>}
       {children}
+      {showFinishAfterNotices && <div className="journal-save-result__finish">{finishActions}</div>}
+      {summary && <div className="journal-save-result__summary">{summary}</div>}
       {!needsReview && <div className="journal-save-result__optional">
-        {onDecorateSaved && <button type="button" onClick={onDecorateSaved}>일지 꾸미기</button>}
+        {onDecorateSaved && <button type="button" className="journal-save-result__decorate" onClick={onDecorateSaved}><Palette size={19} aria-hidden="true" />일지 꾸미기</button>}
         {presentation.actionLabel && result.receipt.kind !== "generic" && onOpenTrends
           && <button type="button" onClick={onOpenTrends}>{presentation.actionLabel}</button>}
       </div>}

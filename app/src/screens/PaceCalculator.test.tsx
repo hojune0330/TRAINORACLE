@@ -31,6 +31,22 @@ it("orients the first choice without repeating art or losing focus in the input 
   expect(screen.getByRole("textbox", { name: "초" })).toHaveValue("")
 })
 
+it("fills an omitted zero only when requested, without changing a race record", () => {
+  const before = localStorage.getItem(activeAthleteRecordsStorageKey())
+  render(<Harness />)
+  fireEvent.click(screen.getByRole("button", { name: "5000m" }))
+  fireEvent.change(screen.getByRole("textbox", { name: "분" }), { target: { value: "23" } })
+  const show = screen.getByRole("button", { name: "페이스 보기" })
+  expect(show).toBeDisabled()
+  fireEvent.click(screen.getByRole("button", { name: "0초 입력" }))
+  expect(screen.getByRole("textbox", { name: "초" })).toHaveValue("0")
+  expect(show).toBeEnabled()
+  expect(show).toHaveFocus()
+  fireEvent.click(show)
+  expect(screen.getByText("4:36")).toBeVisible()
+  expect(localStorage.getItem(activeAthleteRecordsStorageKey())).toBe(before)
+})
+
 it("reuses a saved record from the first screen without entering the same event and time or saving again", () => {
   const before = localStorage.getItem(activeAthleteRecordsStorageKey())
   render(<Harness />)

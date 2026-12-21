@@ -13,7 +13,7 @@
 //  - fail-visible: 읽지 못한 항목 수와 제외된 개수를 숨기지 않는다.
 import React from "react"
 import * as RadioGroup from "@radix-ui/react-radio-group"
-import { ArrowLeft, Check } from "lucide-react"
+import { ArrowLeft, Check, FileUp } from "lucide-react"
 import { AppHeading } from "../components/AppHeading"
 import { SectionLb } from "../components/JournalPrimitives"
 import {
@@ -161,12 +161,12 @@ export function RestoreBackup({ onBack, onOpenJournal }: {
   }
 
   return (
-    <div style={{ padding: "18px 20px 90px" }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+    <div className="backup-restore">
+      <div className="backup-restore__top">
         {onBack && (
           <button
             type="button" onClick={goBack} disabled={busy} data-testid="restore-back" aria-label="뒤로"
-            style={{ ...secondaryBtn, width: 44, minWidth: 44, minHeight: 44, fontSize: 18 }}
+            className="track-control"
           ><ArrowLeft size={20} aria-hidden="true" /></button>
         )}
         <div style={{ minWidth: 0, flex: "1 1 auto" }}>
@@ -266,8 +266,7 @@ function PickStage({ busy, failure, onFile }: {
   return (
     <div style={{ marginTop: 20, display: "flex", flexDirection: "column", gap: 14 }}>
       <p style={{ fontFamily: "var(--sans)", fontSize: "var(--fs-body)", lineHeight: 1.65, color: "var(--ink-2)", margin: 0 }}>
-        전에 <b>내려받아 둔 백업 파일(JSON)</b>을 고르면 {accountJournalRecordsEnabled() ? "현재 로그인한 계정으로" : "이 기기로"}
-        되돌려요. 브라우저 데이터를 지웠거나 기기를 바꿨을 때 쓰세요.
+        <b>백업 파일(JSON)</b>을 고르면 {accountJournalRecordsEnabled() ? "현재 로그인한 계정으로" : "이 기기로"} 되돌릴 기록을 확인할 수 있어요.
       </p>
 
       <div
@@ -285,24 +284,24 @@ function PickStage({ busy, failure, onFile }: {
         </div>
       </div>
 
-      <label htmlFor="restore-file" style={{ ...mono, fontSize: "var(--fs-body-sm)", color: "var(--ink-3)" }}>
-        백업 파일 (.json · {backupFileLimitMb}MB 이하)
-      </label>
-      <input
-        id="restore-file"
-        type="file"
-        accept=".json,application/json"
-        disabled={busy}
-        onChange={(event) => {
-          const file = event.target.files?.[0]
-          if (file !== undefined) void onFile(file)
-        }}
-        style={{
-          ...mono, fontSize: "var(--fs-body-sm)", width: "100%", boxSizing: "border-box",
-          padding: "12px", minHeight: 48,
-          border: "1px dashed var(--line)", background: "var(--surface)", color: "var(--ink)",
-        }}
-      />
+      <div className="backup-restore__picker">
+        <span id="restore-format">JSON 파일, {backupFileLimitMb}MB 이하</span>
+        <label htmlFor="restore-file">
+          <FileUp size={20} aria-hidden="true" />백업 파일 고르기
+          <input
+            id="restore-file"
+            type="file"
+            accept=".json,application/json"
+            aria-describedby="restore-format"
+            disabled={busy}
+            onChange={(event) => {
+              const file = event.currentTarget.files?.[0]
+              event.currentTarget.value = ""
+              if (file !== undefined) void onFile(file)
+            }}
+          />
+        </label>
+      </div>
       {busy && <p role="status" style={{ ...mono, fontSize: "var(--fs-body-sm)", color: "var(--ink-3)", margin: 0 }}>읽는 중…</p>}
 
       {failure !== null && (

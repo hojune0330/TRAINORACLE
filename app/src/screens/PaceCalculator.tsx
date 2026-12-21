@@ -1,5 +1,5 @@
 import React from "react"
-import { ArrowLeft, ArrowRight, Calculator, Flag, HelpCircle, ListOrdered, Table2, LockKeyhole, UnlockKeyhole, X } from "lucide-react"
+import { ArrowLeft, ArrowRight, Calculator, ChevronRight, Flag, HelpCircle, ListOrdered, Table2, LockKeyhole, UnlockKeyhole, X } from "lucide-react"
 import { PACE_EVENT_METERS, canonicalPaceDistance, paceReferenceRange } from "@impl/prescription/record-pace"
 import type { AthleteRecord } from "../domain/athlete-records"
 import { todayISO } from "../domain/journal-store"
@@ -47,8 +47,15 @@ export function PaceCalculator({ request = {}, stage, onStageChange, onBack }: {
   const [message, setMessage] = React.useState("")
   const [fixed, setFixed] = React.useState<{ source: string; values: Record<number, string> }>({ source: "", values: {} })
   const heading = React.useRef<HTMLHeadingElement>(null)
+  const showPace = React.useRef<HTMLButtonElement>(null)
+  const focusAfterFill = React.useRef(false)
   const referenceFromEvent = React.useRef(false)
   const parsed = parsePaceClock(fields.hours, fields.minutes, fields.seconds)
+  const missing = !fields.minutes.trim() && !fields.seconds.trim() ? "분과 초"
+    : !fields.minutes.trim() ? "분" : "초"
+  const completed = parsed.kind === "incomplete"
+    ? parsePaceClock(fields.hours, fields.minutes.trim() || "0", fields.seconds.trim() || "0")
+    : null
   const total = parsed.kind === "valid" ? parsed.seconds : null
   const stale = selected !== undefined && !isEligiblePaceRecordCurrent(selected)
   const canSelect = request.onSelectRecord && selected && !stale
@@ -59,6 +66,11 @@ export function PaceCalculator({ request = {}, stage, onStageChange, onBack }: {
     else window.history.go(-depth)
   }
   React.useEffect(() => { heading.current?.focus({ preventScroll: true }) }, [stage])
+  React.useLayoutEffect(() => {
+    if (!focusAfterFill.current) return
+    focusAfterFill.current = false
+    showPace.current?.focus()
+  }, [fields])
   React.useEffect(() => { setPage(0) }, [event, total, unit, trend])
   const setField = (key: keyof typeof fields, value: string) => {
     setFields(previous => ({ ...previous, [key]: value })); setSelected(undefined); setMessage("")
@@ -95,23 +107,32 @@ export function PaceCalculator({ request = {}, stage, onStageChange, onBack }: {
 
   return <section className="pace-tool" aria-label="페이스 계산">
     <header className="pace-tool__header"><button type="button" onClick={onBack} aria-label="이전 단계" title="이전 단계"><ArrowLeft size={20} /></button>
-      <span>오라클 · 페이스 계산</span>
+      <span>페이스 계산기</span>
       <button type="button" onClick={closeTool} aria-label="페이스 도구 닫기" title="페이스 도구 닫기"><X size={18} /></button></header>
     <TaskGuide as="h1" ref={heading} tabIndex={-1} title={titles[stage]}
       illustration={stage === "event" ? "pace-stopwatch" : undefined} />
     {message && <p role="status">{message}</p>}
     {stage === "event" && <>
-      <button type="button" onClick={openRecords}>저장한 경기 기록 사용 <ArrowRight size={18} aria-hidden="true" /></button>
+      <button className="pace-tool__saved" type="button" onClick={openRecords}>저장한 경기 기록 사용 <ArrowRight size={18} aria-hidden="true" /></button>
       <h2 id="pace-direct-event">직접 입력할 종목</h2>
-      <div className="pace-tool__choices app-choice-group" role="group" aria-labelledby="pace-direct-event">{PACE_EVENT_METERS.map(distance => <button className="app-choice-control app-choice-control--answer" key={distance} type="button"
-        onClick={() => chooseEvent(distance)}>{paceEventLabel(distance)}<ArrowRight size={18} /></button>)}</div>
+      <div className="pace-tool__choices app-choice-group track-distances" role="group" aria-labelledby="pace-direct-event">{PACE_EVENT_METERS.map(distance => <button className="app-choice-control app-choice-control--answer" key={distance} type="button"
+        data-track-distance={distance < 5000 || undefined} onClick={() => chooseEvent(distance)}>
+        {paceEventLabel(distance)}<ChevronRight size={16} aria-hidden="true" /></button>)}</div>
     </>}
     {stage === "input" && <form onSubmit={e => { e.preventDefault(); if (total !== null) onStageChange("result") }}>
       <div className="pace-tool__clock">{([ ["hours", "시간"], ["minutes", "분"], ["seconds", "초"] ] as const).map(([key, label]) => <label key={key}>
         <input aria-label={label} type="text" inputMode={key === "seconds" ? "decimal" : "numeric"} value={fields[key]}
-          onChange={e => setField(key, e.target.value)} placeholder="0" />{label}</label>)}</div>
+          onChange={e => setField(key, e.target.value)} placeholder={key === "hours" ? "0" : "--"} />{label}</label>)}</div>
+      {parsed.kind === "incomplete" && <div className="pace-tool__incomplete">
+        <span role="status">{missing} 입력이 남았어요.</span>
+        {completed?.kind === "valid" && <button type="button" onClick={() => {
+          focusAfterFill.current = true
+          if (!fields.minutes.trim()) setField("minutes", "0")
+          if (!fields.seconds.trim()) setField("seconds", "0")
+        }}>{missing === "분과 초" ? "빈칸에 0 입력" : `0${missing} 입력`}</button>}
+      </div>}
       {parsed.kind === "invalid" && <p role="alert">{parsed.message}</p>}
-      <button type="submit" className="pace-tool__primary" disabled={total === null}>페이스 보기 <ArrowRight size={18} /></button>
+      <button ref={showPace} type="submit" className="pace-tool__primary" disabled={total === null}>페이스 보기 <ArrowRight size={18} /></button>
       <button type="button" onClick={openRecords}>저장한 경기 기록 사용</button>
     </form>}
     {stage === "reference" && <>
@@ -135,7 +156,8 @@ export function PaceCalculator({ request = {}, stage, onStageChange, onBack }: {
           <button type="button" onClick={() => onStageChange("input")}>직접 수정</button></div>
         {stale && <p role="status">저장된 기록이 바뀌었어요. 계산은 비교용으로 볼 수 있지만 훈련에 연결하려면 다시 선택해 주세요.</p>}
         {stage === "result" && <>
-          <dl className="pace-tool__results" aria-live="polite">{primaryPaceDistances(event).map(distance => <div key={distance}><dt>{paceEventLabel(distance)}</dt>
+          <dl className="pace-tool__results" aria-label="구간별 예상 통과 시간" aria-live="polite">{primaryPaceDistances(event).map(distance => <div key={distance}>
+            <dt>{distance === event && <Flag aria-hidden="true" size={18} />}{paceEventLabel(distance)}</dt>
             <dd>{paceClock(directPaceSeconds(total, event, distance)!)}</dd></div>)}</dl>
           <p className="pace-tool__caption">경기 평균 속도로 달렸을 때의 시간</p>
           {request.onSelectRecord && <section className="pace-tool__selection"><h2>{request.selectionLabel ?? "이 훈련의 기준"}</h2>

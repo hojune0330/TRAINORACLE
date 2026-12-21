@@ -368,6 +368,54 @@
   font-weight: 400;
 }
 
+/* Keep the editor and the saved journal on the same paper geometry. */
+.journal-detail-page--reader .journal-decoration-workspace,
+.journal-detail-page .journal-decoration-workspace--open {
+  .decorated-journal-page[data-theme-id="THEME_TRACK_NOTEBOOK"][data-ink-id="INK_NAVY"]:not(:has(.decorated-journal-page__top-rail, .decorated-journal-page__free-item)) > .decorated-journal-page__theme {
+    opacity: 0.04;
+  }
+
+  .journal-entry-section:has(.journal-entry-card--session) {
+    min-width: 0;
+    border-radius: var(--r-md);
+
+    .journal-entry-single-meta {
+      flex-wrap: wrap;
+      border-bottom: 0;
+    }
+
+    .journal-entry-disclosure__body {
+      min-width: 0;
+      border-top: 0;
+    }
+  }
+
+  .journal-entry-card--session {
+    min-width: 0;
+    overflow-wrap: anywhere;
+
+    .journal-entry-metrics {
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+      gap: var(--space-3);
+      border: 0;
+    }
+
+    .journal-entry-metric {
+      padding: 0;
+      border: 0;
+    }
+
+    .journal-entry-metric__value {
+      flex-wrap: nowrap;
+      column-gap: 0;
+    }
+
+    .journal-entry-metric__unit {
+      white-space: nowrap;
+    }
+  }
+}
+
 .journal-entry-review {
   margin: 0 var(--space-3) var(--space-3);
   padding: var(--space-3);

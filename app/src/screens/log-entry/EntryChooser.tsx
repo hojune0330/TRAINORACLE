@@ -43,10 +43,10 @@ export function EntryChooser({ onBack, onPick, onOpenImport, targetDate }: Entry
   }, [])
 
   return (
-    <div style={{ paddingBottom: 30 }}>
+    <div className="entry-chooser">
       <TopBar onBack={onBack}>새 일지</TopBar>
-      <div style={{ padding: "20px 20px 4px" }}>
-        <div style={{ fontFamily: "var(--sans)", fontSize: 14, color: "var(--ink-3)", letterSpacing: 0 }}>
+      <div className="entry-chooser__intro">
+        <div className="entry-chooser__date">
           {entryDate.slice(0, 4) !== today.slice(0, 4) ? `${entryDate.slice(0, 4)}년 ` : ""}{compactDate(entryDate)} {dowOf(entryDate)}
           {hasEntries && <span> · {journalSnapshot.status === "READY" ? "일지" : "보관된 일지"} {entryCount}개</span>}
         </div>

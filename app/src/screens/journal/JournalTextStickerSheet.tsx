@@ -1,14 +1,25 @@
 import { X } from "lucide-react"
 import React from "react"
 import { hasActiveBrowserBackLayer } from "../../navigation/browserNavigation"
-import { TEXT_INK_DEFINITIONS, TEXT_STICKER_MAX_LENGTH } from "../../domain/decorations"
+import { TEXT_INK_DEFINITIONS, TEXT_STICKER_MAX_LENGTH, textInkColor } from "../../domain/decorations"
 import type { TextInkId } from "../../domain/decorations"
 
-/*
- * 텍스트 스티커 입력 시트 (P5 계약 §2 U2): 하단 시트, 20자 카운터,
- * 잉크 6색 스와치(44px, aria-pressed), 확인 버튼 "붙이기"/"고치기".
- * 개행은 공백으로 치환한다 (T3) — 스티커는 한 줄만 허용.
- */
+export function StickerInkChoices({ label, selected, onChoose }: {
+  readonly label: string
+  readonly selected: TextInkId | undefined
+  readonly onChoose: (inkId: TextInkId) => void
+}) {
+  return <div className="journal-text-sticker-sheet__inks" role="group" aria-label={label}>
+    {TEXT_INK_DEFINITIONS.map(ink => (
+      <button key={ink.id} type="button" className="journal-text-sticker-sheet__ink"
+        style={{ "--text-ink": ink.color } as React.CSSProperties}
+        aria-pressed={selected === ink.id} aria-label={ink.name + " 색"} title={ink.name}
+        onClick={() => onChoose(ink.id)} />
+    ))}
+  </div>
+}
+
+// P5 U2, T3: 글 스티커는 한 줄만 저장하므로 개행은 공백으로 바꾼다.
 export function JournalTextStickerSheet({
   mode,
   initialText,
@@ -33,7 +44,7 @@ export function JournalTextStickerSheet({
   React.useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (hasActiveBrowserBackLayer()) return
-      if (event.key !== "Escape") return
+      if (event.isComposing || event.key !== "Escape") return
       /* 시트가 열려 있는 동안 Escape는 시트만 닫는다 — 편집기 전체 닫기로 새지 않게. */
       event.stopImmediatePropagation()
       onClose()
@@ -68,6 +79,7 @@ export function JournalTextStickerSheet({
         <input
           ref={inputRef}
           type="text"
+          style={{ color: textInkColor(inkId) }}
           value={text}
           maxLength={TEXT_STICKER_MAX_LENGTH}
           placeholder="한 줄로 적어 보세요"
@@ -75,7 +87,7 @@ export function JournalTextStickerSheet({
           data-testid="journal-text-sticker-input"
           onChange={(event) => setText(event.target.value.replace(/[\r\n]+/gu, " ").slice(0, TEXT_STICKER_MAX_LENGTH))}
           onKeyDown={(event) => {
-            if (event.key === "Enter") {
+            if (event.key === "Enter" && !event.nativeEvent.isComposing && event.nativeEvent.keyCode !== 229) {
               event.preventDefault()
               submit()
             }
@@ -83,19 +95,7 @@ export function JournalTextStickerSheet({
         />
         <small aria-live="polite" data-testid="journal-text-sticker-counter">{`${text.length}/${TEXT_STICKER_MAX_LENGTH}`}</small>
       </div>
-      <div className="journal-text-sticker-sheet__inks" role="group" aria-label="글 스티커 색">
-        {TEXT_INK_DEFINITIONS.map((ink) => (
-          <button
-            key={ink.id}
-            type="button"
-            className="journal-text-sticker-sheet__ink"
-            style={{ "--text-ink": ink.color } as React.CSSProperties}
-            aria-pressed={inkId === ink.id}
-            aria-label={`${ink.name} 색`}
-            onClick={() => setInkId(ink.id)}
-          />
-        ))}
-      </div>
+      <StickerInkChoices label="글 스티커 색" selected={inkId} onChoose={setInkId} />
       <button
         type="button"
         className="journal-text-sticker-sheet__confirm"

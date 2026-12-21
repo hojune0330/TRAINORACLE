@@ -335,6 +335,7 @@ function EveningCheckinEditor({ onBack, onExit, onDone, targetDate, initialEntry
     return hasValue ? "수정" : "입력"
   }
   const Step = homeInline ? HomeInlineStep : TaskFlowStep
+  const formStart = React.useRef<HTMLDivElement>(null)
   const conditionChoices = <nav className="evening-checkin__choices" aria-label="남길 항목">
     {([
       ["condition", "몸 상태", HeartPulse], ["mood", "기분", Smile], ["sleep", "수면", Moon], ["metrics", "체중·심박", Activity], ["memo", "메모 쓰기", Pencil],
@@ -349,14 +350,11 @@ function EveningCheckinEditor({ onBack, onExit, onDone, targetDate, initialEntry
   </nav>
 
   return (
-    <div className={`evening-checkin${homeInline ? " evening-checkin--home" : ""}`} style={{ paddingBottom: homeInline ? 0 : 100 }} aria-busy={saving}
+    <div ref={formStart} className={`evening-checkin${homeInline ? " evening-checkin--home" : ""}`} style={{ paddingBottom: homeInline ? 0 : 100 }} aria-busy={saving}
       onChangeCapture={() => setTouched(true)}
       onCompositionStartCapture={() => { setTouched(true); setCompositionActive(true) }} onCompositionEndCapture={() => setCompositionActive(false)}>
       <fieldset disabled={saving} style={{ border: 0, margin: 0, padding: 0, minWidth: 0 }}>
       {!homeInline && <TopBar onBack={flow.history.length > 0 ? goBackFlow : navigation.back} onExit={navigation.exit}>컨디션·메모</TopBar>}
-      {!embedded && !homeInline && <button type="button" className="quick-log__secondary" style={{ minHeight: 44 }} onClick={() => setSleepInnOpen(true)}>
-        <Moon size={18} aria-hidden="true" /> 펫과 함께 자기
-      </button>}
       {sleepInnOpen && <React.Suspense fallback={<p role="status">여관을 여는 중이에요.</p>}>
         <SleepInnEntry date={entryDate} draft={{ date: entryDate, entryId, status: "draft", sourceLabel: "작성 중인 일지 · 아직 저장하지 않음",
           ...(!sleepInputError && sleep > 0 ? { sleepH: sleep } : {}), ...(quality > 0 ? { sleepQuality: quality } : {}) }}
@@ -365,16 +363,21 @@ function EveningCheckinEditor({ onBack, onExit, onDone, targetDate, initialEntry
       {navigation.dialog}
       <FormFinalizationRecovery recovery={finalization} onBack={draft.back(onBack)} />
       {homeInline && <>
-        <PurposeScopedMemoField controller={note} fieldId="home-evening-note" label="오늘의 메모" textFirst compactLabel autoGrowMaxRows={8}
+        <PurposeScopedMemoField controller={note} fieldId="home-evening-note" label="오늘의 메모" textFirst compactLabel
+          placeholder="오늘 몸은 어땠나요?" rows={2} autoGrowMaxRows={8}
           optionalTools={step === "choose" ? <details className="home-hub__condition-options evening-checkin__home-condition"><summary>컨디션 추가<ChevronDown size={16} aria-hidden="true" /></summary>{conditionChoices}</details> : undefined}
           onComposingChange={value => { composing.current = value }} />
       </>}
       {!homeInline && <p className="evening-checkin__body-date">
         <time dateTime={entryDate}>{compactDate(entryDate)}</time>
         <span>{dowOf(entryDate)}</span>
+        {!embedded && <button type="button" className="evening-checkin__sleep-link" onClick={() => setSleepInnOpen(true)}>
+          <Moon size={17} aria-hidden="true" /> 펫과 함께 자기
+        </button>}
       </p>}
       {!homeInline && step === "review" && emptyNotice && !hasInput && <p role="alert">아직 입력한 내용이 없어요. 남길 항목 하나를 골라 주세요.</p>}
       <Step stepKey={`${step}:${editGroup ?? "flow"}`} title={homeInline && step === "choose" ? "컨디션 추가" : stepTitle[step]}
+        {...(!homeInline && !embedded ? { scrollFrom: formStart } : {})}
         className={step === "condition" ? "evening-checkin__body-step" : undefined}
         busy={saving}
         actions={homeInline ? undefined : step === "review" ? hasInput || isEditing ? <StickyBar onSave={persist} error={saveError && !accountEnabled}

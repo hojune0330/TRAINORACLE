@@ -1,0 +1,347 @@
+@media screen {
+  .app-shell .journal-archive { padding-bottom: 30px; }
+  .app-shell .journal-archive__header { padding: 18px var(--track-gutter) 10px; }
+  .app-shell .journal-archive__title { margin-top: 0; }
+  .app-shell .journal-archive__view-controls { margin: 4px var(--track-gutter) 14px; }
+  .app-shell .journal-archive__view-switcher { width: 100%; box-sizing: border-box; }
+  .app-shell .journal-archive__view-switcher .view-switcher__item { flex: 1; min-height: 44px; justify-content: center; }
+  .app-shell .journal-archive__view-switcher .view-switcher__label { font-size: 15px; }
+  .app-shell .journal-archive .month-calendar[data-presentation="journal-archive"] {
+    background: var(--surface);
+    border-color: var(--hair);
+    --journal-month-margin: var(--track-gutter);
+  }
+  .app-shell .month-calendar[data-presentation="journal-archive"] .month-calendar__grid th {
+    color: var(--ink-3);
+    font-size: 14px;
+    font-weight: 680;
+    border: 0;
+  }
+  .app-shell .month-calendar[data-presentation="journal-archive"] .month-calendar__grid th[data-weekday="0"] {
+    color: var(--category-body);
+  }
+  .app-shell .month-calendar[data-presentation="journal-archive"] .month-calendar__grid tbody tr + tr td { border-top: 0; }
+  .app-shell .month-calendar[data-presentation="journal-archive"] .month-calendar__date-heading::before { content: none; }
+  .app-shell .month-calendar[data-presentation="journal-archive"] .month-calendar__grid .month-calendar__number {
+    min-width: 34px;
+    font-weight: 640;
+  }
+  .app-shell .month-calendar[data-presentation="journal-archive"] .month-calendar__grid button[data-selected] .month-calendar__number {
+    color: var(--ink);
+    background-color: var(--track-sun);
+    font-weight: 820;
+  }
+  .app-shell .month-calendar[data-presentation="journal-archive"] .month-calendar__grid button[aria-current="date"] .month-calendar__number {
+    outline: 2px solid var(--category-journal);
+    outline-offset: 1px;
+  }
+  .app-shell .month-calendar__toolbar .month-calendar__actions {
+    background: var(--surface-2);
+    border: 0;
+    border-radius: var(--r-action);
+  }
+  .app-shell .journal-archive__empty-actions {
+    display: flex;
+    width: calc(100% - 2 * var(--track-gutter));
+    margin: 16px var(--track-gutter);
+    padding: 12px;
+    gap: 12px;
+    align-items: center;
+    background-color: var(--category-journal-wash);
+    border-radius: var(--r-task-surface);
+    color: var(--ink);
+    border: none;
+    text-align: start;
+    font: inherit;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+  }
+  .journal-archive__empty-actions > span { display: grid; flex: 1; gap: 2px; }
+  .journal-archive__empty-actions > span strong { font-size: 17px; font-weight: 780; }
+  .journal-archive__empty-actions > span small { font-size: var(--fs-body-sm); color: var(--ink-2); }
+  .app-shell .journal-archive__empty-illustration { width: 52px; height: 52px; flex: 0 0 52px; }
+}
+
+@media screen {
+  .app-shell .trends-hub__lead .task-guide { margin-block: 0; padding-top: 16px; }
+  .app-shell .trends-hub__drilldowns, .app-shell .oracle-report__controls .app-choice-group {
+    padding: 4px;
+    background-color: var(--surface-2);
+    gap: 4px;
+    border-radius: var(--r-task-surface);
+    box-sizing: border-box;
+  }
+  .app-shell .trends-hub__drilldowns button,
+  .app-shell .oracle-report .oracle-report__controls button.app-choice-control {
+    border: none;
+    border-radius: var(--r-action);
+    color: var(--ink-3);
+    background: transparent;
+    min-height: 44px;
+    font: 680 var(--fs-body)/1.4 var(--sans);
+    padding: 8px 4px;
+  }
+  .app-shell .trends-hub__drilldowns button[aria-pressed="true"],
+  .app-shell .oracle-report .oracle-report__controls button.app-choice-control[aria-pressed="true"] {
+    background: var(--surface);
+    color: var(--category-oracle);
+    font-weight: 800;
+  }
+  .app-shell .oracle-report__controls { gap: 10px; }
+  .app-shell .oracle-report__controls .app-choice-group { flex: 1 1 8rem; }
+  .app-shell .oracle-report__range { font: 600 13px/1.45 var(--sans); }
+  .app-shell .oracle-report__facts { gap: 10px; padding-block: 14px; }
+  .app-shell .oracle-report .oracle-report__facts > p {
+    display: grid;
+    align-content: start;
+    gap: 6px;
+    padding: 14px;
+    margin: 0;
+    background: var(--surface);
+    border-radius: var(--r-task-surface);
+    overflow-wrap: anywhere;
+  }
+  .app-shell .oracle-report .oracle-report__facts > p:not(:only-child):last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .app-shell .oracle-report .oracle-report__facts p strong { font: 810 24px/1.2 var(--sans); color: var(--ink); }
+  .app-shell .oracle-report .oracle-report__facts p span { font-size: 14px; color: var(--ink-3); }
+  .app-shell .oracle-report .oracle-report__observation > .app-heading { font: 820 22px/1.35 var(--sans); }
+  .app-shell .oracle-report .oracle-report__empty {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px 14px;
+    margin-top: 14px;
+    padding: 12px 0;
+    align-items: center;
+  }
+  .app-shell .oracle-report .oracle-report__empty > :is(h3, p) { margin: 0; grid-column: 1; }
+  .app-shell .oracle-report .oracle-report__empty > h3 { font: 800 20px/1.4 var(--sans); }
+  .app-shell .oracle-report .oracle-report__empty .contextual-illustration {
+    width: 92px;
+    height: 104px;
+    grid-area: 1 / 2 / 3 / 3;
+    object-fit: contain;
+  }
+  .app-shell .oracle-report .oracle-report__empty button {
+    grid-column: 1 / -1;
+    justify-self: start;
+    border: none;
+    margin: 4px 0 0;
+    background: var(--category-oracle-wash);
+    color: var(--category-oracle);
+    font-weight: 740;
+  }
+  .app-shell .oracle-report__next { margin-top: 12px; }
+  .app-shell .oracle-report__next > button {
+    font: 700 15px/1.35 var(--sans);
+    min-height: 48px;
+  }
+  .app-shell .oracle-report__next > button:first-child { background: var(--category-oracle); border-color: transparent; }
+  .app-shell .oracle-report__scenarios button { font-size: 14px; font-weight: 650; }
+  .app-shell .oracle-report .oracle-report__basis > summary {
+    min-height: 44px;
+    padding-block: 10px;
+    box-sizing: border-box;
+    font: 660 14px/1.55 var(--sans);
+    color: var(--ink-2);
+  }
+  .app-shell .oracle-report__evidence-list li { padding-block: 14px; border-color: var(--hair); }
+  .app-shell .oracle-report__evidence-list li:last-child { border-bottom: 0; }
+  .app-shell .oracle-report__chart-section { margin-top: 16px; }
+}
+@media screen and (max-width: 360px) {
+  .app-shell .oracle-report .oracle-report__empty .contextual-illustration { width: 66px; height: 82px; }
+  .app-shell .oracle-report .oracle-report__empty > h3 { font-size: 18px; }
+  .app-shell .oracle-report .oracle-report__controls button.app-choice-control { font-size: 14px; min-width: 0; }
+}
+@media screen and (min-width: 740px) {
+  .app-shell .oracle-report__controls { justify-content: space-between; }
+  .app-shell .oracle-report__controls .app-choice-group { max-width: 240px; }
+  .app-shell .oracle-report .oracle-report__empty { grid-template-columns: 130px 1fr; gap: 10px 20px; }
+  .app-shell .oracle-report .oracle-report__empty > :is(h3, p, button) { grid-column: 2; }
+  .app-shell .oracle-report .oracle-report__empty .contextual-illustration { grid-area: 1 / 1 / 4 / 2; width: 128px; height: 136px; }
+  .app-shell .oracle-report .oracle-report__facts > p:not(:only-child):last-child:nth-child(odd) { grid-column: auto; }
+  .app-shell .oracle-report__scenarios { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .app-shell .oracle-report__next { grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); }
+}
+@media screen and (prefers-reduced-motion: no-preference) {
+  .app-shell:not([data-reduced-motion="true"]) .report-graph__overview span,
+  .app-shell:not([data-reduced-motion="true"]) .oracle-report__track span {
+    transition: height var(--dur-base) var(--ease-out), width var(--dur-base) var(--ease-out), background-color var(--dur-fast);
+  }
+}
+
+@media screen {
+  .app-shell .utility-header {
+    padding: 10px var(--track-gutter);
+    gap: 10px;
+    background: var(--surface);
+    border: 0;
+  }
+  .app-shell .utility-header > button:first-child {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--r-action);
+    background: var(--surface-2);
+    color: var(--ink);
+  }
+  .app-shell .utility-header .app-heading { font-size: 20px; margin: 0; }
+  .app-shell .import-flow { padding: 0 var(--track-gutter) 36px; box-sizing: border-box; }
+  .app-shell .import-flow > .utility-header {
+    margin-inline: calc(-1 * var(--track-gutter));
+    grid-template-columns: 44px minmax(0, 1fr) auto;
+  }
+  .app-shell .import-flow > .utility-header:not(:has(> button)) { grid-template-columns: minmax(0, 1fr) auto; }
+  .app-shell .import-flow > .utility-header > img { width: 44px; height: 44px; }
+  .app-shell .import-method.app-choice-group:not([hidden]) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+    margin: 18px 0;
+    padding: 4px;
+    border: none;
+    border-radius: var(--r-task-surface);
+    background: var(--surface-2);
+  }
+  .app-shell .import-method.app-choice-group button.app-choice-control {
+    min-height: 44px;
+    padding: 8px 4px;
+    gap: 6px;
+    border: none;
+    border-radius: var(--r-action);
+    background: transparent;
+    color: var(--ink-2);
+    font: 680 15px/1.4 var(--sans);
+  }
+  .app-shell .import-method.app-choice-group button.app-choice-control[aria-pressed="true"] {
+    background: var(--surface);
+    color: var(--brand);
+    font-weight: 780;
+  }
+  .app-shell .import-method__automatic .device-connections { gap: 16px; }
+  .app-shell .import-flow__steps { margin-block: 16px; }
+  .app-shell .more-screen__list { padding: 16px var(--track-gutter) 36px; }
+  .app-shell .more-screen__list--tools > .automatic-connection-entry { grid-column: 1 / -1; }
+  .app-shell .more-screen__group .more-screen__group-label { font: 780 17px/1.45 var(--sans); margin: 0 0 8px; }
+  .app-shell .menu-action__copy strong { font-weight: 690; }
+  .app-shell .menu-action__copy small { font-size: var(--fs-body-sm); }
+  .app-shell .menu-action:not(.menu-action--illustrated) { padding-block: 13px; border-bottom-color: var(--hair); }
+  .app-shell .menu-action:not(.menu-action--illustrated):last-child { border-bottom-color: transparent; }
+  .app-shell .menu-action--illustrated { border: 0; margin-block: 10px; }
+  .app-shell .menu-action--illustrated:has(.menu-action__illustration) {
+    grid-template-columns: 60px minmax(0, 1fr) 18px;
+    gap: 12px;
+    padding: 12px;
+    background: var(--category-wash);
+  }
+  .app-shell .menu-action--illustrated:has(.menu-action__illustration) > .category-icon { display: none; }
+  .app-shell .menu-action--illustrated .menu-action__illustration { grid-area: 1 / 1; width: 60px; height: 60px; }
+  .app-shell .menu-action--illustrated .menu-action__arrow { color: var(--category-ink); }
+}
+@media screen and (min-width: 900px) {
+  .app-shell .more-screen__list--tools { gap: 24px 36px; }
+  .app-shell .more-screen__list--tools .more-screen__group { margin: 0; }
+}
+@media screen and (hover: hover) {
+  .app-shell .utility-header > button:first-child:enabled:hover { background: var(--track-wash); color: var(--track-accent); }
+  .app-shell .menu-action--illustrated:hover { outline: 2px solid var(--category-ink); outline-offset: -2px; }
+}
+
+@media screen {
+  .app-shell .report-graph__jump { margin-top: 10px; }
+  .app-shell .report-graph__jump button {
+    display: flex;
+    align-items: center;
+    text-align: left;
+    gap: 10px;
+    width: 100%;
+    min-height: 48px;
+    padding: 10px 14px;
+    color: var(--category-oracle);
+    background: var(--category-oracle-wash);
+    border: none;
+    border-radius: var(--r-action);
+    font: 700 15px/1.45 var(--sans);
+  }
+  .app-shell .report-graph__jump svg { flex: none; }
+  .app-shell .report-graph__jump svg:last-child { margin-inline-start: auto; }
+  .app-shell .oracle-report h3[tabindex="-1"] { scroll-margin-top: 80px; }
+  .app-shell .oracle-report h3[tabindex="-1"]:focus { color: var(--category-oracle); outline: none; }
+}
+
+@media screen {
+  .run-bti-profile-link {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 12px;
+    box-sizing: border-box;
+    margin-block: 4px;
+    min-height: 48px;
+    font: 660 15px/1.45 var(--sans);
+    color: var(--category-oracle);
+    background: var(--category-oracle-wash);
+    border-radius: var(--r-action);
+    text-decoration: none;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+  }
+  .run-bti-profile-link svg { flex-shrink: 0; }
+  .run-bti-profile-link svg:last-child { margin-left: auto; }
+  .app-shell .oracle-v2__status {
+    color: var(--ink-3);
+    font: 570 14px/1.55 var(--sans);
+  }
+  .app-shell .oracle-v2 .oracle-v2__body .oracle-v2__primary {
+    min-height: 54px;
+    border: 0;
+    padding: 14px 18px;
+    border-radius: var(--r-task-surface);
+    background: var(--category-oracle);
+    color: var(--surface);
+    font: 720 17px/1.45 var(--sans);
+  }
+  .oracle-v2 .oracle-v2__question-progress p { font: 720 15px/1.4 var(--sans); color: var(--category-oracle); }
+  .oracle-v2 .oracle-v2__question-progress progress { border-radius: 6px; overflow: hidden; height: 7px; }
+  .oracle-v2 .oracle-v2__question-progress progress::-webkit-progress-value { background: var(--category-oracle); border-radius: 6px; }
+  .oracle-v2 .oracle-v2__question-progress progress::-moz-progress-bar { background: var(--category-oracle); }
+  .oracle-v2 .oracle-v2__question .oracle-v2__choices button {
+    padding: 12px 16px;
+    font: 650 16px/1.45 var(--sans);
+    border-color: var(--line);
+    color: var(--ink);
+  }
+  .oracle-v2 .oracle-v2__question .oracle-v2__choices button svg { color: var(--category-oracle); }
+  .oracle-v2 .oracle-v2__question .oracle-v2__choices button[aria-pressed="true"] {
+    background: var(--category-oracle-wash);
+    color: var(--category-oracle);
+    border-color: var(--category-oracle);
+  }
+  .app-shell .oracle-v2 .oracle-v2__groups.view-switcher {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 4px;
+    padding: 4px;
+    border-radius: var(--r-task-surface);
+    background: var(--surface-2);
+  }
+  .app-shell .oracle-v2 .oracle-v2__groups.view-switcher > button.view-switcher__item {
+    padding: 6px 2px;
+    font-size: 14px;
+    border: none;
+    min-height: 44px;
+    justify-content: center;
+  }
+  .app-shell .oracle-v2 .oracle-v2__groups.view-switcher > button.view-switcher__item[aria-pressed="true"] {
+    background: var(--surface);
+    color: var(--category-oracle);
+    font-weight: 750;
+  }
+}
+@media screen and (max-width: 348px) {
+  .app-shell .oracle-v2 .oracle-v2__groups.view-switcher { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

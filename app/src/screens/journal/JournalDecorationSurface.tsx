@@ -1,8 +1,9 @@
 import React from "react"
+import { Ellipsis } from "lucide-react"
 import { hasActiveBrowserBackLayer, isBrowserPopNavigationConsumed } from "../../navigation/browserNavigation"
 import { DecoratedJournalPageFrame } from "../../components/DecoratedJournalPageFrame"
-import { ContextualIllustration } from "../../components/ContextualIllustration"
-import { AppHeading } from "../../components/AppHeading"
+import { DecorationStudioHeader } from "./DecorationStudioHeader"
+import { DecorationStudioStart, withSampleMaterial, type StudioSample } from "./DecorationStudioStart"
 import {
   DECORATION_CATALOG,
   MAX_DECORATION_ITEMS_PER_PAGE,
@@ -64,6 +65,7 @@ import { registerUnsavedDraftGuard } from "../../domain/unsaved-draft-navigation
 import { loadEntries } from "../../domain/journal-store"
 import { JournalDecorationPreview, useJournalDecorationPreviews } from "./JournalDecorationPreview"
 import "./journal-decoration-unified.css"
+import "./decoration-studio.css"
 import { ACCOUNT_AUTH_STATE_EVENT, accountAuthState } from "../../domain/account/account-auth-state"
 import { AccountCalendarDecorationConflictPanel } from "../../components/AccountCalendarDecorationConflictPanel"
 import { readPetObservationRewardScenes } from "../../domain/pet-observation-rewards"
@@ -75,7 +77,7 @@ const CALENDAR_REVIEWABLE_STATUSES = ["READY", "EMPTY", "PENDING", "OWNERSHIP_ST
 
 /* 입력 시트 상태: 새로 만들기 또는 기존 인덱스 재편집 (P5 U2/U4). */
 type TextSheetState =
-  | { readonly mode: "CREATE" }
+  | { readonly mode: "CREATE"; readonly inkId: TextInkId }
   | { readonly mode: "EDIT"; readonly index: number; readonly text: string; readonly inkId: TextInkId }
 
 type DecorationNotice = {
@@ -88,9 +90,12 @@ type SurfaceProps = {
   readonly date: string; readonly hasEntries: boolean; readonly children: React.ReactNode
   readonly pageTopRef?: React.Ref<HTMLDivElement>
   readonly initiallyOpen?: boolean
+  readonly emptyStudio?: boolean
   readonly onDone?: () => void
+  readonly onWriteToday?: () => void
   readonly previewMonth?: string
   readonly materialsFooter?: React.ReactNode
+  readonly readerAction?: React.ReactNode
 }
 export function JournalDecorationSurface(props: SurfaceProps) {
   const owner = React.useSyncExternalStore(onLocalJournalScopeChange, activeLocalAccount, () => null)
@@ -115,9 +120,12 @@ function JournalDecorationSurfaceSession({
   children,
   pageTopRef,
   initiallyOpen = false,
+  emptyStudio = false,
   onDone,
+  onWriteToday,
   previewMonth,
   materialsFooter,
+  readerAction,
   initial,
 }: SurfaceProps & { readonly initial: { readonly canonical: DecorationState; readonly storageVersion: string | null } }) {
   const [canonical, setCanonical] = React.useState(initial.canonical)
@@ -126,6 +134,8 @@ function JournalDecorationSurfaceSession({
   /* 홈 "꾸미기 열기" → 오늘 일지로 이동해 바로 편집 시작 (레거시 별도 화면 통합). */
   const [open, setOpen] = React.useState(() => initiallyOpen || pendingJournalDecorationAutoOpenDate() === date)
   const [target, setTarget] = React.useState<"JOURNAL" | "CALENDAR">("JOURNAL")
+  const [sample, setSample] = React.useState<StudioSample>({})
+  const tryingSample = open && emptyStudio && !hasEntries && target === "JOURNAL"
   const editorHeadingId = React.useId()
   const [calendar, setCalendar] = React.useState(loadCalendarDecorationState)
   const calendarBase = React.useRef(readCalendarDecorationStateSerialized())
@@ -177,6 +187,10 @@ function JournalDecorationSurfaceSession({
     return () => window.removeEventListener("beforeunload", beforeUnload)
   }, [calendarDirty])
   React.useEffect(() => { if (!calendarDirty) setCalendarReview(null) }, [calendarDirty])
+  const handleCalendarDirty = React.useCallback((dirty: boolean) => {
+    setCalendarDirty(dirty)
+    if (dirty) setCalendarNotice("")
+  }, [])
   React.useEffect(() => {
     if (!open) return
     historyMounted.current = true
@@ -218,12 +232,21 @@ function JournalDecorationSurfaceSession({
   const storageVersionRef = React.useRef(storageVersion)
   storageVersionRef.current = storageVersion
   const editable = !accountDecorationsEnabled() || ["READY", "EMPTY", "PENDING"].includes(accountStatus)
+  // History and selection indices are only valid for the page version that created them.
+  const resetEditorHistory = React.useCallback(() => {
+    setPast([])
+    setFuture([])
+    setPreview(null)
+    setPreviewItemId(null)
+    setSelectedIndex(null)
+    setTextSheet(null)
+  }, [])
   React.useEffect(() => {
     const refresh = () => {
       setAccountStatus(accountDecorationStatus())
       if (!savingRef.current && accountDecorationsEnabled()) {
         if (readDecorationStateSerialized() !== storageVersionRef.current) {
-          setPast([]); setFuture([]); setPreview(null); setPreviewItemId(null); setSelectedIndex(null); setTextSheet(null)
+          resetEditorHistory()
         }
         setCanonical(loadDecorationState())
         setStorageVersion(readDecorationStateSerialized())
@@ -233,14 +256,14 @@ function JournalDecorationSurfaceSession({
       accountEpoch.current += 1; savingRef.current = false; setSaving(false)
       clearJournalDecorationSessionClipboard(); setClipboardAvailable(false); setEarnedPoints(0)
       setCanonical(loadDecorationState()); setStorageVersion(readDecorationStateSerialized())
-      setPast([]); setFuture([]); setPreview(null); setTextSheet(null); setSelectedIndex(null); setOpen(false)
+      resetEditorHistory(); setOpen(false)
     }
     const unsubscribe = onLocalJournalScopeChange(scopeChanged)
     window.addEventListener(ACCOUNT_DECORATION_EVENT, refresh)
     refresh()
     if (accountDecorationsEnabled() && activeLocalAccount()) void hydrateAccountDecorations()
     return () => { accountEpoch.current += 1; unsubscribe(); window.removeEventListener(ACCOUNT_DECORATION_EVENT, refresh) }
-  }, [])
+  }, [resetEditorHistory])
   /* 포인트 구매가 편집기 서랍으로 들어왔다 — 드래그 중 매 렌더 재계산을 피해 열 때만 읽는다. */
   const [earnedPoints, setEarnedPoints] = React.useState(() => loadEngagementSummary(todayISO()).points)
   const today = todayISO()
@@ -331,6 +354,15 @@ function JournalDecorationSurfaceSession({
     items.filter((item) => !item.starterOwned && !owned(item.id)).map((item) => item.id),
   )
   const pageItems = journalDecorationItems(canonical, date)
+  const previousCount = React.useRef(pageItems.length)
+  React.useLayoutEffect(() => {
+    const added = pageItems.length > previousCount.current
+    previousCount.current = pageItems.length
+    if (added && open && target === "JOURNAL" && selectedIndex === pageItems.length - 1) {
+      const placed = workspaceRef.current?.querySelector<HTMLElement>('.decorated-journal-page__free-item[data-selected="true"]')
+      placed?.scrollIntoView?.({ block: "nearest", inline: "nearest" })
+    }
+  }, [open, pageItems.length, selectedIndex, target])
   const pageItemCounts = new Map<string, number>()
   for (const item of target === "CALENDAR" ? calendarMaterials?.items ?? [] : pageItems) pageItemCounts.set(item.itemId, (pageItemCounts.get(item.itemId) ?? 0) + 1)
   const activeItemIds = new Set<string>([
@@ -361,9 +393,22 @@ function JournalDecorationSurfaceSession({
   }, [notice])
 
   /* 모달 편집기 밖의 앱 탐색으로 Tab 초점이 새지 않게 한다. 캡처 단계에서 막아 첫 키 입력도 놓치지 않는다. */
+  const textOpen = textSheet !== null
+  React.useLayoutEffect(() => {
+    if (!textOpen || !workspaceRef.current) return
+    const workspace = workspaceRef.current
+    const locked = Array.from(workspace.children).filter((node): node is HTMLElement =>
+      node instanceof HTMLElement && !node.matches(".journal-text-sticker-sheet, [role=status], [inert]"))
+    locked.forEach(node => node.setAttribute("inert", ""))
+    return () => {
+      locked.forEach(node => node.removeAttribute("inert"))
+      const tool = workspace.querySelector<HTMLElement>('[data-tool="text"]')
+      tool?.focus({ preventScroll: true })
+    }
+  }, [textOpen])
   const trapFocus = (event: { readonly key: string; readonly shiftKey: boolean; preventDefault: () => void }): void => {
     if (event.key !== "Tab" || leave || hasActiveBrowserBackLayer()) return
-    const root = workspaceRef.current
+    const root = textSheet ? workspaceRef.current?.querySelector<HTMLElement>(".journal-text-sticker-sheet") ?? null : workspaceRef.current
     if (root === null) return
     const focusable = Array.from(root.querySelectorAll<HTMLElement>(
       'button:not([disabled]), input:not([disabled]), summary, [href], [tabindex]:not([tabindex="-1"])',
@@ -384,7 +429,7 @@ function JournalDecorationSurfaceSession({
   React.useLayoutEffect(() => {
     if (!open) return
     const onKeyDown = (event: KeyboardEvent) => {
-      if (hasActiveBrowserBackLayer()) return
+      if (event.isComposing || workspaceRef.current?.closest("[hidden]") || hasActiveBrowserBackLayer()) return
       if (event.key === "Escape" && !leave) {
         event.preventDefault(); event.stopImmediatePropagation()
         if (textSheet) { setTextSheet(null); return }
@@ -424,12 +469,7 @@ function JournalDecorationSurfaceSession({
     if (epoch !== accountEpoch.current) return false
     savingRef.current = false; setSaving(false)
     if (!saved.ok) {
-      if (saved.code === "STALE_STATE") {
-        const latest = loadDecorationState()
-        setCanonical(latest)
-        setStorageVersion(readDecorationStateSerialized())
-        showNotice("다른 화면에서 꾸미기가 바뀌어 최신 상태를 다시 불러왔어요.", true)
-      } else showNotice("꾸미기를 저장하지 못했어요. 일지는 그대로예요.", true)
+      recoverFromSaveFailure(saved.code, "꾸미기를 저장하지 못했어요. 일지는 그대로예요.")
       return false
     }
     setPast((stack) => [...stack.slice(-19), canonical])
@@ -457,7 +497,7 @@ function JournalDecorationSurfaceSession({
     if (epoch !== accountEpoch.current) return
     savingRef.current = false; setSaving(false)
     if (!saved.ok) {
-      showNotice("꾸미기를 저장하지 못했어요. 일지는 그대로예요.", true)
+      recoverFromSaveFailure(saved.code, "꾸미기를 저장하지 못했어요. 일지는 그대로예요.")
       return
     }
     if (direction === "UNDO") {
@@ -501,12 +541,41 @@ function JournalDecorationSurfaceSession({
   })
 
   /* v3 자유 배치: 슬롯 점유·교체 확인이 사라졌다 — 탭 = 배열 끝에 추가(최상단). */
+  // Fill the blank margin before using the free canvas. Never move a saved or dragged item.
+  const placeBesideDate = (next: DecorationState | null, item?: DecorationCatalogItem) => {
+    if (!next || (item && !isPlacementDecorationId(item.id))) return next
+    const wide = !item || item.category === "TAPE"
+    const page = workspaceRef.current?.querySelector(".decorated-journal-page")
+    const paper = page?.getBoundingClientRect()
+    const header = page?.querySelector(".journal-detail-page__date")?.getBoundingClientRect()
+    if (!page || !paper || !header || paper.width < 280 || !paper.height || header.height < 124) return next
+    const occupied = Array.from(page.querySelectorAll(".decorated-journal-page__free-item"))
+      .slice(0, pageItems.length).map(node => node.getBoundingClientRect())
+    const right = paper.width * .82
+    const left = paper.width * .16
+    const step = (right - left) / 3
+    const emoji = item?.category === "EMOJI_STICKER"
+    const scale = wide || emoji ? 1 : Math.min(1, step / 84)
+    const radius = wide ? Math.min(112, paper.width / 4) : emoji ? 27 : 39 * scale
+    const y = header.bottom - (wide || occupied.length ? 46 : header.height / 2)
+    const positions = wide
+      ? [paper.width / 2, paper.width * .34, paper.width * .66]
+      : [right, right - step, right - 2 * step, left]
+    const x = positions.find(center => occupied.every(box => box.top >= y + 39 || box.bottom <= y - 39
+      || box.right <= paper.left + center - radius || box.left >= paper.left + center + radius))
+    if (x === undefined) return next
+    const transform = roundJournalDecorationTransform({
+      xPercent: x / paper.width * 100, yPercent: (y - paper.top) / paper.height * 100,
+      scale, rotationDeg: 0,
+    })
+    return updateJournalDecorationTransform(next, date, pageItems.length, transform) ?? next
+  }
   const apply = async (item: DecorationCatalogItem): Promise<void> => {
     if (isPlacementDecorationId(item.id) && pageItems.length >= MAX_DECORATION_ITEMS_PER_PAGE) {
       showNotice(`한 페이지에 ${MAX_DECORATION_ITEMS_PER_PAGE}개까지 붙일 수 있어요.`, true)
       return
     }
-    const next = applyJournalDecoration(canonical, item, date)
+    const next = placeBesideDate(applyJournalDecoration(canonical, item, date), item)
     if (await commit(next, `${withJosa(item.name, "을/를")} 저장했어요.`)) {
       if (isPlacementDecorationId(item.id)) setSelectedIndex(pageItems.length)
       setDrawerOpen(false)
@@ -552,13 +621,12 @@ function JournalDecorationSurfaceSession({
     }
   }
 
-  const recoverFromSaveFailure = (code: string): void => {
-    if (code === "STALE_STATE") {
-      const latest = loadDecorationState()
-      setCanonical(latest)
-      setStorageVersion(readDecorationStateSerialized())
-      showNotice("다른 화면에서 꾸미기가 바뀌어 최신 상태를 다시 불러왔어요.", true)
-    } else showNotice("저장하지 못했어요. 다시 시도해 주세요.", true)
+  const recoverFromSaveFailure = (code: string, fallback = "저장하지 못했어요. 다시 시도해 주세요."): void => {
+    if (code !== "STALE_STATE") { showNotice(fallback, true); return }
+    resetEditorHistory()
+    setCanonical(loadDecorationState())
+    setStorageVersion(readDecorationStateSerialized())
+    showNotice("다른 화면에서 꾸미기가 바뀌어 최신 상태를 다시 불러왔어요.", true)
   }
 
   /* 컬렉션 일괄 구매 — 개별 구매와 같이 undo 스택 밖에서 저장한다. */
@@ -603,14 +671,14 @@ function JournalDecorationSurfaceSession({
   }
 
   /* 텍스트 스티커 입력 시트 오픈 (P5 U1): 24개 상한은 붙이기 전에 미리 안내한다. */
-  const openTextSheetForCreate = (): void => {
-    if (!editable || savingRef.current) return
+  const openTextSheetForCreate = (inkId: TextInkId = "TEXT_INK_NAVY"): void => {
+    if (!editable || savingRef.current || !hasEntries) return
     if (pageItems.length >= MAX_DECORATION_ITEMS_PER_PAGE) {
       showNotice(`한 페이지에 ${MAX_DECORATION_ITEMS_PER_PAGE}개까지 붙일 수 있어요.`, true)
       return
     }
     setDrawerOpen(false)
-    setTextSheet({ mode: "CREATE" })
+    setTextSheet({ mode: "CREATE", inkId })
   }
 
   /* 더블탭·연필 손잡이 양쪽에서 호출 (P5 U4/U5). */
@@ -625,7 +693,8 @@ function JournalDecorationSurfaceSession({
   const confirmTextSheet = async (text: string, inkId: TextInkId): Promise<void> => {
     if (textSheet === null) return
     if (textSheet.mode === "CREATE") {
-      if (await commit(appendJournalTextSticker(canonical, date, text.trim(), inkId), "글 스티커를 붙였어요. 드래그로 옮겨 보세요.")) {
+      const next = placeBesideDate(appendJournalTextSticker(canonical, date, text.trim(), inkId))
+      if (await commit(next, "글 스티커를 붙였어요.")) {
         setSelectedIndex(pageItems.length)
         setTextSheet(null)
       }
@@ -730,6 +799,7 @@ function JournalDecorationSurfaceSession({
     if (next === target) return
     requestLeave(() => {
       clearPreview(); setSelectedIndex(null); setTextSheet(null); setDrawerOpen(false); setNotice(null)
+      if (workspaceRef.current) workspaceRef.current.scrollTop = 0
       setTarget(next)
     })
   }
@@ -830,14 +900,45 @@ function JournalDecorationSurfaceSession({
       : "이 버전에서 읽을 수 없는 달력 꾸밈이에요. 원본은 보존하고 편집은 제한했어요."
       : "저장된 달력 꾸밈을 확인한 뒤 편집할 수 있어요." : undefined
 
+  const selected = selectedIndex === null ? undefined : pageItems[selectedIndex]
+  const selectedText = selected && isTextStickerPageItem(selected) ? selected : undefined
+  const hovered = tryingSample && previewItemId && items.find(item => item.id === previewItemId)
+  const finishSample = (next: StudioSample): void => {
+    setSample(next)
+    clearPreview()
+    setDrawerOpen(false)
+    if (workspaceRef.current) workspaceRef.current.scrollTop = 0
+  }
+  const pickTextInk = (inkId: TextInkId) => {
+    if (tryingSample) { finishSample({ ...sample, ink: inkId }); return }
+    if (!hasEntries || !editable || savingRef.current) return
+    clearPreview()
+    if (!selectedText || selectedIndex === null) { openTextSheetForCreate(inkId); return }
+    setDrawerOpen(false)
+    setTextSheet({ mode: "EDIT", index: selectedIndex, text: selectedText.text, inkId })
+  }
   return (
-    <div ref={workspaceRef} className={`journal-decoration-workspace${open ? " journal-decoration-workspace--open" : ""}`} role={open ? "dialog" : undefined} aria-labelledby={open ? editorHeadingId : undefined} aria-modal={open ? "true" : undefined}>
-      {!open && <div className="journal-decoration-unified__entry"><JournalDecorationLauncher onOpen={openEditor} /><details><summary>더보기</summary><button type="button" onClick={() => setHiddenForReading(value => !value)}>{hiddenForReading ? "장식 다시 보기" : "장식 잠시 숨기기"}</button></details></div>}
-      {open && <header className="journal-decoration-unified__header"><div className="contextual-entry-intro"><AppHeading id={editorHeadingId} as="h1" variant="screen">{target === "CALENDAR" ? "달력 꾸미기" : "일지 꾸미기"}</AppHeading>
-        {target === "JOURNAL" && selectedIndex === null && !drawerOpen && !preview && !textSheet && !notice && !saving && !leave
-          && (!accountDecorationsEnabled() || accountAuthState() === "ACCOUNT" && ["READY", "EMPTY"].includes(accountStatus))
-          && <ContextualIllustration image="decorating-kit-v2" />}
-      </div><div className="app-choice-group" role="group" aria-label="꾸밀 대상"><button className="app-choice-control" type="button" aria-pressed={target === "JOURNAL"} onClick={() => switchTarget("JOURNAL")}>일지</button><button className="app-choice-control" type="button" aria-pressed={target === "CALENDAR"} onClick={() => switchTarget("CALENDAR")}>달력</button></div>{target === "CALENDAR" && <button type="button" aria-label="꾸미기 완료" onClick={() => requestLeave(close)}>완료</button>}</header>}
+    <div ref={workspaceRef} className={`journal-decoration-workspace${open ? " journal-decoration-workspace--open" : ""}`}
+      data-studio-target={open ? target : undefined} data-drawer-open={open && drawerOpen || undefined}
+      data-empty-studio={tryingSample || undefined}
+      role={open ? "dialog" : undefined} aria-labelledby={open ? editorHeadingId : undefined} aria-modal={open ? "true" : undefined}>
+      {!open && <div className="journal-decoration-unified__entry">
+        <JournalDecorationLauncher onOpen={openEditor} />
+        {readerAction}
+        <details>
+          <summary title="더보기" aria-label="더보기"><Ellipsis size={20} aria-hidden="true" /></summary>
+          <button type="button" onClick={() => setHiddenForReading(value => !value)}>
+            {hiddenForReading ? "장식 다시 보기" : "장식 잠시 숨기기"}
+          </button>
+        </details>
+      </div>}
+      {open && <DecorationStudioHeader headingId={editorHeadingId} target={target}
+        showArt={target === "JOURNAL" && selectedIndex === null && !drawerOpen && !preview && !textSheet && !notice && !saving && !leave
+          && (!accountDecorationsEnabled() || accountAuthState() === "ACCOUNT" && ["READY", "EMPTY"].includes(accountStatus))}
+        onTarget={switchTarget} onClose={() => requestLeave(close)}
+        onUndo={editable && !saving && past.length ? () => timeTravel("UNDO") : undefined}
+        onRedo={editable && !saving && future.length ? () => timeTravel("REDO") : undefined}
+      />}
       {accountDecorationsEnabled() && <div role="status" className="account-storage-status">
         {accountAuthState() === "RESOLVING" ? "로그인 상태를 확인하고 있어요." : accountAuthState() === "FAILED" ? "로그인 상태를 확인하지 못했어요. 게스트 장부로 전환하지 않았어요." : saving ? "꾸미기 저장 중" : accountStatus === "READY" ? "계정 꾸미기" : accountStatus === "EMPTY" ? "계정에 저장된 꾸미기가 없어요." : accountStatus === "PENDING"
           ? "연결되면 계정에 저장해요" : accountStatus === "CONFLICT" ? "다른 기기의 꾸미기와 달라요. 두 내용을 확인해 주세요."
@@ -852,19 +953,22 @@ function JournalDecorationSurfaceSession({
         calendarMode={target === "CALENDAR"}
         materialsFooter={materialsFooter}
         hasEntries={hasEntries}
+        sample={tryingSample}
+        selectedTextInk={tryingSample ? sample.ink ?? "TEXT_INK_NAVY" : selectedText?.inkId}
+        onPickTextInk={target === "JOURNAL" && (tryingSample || hasEntries) ? pickTextInk : undefined}
         items={items}
         open={open}
         renderLauncher={false}
         drawerOpen={drawerOpen}
-        activeItemIds={activeItemIds}
+        activeItemIds={tryingSample ? new Set([sample.paper?.id ?? canonical.equipped.themeId,
+          sample.picture?.id, sample.sticker?.id, sample.tape?.id].filter((id): id is DecorationId => !!id)) : activeItemIds}
         availablePoints={availablePoints}
         purchasableItemIds={purchasableItemIds}
         pageItemCounts={pageItemCounts}
-        canUndo={editable && !saving && past.length > 0}
-        canRedo={editable && !saving && future.length > 0}
+        canPlace={editable && !saving && !textSheet && !leave}
         selectedIndex={selectedIndex}
         placementCount={target === "CALENDAR" ? calendarMaterials?.items.length ?? 0 : pageItems.length}
-        clipboardAvailable={clipboardAvailable}
+        clipboardAvailable={!tryingSample && clipboardAvailable}
         notice={notice?.text ?? ""}
         rewardKey={notice?.rewardKey}
         previewItemId={previewItemId}
@@ -874,17 +978,21 @@ function JournalDecorationSurfaceSession({
           setDrawerOpen(false)
           clearPreview()
         }}
-        onClose={() => requestLeave(close)}
         onPreview={(item) => {
+          if (tryingSample) { setPreviewItemId(item.id); return }
           if (target === "CALENDAR") { calendarRef.current?.previewMaterial(item); setPreviewItemId(item.id); return }
-          setPreview(previewJournalDecoration(canonical, item, date))
+          setPreview(placeBesideDate(previewJournalDecoration(canonical, item, date), item))
           setPreviewItemId(item.id)
           setSelectedIndex(null)
           setNotice(null)
         }}
         onPreviewEnd={clearPreview}
         onUnavailable={(message) => showNotice(message, true)}
-        onApply={item => { if (target === "CALENDAR") { calendarRef.current?.applyMaterial(item); setDrawerOpen(false); clearPreview() } else void apply(item) }}
+        onApply={item => {
+          if (tryingSample) { finishSample(withSampleMaterial(sample, item)); return }
+          if (target === "CALENDAR") { calendarRef.current?.applyMaterial(item); setDrawerOpen(false); clearPreview(); return }
+          if (hasEntries) void apply(item)
+        }}
         onPurchase={purchase}
         bundlePurchasesEnabled={!accountDecorationsEnabled()}
         onPurchaseBundle={purchaseBundle}
@@ -895,15 +1003,13 @@ function JournalDecorationSurfaceSession({
             setDrawerOpen(false)
           }
         }}
-        onUndo={() => timeTravel("UNDO")}
-        onRedo={() => timeTravel("REDO")}
         onMoveBackward={() => moveSelected("BACKWARD")}
         onMoveForward={() => moveSelected("FORWARD")}
         onCopySelected={copySelected}
         onPaste={pasteCopied}
-        onOpenTextSticker={hasEntries ? openTextSheetForCreate : undefined}
+        onOpenTextSticker={hasEntries ? () => openTextSheetForCreate() : undefined}
       />}
-      {open && target === "CALENDAR" ? <><div role="status" className="account-storage-status calendar-decoration-storage-status">{calendarChecking ? "달력 저장 상태를 확인하고 있어요." : calendarNotice || (calendarStatus === "OWNERSHIP_STATE_CHANGED" ? "재료 보유 상태가 바뀌었어요. 재료를 확인하고 다시 적용해 주세요." : calendarStatus === "PENDING" ? "동기화 대기 중" : calendarDisabled || "모든 달에 공통으로 적용돼요.")}
+      {open && target === "CALENDAR" ? <><div role="status" className="account-storage-status calendar-decoration-storage-status">{calendarChecking ? "달력 저장 상태를 확인하고 있어요." : calendarNotice || (calendarStatus === "OWNERSHIP_STATE_CHANGED" ? "재료 보유 상태가 바뀌었어요. 재료를 확인하고 다시 적용해 주세요." : calendarStatus === "PENDING" ? "동기화 대기 중" : calendarDisabled || (calendarDirty ? "아직 저장하지 않은 변경이 있어요." : "모든 달에 공통으로 적용돼요."))}
         {["FAILED", "UNSUPPORTED", "AUTH_REQUIRED", "OWNERSHIP_STATE_CHANGED"].includes(calendarStatus) && <button type="button" disabled={calendarChecking || calendarSaving} onClick={() => void recheckCalendar()}>달력 다시 확인</button>}
       </div>
       {accountDecorationsEnabled() && activeLocalAccount() && <AccountCalendarDecorationConflictPanel onBeforeResolve={requestLeave} onResolved={() => { setCalendar(loadCalendarDecorationState()); calendarBase.current = readCalendarDecorationStateSerialized(); setCalendarNotice("") }} />}
@@ -917,8 +1023,10 @@ function JournalDecorationSurfaceSession({
       </section>}
       <React.Suspense fallback={<p role="status">달력 미리보기를 준비하고 있어요.</p>}><CalendarDecorationEditor
         ref={calendarRef} state={calendar} ownedIds={new Set(canonical.ownedItemIds)} saving={calendarSaving} requiresApply={calendarStatus === "OWNERSHIP_STATE_CHANGED"}
-        disabledReason={calendarDisabled} onDirtyChange={setCalendarDirty} onApply={applyCalendar}
-        onExit={() => requestLeave(close)} onCancel={() => { calendarRef.current?.discard(); setCalendarDirty(false); setDrawerOpen(false); clearPreview(); setTarget("JOURNAL") }} onOpenMaterials={() => { setCalendarMaterials(calendarRef.current?.getDraft() ?? calendar); setDrawerOpen(true) }}>
+        disabledReason={calendarDisabled} materialsOpen={drawerOpen} onDirtyChange={handleCalendarDirty} onApply={applyCalendar}
+        onExit={() => requestLeave(close)}
+        onCancel={() => switchTarget("JOURNAL")}
+        onOpenMaterials={() => { setCalendarMaterials(calendarRef.current?.getDraft() ?? calendar); setDrawerOpen(true) }}>
         <MonthCalendar category="journal" month={calendarMonth} today={today} selectedDate={calendarDate} onMonthChange={setCalendarMonth} onSelectDate={setCalendarDate}
           dayDescription={day => activeDates.has(day) ? "저장한 일지 있음" : "일지 없음"}
           dayAdornmentDescription={day => motifs.has(day) ? "일지에 그림 장식 있음" : undefined}
@@ -930,6 +1038,7 @@ function JournalDecorationSurfaceSession({
         state={visible}
         pageTopRef={pageTopRef}
         editable={editable && !saving && open && preview === null}
+        lockContent={open}
         selectedIndex={selectedIndex}
         onSelectPlacement={(index) => {
           setSelectedIndex(index)
@@ -940,6 +1049,11 @@ function JournalDecorationSurfaceSession({
         onDeletePlacement={deletePlacement}
         onDuplicatePlacement={duplicatePlacement}
         onEditTextPlacement={openTextSheetForEdit}
+        editorAction={tryingSample && <DecorationStudioStart items={items}
+          themeId={canonical.equipped.themeId} sample={hovered ? withSampleMaterial(sample, hovered) : sample}
+          onSample={finishSample}
+          onWrite={!saving && !drawerOpen ? onWriteToday : undefined}
+          onCalendar={!calendarDisabled && !saving && !drawerOpen ? () => switchTarget("CALENDAR") : undefined} />}
       >{children}</DecoratedJournalPageFrame>}
       {!open && !hiddenForReading && pageItems.some(isTextStickerPageItem) && <div className="journal-decoration-text-equivalent">{pageItems.filter(isTextStickerPageItem).map((item, index) => <p key={index}>글 스티커: {item.text}</p>)}</div>}
       {leave && <CalendarLeaveDialog onKeep={() => setLeave(null)} onDiscard={() => { const done = leave; calendarRef.current?.discard(); setCalendarDirty(false); setLeave(null); done() }} onApply={async () => { if (await calendarRef.current?.requestApply()) { const done = leave; setCalendarDirty(false); setLeave(null); done() } }} />}
@@ -948,7 +1062,7 @@ function JournalDecorationSurfaceSession({
         <JournalTextStickerSheet
           mode={textSheet.mode}
           initialText={textSheet.mode === "EDIT" ? textSheet.text : ""}
-          initialInkId={textSheet.mode === "EDIT" ? textSheet.inkId : "TEXT_INK_NAVY"}
+          initialInkId={textSheet.inkId}
           onConfirm={confirmTextSheet}
           onClose={() => setTextSheet(null)}
         />

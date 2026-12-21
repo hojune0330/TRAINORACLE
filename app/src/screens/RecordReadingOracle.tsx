@@ -122,8 +122,8 @@ export function RecordReadingOracle({ stage, today, onStageChange, onBack, onClo
           }}>{value === "self" ? "내 기록" : "친구 기록"}</button>)}
         </div>}
         {visibleStage.endsWith("event") ? <>
-          <div className="record-reading__events app-choice-group" role="group" aria-label={entryIsFriend ? "친구 종목" : "내 종목"}>
-            {READING_EVENTS.map(item => <button className="app-choice-control app-choice-control--answer" type="button" key={item.id} onClick={() => {
+          <div className="record-reading__events app-choice-group track-distances" role="group" aria-label={entryIsFriend ? "친구 종목" : "내 종목"}>
+            {READING_EVENTS.map(item => <button className="app-choice-control app-choice-control--answer" data-track-distance={item.meters < 5000 || undefined} type="button" key={item.id} onClick={() => {
               edit({ eventId: item.id })
               onStageChange(isFriend ? "friend-time" : "own-time")
             }}>{item.label}<ChevronRight size={17} aria-hidden="true" /></button>)}

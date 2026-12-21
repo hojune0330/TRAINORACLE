@@ -29,20 +29,13 @@
 .memo-input__guide-content dl, .memo-input__guide-content p { margin: 0 0 var(--space-2); }
 .memo-input__guide-content dt { color: var(--ink); font-weight: 600; }
 .memo-input__guide-content dd { margin: var(--space-1) 0 var(--space-2); }
-/* One rule per actual line box. Content origin matches the textarea padding;
-   local attachment keeps the rules with the text when the eight-row cap scrolls. */
 .memo-input--compact .memo-input__home-paper {
-  --home-memo-line-height: 1.75em;
-  background-color: var(--paper);
-  background-image: repeating-linear-gradient(to bottom, transparent 0, transparent calc(var(--home-memo-line-height) - 1px), var(--grid-dot) calc(var(--home-memo-line-height) - 1px), var(--grid-dot) var(--home-memo-line-height));
-  background-size: 100% 100%;
-  background-position: 0 0;
-  background-repeat: no-repeat;
-  background-origin: content-box;
-  background-clip: padding-box;
-  background-attachment: local;
-  border-color: var(--paper-edge);
+  --home-memo-line-height: 1.5em;
+  background-color: var(--surface);
+  border-color: var(--line);
 }
+.memo-input--compact .memo-input__home-paper::placeholder { color: var(--ink-3); opacity: 1; }
+.memo-input--compact .memo-input__home-paper:focus { border-color: var(--brand); }
 .memo-input__explanation { color: var(--ink-2); font-size: var(--fs-body-sm); line-height: 1.55; margin-bottom: var(--space-3); }
 .memo-input__explanation p { margin: var(--space-2) 0; }
 .memo-input summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; text-decoration: underline; }

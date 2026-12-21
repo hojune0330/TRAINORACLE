@@ -1,4 +1,8 @@
 import React from "react"
+import {
+  ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Check, ChevronDown, PanelBottom, PanelTop,
+  Redo2, RotateCcw, RotateCw, Sticker, Trash2, Undo2, ZoomIn, ZoomOut,
+} from "lucide-react"
 import { isPlacementDecorationId, isThemeDecorationId } from "../../domain/decorations"
 import type { DecorationCatalogItem, DecorationId, DecorationPlacementTransform, PlacementDecorationId } from "../../domain/decorations"
 import { calendarDecorationStateSchema } from "../../domain/calendar-decoration-schema"
@@ -33,9 +37,26 @@ type CalendarDecorationEditorProps = {
   readonly onExit: () => void
   readonly onCancel?: () => void
   readonly onOpenMaterials?: () => void
+  readonly materialsOpen?: boolean
 }
 
 const EMPTY_TRANSFORM: DecorationPlacementTransform = { xPercent: 50, yPercent: 50, scale: 1, rotationDeg: 0 }
+
+// Preview and placement must agree even after another sticker has been moved.
+function nextTransform(state: CalendarDecorationState, region: CalendarDecorationRegion) {
+  const positions = state.items.filter(item => item.region === region).map(item => item.transform.xPercent)
+  if (!positions.length) return EMPTY_TRANSFORM
+  const distance = (x: number) => Math.min(...positions.map(other => Math.abs(other - x)))
+  const xPercent = [22, 78, 50].reduce((best, x) => distance(x) > distance(best) ? x : best)
+  return { ...EMPTY_TRANSFORM, xPercent }
+}
+
+const ADJUSTMENTS = [
+  ["왼쪽", ArrowLeft, "xPercent", -2], ["오른쪽", ArrowRight, "xPercent", 2],
+  ["위쪽", ArrowUp, "yPercent", -2], ["아래쪽", ArrowDown, "yPercent", 2],
+  ["작게", ZoomOut, "scale", -0.1], ["크게", ZoomIn, "scale", 0.1],
+  ["왼쪽 회전", RotateCcw, "rotationDeg", -15], ["오른쪽 회전", RotateCw, "rotationDeg", 15],
+] as const
 
 function sameState(left: CalendarDecorationState, right: CalendarDecorationState): boolean {
   return JSON.stringify(left) === JSON.stringify(right)
@@ -63,6 +84,7 @@ export const CalendarDecorationEditor = React.forwardRef<CalendarDecorationEdito
   onExit,
   onCancel,
   onOpenMaterials,
+  materialsOpen = false,
 }, ref) {
   const [draft, setDraft] = React.useState(state)
   const editorRoot = React.useRef<HTMLElement>(null)
@@ -77,6 +99,23 @@ export const CalendarDecorationEditor = React.forwardRef<CalendarDecorationEdito
   const applyRef = React.useRef(onApply)
   applyRef.current = onApply
   const dirty = !sameState(draft, baselineRef.current)
+  const blocked = saving || Boolean(disabledReason)
+  const selected = draft.items.find(item => item.placementId === selectedPlacementId)
+  const materialsButton = React.useRef<HTMLButtonElement>(null)
+  const wasOpen = React.useRef(materialsOpen)
+
+  React.useLayoutEffect(() => {
+    const editor = editorRoot.current
+    if (!editor) return
+    editor.toggleAttribute("inert", materialsOpen)
+    if (wasOpen.current && !materialsOpen) {
+      const placed = editor.querySelector<HTMLButtonElement>(".calendar-decoration-frame__item.is-selected")
+      const returnTarget = placed ?? materialsButton.current
+      returnTarget?.focus({ preventScroll: true })
+      placed?.scrollIntoView?.({ block: "nearest", inline: "nearest" })
+    }
+    wasOpen.current = materialsOpen
+  }, [materialsOpen])
 
   React.useEffect(() => {
     if (sameState(state, baselineRef.current)) return
@@ -98,6 +137,7 @@ export const CalendarDecorationEditor = React.forwardRef<CalendarDecorationEdito
     const parsed = calendarDecorationStateSchema.safeParse(candidate)
     if (!parsed.success) return
     if (sameState(parsed.data, draft)) return
+    setNotice("")
     setPast((current) => [...current.slice(-(HISTORY_LIMIT - 1)), draft])
     setFuture([])
     setDraft(parsed.data)
@@ -112,6 +152,7 @@ export const CalendarDecorationEditor = React.forwardRef<CalendarDecorationEdito
       baselineRef.current = draft
       setPast([])
       setFuture([])
+      setSelectedPlacementId(null)
       setNotice("모든 달에 적용했어요.")
       return true
     } catch {
@@ -153,7 +194,7 @@ export const CalendarDecorationEditor = React.forwardRef<CalendarDecorationEdito
     const placementId = makePlacementId()
     const next: CalendarDecorationState = {
       ...draft,
-      items: [...draft.items, { placementId, itemId, region, transform: EMPTY_TRANSFORM }],
+      items: [...draft.items, { placementId, itemId, region, transform: nextTransform(draft, region) }],
     }
     commitDraft(next)
     setSelectedPlacementId(placementId)
@@ -179,7 +220,7 @@ export const CalendarDecorationEditor = React.forwardRef<CalendarDecorationEdito
         placementId: previewId,
         itemId: item.id,
         region,
-        transform: EMPTY_TRANSFORM,
+        transform: nextTransform(draft, region),
       }],
     })
   }, [draft, region])
@@ -235,17 +276,21 @@ export const CalendarDecorationEditor = React.forwardRef<CalendarDecorationEdito
   const undo = () => {
     const previous = past[past.length - 1]
     if (!previous) return
+    setNotice("")
     setPast(past.slice(0, -1))
     setFuture((current) => [...current.slice(-(HISTORY_LIMIT - 1)), draft])
+    setSelectedPlacementId(null)
     setDraft(previous)
   }
 
   const redo = () => {
     const next = future[future.length - 1]
     if (!next) return
+    setNotice("")
     setFuture(future.slice(0, -1))
     setPast((current) => [...current.slice(-(HISTORY_LIMIT - 1)), draft])
     setDraft(next)
+    setSelectedPlacementId(null)
   }
 
   React.useEffect(() => {
@@ -254,72 +299,51 @@ export const CalendarDecorationEditor = React.forwardRef<CalendarDecorationEdito
     return () => window.clearTimeout(timer)
   }, [notice])
 
-  return <section ref={editorRoot} className="calendar-decoration-editor" aria-label="달력 꾸미기 편집기">
+  return <section ref={editorRoot} className="calendar-decoration-editor" aria-label="달력 꾸미기 편집기" data-selected={selected ? "true" : undefined}>
     <div className="calendar-decoration-editor__controls">
       <div className="calendar-decoration-editor__heading">
-        <div>
-          <h2>여백 배치</h2>
-        </div>
-      </div>
-
-      <div className="calendar-decoration-editor__regions app-choice-group" role="group" aria-label="장식할 여백">
-        <button className="app-choice-control" type="button" disabled={saving || Boolean(disabledReason)} aria-pressed={region === "HEADER_MARGIN"} onClick={() => setRegion("HEADER_MARGIN")}>위쪽 여백 {countRegion(draft, "HEADER_MARGIN")}/{MAX_ITEMS_PER_REGION}</button>
-        <button className="app-choice-control" type="button" disabled={saving || Boolean(disabledReason)} aria-pressed={region === "FOOTER_MARGIN"} onClick={() => setRegion("FOOTER_MARGIN")}>아래쪽 여백 {countRegion(draft, "FOOTER_MARGIN")}/{MAX_ITEMS_PER_REGION}</button>
-      </div>
-
-      <div className="calendar-decoration-editor__materials">
-        <div className="calendar-decoration-editor__materials-heading"><h3>달력 여백 재료</h3>{onOpenMaterials && <button type="button" disabled={saving || Boolean(disabledReason)} onClick={() => { setSelectedPlacementId(null); onOpenMaterials() }}>재료 서랍 열기</button>}</div>
-        <p>종이와 그림은 재료에서 골라요.</p>
-      </div>
-
-      <div className="calendar-decoration-editor__history">
-        <button type="button" onClick={undo} disabled={saving || Boolean(disabledReason) || past.length === 0} aria-label="달력 꾸미기 실행 취소">되돌리기</button>
-        <button type="button" onClick={redo} disabled={saving || Boolean(disabledReason) || future.length === 0} aria-label="달력 꾸미기 다시 실행">다시 하기</button>
+        <h2>여백 배치</h2>
         <span aria-live="polite">{draft.items.length}/{MAX_ITEMS} 장식</span>
+        <button type="button" onClick={undo} disabled={blocked || !past.length} aria-label="달력 꾸미기 실행 취소" title="되돌리기"><Undo2 aria-hidden="true" size={19} /></button>
+        <button type="button" onClick={redo} disabled={blocked || !future.length} aria-label="달력 꾸미기 다시 실행" title="다시 실행"><Redo2 aria-hidden="true" size={19} /></button>
+        <details className="calendar-decoration-editor__more"><summary>달력 초기화<ChevronDown size={15} aria-hidden="true" /></summary>
+          <div>
+            <button type="button" disabled={draft.paperThemeId === null || saving || Boolean(disabledReason)} onClick={() => updateTheme(null)}>종이를 기본으로</button>
+            <button type="button" className="calendar-decoration-editor__reset" disabled={(draft.paperThemeId === null && draft.items.length === 0) || saving || Boolean(disabledReason)} onClick={() => {
+              commitDraft({ version: 1, paperThemeId: null, items: [] })
+              setSelectedPlacementId(null)
+              setMaterialPreview(null)
+              setPreviewItemId(null)
+              setNotice("기본 달력으로 바꿨어요. 아직 저장 전이에요.")
+            }}>달력 기본으로 되돌리기</button>
+          </div>
+        </details>
       </div>
-      <details className="calendar-decoration-editor__more"><summary>달력 초기화</summary>
-      <button type="button" disabled={draft.paperThemeId === null || saving || Boolean(disabledReason)} onClick={() => updateTheme(null)}>종이를 기본으로</button>
-      <button type="button" className="calendar-decoration-editor__reset" disabled={(draft.paperThemeId === null && draft.items.length === 0) || saving || Boolean(disabledReason)} onClick={() => {
-        commitDraft({ version: 1, paperThemeId: null, items: [] })
-        setSelectedPlacementId(null)
-        setMaterialPreview(null)
-        setPreviewItemId(null)
-        setNotice("기본 달력 미리보기로 되돌렸어요. 적용 전까지 저장되지는 않아요.")
-      }}>달력 기본으로 되돌리기</button></details>
-      {selectedPlacementId && <div className="calendar-decoration-editor__selected-tools" aria-label="선택한 장식 조절">
-        <button type="button" onClick={() => {
-          const selected = draft.items.find((item) => item.placementId === selectedPlacementId)
-          if (selected) updatePlacement(selectedPlacementId, selected.region, { ...selected.transform, xPercent: Math.max(4, selected.transform.xPercent - 2) })
-        }} disabled={saving || Boolean(disabledReason)}>왼쪽</button>
-        <button type="button" onClick={() => {
-          const selected = draft.items.find((item) => item.placementId === selectedPlacementId)
-          if (selected) updatePlacement(selectedPlacementId, selected.region, { ...selected.transform, xPercent: Math.min(96, selected.transform.xPercent + 2) })
-        }} disabled={saving || Boolean(disabledReason)}>오른쪽</button>
-        <button type="button" onClick={() => {
-          const selected = draft.items.find((item) => item.placementId === selectedPlacementId)
-          if (selected) updatePlacement(selectedPlacementId, selected.region, { ...selected.transform, yPercent: Math.max(4, selected.transform.yPercent - 2) })
-        }} disabled={saving || Boolean(disabledReason)}>위쪽</button>
-        <button type="button" onClick={() => {
-          const selected = draft.items.find((item) => item.placementId === selectedPlacementId)
-          if (selected) updatePlacement(selectedPlacementId, selected.region, { ...selected.transform, yPercent: Math.min(96, selected.transform.yPercent + 2) })
-        }} disabled={saving || Boolean(disabledReason)}>아래쪽</button>
-        {([
-          ["작게", { scale: -0.1 }], ["크게", { scale: 0.1 }],
-          ["왼쪽 회전", { rotationDeg: -15 }], ["오른쪽 회전", { rotationDeg: 15 }],
-        ] as const).map(([label, change]) => <button key={label} type="button" disabled={saving || Boolean(disabledReason)} onClick={() => {
-          const selected = draft.items.find(item => item.placementId === selectedPlacementId)
-          if (!selected) return
-          updatePlacement(selected.placementId, selected.region, { ...selected.transform,
-            scale: selected.transform.scale + ("scale" in change ? change.scale : 0),
-            rotationDeg: selected.transform.rotationDeg + ("rotationDeg" in change ? change.rotationDeg : 0),
-          })
-        }}>{label}</button>)}
-        <button type="button" onClick={() => removePlacement(selectedPlacementId)} disabled={saving || Boolean(disabledReason)}>선택한 장식 지우기</button>
+      <div className="calendar-decoration-editor__regions app-choice-group" role="group" aria-label="장식할 여백">
+        {([["HEADER_MARGIN", PanelTop, "위쪽 여백"], ["FOOTER_MARGIN", PanelBottom, "아래쪽 여백"]] as const).map(([side, Icon, name]) => (
+          <button key={side} className="app-choice-control" type="button" disabled={blocked} aria-pressed={region === side}
+            onClick={() => { setSelectedPlacementId(null); setNotice(""); setRegion(side) }}>
+            <Icon aria-hidden="true" size={17} />{name} <span>{countRegion(draft, side)}/{MAX_ITEMS_PER_REGION}</span>
+          </button>
+        ))}
+      </div>
+      {selected && <div className="calendar-decoration-editor__selected-tools" role="group" aria-label="선택한 장식 조절">
+        {ADJUSTMENTS.map(([label, Icon, field, delta]) => (
+          <button key={label} aria-label={label} title={label} type="button" disabled={blocked} onClick={() => {
+            updatePlacement(selected.placementId, selected.region, { ...selected.transform, [field]: selected.transform[field] + delta })
+          }}><Icon size={18} aria-hidden="true" /></button>
+        ))}
+        <button type="button" aria-label="선택한 장식 지우기" title="지우기" onClick={() => removePlacement(selected.placementId)} disabled={blocked}><Trash2 size={18} aria-hidden="true" /></button>
+        <button type="button" aria-label="선택 해제" title="선택 해제" onClick={() => setSelectedPlacementId(null)}><Check size={19} aria-hidden="true" /></button>
       </div>}
       {disabledReason && <p className="calendar-decoration-editor__notice" role="status">{disabledReason}</p>}
       {notice && <p className="calendar-decoration-editor__notice" role="status">{notice}</p>}
       <div className="calendar-decoration-editor__actions" role="group" aria-label="달력 변경 적용">
-        <button type="button" className="calendar-decoration-editor__cancel" onClick={() => onCancel ? onCancel() : (discard(), onExit())}>취소</button>
+        <button type="button" className="calendar-decoration-editor__cancel" disabled={saving} onClick={() => onCancel ? onCancel() : (discard(), onExit())}>취소</button>
+        {onOpenMaterials && <button type="button" ref={materialsButton} className="calendar-decoration-editor__materials" disabled={blocked}
+          aria-label="재료 서랍 열기" onClick={() => { setSelectedPlacementId(null); onOpenMaterials() }}>
+          <Sticker size={18} aria-hidden="true" />재료
+        </button>}
         <button type="button" className="calendar-decoration-editor__apply" onClick={() => void requestApply()} disabled={(!dirty && !requiresApply) || saving || Boolean(disabledReason)}>{saving ? "저장 중…" : "모든 달에 적용"}</button>
       </div>
     </div>
@@ -330,11 +354,14 @@ export const CalendarDecorationEditor = React.forwardRef<CalendarDecorationEdito
         allowedItemIds={new Set([...ownedIds, ...(previewItemId ? [previewItemId] : [])])}
         editable={!saving && !disabledReason}
         selectedPlacementId={selectedPlacementId}
-        onSelectPlacement={setSelectedPlacementId}
+        onSelectPlacement={id => {
+          setSelectedPlacementId(id)
+          const item = draft.items.find(candidate => candidate.placementId === id)
+          if (item) setRegion(item.region)
+        }}
         onTransformPlacement={updatePlacement}
         onDeletePlacement={removePlacement}
       >{children}</CalendarDecorationFrame>
-      <p className="calendar-decoration-editor__preview-caption">그림을 선택하면 이동·크기·회전을 조절할 수 있어요.</p>
     </div>
   </section>
 })

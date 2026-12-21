@@ -8,8 +8,10 @@ export function SavedMemo({
   entry,
   text,
   fontSize,
+  reportedRpeVisible = false,
 }: {
   readonly entry: JournalEntry
+  readonly reportedRpeVisible?: boolean
   readonly text: string
   readonly fontSize: number
 }) {
@@ -23,7 +25,10 @@ export function SavedMemo({
 
   return (
     <>
-      {intensitySummary !== null && <IntensitySummaryPanel summary={intensitySummary} />}
+      {intensitySummary !== null && !(entry.kind === "post-session"
+        && reportedRpeVisible
+        && intensitySummary.coverage === "SUBJECTIVE_ONLY" && intensitySummary.plannedRpe === undefined
+        && intensitySummary.reportedRpe === entry.rpe) && <IntensitySummaryPanel summary={intensitySummary} />}
       {entry.kind === "post-session" && <ExerciseLogSummary log={entry.exerciseLog} />}
       {text !== "" && (
         <div style={{ marginTop: 12, borderTop: "1px dashed var(--paper-edge)", paddingTop: 10 }}>

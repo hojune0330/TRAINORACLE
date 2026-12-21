@@ -1,4 +1,4 @@
-import { Check, ChevronRight, SlidersHorizontal, Sparkles, X } from "lucide-react"
+import { Check, CircleHelp, SlidersHorizontal, Sparkles, X } from "lucide-react"
 import { useId, useRef, useState } from "react"
 import { createPortal } from "react-dom"
 import { CategoryIcon } from "../../components/CategoryCard"
@@ -41,8 +41,9 @@ export function PlanIntakeMode({ value, disabled = false, onChange }: {
         {value === "precision" && <span>종목·기록을 고른 뒤, 일정과 훈련 구성을 차례로 설정해요.</span>}
       </p>
       <button ref={differenceButton} type="button" className="plan-intake-mode__difference"
+        aria-label="차이 보기" title="입력 방식 차이 보기"
         aria-haspopup="dialog" disabled={disabled} onClick={() => setDifferenceOpen(true)}>
-        차이 보기<ChevronRight size={16} aria-hidden="true" />
+        <CircleHelp size={21} aria-hidden="true"/>
       </button>
     </div>
     {disabled && <p className="plan-intake-mode__busy" role="status">기록을 준비하는 동안 입력 방식은 잠시 바꿀 수 없어요.</p>}

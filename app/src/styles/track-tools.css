@@ -1,0 +1,349 @@
+/* Tools opened from any tab keep their own action colors. */
+@media screen {
+  .app-shell :is(.athlete-records, .pace-tool) {
+    --track-accent: var(--category-record);
+    padding: 14px var(--track-gutter) 32px;
+    box-sizing: border-box;
+    min-width: 0;
+  }
+  .app-shell .athlete-records-header { margin-bottom: 16px; }
+  .app-shell :is(.athlete-record-back, .pace-tool__header button) {
+    border: none;
+    background: var(--surface-2);
+    color: var(--ink);
+    font-size: 15px;
+  }
+  .app-shell .athlete-record-form { border: 0; padding: 4px 0 20px; }
+  .app-shell .athlete-record-form label { font: 680 15px/1.45 var(--sans); }
+  .app-shell .athlete-record-form :is(input, select),
+  .app-shell .pace-tool :is(input, select) {
+    border-color: var(--line);
+    min-height: 52px;
+    font: 640 16px/1.4 var(--sans);
+    border-radius: var(--r-action);
+    min-width: 0;
+  }
+  .app-shell :is(.athlete-record-time, .pace-tool__clock) input {
+    min-height: 64px;
+    text-align: center;
+    padding: 10px 4px;
+    font: 750 22px/1.35 var(--sans);
+    font-variant-numeric: tabular-nums;
+  }
+  .app-shell :is(.athlete-record-save, .pace-tool .pace-tool__primary) {
+    min-height: 56px;
+    border: none;
+    border-radius: var(--r-task-surface);
+    font: 720 17px/1.4 var(--sans);
+  }
+  .app-shell .athlete-record-preview {
+    padding: 16px;
+    border: none;
+    border-radius: var(--r-task-surface);
+    color: var(--category-record);
+    background: var(--category-record-wash);
+  }
+  .app-shell .athlete-record-empty { margin-block: 8px 0; font-size: 15px; }
+
+  .app-shell .pace-tool__header > span { text-align: center; font: 730 17px/1.4 var(--sans); color: var(--ink); }
+  .app-shell .pace-tool__clock label { text-align: center; font-weight: 630; color: var(--ink-2); }
+  .app-shell .pace-tool__clock { margin-bottom: 8px; }
+  .app-shell .pace-tool__incomplete {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    min-height: 44px;
+    gap: 4px 14px;
+    color: var(--ink-2);
+    font-size: 15px;
+  }
+  .app-shell .pace-tool__incomplete button {
+    background: var(--category-record-wash);
+    color: var(--category-record);
+    font-weight: 740;
+    border: none;
+  }
+  .app-shell .pace-tool :is(.pace-tool__source, .pace-tool__split-controls) { border-bottom: none; padding-bottom: 0; }
+  .app-shell .pace-tool .pace-tool__saved {
+    justify-content: space-between;
+    min-height: 56px;
+    width: 100%;
+    padding-inline: 16px;
+    margin-bottom: 8px;
+    background: var(--category-record-wash);
+    color: var(--category-record);
+    font-weight: 730;
+    border: none;
+  }
+  .app-shell .pace-tool__source > span { font-size: 14px; }
+  .app-shell .pace-tool__source button { border: 0; background: var(--surface-2); font: 680 15px/1.4 var(--sans); }
+  .app-shell .pace-tool .pace-tool__results {
+    display: block;
+    background: var(--surface);
+    padding: 8px 16px;
+    margin: 16px 0 6px;
+    border-radius: var(--r-task-surface);
+  }
+  .app-shell .pace-tool__results > div {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 6px 12px;
+    padding: 14px 0 14px 30px;
+  }
+  .app-shell .pace-tool__results > div:not(:last-child)::before {
+    content: "";
+    position: absolute;
+    left: 8px;
+    top: 50%;
+    height: 100%;
+    border-inline-start: 2px dashed var(--line-2);
+  }
+  .app-shell .pace-tool__results dt { color: var(--ink-2); font: 670 16px/1.4 var(--sans); }
+  .app-shell .pace-tool__results dt svg,
+  .app-shell .pace-tool__results > div:not(:last-child) dt::before {
+    position: absolute;
+    left: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    background: var(--surface);
+  }
+  .app-shell .pace-tool__results > div:not(:last-child) dt::before {
+    content: "";
+    left: 3px;
+    box-sizing: border-box;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    border: 3px solid var(--category-record);
+  }
+  .app-shell .pace-tool__results dd {
+    margin: 0 0 0 auto;
+    font: 760 21px/1.25 var(--sans);
+    font-variant-numeric: tabular-nums;
+    color: var(--ink);
+  }
+  .app-shell .pace-tool__results > div:last-child :is(dt, dd) { color: var(--category-record); }
+  .app-shell .pace-tool__tools { margin-top: 16px; }
+  .app-shell .pace-tool button.category-shortcut { background: var(--category-training-wash); }
+  .app-shell .pace-tool button.category-shortcut .category-shortcut__icon { background: transparent; }
+  .app-shell .pace-tool tr[data-current="true"] {
+    background: var(--category-record-wash);
+    color: var(--category-record);
+    font-weight: 760;
+  }
+  .app-shell .pace-tool__footer { font-size: 13px; }
+
+  .app-shell .game-lounge h1 { letter-spacing: 0; font-weight: 800; }
+  .app-shell .game-lounge__header:has(> span:only-child) { display: none; }
+  .app-shell .game-lounge__intro { padding-block: 20px; }
+  .app-shell .game-lounge__search { position: relative; }
+  .app-shell .game-lounge__search svg {
+    pointer-events: none;
+    position: absolute;
+    top: 50%;
+    left: 16px;
+    transform: translateY(-50%);
+    color: var(--ink-3);
+  }
+  .app-shell .game-lounge__search input {
+    padding-inline-start: 44px;
+    background: var(--surface);
+    font-size: 16px;
+  }
+  .app-shell .game-lounge__filters {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
+    padding: 4px;
+    border-radius: var(--r-task-surface);
+    background: var(--surface-2);
+  }
+  .app-shell .game-lounge__filters button {
+    background: transparent;
+    border: none;
+    padding: 6px 4px;
+    color: var(--ink-2);
+    font: 650 15px/1.4 var(--sans);
+  }
+  .app-shell .game-lounge__filters button[aria-pressed="true"] {
+    color: var(--category-training);
+    background: var(--surface);
+    font-weight: 780;
+  }
+  .app-shell .game-lounge__game { border-color: transparent; padding-block: 16px; }
+  .app-shell .game-lounge__game > svg { color: var(--category-training); }
+  .app-shell .game-lounge__game-copy small { font-size: 13px; }
+}
+@media screen and (max-width: 365px) {
+  .app-shell :is(.pace-tool__clock, .athlete-record-time) input { font-size: 18px; }
+  .app-shell .pace-tool__split-controls { grid-template-columns: 1fr; }
+}
+
+@media screen {
+  .app-shell :is(.record-reading__header, .training-content-header) {
+    min-height: 60px;
+    background: var(--surface);
+    border: 0;
+    color: var(--ink);
+    font: 730 16px/1.4 var(--sans);
+    padding-inline: 14px;
+  }
+  .app-shell :is(.record-reading__header, .training-content-header) button,
+  .app-shell .guide-screen__back {
+    border-radius: var(--r-action);
+    background: var(--surface-2);
+    color: var(--ink);
+  }
+  .app-shell .guide-screen__back { padding: 6px 12px; font: 670 15px/1.4 var(--sans); margin-block: 12px; }
+  .app-shell :is(.record-reading__subjects, .guide-screen__purpose).app-choice-group {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+    padding: 4px;
+    box-sizing: border-box;
+    background: var(--surface-2);
+    border-radius: var(--r-task-surface);
+  }
+  .app-shell .record-reading { --track-accent: var(--category-oracle); }
+  .app-shell .guide-screen { --track-accent: var(--category-training); }
+  .app-shell :is(.record-reading__subjects, .guide-screen__purpose).app-choice-group button.app-choice-control {
+    min-height: 44px;
+    border: 0;
+    border-radius: var(--r-action);
+    background: transparent;
+    color: var(--ink-2);
+    font: 630 15px/1.45 var(--sans);
+    padding: 6px;
+    justify-content: center;
+  }
+  .app-shell :is(.record-reading__subjects, .guide-screen__purpose).app-choice-group button.app-choice-control[aria-pressed="true"] {
+    background: var(--surface);
+    color: var(--track-accent);
+    font-weight: 760;
+  }
+  .app-shell .record-reading__field input {
+    font: 700 20px/1.4 var(--sans);
+    min-height: 56px;
+    border-radius: var(--r-action);
+    border-color: var(--line);
+  }
+  .app-shell .record-reading__primary:not(:disabled) {
+    background: var(--category-oracle);
+    border-color: transparent;
+    color: var(--surface);
+    min-height: 54px;
+    border-radius: var(--r-task-surface);
+  }
+  .app-shell .training-content-intro, .app-shell .training-lexicon__header,
+  .app-shell .training-lexicon__tools, .app-shell .training-lexicon__frequent {
+    border: 0;
+    padding-block: 16px 8px;
+  }
+  .app-shell .training-content-intro { padding-block: 18px; }
+  .app-shell .training-lexicon__tools label { color: var(--ink-2); font: 650 14px/1.45 var(--sans); }
+  .app-shell .training-lexicon__search-field {
+    border-color: var(--line);
+    border-radius: var(--r-action);
+    min-height: 52px;
+    font-size: 16px;
+  }
+  .app-shell .training-lexicon__search-field input:focus-visible { outline: none; }
+  .app-shell .training-lexicon__search-field:focus-within { outline-color: var(--track-focus); }
+  .app-shell .training-lexicon__frequent > div {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(132px, 100%), 1fr));
+    gap: 8px;
+  }
+  .app-shell .training-lexicon__frequent button.app-choice-control {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    justify-content: center;
+    align-items: flex-start;
+    text-align: left;
+    font-size: 15px;
+    padding: 12px;
+    min-height: 62px;
+    border: 0;
+    background: var(--surface);
+  }
+  .app-shell .training-lexicon__frequent small {
+    margin: 0;
+    font-size: 13px;
+    color: var(--category-training);
+    font-weight: 700;
+  }
+  .app-shell .training-lexicon__categories > div { gap: 8px; }
+  .app-shell .training-lexicon__categories button.app-choice-control { padding: 12px; font-size: 15px; }
+  .app-shell .training-content-screen > .training-content-basics-link { background: var(--category-training-wash); border-radius: var(--r-action); }
+  .app-shell .training-content-list { display: grid; gap: 10px; }
+  .app-shell .training-content-list .category-card {
+    border: none;
+    background: var(--surface);
+    border-radius: var(--r-task-surface);
+  }
+  .app-shell .training-content-article p { font-size: 16px; line-height: 1.7; }
+}
+
+@media screen {
+  .device-erase {
+    margin-top: 28px;
+    padding-top: 20px;
+    border-top: 1px solid var(--line);
+    color: var(--ink-2);
+  }
+  .device-erase > h2 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    color: var(--ink);
+    font: 750 18px/1.45 var(--sans);
+  }
+  .device-erase > h2 svg { color: var(--err); }
+  .device-erase > p { margin: 10px 0 0; font: 480 14px/1.65 var(--sans); word-break: keep-all; }
+  .device-erase :is(.device-erase__start, .device-erase__confirm) {
+    width: 100%;
+    min-height: 48px;
+    padding: 10px;
+    border-radius: var(--r-action);
+    color: var(--err);
+    background: var(--surface);
+    border: 1px solid currentColor;
+    font: 700 15px/1.4 var(--sans);
+  }
+  .device-erase .device-erase__start { margin-top: 14px; }
+  .device-erase .device-erase__confirm { background: var(--err); border-color: var(--err); color: var(--surface); }
+
+  .backup-restore { padding: 12px var(--track-gutter, 20px) 90px; }
+  .backup-restore__top { display: flex; align-items: center; gap: 10px; }
+  .backup-restore__top h1.app-heading { font: 800 21px/1.35 var(--sans); }
+  .backup-restore__picker { display: grid; gap: 6px; color: var(--ink-2); font: 550 14px/1.45 var(--sans); }
+  .backup-restore__picker label {
+    position: relative;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    min-height: 52px;
+    border-radius: var(--r-action);
+    font: 700 16px/1.45 var(--sans);
+    color: var(--surface);
+    background: var(--brand);
+  }
+  .backup-restore__picker label:focus-within { outline: 3px solid var(--ui-track-focus); outline-offset: 3px; }
+  .backup-restore__picker label:has(input:disabled) { background: var(--ink-3); }
+  .backup-restore__picker input[type="file"] {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+}

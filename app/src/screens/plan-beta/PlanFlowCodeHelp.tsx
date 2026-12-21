@@ -1,4 +1,5 @@
 import { createPortal } from "react-dom"
+import { CircleHelp } from "lucide-react"
 import { useLayoutEffect } from "react"
 import { GLOSSARY, type TermId } from "../../domain/glossary"
 import { PopCard, usePopover } from "../../components/Popover"
@@ -106,7 +107,7 @@ export function PlanFlowCodeHelp({
               <small>{secondaryEntry.code ?? secondary}</small>
             </span>
           )}
-          <span className="plan-flow-code-help__question">?</span>
+          <CircleHelp size={16} aria-hidden="true" />
         </span>
       </button>
       {variant === "legend" ? (

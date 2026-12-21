@@ -48,9 +48,12 @@ type DecoratedJournalPageFrameProps = {
   readonly date: string
   readonly state: DecorationState
   readonly children: React.ReactNode
+  /** Editor controls must remain outside the inert reading layer. */
+  readonly editorAction?: React.ReactNode
   readonly pageTopRef?: React.Ref<HTMLDivElement>
   readonly frameTopRef?: React.Ref<HTMLElement>
   readonly editable?: boolean
+  readonly lockContent?: boolean
   readonly hideDecorations?: boolean
   readonly selectedIndex?: number | null
   readonly onSelectPlacement?: (index: number) => void
@@ -606,9 +609,11 @@ export function DecoratedJournalPageFrame({
   date,
   state,
   children,
+  editorAction,
   pageTopRef,
   frameTopRef,
   editable = false,
+  lockContent = editable,
   hideDecorations = false,
   selectedIndex = null,
   onSelectPlacement,
@@ -621,12 +626,12 @@ export function DecoratedJournalPageFrame({
   /* 드래그 중 중앙 자석이 붙은 축에만 가이드라인을 그린다. */
   const [guides, setGuides] = React.useState<Guides>({ vertical: false, horizontal: false })
   const contentBodyRef = React.useRef<HTMLDivElement>(null)
-  React.useEffect(() => {
+  React.useLayoutEffect(() => {
     const body = contentBodyRef.current
     if (body === null) return
-    if (editable) body.setAttribute("inert", "")
+    if (lockContent) body.setAttribute("inert", "")
     else body.removeAttribute("inert")
-  }, [editable])
+  }, [lockContent])
   const theme = decorationCatalogItem(state.equipped.themeId)
   const avatar = state.equipped.avatarId === null
     ? undefined
@@ -685,6 +690,7 @@ export function DecoratedJournalPageFrame({
           {children}
         </div>
       </div>
+      {editorAction}
       {editable && (guides.vertical || guides.horizontal) && (
         <div className="decorated-journal-page__guides" aria-hidden="true" data-testid="journal-decoration-guides">
           {guides.vertical && <span className="decorated-journal-page__guide decorated-journal-page__guide--vertical" />}

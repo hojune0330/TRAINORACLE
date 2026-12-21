@@ -1,5 +1,5 @@
 import React from "react"
-import { ArrowLeft, CalendarDays, Layers, Plus, RefreshCw } from "lucide-react"
+import { ArrowLeft, CalendarDays, ChevronRight, Layers, Plus, RefreshCw } from "lucide-react"
 import { useDomainNavigation } from "../components/DomainNavigation"
 import { ViewSwitcher } from "../components/ViewSwitcher"
 import {
@@ -287,12 +287,14 @@ export function JournalArchive({
                 calendarReturn={calendarReturn} onCalendarReturnConsumed={onCalendarReturnConsumed}
                 selectedDate={nav.date} onSelectedDateChange={nav.selectDate} onMonthChange={nav.selectMonth} />
             </CalendarDecorationFrame>}
-          {entries.length === 0 && readiness === "READY" && <div className="journal-archive__empty-actions">
+          {entries.length === 0 && readiness === "READY" && <button type="button" className="journal-archive__empty-actions track-control"
+            aria-label="일지가 쌓인 예시 보기" onClick={() => setEmptyView("example")}>
             {!emptyIllustrationFailed && <img className="journal-archive__empty-illustration"
               src={`${import.meta.env.BASE_URL}illustrations/journal-empty-v1.png`} alt="" width={64} height={64}
               loading="lazy" onError={() => setEmptyIllustrationFailed(true)} />}
-            <button type="button" className="calendar-range-return" aria-label="일지가 쌓인 예시 보기" onClick={() => setEmptyView("example")}>일지 예시</button>
-          </div>}
+            <span><strong>일지 예시</strong><small>운동 기록이 쌓인 달력 보기</small></span>
+            <ChevronRight size={19} aria-hidden="true"/>
+          </button>}
           </>}
           {archive.months.length > 0 && !exampleVisible && (
             <InfoDisclosure title="다른 달 찾기" purpose="actions">

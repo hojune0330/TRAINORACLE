@@ -63,6 +63,22 @@ export type PlanScheduleDay = {
 }
 type ScheduleDay = PlanScheduleDay
 
+function DayRoles({ day, id }: { day: ScheduleDay; id: string }) {
+  if (!day.sessions.length) return <small id={id}>없음</small>
+  return <small className="plan-date-rail__roles" id={id}>
+    {day.sessions.map(session => {
+      const tone = plannedCalendarTone(session)
+      const label = CALENDAR_TRAINING_LABELS[tone]
+      return <span key={session.slot} data-tone={tone}>
+        <CalendarRoleIcon tone={tone} />
+        <span className={day.sessions.length > 1 ? "plan-date-rail__slot-label" : undefined}>
+          {day.sessions.length > 1 && sessionSlotLabel(session.slot) + " "}{label}
+        </span>
+      </span>
+    })}
+  </small>
+}
+
 function prescriptionCalendarAmount(session: PlanSession): string {
   const prescription = session.prescription
   const range = (minimum: number, maximum: number) => minimum === maximum ? `${minimum}` : `${minimum}–${maximum}`
@@ -531,16 +547,21 @@ export function PlanSchedulePreview({
         )}
         {prescriptionCalendar && previewDisplayMode === "swipe" && <div
           ref={dateRailRef} className="plan-date-rail" role="group" aria-label="훈련 날짜 선택">
-          {days.map(({ date, day }, index) => <button key={date} type="button"
-            data-date={date}
-            aria-label={`${calendarDateLabel(date)} 선택`}
-            aria-pressed={index === activeDayIndex}
-            aria-current={date === today ? "date" : undefined}
-            onClick={() => moveToDay(index)}>
-            <span>{WEEKDAYS[isoToDate(date).getDay()]?.slice(0, 1)}</span>
-            <strong>{isoToDate(date).getDate()}</strong>
-            <small>{date === today ? "오늘" : day === 1 || date.endsWith("-01") ? `${isoToDate(date).getMonth() + 1}월` : ""}</small>
-          </button>)}
+          {days.map((item, index) => {
+            const { date } = item
+            const roleId = `${scheduleId}-roles-${index}`
+            return <button key={date} type="button"
+              data-date={date}
+              aria-describedby={roleId}
+              aria-label={`${calendarDateLabel(date)} 선택`}
+              aria-pressed={index === activeDayIndex}
+              aria-current={date === today ? "date" : undefined}
+              onClick={() => moveToDay(index)}>
+              <span>{date === today ? "오늘" : date.endsWith("-01") ? `${isoToDate(date).getMonth() + 1}월` : WEEKDAYS[isoToDate(date).getDay()]?.slice(0, 1)}</span>
+              <strong>{isoToDate(date).getDate()}</strong>
+              <DayRoles day={item} id={roleId} />
+            </button>
+          })}
         </div>}
         {renderSelectedDay ? selectedInPlan && renderSelectedDay(days[selectedDayIndex]!) : <ol
           ref={scheduleRef}
@@ -662,7 +683,7 @@ export function PlanSchedulePreview({
           footer={renderSessionFooter?.(session)}
           action={renderSessionAction?.(session, leave)}
           returnedFromJournal={focusSession?.day === session.day && focusSession.slot === session.slot}
-          hideMemoDate={(readerDay?.sessions.length ?? 0) > 1 && isValidIsoDate(reader.date)}
+          hideMemoDate={isValidIsoDate(reader.date)}
           allowMemoExport={allowMemoExport} />)}
         {!readerDay?.sessions.length && <p>이 계획에는 이날 예정된 훈련이 없어요.</p>}
         {journalEntries.some(entry => entry.date === reader.date) || (journalEntriesComplete && readerJournalDate === reader.date)

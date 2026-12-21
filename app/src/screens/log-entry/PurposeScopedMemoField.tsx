@@ -183,7 +183,7 @@ export function PurposeScopedMemoField({
         className={compactLabel ? "memo-input__home-paper" : "paper-grid"}
         style={{
         ...inputStyle(), fontFamily: "var(--sans)",
-          ...(compactLabel ? { background: undefined, borderColor: "var(--paper-edge)", padding: "var(--space-3)", fontSize: "max(16px, var(--fs-body))", lineHeight: "var(--home-memo-line-height)" } : { fontSize: 18, lineHeight: 1.4 }),
+          ...(compactLabel ? { background: undefined, borderColor: undefined, padding: "var(--space-3)", fontSize: "max(16px, var(--fs-body))", lineHeight: "var(--home-memo-line-height)" } : { fontSize: 18, lineHeight: 1.4 }),
           color: "var(--ink-blue)", resize: "none",
         }}
       />

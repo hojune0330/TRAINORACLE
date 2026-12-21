@@ -16,16 +16,17 @@ type TaskFlowStepProps = {
   readonly onBack?: () => void
   readonly busy?: boolean
   readonly className?: string
+  readonly scrollFrom?: React.RefObject<HTMLElement>
   readonly motion?: TaskStepMotion
   readonly headingAccessory?: React.ReactNode
 }
 
 /** Presentation only: each form owns its answers, validation, draft and save. */
-export function TaskFlowStep({ stepKey, title, children, summary, summaryFirst = false, actions, onBack, busy = false, className, motion = "replace", headingAccessory }: TaskFlowStepProps) {
+export function TaskFlowStep({ stepKey, title, children, summary, summaryFirst = false, actions, onBack, busy = false, className, motion = "replace", headingAccessory, scrollFrom }: TaskFlowStepProps) {
   const titleId = React.useId()
   const stageRef = React.useRef<HTMLElement>(null)
   const titleRef = React.useRef<HTMLHeadingElement>(null)
-  useActiveContentScroll(stepKey, stageRef, titleRef)
+  useActiveContentScroll(stepKey, scrollFrom ?? stageRef, titleRef)
   const reducedMotion = useTaskStepMotion(stepKey, stageRef, motion)
   const previousFocusKey = React.useRef(stepKey)
   React.useLayoutEffect(() => {

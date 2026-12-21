@@ -20,29 +20,12 @@ export interface IndexCardProps {
 
 export function IndexCard({ date, dow, weather, cycleDay, cycleSuffix, season }: IndexCardProps) {
   return (
-    <div style={{
-      background: "var(--surface)",
-      border: "1px solid var(--ink)",
-      padding: "11px 14px",
-      display: "grid",
-      gridTemplateColumns: "1fr auto",
-      gap: 8,
-      alignItems: "baseline",
-    }}>
+    <div className="journal-index">
       <div>
-        <div style={{
-          fontFamily: "var(--mono)", fontSize: 11, fontWeight: 600,
-          letterSpacing: "0.14em", textTransform: "uppercase", color: "var(--ink)",
-        }}>{date}</div>
-        <div style={{
-          fontFamily: "var(--mono)", fontSize: 9.5, color: "var(--ink-3)",
-          letterSpacing: "0.12em", textTransform: "uppercase", marginTop: 2,
-        }}>{dow}{weather ? ` · ${weather}` : ""}</div>
+        <div className="journal-index__date">{date}</div>
+        <div className="journal-index__day">{dow}{weather && `, ${weather}`}</div>
       </div>
-      <div style={{
-        fontFamily: "var(--mono)", fontSize: 10, color: "var(--ink-3)",
-        letterSpacing: "0.06em", textAlign: "right", lineHeight: 1.5,
-      }}>
+      <div className="journal-index__season">
         {cycleDay && (
           <div>
             {formatCycleDayLabel(cycleDay)}

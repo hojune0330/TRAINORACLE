@@ -69,6 +69,16 @@ const buckets = [
 ] satisfies readonly TrendBucket[]
 
 describe("monthly trend bar presentation", () => {
+  it.each(["MOOD", "PAIN_MAX"] as const)("keeps %s on its five-point scale when all recorded values are low", metric => {
+    const scores = buckets.map(bucket => bucket.kind === "DATA" ? {
+      ...bucket, unit: metric === "MOOD" ? "MOOD_5" as const : "PAIN_5" as const,
+      min: 2, median: 2, max: 2,
+    } : bucket)
+    const { container } = render(<MonthlyTrendBars buckets={scores} metric={metric} metricLabel={metric} />)
+    expect(container.querySelector(".monthly-trend-bars__bar")).toHaveStyle({ height: "21.6px" })
+    expect(screen.getByText("없음")).toBeVisible()
+  })
+
   it("keeps bar lengths exactly proportional while showing values and missing state", () => {
     const { container } = render(
       <MonthlyTrendBars buckets={buckets} metric="DISTANCE_KM" metricLabel="거리" />,

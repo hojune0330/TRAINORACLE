@@ -95,6 +95,14 @@ describe("app shell return state", () => {
 })
 
 describe("bottom navigation context", () => {
+  it("highlights Journal in a recent entry while keeping Home a working destination", () => {
+    const reader = { ...INITIAL_VIEW_STATE, detailDate: "2026-12-21" }
+    expect(tabForChrome(reader)).toBe("journal")
+    expect(shouldResetTabView(reader, "home", false)).toBe(true)
+    expect(tabForChrome(INITIAL_VIEW_STATE)).toBe("home")
+    expect(shouldResetTabView(INITIAL_VIEW_STATE, "home", false)).toBe(false)
+  })
+
   it.each(["quick-session", "post-session", "evening"] as const)(
     "shows %s as journal work instead of a race record",
     (entryType) => {

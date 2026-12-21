@@ -1,5 +1,5 @@
 import React from "react"
-import { ChevronLeft, ChevronRight, MessageCircle, Pause, Play, X } from "lucide-react"
+import { ChevronDown, ChevronLeft, ChevronRight, MessageCircle, Pause, Play, X } from "lucide-react"
 import type { VisualTrainingGuideData, VisualTrainingStep } from "../domain/visual-training-guide"
 import { ContextualIllustration } from "./ContextualIllustration"
 import { useCalendarMotion } from "../hooks/useCalendarMotion"
@@ -9,6 +9,7 @@ import "../styles/visual-training-guide.css"
 
 type Props = {
   readonly guide: VisualTrainingGuideData
+  readonly initiallyExpanded?: boolean
   readonly selectedIndex?: number
   readonly onSelect?: (index: number) => void
   readonly disabled?: boolean
@@ -33,11 +34,11 @@ function StepArtwork({ kind }: { readonly kind: VisualTrainingStep["kind"] }) {
     : kind === "preparation" || kind === "cooldown" ? "pace-stopwatch" : "running-shoe"} />
 }
 
-function Guide({ guide, selectedIndex, onSelect, disabled = false, onOpenExplanation }: Props) {
+function Guide({ guide, selectedIndex, onSelect, disabled = false, initiallyExpanded = true, onOpenExplanation }: Props) {
   const { reduced } = useCalendarMotion()
   const [localIndex, setLocalIndex] = React.useState(0)
   const [playing, setPlaying] = React.useState(false)
-  const [expanded, setExpanded] = React.useState(true)
+  const [expanded, setExpanded] = React.useState(initiallyExpanded)
   const [explaining, setExplaining] = React.useState(false)
   const [invalidated, setInvalidated] = React.useState(false)
   const headingId = React.useId(), panelId = React.useId()
@@ -68,13 +69,24 @@ function Guide({ guide, selectedIndex, onSelect, disabled = false, onOpenExplana
   React.useLayoutEffect(() => {
     const button = list.current?.querySelector<HTMLElement>('[aria-pressed="true"]')
     const row = button?.closest<HTMLElement>(".visual-guide__steps")
-    if (!button || !row) return
+    if (!button || !row || !expanded || row.scrollWidth <= row.clientWidth) return
     const b = button.getBoundingClientRect(), r = row.getBoundingClientRect()
-    // Move only this horizontal diagram. Never scroll the surrounding reader.
-    if (b.left < r.left) row.scrollLeft -= r.left - b.left
-    else if (b.right > r.right) row.scrollLeft += b.right - r.right
-  }, [activeIndex])
+    // Keep the reader's vertical position. The first and last steps stop at the edges.
+    const left = row.scrollLeft + b.left + b.width / 2 - r.left - r.width / 2
+    row.scrollTo?.({ left, behavior: reduced ? "instant" : "smooth" })
+  }, [activeIndex, expanded, reduced])
   const move = (index: number) => { setPlaying(false); if (index !== activeIndex) select(index) }
+  const stepKey = (event: React.KeyboardEvent<HTMLButtonElement>, index: number) => {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
+    const next = event.key === "ArrowRight" ? index + 1 : event.key === "ArrowLeft" ? index - 1 : null
+    if (next === null) return
+    const target = list.current?.querySelectorAll<HTMLButtonElement>(".visual-guide__steps button").item(next)
+    if (target && !target.disabled) {
+      event.preventDefault()
+      move(next)
+      target.focus()
+    }
+  }
   const groups: { name: string; indices: number[] }[] = []
   guide.steps.forEach((step, index) => {
     const previous = groups[groups.length - 1]
@@ -86,7 +98,7 @@ function Guide({ guide, selectedIndex, onSelect, disabled = false, onOpenExplana
   return <section className="visual-guide" aria-labelledby={headingId} data-layout={guide.layout ?? "sequence"}
     data-training-visual-interactive="true" data-reduced-motion={reduced}>
     <details open={expanded} onToggle={event => setExpanded(event.currentTarget.open)}>
-      <summary><span id={headingId}>{guide.title}</span><span className="visual-guide__context">{guide.contextLabel}</span></summary>
+      <summary><span id={headingId}>{guide.title}</span><span className="visual-guide__context">{guide.contextLabel}</span><ChevronDown size={18} aria-hidden="true" /></summary>
       {guide.summary && <p className="visual-guide__summary">{guide.summary}</p>}
       <div ref={list} className="visual-guide__diagram" onPointerDown={() => setPlaying(false)} onWheel={() => setPlaying(false)}>
         {groups.map((group, groupIndex) => <div className="visual-guide__lane" key={groupIndex}>
@@ -96,7 +108,7 @@ function Guide({ guide, selectedIndex, onSelect, disabled = false, onOpenExplana
               const step = guide.steps[index]!
               return <li key={step.id}><button type="button" aria-pressed={activeIndex === index} disabled={disabled}
                 aria-label={[index + 1, step.label, step.amount, ...(step.details ?? [])].join(" ")}
-                aria-controls={panelId} onClick={() => move(index)} data-kind={step.kind}>
+                aria-controls={panelId} onClick={() => move(index)} onKeyDown={event => stepKey(event, index)} data-kind={step.kind}>
                 <span className="visual-guide__step-top"><span>{index + 1}</span><StepArtwork kind={step.kind} /></span>
                 <strong>{step.label}</strong><span>{step.amount}</span>
                 {step.details?.map((detail, i) => <span className="visual-guide__step-detail" key={i}>{detail}</span>)}

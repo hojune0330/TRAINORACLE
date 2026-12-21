@@ -40,6 +40,7 @@ import { hasCorosMcpCallback } from "./domain/account/coros-mcp-integration"
 import { refreshAccountJournalRecordsForImport } from "./domain/account/account-journal-record-service"
 import { loungeEntryIntent } from "./domain/lounge/entry-intent"
 import { loadEntries, localOnlyCount, todayISO } from "./domain/journal-store"
+import { clearJournalDecorationAutoOpen, requestJournalDecorationAutoOpen } from "./domain/journal-decoration-intent"
 import type { JournalEntry } from "./domain/journal-store"
 import { awardJournalEntry, type EngagementAwardResult } from "./domain/engagement"
 import { ACCOUNT_REWARD_EVENT, accountRewardsEnabled, accountRewardStatus, readAccountRewardSummary, hydrateAccountRewards } from "./domain/account/account-reward-service"
@@ -732,6 +733,7 @@ export function AppShell({ multiPlanRuntime, systemStatus }: {
       pendingJournalSection.current = null
       analysisReturnContext.current = undefined
       setOracleHubSection("training")
+      clearJournalDecorationAutoOpen()
       pendingReward.current = null; confirmedSaveEffects.current = null; oracleInputRef.current = null; decorationReturn.current = null; setDecorationInitialDate(undefined); setSavedToast(null); setHomeMemoReceipt(null); setHomeMemoNotice(null); setAnalysisContext(undefined)
       oraclePlanForwardRef.current = null
       paceRequestRef.current = null
@@ -920,6 +922,36 @@ export function AppShell({ multiPlanRuntime, systemStatus }: {
       enterDomain("oracle", undefined, context ?? undefined)
     }, false)
   }
+  const openSavedJournal = (decorate = false) => {
+    const savedJournal = savedToast?.savedJournal
+    const date = savedJournal?.date ?? savedToast?.receipt.savedDate
+    if (!date || !loadEntries().some(entry => entry.date === date
+      && (!savedJournal || entry.id === savedJournal.id && entry.kind === savedJournal.kind))) return
+    runViewTransition("push", () => {
+      const recording = recordingOrigin.current
+      // A first entry replaces the sample. Only an unfinished draft returns to that sample.
+      const studio = recording?.utilityView === "rewards" ? decorationReturn.current : null
+      const source = recording && studio && studio.owner === recording.owner
+        ? { ...recording, view: studio.view, utilityView: studio.utility, scroll: studio.scroll,
+            focusLabel: studio.focusLabel, focusText: studio.focusText } : recording
+      const origin = source && source.owner === activeLocalAccount()
+        ? captureDomainOrigin(domainVisit.current?.token ?? null, source) : undefined
+      if (studio && origin) {
+        decorationReturn.current = null
+        setDecorationInitialDate(undefined)
+      }
+      if (origin && recording && window.history.state?.recordingDraft === recording.token) {
+        const { recordingDraft: _recording, journalDecorationEditor: _editor, ...state } = window.history.state
+        window.history.replaceState(state, "", window.location.href)
+      }
+      setSavedToast(null)
+      if (decorate) requestJournalDecorationAutoOpen(date)
+      else clearJournalDecorationAutoOpen()
+      enterDomain("journal", undefined, undefined, origin)
+      setV({ ...viewForTab("journal"), detailDate: date, detailEntryId: savedJournal?.id })
+    })
+  }
+
   const openDecorationStudio = (date?: string) => runViewTransition("push", () => {
     const active = document.activeElement instanceof HTMLElement ? document.activeElement : null
     decorationReturn.current = { owner: activeLocalAccount(), view: v, utility: utilityView, scroll: scrollRegionRef.current?.scrollTop ?? 0, focusLabel: active?.getAttribute("aria-label") ?? null, focusText: active?.textContent?.trim() ?? null }
@@ -1614,6 +1646,7 @@ export function AppShell({ multiPlanRuntime, systemStatus }: {
   } else if (v.tab === "home" && utilityView === "rewards") {
     screen = <DeferredMobileScreens.JournalRewards
       onBack={closeDecorationStudio}
+      onWriteToday={() => startRecording("quick-session")}
       initialDate={decorationInitialDate}
       previewMonth={decorationReturn.current?.view.archiveSelection?.selectedMonth ?? undefined}
       onOpenMore={() => runViewTransition("push", () => { setUtilityOrigin("home"); setUtilityView("more") })}
@@ -1886,6 +1919,20 @@ export function AppShell({ multiPlanRuntime, systemStatus }: {
   } : activeDomain === "games" ? { domain: "games", current: "games", onSelect: () => undefined } : null
   const currentDock = fallbackDock?.domain === "oracle" || fallbackDock?.domain === "journal" ? fallbackDock
     : publishedDock?.state.domain === activeDomain ? publishedDock.state : fallbackDock
+  const browsingOracle = oracleSectionOpen && overlay.stage === "overview" && !runBtiProfileEntry
+  // Keep destinations in the same position while browsing. Editors, history
+  // details and games keep their existing contextual back/exit controls.
+  const browseWithMainTabs = (overlay === null || browsingOracle) && v.detailDate === null &&
+    (v.tab === "trends" || (v.tab === "journal" && !v.bodyHistoryPartId))
+  const selectMainTab = (tab: AppTab) => {
+    if (browseWithMainTabs && v.tab === tab) {
+      if (tab === "trends" && browsingOracle) return switchOracleSection("training")
+      if (tab === "journal" && v.journalSection === "BODY") return switchJournalSection("JOURNAL")
+      if (scrollRegionRef.current) scrollRegionRef.current.scrollTop = 0
+      return
+    }
+    goTab(tab)
+  }
   return (
     <MultiPlanEvidenceContext.Provider value={multiPlanRuntime?.readMultiAdjustedEvidenceV3}>
     <DomainNavigationProvider publish={publishDock} onRecord={() => startRecording()}>
@@ -1902,32 +1949,15 @@ export function AppShell({ multiPlanRuntime, systemStatus }: {
       onDismissToast={() => setSavedToast(null)}
       onRetryReward={retrySavedReward}
       onOpenTrends={goTrendsFromReceipt}
-      onDecorateSaved={() => { const date = savedToast?.receipt.savedDate; if (date && loadEntries().some(entry => entry.date === date)) openDecorationStudio(date) }}
-      onOpenSaved={() => {
-        const savedJournal = savedToast?.savedJournal
-        const date = savedJournal?.date ?? savedToast?.receipt.savedDate
-        if (!date || !loadEntries().some(entry => entry.date === date
-          && (!savedJournal || entry.id === savedJournal.id && entry.kind === savedJournal.kind))) return
-        runViewTransition("push", () => {
-          const recording = recordingOrigin.current
-          const origin = recording && recording.owner === activeLocalAccount()
-            ? captureDomainOrigin(domainVisit.current?.token ?? null, recording) : undefined
-          if (origin && recording && window.history.state?.recordingDraft === recording.token) {
-            const { recordingDraft: _recording, ...state } = window.history.state
-            window.history.replaceState(state, "", window.location.href)
-          }
-          setSavedToast(null)
-          enterDomain("journal", undefined, undefined, origin)
-          setV({ ...viewForTab("journal"), detailDate: date, detailEntryId: savedJournal?.id })
-        })
-      }}
+      onDecorateSaved={() => openSavedJournal(true)}
+      onOpenSaved={() => openSavedJournal()}
       onOpenBackup={() => {
         setSavedToast(null)
         openRestore()
       }}
-      onTab={goTab}
+      onTab={selectMainTab}
       onStartRecording={() => startRecording()}
-      domainDock={currentDock ? { state: currentDock, hasOrigin: domainVisit.current !== null && !domainVisit.current.direct, onExit: exitDomain } : undefined}
+      domainDock={currentDock ? { state: currentDock, hasOrigin: domainVisit.current !== null && !domainVisit.current.direct, onExit: exitDomain, inline: browseWithMainTabs } : undefined}
       hideTabBar={v.tab === "log" || (overlay !== null && overlay.kind !== "oracle" && !oracleSectionOpen)
         || currentDock?.hidden === true}
       wideTask={overlay === null && (v.tab === "log" || v.tab === "plan")}

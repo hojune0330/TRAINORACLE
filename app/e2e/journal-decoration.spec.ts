@@ -110,7 +110,7 @@ test("uses a three-column material drawer with inline purchase and temporary hov
   await drawer.getByRole("button", { name: "하늘 일지 테마 12P로 받기" }).hover()
   await page.waitForTimeout(650)
   await expect(page.locator("[data-testid='journal-page-theme']").locator("xpath=ancestor::section[1]")).toHaveAttribute("data-theme-id", "THEME_SKY_JOURNAL")
-  await drawer.getByRole("button", { name: "테마", exact: true }).hover()
+  await page.getByRole("button", { name: "페이지 테마 도구" }).hover()
   await expect(page.locator("[data-testid='journal-page-theme']").locator("xpath=ancestor::section[1]")).toHaveAttribute("data-theme-id", "THEME_TRACK_NOTEBOOK")
 
   const dawnTheme = drawer.getByRole("button", { name: "새벽 러닝 12P로 받기" })
@@ -257,7 +257,7 @@ test("keeps the mobile canvas visible, traps focus, and keeps all topbar actions
   const lastFocusable = editor.getByRole("button", { name: "글자색 도구" })
   await lastFocusable.focus()
   await page.keyboard.press("Tab")
-  await expect(editor.getByRole("button", { name: "일지", exact: true })).toBeFocused()
+  await expect(editor.getByRole("button", { name: "꾸미기 편집기 닫기" })).toBeFocused()
   await page.keyboard.press("Shift+Tab")
   await expect(lastFocusable).toBeFocused()
 
@@ -285,7 +285,7 @@ test("keeps the mobile canvas visible, traps focus, and keeps all topbar actions
   await page.getByRole("button", { name: "꾸미기 되돌리기" }).click()
   await expect(page.getByRole("button", { name: "꾸미기 다시 실행" })).toBeVisible()
 
-  const topbarRows = await page.locator(".journal-decoration-editor__topbar").evaluate((topbar) => {
+  const topbarRows = await page.locator(".journal-decoration-unified__header .studio-heading").evaluate((topbar) => {
     const top = topbar.getBoundingClientRect()
     const actions = Array.from(topbar.querySelectorAll<HTMLElement>("button")).map((button) => button.getBoundingClientRect())
     return {
@@ -654,4 +654,34 @@ test("does not hijack Ctrl+Z as decoration undo while typing in the text sticker
     return raw?.includes('"itemId":"EMOJI_FIRE"') ?? false
   }, DECORATION_KEY_V3)
   expect(fireKept).toBe(true)
+})
+
+test("four quick stickers fit the date margin without covering the diary on a small screen", async ({ page }) => {
+  await seedEntry(page, "margin-safe-entry", "Safe placement")
+  await page.setViewportSize({ width: 320, height: 640 })
+  await page.goto("/?app=1")
+  await page.getByRole("button", { name: "남긴 기록 1개", exact: true }).click()
+  await page.getByRole("button", { name: "일지 꾸미기 열기" }).click()
+
+  const paper = page.locator(".journal-decoration-workspace--open .decorated-journal-page")
+  for (const name of ["맑은 날", "러닝화 한 켤레", "물병", "스톱워치 낙서"]) {
+    await page.getByRole("button", { name: name + " 바로 붙이기", exact: true }).click()
+    await expect(paper.locator('.decorated-journal-page__free-item[data-selected="true"]')).toHaveCount(1)
+    await paper.click({ position: { x: 7, y: 23 } })
+  }
+  await page.getByRole("button", { name: "꾸미기 완료" }).click()
+  const stickers = page.locator(".decorated-journal-page__free-item--readonly")
+  await expect(stickers).toHaveCount(4)
+  const margin = await page.locator(".journal-detail-page__date").boundingBox()
+  expect(margin).not.toBeNull()
+  const boxes = await stickers.evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect().toJSON()))
+  let right = 0
+  for (const box of boxes.sort((a, b) => a.left - b.left)) {
+    expect(box.top).toBeGreaterThanOrEqual(margin!.y)
+    expect(box.bottom).toBeLessThanOrEqual(margin!.y + margin!.height)
+    expect(box.left).toBeGreaterThanOrEqual(right)
+    expect(box.right).toBeLessThanOrEqual(320)
+    right = box.right
+  }
+  await page.getByRole("button", { name: "이 일지 지우기" }).click({ trial: true })
 })

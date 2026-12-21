@@ -3,7 +3,7 @@ import {
   ArrowLeft,
   BookOpen,
   Check,
-  ChevronUp,
+  ChevronDown,
   ClipboardPaste,
   Copy,
   Gift,
@@ -12,13 +12,10 @@ import {
   LockKeyhole,
   Palette,
   PenLine,
-  Redo2,
   Smile,
   Sticker,
   Type,
-  Undo2,
   UserRoundX,
-  X,
 } from "lucide-react"
 import React from "react"
 import { calendarReducedMotion } from "../../hooks/useCalendarMotion"
@@ -33,7 +30,8 @@ import {
   collectionSubtitle,
   collectionVisibleInShop,
 } from "../../domain/decorations"
-import type { DecorationCatalogItem, DecorationCollection } from "../../domain/decorations"
+import type { DecorationCatalogItem, DecorationCollection, TextInkId } from "../../domain/decorations"
+import { StickerInkChoices } from "./JournalTextStickerSheet"
 
 type DrawerFilter =
   | "ALL"
@@ -102,13 +100,17 @@ function pointAcquisition(item: DecorationCatalogItem): boolean {
 function EmojiStickerGrid({
   items,
   pageItemCounts,
+  calendarMode,
   blockedReason,
+  sample,
   onApply,
   onUnavailable,
 }: {
   readonly items: readonly DecorationCatalogItem[]
   readonly pageItemCounts: ReadonlyMap<string, number>
+  readonly calendarMode: boolean
   readonly blockedReason: string | null
+  readonly sample: boolean
   readonly onApply: (item: DecorationCatalogItem) => void
   readonly onUnavailable: (message: string) => void
 }) {
@@ -116,7 +118,7 @@ function EmojiStickerGrid({
   return (
     <section className="journal-decoration-toolbar__emoji-section" aria-labelledby="decoration-emoji-title">
       <h3 id="decoration-emoji-title">이모지 스티커</h3>
-      <small>{`한 페이지에 장식 ${MAX_DECORATION_ITEMS_PER_PAGE}개까지`}</small>
+      {!sample && <small>{calendarMode ? "위아래 여백에 각각 3개까지" : `한 페이지에 장식 ${MAX_DECORATION_ITEMS_PER_PAGE}개까지`}</small>}
       <div className="journal-decoration-toolbar__emoji-grid" role="group" aria-label="이모지 스티커">
         {items.map((item) => {
           const count = pageItemCounts.get(item.id) ?? 0
@@ -127,7 +129,7 @@ function EmojiStickerGrid({
               data-used={count > 0 ? "true" : undefined}
               data-blocked={blockedReason === null ? undefined : "true"}
               aria-disabled={blockedReason === null ? undefined : "true"}
-              aria-label={`${item.name} 이모지 붙이기${count > 0 ? `, 현재 ${count}개` : ""}${blockedReason === null ? "" : `, ${blockedReason}`}`}
+              aria-label={`${item.name} 이모지 ${sample ? "예시에 붙이기" : "붙이기"}${count > 0 ? `, 현재 ${count}개` : ""}${blockedReason === null ? "" : `, ${blockedReason}`}`}
               onClick={() => blockedReason === null ? onApply(item) : onUnavailable(blockedReason)}
             >
               <span aria-hidden="true">{item.emoji}</span>
@@ -145,6 +147,7 @@ function MaterialTile({
   active,
   owned,
   count,
+  sample,
   previewing,
   blockedReason,
   onActivate,
@@ -155,6 +158,7 @@ function MaterialTile({
   readonly active: boolean
   readonly owned: boolean
   readonly count: number
+  readonly sample: boolean
   readonly previewing: boolean
   readonly blockedReason: string | null
   readonly onActivate: () => void
@@ -197,7 +201,7 @@ function MaterialTile({
     if (previewingRef.current) onPreviewEndRef.current()
   }, [])
 
-  const statusLabel = blockedReason !== null
+  const statusLabel = sample ? "예시에 적용" : blockedReason !== null
     ? `사용할 수 없음, ${blockedReason}`
     : !owned
       ? acquisitionLabel(item.acquisition)
@@ -253,7 +257,7 @@ function MaterialTile({
             : <><Gift size={12} /> {item.acquisition.kind === "SEASON" ? "시즌" : "보상"}</>}
         </span>
       )}
-      {!owned && <span className="journal-decoration-reward-material__action" aria-hidden="true">
+      {!owned && !sample && <span className="journal-decoration-reward-material__action" aria-hidden="true">
         {pointAcquisition(item) ? "받기" : "조건 보기"}
       </span>}
       {owned && active && item.compatibleSlots.length === 0 && (
@@ -266,6 +270,9 @@ function MaterialTile({
 
 type JournalDecorationToolbarProps = {
   readonly hasEntries: boolean
+  readonly sample?: boolean
+  readonly selectedTextInk?: TextInkId | undefined
+  readonly onPickTextInk?: ((ink: TextInkId) => void) | undefined
   readonly items: readonly DecorationCatalogItem[]
   readonly open: boolean
   readonly renderLauncher?: boolean
@@ -276,8 +283,7 @@ type JournalDecorationToolbarProps = {
   readonly bundlePurchasesEnabled: boolean
   readonly purchasableItemIds: ReadonlySet<string>
   readonly pageItemCounts: ReadonlyMap<string, number>
-  readonly canUndo: boolean
-  readonly canRedo: boolean
+  readonly canPlace?: boolean
   readonly selectedIndex: number | null
   readonly placementCount: number
   readonly clipboardAvailable: boolean
@@ -289,7 +295,6 @@ type JournalDecorationToolbarProps = {
   readonly onApply: (item: DecorationCatalogItem) => void
   readonly onPurchase: (item: DecorationCatalogItem) => void
   readonly onPurchaseBundle: (collection: DecorationCollection) => void
-  readonly onClose: () => void
   readonly onDrawerClose: () => void
   readonly onDrawerOpen: () => void
   readonly onOpen: () => void
@@ -297,8 +302,6 @@ type JournalDecorationToolbarProps = {
   readonly onPreviewEnd: () => void
   readonly onUnavailable: (message: string) => void
   readonly onClearAvatar: () => void
-  readonly onUndo: () => void
-  readonly onRedo: () => void
   readonly onMoveBackward: () => void
   readonly onMoveForward: () => void
   readonly onCopySelected: () => void
@@ -322,7 +325,6 @@ export function JournalDecorationLauncher({ onOpen }: { readonly onOpen: () => v
 }
 
 export function JournalDecorationToolbar(props: JournalDecorationToolbarProps) {
-  const closeButtonRef = React.useRef<HTMLButtonElement>(null)
   const drawerRef = React.useRef<HTMLElement>(null)
   const drawerId = React.useId()
   const [toolFilter, setToolFilter] = React.useState<DrawerFilter>("ALL")
@@ -330,7 +332,6 @@ export function JournalDecorationToolbar(props: JournalDecorationToolbarProps) {
   const [openCollectionId, setOpenCollectionId] = React.useState<string | null>(null)
   const [pendingPurchaseId, setPendingPurchaseId] = React.useState<string | null>(null)
   const [pendingBundleId, setPendingBundleId] = React.useState<string | null>(null)
-  const wasOpenRef = React.useRef(false)
   const calendarMaterialCategories = new Set(["THEME", "STICKER", "STAMP", "TAPE", "EMOJI_STICKER"])
   const visibleItems = props.calendarMode
     ? props.items.filter((item) => calendarMaterialCategories.has(item.category))
@@ -346,11 +347,6 @@ export function JournalDecorationToolbar(props: JournalDecorationToolbarProps) {
   }, [props.calendarMode])
 
   React.useEffect(() => {
-    if (props.open && !wasOpenRef.current) closeButtonRef.current?.focus()
-    wasOpenRef.current = props.open
-  }, [props.open])
-
-  React.useEffect(() => {
     if (!props.drawerOpen) {
       setPendingPurchaseId(null)
       setPendingBundleId(null)
@@ -358,29 +354,45 @@ export function JournalDecorationToolbar(props: JournalDecorationToolbarProps) {
     }
   }, [props.drawerOpen])
 
-  React.useEffect(() => {
-    if (!props.open) return
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return
-      if (props.drawerOpen) props.onDrawerClose()
-      else props.onClose()
-    }
-    window.addEventListener("keydown", onKeyDown)
-    return () => window.removeEventListener("keydown", onKeyDown)
-  }, [props.drawerOpen, props.onClose, props.onDrawerClose, props.open])
-
-  React.useEffect(() => {
+  // The outer editor handles Escape, including drafts and text stickers.
+  React.useLayoutEffect(() => {
     const drawer = drawerRef.current
-    if (drawer === null) return
-    if (props.drawerOpen) drawer.removeAttribute("inert")
-    else drawer.setAttribute("inert", "")
+    if (!drawer || !props.drawerOpen) return
+    const catalog = drawer.querySelector<HTMLElement>(".journal-decoration-reward-scroll")
+    if (catalog) catalog.scrollTop = 0
+    const rail = drawer.querySelector<HTMLElement>(".journal-decoration-toolbar__filters")
+    const item = rail?.querySelector<HTMLElement>('[aria-pressed="true"]')
+    if (item && rail) {
+      const distance = item.getBoundingClientRect().left - rail.getBoundingClientRect().left
+        + (item.offsetWidth - rail.clientWidth) / 2
+      rail.scrollTo?.({ left: rail.scrollLeft + distance, behavior: calendarReducedMotion() ? "auto" : "smooth" })
+    }
+  }, [props.drawerOpen, toolFilter, openCollectionId])
+
+  const opener = React.useRef<HTMLButtonElement | null>(null)
+  React.useLayoutEffect(() => {
+    const drawer = drawerRef.current
+    if (!drawer) return
+    drawer.toggleAttribute("inert", !props.drawerOpen)
+    if (props.drawerOpen) {
+      drawer.querySelector<HTMLButtonElement>(".journal-decoration-toolbar__icon")?.focus({ preventScroll: true })
+    } else if (opener.current?.isConnected && props.selectedIndex === null) {
+      opener.current.focus({ preventScroll: true })
+      opener.current = null
+    }
   }, [props.drawerOpen, props.open])
 
   if (!props.open) {
     return props.renderLauncher === false ? null : <JournalDecorationLauncher onOpen={props.onOpen} />
   }
 
-  const chooseTool = (filter: DrawerFilter) => {
+  const chooseTool = (filter: DrawerFilter, button: HTMLButtonElement) => {
+    opener.current = button
+    if (props.drawerOpen && toolFilter === filter && !openCollectionId) {
+      props.onDrawerClose()
+      return
+    }
+    props.onPreviewEnd()
     setToolFilter(filter)
     setPendingPurchaseId(null)
     setPendingBundleId(null)
@@ -388,19 +400,22 @@ export function JournalDecorationToolbar(props: JournalDecorationToolbarProps) {
     props.onDrawerOpen()
   }
 
-  const placementBlockedReason = props.calendarMode ? props.placementCount >= 6 ? "달력 여백에는 장식을 6개까지 둘 수 있어요." : null : !props.hasEntries
+  const sample = props.sample === true
+  const placementBlockedReason = sample ? null : props.calendarMode ? props.placementCount >= 6 ? "달력 여백에는 장식을 6개까지 둘 수 있어요." : null : !props.hasEntries
     ? "기록을 먼저 남기면 붙일 수 있어요."
     : props.placementCount >= MAX_DECORATION_ITEMS_PER_PAGE
       ? `한 페이지에 ${MAX_DECORATION_ITEMS_PER_PAGE}개까지 붙일 수 있어요.`
       : null
 
   const blockedReasonFor = (item: DecorationCatalogItem): string | null => {
+    if (sample) return null
     if (item.compatibleSlots.length > 0) return placementBlockedReason
     if (!props.calendarMode && !props.hasEntries && item.category !== "THEME") return "기록을 먼저 남기면 사용할 수 있어요."
     return null
   }
 
   const activateItem = (item: DecorationCatalogItem): void => {
+    if (sample) { props.onApply(item); return }
     const blockedReason = blockedReasonFor(item)
     if (blockedReason !== null) {
       props.onUnavailable(blockedReason)
@@ -468,14 +483,17 @@ export function JournalDecorationToolbar(props: JournalDecorationToolbarProps) {
   }
 
   const renderMaterialCategory = (category: MaterialCategory): React.ReactNode => {
+    if (sample && category === "INK") return null
     const partOfMaterialDrawer = category === "STICKER" || category === "STAMP" || category === "TAPE"
     if (toolFilter !== "ALL" && toolFilter !== category && !(toolFilter === "MATERIALS" && partOfMaterialDrawer)) return null
     const categoryItems = visibleItems.filter((item) => item.category === category && item.collection === undefined)
+      .sort((a, b) => Number(props.purchasableItemIds.has(a.id)) - Number(props.purchasableItemIds.has(b.id)))
     if (categoryItems.length === 0) return null
     return (
       <React.Fragment key={category}>
         {(toolFilter === "ALL" || toolFilter === "MATERIALS") && <h3 className="journal-decoration-toolbar__section-title">{MATERIAL_CATEGORY_LABELS[category]}</h3>}
-        {(category === "THEME" || category === "INK") && <p className="journal-decoration-toolbar__scope">{props.calendarMode ? "모든 달에 공통으로 적용돼요." : "모든 일지에 공통으로 적용돼요."}</p>}
+        {category === "INK" && props.hasEntries && <h3 className="journal-decoration-toolbar__scope">모든 일지의 본문 색</h3>}
+        {(props.calendarMode || props.hasEntries) && category === "THEME" && <p className="journal-decoration-toolbar__scope">{props.calendarMode ? "모든 달에 공통으로 적용돼요." : "모든 일지에 공통으로 적용돼요."}</p>}
         {category === "AVATAR" && props.hasEntries && (
           <button
             type="button"
@@ -499,6 +517,7 @@ export function JournalDecorationToolbar(props: JournalDecorationToolbarProps) {
             <React.Fragment key={item.id}>
               <MaterialTile
                 item={item}
+                sample={sample}
                 active={props.activeItemIds.has(item.id)}
                 owned={owned}
                 count={props.pageItemCounts.get(item.id) ?? 0}
@@ -529,7 +548,7 @@ export function JournalDecorationToolbar(props: JournalDecorationToolbarProps) {
   const pendingPurchase = visibleItems.find(item => item.id === pendingPurchaseId)
 
   const renderBundleRow = (collection: DecorationCollection, items: readonly DecorationCatalogItem[], confirmation = false): React.ReactNode => {
-    if (!props.bundlePurchasesEnabled || collection.bundle === undefined || !collectionVisibleInShop(collection, props.today)) return null
+    if (sample || !props.bundlePurchasesEnabled || collection.bundle === undefined || !collectionVisibleInShop(collection, props.today)) return null
     const ownedIds = new Set(items.filter((item) => !props.purchasableItemIds.has(item.id)).map((item) => item.id))
     const remaining = items.filter((item) => props.purchasableItemIds.has(item.id) && pointAcquisition(item) && item.availability === "ACTIVE")
     if (remaining.length < 2) return null
@@ -627,6 +646,7 @@ export function JournalDecorationToolbar(props: JournalDecorationToolbarProps) {
                 <React.Fragment key={item.id}>
                   <MaterialTile
                     item={item}
+                    sample={sample}
                     active={props.activeItemIds.has(item.id)}
                     owned={owned}
                     count={props.pageItemCounts.get(item.id) ?? 0}
@@ -645,35 +665,33 @@ export function JournalDecorationToolbar(props: JournalDecorationToolbarProps) {
     </section>
   )
 
+  const showQuick = !props.calendarMode && props.hasEntries && props.canPlace && !props.drawerOpen
+    && props.selectedIndex === null && !props.clipboardAvailable && placementBlockedReason === null
+  const favorites = showQuick ? visibleItems.filter(item => item.starterOwned && item.category === "STICKER") : []
+
   return (
     <>
-      {!props.calendarMode && <header className="journal-decoration-editor__topbar" data-decoration-interaction="true">
-        <button ref={closeButtonRef} type="button" onClick={props.onClose} aria-label="꾸미기 편집기 닫기" title="닫기"><X aria-hidden="true" size={18} /></button>
-        <span><small>{!props.hasEntries ? "일지를 저장하면 그림을 붙일 수 있어요." : props.placementCount > 0 ? "끌어 옮기고 모서리로 크기를 조절해요." : "재료에서 종이와 그림을 골라요."}</small></span>
-        <div className="journal-decoration-editor__topbar-actions">
-          {props.canUndo && (
-            <button type="button" onClick={props.onUndo} aria-label="꾸미기 되돌리기" title="되돌리기"><Undo2 aria-hidden="true" size={18} /></button>
-          )}
-          {props.canRedo && (
-            <button type="button" onClick={props.onRedo} aria-label="꾸미기 다시 실행" title="다시 실행"><Redo2 aria-hidden="true" size={18} /></button>
-          )}
-          <button type="button" onClick={props.onClose} aria-label="꾸미기 완료" title="완료"><Check aria-hidden="true" size={18} /></button>
-        </div>
-      </header>}
+      {favorites.length > 0 && <div className="studio-favorites" role="group" aria-label="바로 붙이기" data-decoration-interaction="true">
+        <span>바로 붙이기</span>
+        {favorites.map(item => <button key={item.id} type="button" title={item.name + " 바로 붙이기"}
+          aria-label={item.name + " 바로 붙이기"} onClick={() => activateItem(item)}>
+          <img src={import.meta.env.BASE_URL + item.assetPath} alt="" width={38} height={38} draggable="false" />
+        </button>)}
+      </div>}
 
       {props.notice !== "" && <p className={`journal-decoration-editor__notice${props.rewardKey ? " journal-decoration-editor__notice--reward" : ""}`} role="status" aria-live="polite">
         {props.rewardKey && <CompanionMotion key={props.rewardKey} motion="nod" autoPlay />}<span>{props.notice}</span>
       </p>}
 
       {!props.calendarMode && <nav className="journal-decoration-editor__dock app-choice-group" aria-label="일지 꾸미기 도구" data-decoration-interaction="true">
-        <button className="app-choice-control" type="button" aria-label="모든 꾸미기 도구" aria-pressed={props.drawerOpen && toolFilter === "ALL"} onClick={() => chooseTool("ALL")}><LayoutGrid aria-hidden="true" size={19} /><span>전체</span></button>
-        <button className="app-choice-control" type="button" aria-label="꾸미기 재료 도구" aria-pressed={props.drawerOpen && toolFilter === "MATERIALS"} onClick={() => chooseTool("MATERIALS")}><Sticker aria-hidden="true" size={19} /><span>재료</span></button>
-        <button className="app-choice-control" type="button" aria-label="이모지 스티커 도구" aria-pressed={props.drawerOpen && toolFilter === "EMOJI_STICKER"} onClick={() => chooseTool("EMOJI_STICKER")}><Smile aria-hidden="true" size={19} /><span>이모지</span></button>
+        <button className="app-choice-control" type="button" aria-label="모든 꾸미기 도구" aria-pressed={props.drawerOpen && toolFilter === "ALL"} data-tool="all" onClick={event => chooseTool("ALL", event.currentTarget)}><LayoutGrid aria-hidden="true" size={19} /><span>전체</span></button>
+        <button className="app-choice-control" type="button" aria-label="꾸미기 재료 도구" aria-pressed={props.drawerOpen && toolFilter === "MATERIALS"} data-tool="materials" onClick={event => chooseTool("MATERIALS", event.currentTarget)}><Sticker aria-hidden="true" size={19} /><span>재료</span></button>
+        <button className="app-choice-control" type="button" aria-label="이모지 스티커 도구" aria-pressed={props.drawerOpen && toolFilter === "EMOJI_STICKER"} data-tool="emoji_sticker" onClick={event => chooseTool("EMOJI_STICKER", event.currentTarget)}><Smile aria-hidden="true" size={19} /><span>이모지</span></button>
         {props.onOpenTextSticker !== undefined && (
-          <button className="app-choice-control" type="button" aria-label="글 스티커 도구" onClick={props.onOpenTextSticker}><Type aria-hidden="true" size={19} /><span>글</span></button>
+          <button className="app-choice-control" type="button" data-tool="text" aria-label="글 스티커 도구" onClick={props.onOpenTextSticker}><Type aria-hidden="true" size={19} /><span>글</span></button>
         )}
-        {!props.drawerOpen && <button className="app-choice-control" type="button" aria-label="페이지 테마 도구" onClick={() => chooseTool("THEME")}><BookOpen aria-hidden="true" size={19} /><span>테마</span></button>}
-        {!props.drawerOpen && <button className="app-choice-control" type="button" aria-label="글자색 도구" onClick={() => chooseTool("INK")}><PenLine aria-hidden="true" size={19} /><span>글자색</span></button>}
+        <button className="app-choice-control" type="button" aria-label="페이지 테마 도구" data-tool="theme" aria-pressed={props.drawerOpen && toolFilter === "THEME"} onClick={event => chooseTool("THEME", event.currentTarget)}><BookOpen aria-hidden="true" size={19} /><span>테마</span></button>
+        <button className="app-choice-control" type="button" aria-label="글자색 도구" data-tool="ink" aria-pressed={props.drawerOpen && toolFilter === "INK"} onClick={event => chooseTool("INK", event.currentTarget)}><PenLine aria-hidden="true" size={19} /><span>글자색</span></button>
       </nav>}
 
       {!props.calendarMode && !props.drawerOpen && (props.selectedIndex !== null || props.clipboardAvailable) && (
@@ -702,41 +720,33 @@ export function JournalDecorationToolbar(props: JournalDecorationToolbarProps) {
         data-decoration-interaction="true"
       >
         {props.drawerOpen && <>
-        <div className="journal-decoration-reward-scroll">
         <div className="journal-decoration-toolbar__drawer-header">
-          <div className="journal-decoration-toolbar__grabber" aria-hidden="true" />
           <header>
             <div>
-              <strong>{props.calendarMode ? "달력에 쓸 재료" : "재료 서랍"}</strong>
+              <strong>{props.calendarMode ? "달력에 쓸 재료" : sample ? "예시 꾸미기" : "재료 서랍"}</strong>
               {/* 포인트를 제목 줄에 붙여 서랍 헤더를 두 줄로 줄인다 — 타일 그리드 노출 면적 확보. */}
-              <small className="journal-decoration-toolbar__points">베타 포인트 · 사용 가능 <b>{props.availablePoints}P</b></small>
-              <span>{props.calendarMode ? "달력 여백을 미리 보고 적용할 수 있어요." : props.hasEntries ? "재료를 눌러 바로 붙여 보세요." : "기록을 남기기 전에는 테마만 미리 볼 수 있어요."}</span>
+              {!sample && <small className="journal-decoration-toolbar__points">베타 포인트 · 사용 가능 <b>{props.availablePoints}P</b></small>}
+              {!sample && !props.calendarMode && !props.hasEntries && <span>기록을 남기기 전에는 테마만 미리 볼 수 있어요.</span>}
             </div>
-            <button type="button" className="journal-decoration-toolbar__icon" onClick={props.onDrawerClose} aria-label={props.calendarMode ? "달력 재료 서랍 접기" : "재료 서랍 접기"} title={props.calendarMode ? "달력 재료 서랍 접기" : "재료 서랍 접기"} aria-expanded={props.drawerOpen} aria-controls={drawerId}><span>접기</span><ChevronUp aria-hidden="true" size={16} /></button>
+            <button type="button" className="journal-decoration-toolbar__icon" onClick={props.onDrawerClose} aria-label={props.calendarMode ? "달력 재료 서랍 접기" : "재료 서랍 접기"} title={props.calendarMode ? "달력 재료 서랍 접기" : "재료 서랍 접기"} aria-expanded={props.drawerOpen} aria-controls={drawerId}><span>접기</span><ChevronDown aria-hidden="true" size={16} /></button>
           </header>
         </div>
 
-        {openCollection === undefined && (
+        {openCollection === undefined && (props.calendarMode || showCollectionEntries || toolFilter === "STAMP" || toolFilter === "TAPE" || toolFilter === "AVATAR") && (
           <div className="journal-decoration-toolbar__filters app-choice-group" role="group" aria-label="꾸미기 재료 종류">
             {DRAWER_FILTERS.filter((filter) => props.calendarMode
               ? filter.id === "ALL" || calendarMaterialCategories.has(filter.id)
-              : filter.id !== "ALL" && filter.id !== "EMOJI_STICKER").map((filter) => (
+              : filter.id === "STICKER" || filter.id === "STAMP" || filter.id === "TAPE" || filter.id === "AVATAR").map((filter) => (
               <button
                 className="app-choice-control"
                 key={filter.id}
                 type="button"
                 aria-pressed={toolFilter === filter.id}
-                onClick={(event) => {
-                  const rail = event.currentTarget.parentElement
-                  if (rail) {
-                    const bounds = rail.getBoundingClientRect()
-                    const item = event.currentTarget.getBoundingClientRect()
-                    const delta = item.left < bounds.left ? item.left - bounds.left
-                      : item.right > bounds.right ? item.right - bounds.right : 0
-                    if (delta) rail.scrollTo?.({ left: rail.scrollLeft + delta, behavior: calendarReducedMotion() ? "auto" : "smooth" })
-                  }
+                onClick={() => {
+                  props.onPreviewEnd()
                   setToolFilter(filter.id)
                   setPendingPurchaseId(null)
+                  setPendingBundleId(null)
                 }}
               >
                 {filter.label}
@@ -745,6 +755,11 @@ export function JournalDecorationToolbar(props: JournalDecorationToolbarProps) {
           </div>
         )}
 
+        <div className="journal-decoration-reward-scroll">
+        {toolFilter === "INK" && props.onPickTextInk && <div className="studio-text-inks">
+          <h3>{sample ? "예시 한마디 색" : props.selectedTextInk ? "선택한 글 스티커 색" : "새 글 스티커 색"}</h3>
+          <StickerInkChoices label="글 스티커 색" selected={props.selectedTextInk} onChoose={props.onPickTextInk} />
+        </div>}
         {openCollection !== undefined
           ? renderCollection(openCollection.collection, openCollection.items)
           : (
@@ -792,6 +807,8 @@ export function JournalDecorationToolbar(props: JournalDecorationToolbarProps) {
                   <EmojiStickerGrid
                     items={emojiItems}
                     pageItemCounts={props.pageItemCounts}
+                    calendarMode={Boolean(props.calendarMode)}
+                    sample={sample}
                     blockedReason={placementBlockedReason}
                     onApply={props.onApply}
                     onUnavailable={props.onUnavailable}

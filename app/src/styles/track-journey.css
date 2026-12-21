@@ -1,0 +1,517 @@
+/* A press either advances an answer, selects a mode, or confirms a form.
+   Only advance actions get a directional cue. */
+@media screen {
+  .track-topbar {
+    display: grid;
+    flex-shrink: 0;
+    grid-template-columns: 44px minmax(0, 1fr) 44px;
+    align-items: center;
+    gap: 8px;
+    padding: 10px var(--track-gutter, 20px);
+    background: var(--surface);
+  }
+  .track-topbar .entry-topbar__title { margin: 0; font: 770 17px/1.35 var(--sans); text-align: center; }
+  .track-topbar > button, .backup-restore__top > button.track-control {
+    display: grid;
+    place-items: center;
+    flex: 0 0 44px;
+    padding: 0;
+    width: 44px;
+    height: 44px;
+    background: var(--surface-2);
+    color: var(--ink);
+    border: none;
+    border-radius: var(--r-action);
+  }
+  .app-shell .app-flow-stage > .account-plan-runtime:has(> .instant-plan) {
+    padding: 16px var(--track-gutter) 30px;
+  }
+  .app-shell .plan-intake-mode {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 44px;
+    gap: 8px;
+    align-items: center;
+    margin: 0 0 20px;
+  }
+  .app-shell .plan-intake-mode__choices {
+    padding: 4px;
+    border: 0;
+    border-radius: var(--r-task-surface);
+    background: var(--surface-2);
+    gap: 4px;
+  }
+  .app-shell .plan-intake-mode button.plan-intake-mode__choice.app-choice-control {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    min-height: 46px;
+    min-width: 0;
+    padding: 6px;
+    border: none;
+    border-radius: var(--r-action);
+    background-color: transparent;
+    color: var(--ink-2);
+    text-align: center;
+  }
+  .app-shell .plan-intake-mode button.plan-intake-mode__choice.app-choice-control[aria-pressed="true"] {
+    color: var(--category-training);
+    background-color: var(--surface);
+  }
+  .app-shell .plan-intake-mode .plan-intake-mode__symbols { display: flex; margin: 0; }
+  .app-shell .plan-intake-mode .category-icon {
+    width: 18px;
+    height: 18px;
+    flex-basis: 18px;
+    color: inherit;
+    background: none;
+  }
+  .app-shell .plan-intake-mode .category-icon svg { width: 18px; height: 18px; }
+  .app-shell .plan-intake-mode .plan-intake-mode__check,
+  .app-shell .plan-intake-mode .plan-intake-mode__caption { display: none; }
+  .app-shell .plan-intake-mode .plan-intake-mode__support { display: contents; }
+  .app-shell .plan-intake-mode .plan-intake-mode__difference {
+    grid-column: 2;
+    grid-row: 1;
+    margin: 0;
+    padding: 0;
+    min-width: 44px;
+    min-height: 44px;
+    border-radius: var(--r-action);
+    color: var(--ink-2);
+    justify-content: center;
+  }
+  .app-shell .plan-intake-mode__busy,
+  .app-shell .plan-intake-mode__next { grid-column: 1 / -1; margin: 0; }
+  .app-shell .plan-intake-mode__next:empty { display: none; }
+  .app-shell .instant-plan__step-heading::before,
+  .app-shell .plan-heading-row h1::before,
+  .app-shell .plan-intake h1.active-content-scroll-target::before { content: none; }
+  .app-shell .instant-plan__step-heading, .app-shell .plan-heading-row h1#plan-intake-title {
+    font: 800 var(--fs-app-title)/1.3 var(--sans);
+    color: var(--ink);
+    text-wrap: balance;
+    letter-spacing: 0;
+  }
+  .app-shell .instant-plan__step { gap: 14px; }
+  .app-shell .instant-plan .instant-plan__entry-context {
+    margin-top: -8px;
+    font-size: var(--fs-body-sm);
+    line-height: 1.55;
+    color: var(--ink-3);
+  }
+  .app-shell .app-choice-group.track-distances {
+    container-type: inline-size;
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .app-shell .app-choice-group.track-distances > button.app-choice-control {
+    grid-column: span 3;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 68px;
+    padding: 12px;
+    gap: 2px;
+    color: var(--ink);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--r-task-surface);
+    font: 780 18px/1.3 var(--sans);
+    white-space: normal;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+  }
+  .app-shell .app-choice-group.track-distances > button.app-choice-control[data-track-distance] {
+    grid-column: span 2;
+    background: var(--category-training-wash);
+    border-color: transparent;
+    color: var(--category-training);
+    padding-inline: 10px;
+    font-size: 16px;
+  }
+  .app-shell .track-distances button svg { color: var(--category-training); stroke-width: 2.5; }
+  .app-shell .app-choice-group.track-distances > button.app-choice-control[aria-pressed="true"] {
+    color: var(--surface);
+    background: var(--category-training);
+    border-color: var(--category-training);
+  }
+  .app-shell .track-distances button[aria-pressed="true"] svg { color: inherit; }
+  .app-shell .instant-plan__basis-choices .instant-plan__step-choice {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 14px;
+    font: 730 17px/1.35 var(--sans);
+  }
+  .app-shell .instant-plan__basis-choices .contextual-illustration { width: 48px; height: 48px; }
+  .app-shell .instant-plan__basis-text { flex: 1; text-align: start; }
+  .app-shell .instant-plan__basis-choices .instant-plan__hint { color: var(--ink-3); font: 500 14px/1.5 var(--sans); }
+  .app-shell .instant-plan__basis-choices svg { color: var(--category-training); }
+  .app-shell .plan-intake__quick-progress { margin: 10px 0 0; }
+  .app-shell .run-progress { min-height: 40px; color: var(--track-accent); }
+  .app-shell .run-progress__label { font: 740 14px/1.45 var(--sans); }
+  .app-shell .run-progress__track > svg { fill: var(--track-sun); stroke: var(--ink); }
+  .app-shell .run-progress__leg { height: 6px; }
+  .app-shell .run-progress__leg:has(img) { background: color-mix(in srgb, currentColor 40%, var(--surface)); }
+}
+@container (width < 320px) {
+  .app-shell .app-choice-group.track-distances > button.app-choice-control[data-track-distance] {
+    font-size: 15px;
+    padding-inline: 6px;
+  }
+  .app-shell .app-choice-group.track-distances > button.app-choice-control { font-size: 16px; }
+}
+@container (width < 265px) {
+  .app-shell .app-choice-group.track-distances > button.app-choice-control[data-track-distance],
+  .app-shell .app-choice-group.track-distances > button.app-choice-control { grid-column: 1 / -1; min-height: 52px; }
+}
+
+@media screen {
+  .app-shell .entry-chooser { padding-bottom: 32px; }
+  .app-shell .entry-chooser__intro { padding: 20px var(--track-gutter) 0; }
+  .app-shell .entry-chooser__date { font: 650 var(--fs-body-sm)/1.4 var(--sans); color: var(--ink-3); }
+  .app-shell .entry-chooser .contextual-entry-intro { margin-top: 4px; }
+  .app-shell .entry-chooser .contextual-illustration { width: 74px; height: 74px; }
+  .app-shell .entry-chooser .entry-chooser__connection { margin: 12px var(--track-gutter); }
+  .app-shell :is(.entry-chooser, .more-screen__list--tools) .automatic-connection-entry {
+    width: 100%;
+    background: var(--category-record-wash);
+    color: var(--brand-ink);
+    padding: 10px 16px;
+    gap: 12px;
+    border-radius: var(--r-task-surface);
+    font: 750 16px/1.4 var(--sans);
+  }
+  .app-shell :is(.entry-chooser, .more-screen__list--tools) .automatic-connection-entry img { width: 46px; height: 46px; }
+  .app-shell .entry-chooser .entry-chooser__options {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+    margin: 12px var(--track-gutter) 0;
+  }
+  .app-shell .entry-chooser button.entry-chooser__option.category-card {
+    margin: 0;
+    padding: 14px 16px;
+    min-height: 80px;
+    border: none;
+    border-radius: var(--r-task-surface);
+    background: var(--surface);
+  }
+  .app-shell .entry-chooser .entry-chooser__option:has(.lucide-pencil-line) .category-icon {
+    background: var(--category-training-wash);
+    color: var(--category-training);
+  }
+  .app-shell .entry-chooser .entry-chooser__option:has(.lucide-flag) .category-icon {
+    background: var(--category-journal-wash);
+    color: var(--category-journal);
+  }
+  .app-shell .entry-chooser .category-card__title { font: 760 17px/1.4 var(--sans); }
+  .app-shell .entry-chooser .category-card__description { color: var(--ink-3); font-size: 14px; }
+  .app-shell .entry-chooser .category-card__chevron { color: var(--ink-3); }
+  .app-shell .entry-chooser .coach-disclosure { margin-block: 0; }
+  .app-shell .entry-chooser .coach-disclosure > button + button { margin-top: 10px; }
+
+  .app-shell .task-flow__header, .app-shell .task-flow > .task-flow__actions {
+    padding-inline: var(--track-gutter);
+  }
+  .app-shell .task-flow__header .app-heading { font-size: 23px; }
+  .app-shell .task-flow.quick-log__course { row-gap: 16px; padding-top: 8px; }
+  .app-shell .quick-log .run-progress { color: var(--brand); }
+  .app-shell .quick-log .quick-log__stage { padding-inline: var(--track-gutter); }
+  .app-shell .task-flow .track-answers {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 9px;
+    margin: 0;
+  }
+  .quick-log__course .quick-log__plan-source + .track-answers,
+  .quick-log__course .quick-log__stage :not(.track-answers) + .track-answers { margin-top: 12px; }
+  .app-shell .task-flow .track-answers button.app-choice-control {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    justify-content: start;
+    align-items: center;
+    gap: 12px;
+    min-height: 62px;
+    padding: 9px 14px 9px 10px;
+    border: 1px solid var(--line);
+    color: var(--ink);
+    border-radius: var(--r-task-surface);
+    font: 690 16px/1.45 var(--sans);
+    text-align: start;
+    background: var(--surface);
+  }
+  .app-shell .task-flow .track-answers button.app-choice-control[aria-pressed="true"] {
+    border-color: var(--brand);
+    background: var(--category-record-wash);
+  }
+  .app-shell .task-flow .track-answers button > svg { color: var(--ink-3); }
+  .app-shell .post-session-form .task-flow { row-gap: 14px; }
+  .app-shell .post-session-form .journal-progressive-edit.track-answers { margin-top: 8px; }
+  .app-shell .post-session-form .track-answers button.app-choice-control { min-height: 54px; padding-block: 7px; }
+  .track-answers__icon {
+    width: 38px;
+    height: 38px;
+    border-radius: var(--r-action);
+    display: grid;
+    place-items: center;
+    color: var(--ink-2);
+    background: var(--surface-2);
+  }
+  .track-answers__icon[data-answer="COMPLETED"] { color: var(--brand); background: var(--category-record-wash); }
+  .track-answers__icon[data-answer="PARTIAL"] { color: var(--category-training); background: var(--category-training-wash); }
+  .track-answers__icon:is([data-answer="LIGHT_ACTIVITY"], [data-answer="AM"]) {
+    color: var(--category-journal); background: var(--category-journal-wash);
+  }
+  .track-answers__icon:is([data-answer="RESTED"], [data-answer="PM"]) {
+    color: var(--category-oracle); background: var(--category-oracle-wash);
+  }
+  .app-shell .quick-log__course .quick-log__rpe-scale { grid-template-columns: minmax(0, 1fr); margin-top: 12px; gap: 10px; }
+  .app-shell .quick-log__course .quick-log__effort-pair {
+    display: grid;
+    align-items: center;
+    grid-template-columns: minmax(0, 1fr) repeat(2, minmax(44px, 19%));
+    gap: var(--space-2);
+    font: 650 var(--fs-body)/1.4 var(--sans);
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+  }
+  .app-shell .quick-log__course .quick-log__effort-pair > span { display: flex; align-items: center; gap: 10px; }
+  .app-shell .quick-log__course .quick-log__effort-pair button {
+    padding: 0;
+    min-height: 48px;
+    border-radius: var(--r-action);
+    font: 780 17px/1.3 var(--sans);
+    border-color: var(--line);
+  }
+  .track-effort { display: inline-flex; flex-shrink: 0; align-items: end; height: 24px; gap: 2px; }
+  .track-effort > i { width: 4px; height: 6px; border-radius: 2px; background: var(--line); }
+  .track-effort > i:nth-child(2) { height: 10px; }
+  .track-effort > i:nth-child(3) { height: 14px; }
+  .track-effort > i:nth-child(4) { height: 18px; }
+  .track-effort > i:nth-child(5) { height: 22px; }
+  .track-effort > i[data-reached] { background: var(--brand); }
+  .app-shell .quick-log__course .quick-log__unknown { background: var(--surface-2); color: var(--ink-2); border: none; }
+  .app-shell .quick-log .quick-log__primary { border-radius: var(--r-action); font-size: 16px; }
+}
+@media screen and (max-width: 360px) {
+  .app-shell .task-flow .track-answers button.app-choice-control { font-size: 15px; gap: 8px; }
+  .app-shell .quick-log__course .quick-log__effort-pair { font-size: 14px; }
+  .app-shell .quick-log__course .quick-log__effort-pair > span { gap: 6px; }
+}
+
+@media screen {
+  .app-shell .plan-intake__question-nav, .app-shell .plan-intake__next-nav {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px;
+    align-items: center;
+  }
+  .app-shell .plan-intake__question-nav .plan-precision-entry { margin-inline-start: auto; }
+  .app-shell :is(.plan-back, .plan-text-action, .instant-plan__step-back, .instant-plan__event-edit) {
+    min-height: 44px;
+    padding: 6px 8px;
+    text-decoration: none;
+    font: 650 14px/1.4 var(--sans);
+    letter-spacing: 0;
+    gap: 6px;
+    color: var(--ink-2);
+    border-radius: var(--r-action);
+  }
+  .app-shell :is(.plan-intake__question-nav, .instant-plan__step, .plan-intake__next-nav) > :is(.plan-back, .instant-plan__step-back) {
+    margin-inline-start: -8px;
+  }
+  .app-shell .plan-intake .plan-intake__summary {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 0;
+    background: transparent;
+    border: none;
+  }
+  .app-shell .plan-intake .plan-intake__summary > :is(button, span) {
+    padding-inline: 12px;
+    background: var(--category-training-wash);
+    color: var(--category-training);
+    border-radius: var(--r-action);
+  }
+  .app-shell .plan-copy, .app-shell .plan-choice-note { line-height: 1.55; }
+  .app-shell .plan-intake .plan-choice-list--cards button.plan-choice {
+    padding: 14px 16px;
+    min-height: 68px;
+    gap: 10px;
+  }
+  .app-shell .plan-intake .plan-choice-list--cards .plan-choice strong { font-size: 16px; font-weight: 740; }
+  .app-shell .plan-intake .plan-choice-list--cards .plan-choice small { font-size: 14px; line-height: 1.5; }
+  .app-shell .plan-instant-entry .plan-support-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 0;
+    margin-top: 16px;
+  }
+  .app-shell .plan-instant-entry .plan-support-actions .plan-text-action {
+    flex: 1 1 max-content;
+    justify-content: center;
+    color: var(--ink-2);
+    background-color: var(--surface-2);
+    border-radius: var(--r-action);
+  }
+  .app-shell .plan-program-entry .plan-entry-link {
+    gap: 12px;
+    padding-inline: 8px;
+    font-size: var(--fs-body);
+  }
+  .app-shell .plan-program-entry .plan-entry-link small { font-size: var(--fs-body-sm); }
+  .app-shell .plan-program-entry .plan-entry-link svg:first-child {
+    padding: 9px;
+    box-sizing: content-box;
+    border-radius: var(--r-action);
+    color: var(--category-training);
+    background: var(--category-training-wash);
+  }
+  .app-shell .plan-program-entry .plan-entry-link--secondary svg:first-child {
+    color: var(--ink-2);
+    background: var(--surface-2);
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  .app-shell :is(.track-topbar button, .plan-back, .plan-text-action, .instant-plan__step-back, .instant-plan__event-edit):enabled:hover {
+    background-color: var(--track-wash);
+    color: var(--track-accent);
+  }
+  .app-shell :is(.instant-plan__step button[data-auto-advance], .plan-choice, .task-flow button[data-auto-advance],
+    .entry-chooser button.category-card, .entry-chooser .automatic-connection-entry):enabled:hover {
+    outline: 2px solid var(--track-accent);
+    outline-offset: -2px;
+  }
+}
+@media screen and (prefers-reduced-motion: no-preference) {
+  .app-shell:not([data-reduced-motion="true"]) :is(button[data-auto-advance], .plan-intake-mode__choice, .plan-choice, .plan-entry-link, .automatic-connection-entry) {
+    transition: scale var(--dur-fast) var(--track-spring), background-color var(--dur-fast);
+  }
+  .app-shell:not([data-reduced-motion="true"]) :is(button[data-auto-advance], .plan-intake-mode__choice, .plan-choice, .plan-entry-link, .automatic-connection-entry):enabled:not([aria-disabled="true"]):active {
+    scale: .975;
+    transition-duration: var(--dur-instant);
+  }
+}
+
+@media screen {
+  .app-shell .evening-checkin__body-date {
+    align-items: center;
+    padding-top: 8px;
+    column-gap: 6px;
+  }
+  .app-shell .evening-checkin__sleep-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 44px;
+    margin-inline-start: auto;
+    padding-inline: 10px;
+    border: 0;
+    border-radius: var(--r-action);
+    background: var(--category-oracle-wash);
+    color: var(--category-oracle);
+    font: 700 14px/1.4 var(--sans);
+  }
+  .app-shell .race-entry .task-flow { gap: 16px; }
+  .app-shell .race-entry .task-flow__body { gap: 8px; }
+  .app-shell .race-entry .task-flow__title-row {
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 12px;
+  }
+  .app-shell .race-entry__stage {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+    margin: 0 20px;
+    padding: 4px;
+    background: var(--surface-2);
+    border-radius: var(--r-task-surface);
+  }
+  .app-shell .race-entry__stage button.app-choice-control {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 8px;
+    background: transparent;
+    color: var(--ink-2);
+    border: 0;
+    border-radius: var(--r-action);
+    font: 650 15px/1.4 var(--sans);
+  }
+  .app-shell .race-entry__stage button.app-choice-control[aria-pressed="true"] {
+    color: var(--brand);
+    background: var(--surface);
+    font-weight: 780;
+  }
+  .app-shell .race-entry :is(.journal-answer-scale, .journal-mood-scale) button[aria-pressed="true"] {
+    background: var(--category-record-wash);
+    color: var(--brand);
+    border-color: currentColor;
+    font-weight: 800;
+  }
+  .app-shell :is(.post-session-form, .race-entry) .task-flow__actions > button {
+    border-radius: var(--r-action);
+    min-height: 48px;
+    font-weight: 700;
+  }
+}
+
+@media screen {
+  .app-shell .task-flow .post-session-review__answers button.quick-log__secondary {
+    min-width: 48px;
+    min-height: 44px;
+    padding-inline: 10px;
+    border: 0;
+    border-radius: var(--r-action);
+    background: var(--surface-2);
+    color: var(--ink-2);
+    font-weight: 700;
+  }
+  .app-shell .post-session-form .journal-energy-picker {
+    grid-template-columns: repeat(2, minmax(0,1fr));
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .app-shell .post-session-form button.journal-energy-picker__option {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 7px;
+    align-items: center;
+    min-height: 60px;
+    padding: 8px 10px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-action);
+    background: var(--surface);
+    color: var(--ink);
+  }
+  .app-shell .post-session-form button.journal-energy-picker__option[aria-pressed="true"] {
+    color: var(--brand);
+    border-color: currentColor;
+    background: var(--category-record-wash);
+  }
+  .app-shell .journal-energy-picker__label { text-align: start; gap: 2px; }
+  .app-shell .journal-energy-picker__label strong {
+    font: 700 14px/1.4 var(--sans);
+    white-space: normal;
+    word-break: keep-all;
+  }
+  .app-shell .journal-energy-picker__label small { white-space: nowrap; font: 620 12px/1.3 var(--sans); }
+}
+@media screen and (min-width: 720px) {
+  .app-shell .post-session-form .journal-energy-picker { grid-template-columns: repeat(4, minmax(0,1fr)); }
+}
+@media screen and (max-width: 719px) {
+  .app-shell .post-session-form .journal-energy-picker__option:last-child:nth-child(odd) { grid-column: 1 / -1; }
+}

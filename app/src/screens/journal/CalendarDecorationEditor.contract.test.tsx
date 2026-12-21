@@ -64,6 +64,26 @@ describe("CalendarDecorationEditor", () => {
     expect(screen.getByRole("button", { name: new RegExp(`${item.name}.*선택됨`) })).toBeVisible()
   })
 
+  it("places three stickers at separate positions and retains the exact preview on placement", () => {
+    const item = placementItem()
+    const ref = React.createRef<CalendarDecorationEditorHandle>()
+    const save = vi.fn()
+    render(<CalendarDecorationEditor ref={ref} state={createEmptyCalendarDecorationState()} ownedIds={new Set([item.id])}
+      onApply={save} onExit={vi.fn()}><div>달력</div></CalendarDecorationEditor>)
+    for (let step = 0; step < 3; step++) {
+      act(() => ref.current?.previewMaterial(item))
+      const preview = screen.getAllByRole("button", { name: new RegExp(item.name) })[step]?.style.left
+      act(() => ref.current?.applyMaterial(item))
+      expect(screen.getByRole("button", { name: /선택됨/ }).style.left).toBe(preview)
+    }
+    const positions = ref.current?.getDraft().items.map(entry => entry.transform.xPercent)
+    expect(new Set(positions).size).toBe(3)
+    fireEvent.click(screen.getByRole("button", { name: "달력 꾸미기 실행 취소" }))
+    expect(ref.current?.getDraft().items).toHaveLength(2)
+    expect(screen.queryByRole("group", { name: "선택한 장식 조절" })).toBeNull()
+    expect(save).not.toHaveBeenCalled()
+  })
+
   it("applies a single all-month draft only on request and retains it after a failed save", async () => {
     const item = placementItem()
     const state = createEmptyCalendarDecorationState()

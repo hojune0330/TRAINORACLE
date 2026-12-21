@@ -116,19 +116,24 @@ export class ErrorBoundary extends React.Component<Props, State> {
 
     const backup = readEmergencyJournalBackup()
     const assetFailure = isScreenAssetFailure(this.state.detail)
-    const mono = { fontFamily: "var(--mono, monospace)" } as const
+    const action = {
+      minHeight: 48, borderRadius: "var(--r-action, 12px)", cursor: "pointer",
+      padding: "10px 16px", fontFamily: "var(--sans, system-ui)", fontSize: 16, fontWeight: 700,
+      border: "1px solid var(--ui-line-2, currentColor)", color: "inherit", background: "transparent",
+    } as const
 
     return (
       <div
         data-testid="error-boundary"
         style={{
-          minHeight: this.props.region ? "auto" : "100dvh", background: "var(--paper, #E4E2DA)",
-          color: "var(--ink, #23201B)", padding: "32px 22px",
+          minHeight: this.props.region ? "auto" : "100dvh", background: "var(--ui-bg, Canvas)",
+          color: "var(--ui-ink, CanvasText)", padding: "32px 22px",
+          width: "100%", maxWidth: 620, margin: "0 auto", boxSizing: "border-box",
           display: "flex", flexDirection: "column", gap: 18,
           fontFamily: "var(--sans, system-ui)",
         }}
       >
-        <div style={{ ...mono, fontSize: 11, letterSpacing: 0, color: "var(--ink-4, #8A8578)" }}>
+        <div style={{ fontSize: 13, fontWeight: 800, color: "var(--ui-brand, currentColor)" }}>
           TRAINORACLE
         </div>
 
@@ -136,12 +141,10 @@ export class ErrorBoundary extends React.Component<Props, State> {
           {assetFailure ? "화면 파일을 불러오지 못했어요" : "화면을 여는 중 문제가 생겼어요"}
         </h1>
 
-        <p style={{ fontSize: 14, lineHeight: 1.7, margin: 0, color: "var(--ink-2, #4A463E)" }}>
+        <p style={{ fontSize: 15, lineHeight: 1.6, margin: 0, color: "var(--ui-ink-2, currentColor)" }}>
           {assetFailure ? "연결을 확인한 뒤 앱을 다시 불러와요." : this.props.region ? "이 화면을 다시 열거나 다른 탭으로 이동할 수 있어요." : "앱 화면을 다시 열어 주세요."}
           {" "}복구를 위해 기록이나 계획을 삭제하지 않아요.
         </p>
-
-        {this.props.onExit && <button type="button" onClick={this.props.onExit} style={{ minHeight: 44 }}>이전 화면으로</button>}
 
         <button
           type="button"
@@ -149,15 +152,14 @@ export class ErrorBoundary extends React.Component<Props, State> {
           onClick={this.handleRetry}
           disabled={this.state.busy}
           style={{
-            minHeight: 48, borderRadius: "var(--r-md)", cursor: "pointer",
-            border: "1px solid var(--ink, #23201B)",
-            background: "var(--ink, #23201B)", color: "var(--paper, #E4E2DA)",
-            fontFamily: "var(--sans, system-ui)", fontSize: 15, fontWeight: 600,
+            ...action, borderColor: "transparent",
+            background: "var(--ui-brand, ButtonFace)", color: "var(--ui-surface, ButtonText)",
           }}
         >
           {this.state.busy ? "연결 확인 중…" : "다시 열어 보기"}
         </button>
 
+        {this.props.onExit && <button type="button" onClick={this.props.onExit} style={action}>이전 화면으로</button>}
         {this.state.message && <p role="status">{this.state.message}</p>}
 
         <details>
@@ -170,16 +172,13 @@ export class ErrorBoundary extends React.Component<Props, State> {
             ? "백업 다운로드를 요청했어요. 파일이 저장됐는지 확인해 주세요."
             : "백업 파일을 만들지 못했어요. 저장된 내용을 지우지 말고 다시 시도해 주세요." })}
           style={{
-            minHeight: 48, borderRadius: "var(--r-md)", cursor: "pointer",
-            border: "1px solid var(--ink, #23201B)",
-            background: "transparent", color: "var(--ink, #23201B)",
-            fontFamily: "var(--sans, system-ui)", fontSize: 15, fontWeight: 600,
+            ...action, width: "100%",
           }}
         >
           일지 백업 파일 받기
         </button>
 
-        <p style={{ fontSize: 13, lineHeight: 1.6, margin: 0 }}>
+        <p style={{ fontSize: 14, lineHeight: 1.6, margin: "10px 0 0" }}>
           {backup.kind !== "ready" ? "기기에 있는 일지와 소유권을 확인하지 못해 백업을 만들 수 없어요."
             : backup.count === 0 ? "이 기기에서 백업할 수 있는 일지가 없어요. 온라인 저장 여부는 여기서 확인하지 못했어요."
               : `이 기기에서 읽을 수 있는 일지 ${backup.count}개를 백업할 수 있어요.`}
@@ -188,21 +187,21 @@ export class ErrorBoundary extends React.Component<Props, State> {
 
         </details>
 
-        <p style={{ ...mono, fontSize: 10.5, lineHeight: 1.65, margin: 0, color: "var(--ink-4, #8A8578)" }}>
+        <p style={{ fontSize: 14, lineHeight: 1.6, margin: 0, color: "var(--ui-ink-3, currentColor)" }}>
           오류 내용은 이 기기 밖으로 전송되지 않아요.
         </p>
 
         <a
           href="?feedback=1"
-          style={{ color: "var(--ink, #23201B)", fontSize: 14, minHeight: 44, display: "flex", alignItems: "center" }}
+          style={{ color: "var(--ui-brand, LinkText)", fontSize: 14, minHeight: 44, display: "flex", alignItems: "center" }}
         >
           문의 게시판에 알리기
         </a>
 
         {this.state.detail !== "" && (
-          <details style={{ ...mono, fontSize: 10.5, color: "var(--ink-4, #8A8578)" }}>
+          <details style={{ fontSize: 14, color: "var(--ui-ink-3, currentColor)" }}>
             <summary style={{ cursor: "pointer", minHeight: 44 }}>기술 정보</summary>
-            <pre style={{ whiteSpace: "pre-wrap", wordBreak: "break-word", margin: "8px 0 0" }}>
+            <pre style={{ fontFamily: "var(--mono, monospace)", whiteSpace: "pre-wrap", overflowWrap: "anywhere", margin: "8px 0 0" }}>
               {this.state.detail}
             </pre>
           </details>

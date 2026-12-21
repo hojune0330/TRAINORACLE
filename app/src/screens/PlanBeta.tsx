@@ -1,6 +1,6 @@
 import React from "react"
 import "../components/next-action.css"
-import { ChevronRight, FileUp, Flag } from "lucide-react"
+import { BookOpen, ChevronRight, FileUp, Flag, SlidersHorizontal, Trophy } from "lucide-react"
 import { ErrorBoundary } from "../components/ErrorBoundary"
 import { ACCOUNT_PLAN_EVENT, accountPlanService, accountPlansEnabled } from "../domain/account/account-plan-service"
 import { ensureAccountPlanHistory } from "../domain/account/account-plan-domain"

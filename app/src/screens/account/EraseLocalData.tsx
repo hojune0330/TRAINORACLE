@@ -1,5 +1,5 @@
 import React from "react"
-import { SectionLb } from "../../components/JournalPrimitives"
+import { Trash2 } from "lucide-react"
 import { eraseAllLocalData, type EraseResult } from "../../domain/erase-local-data"
 import { disposeGoalProgramDatabase } from "../../domain/account/goal-program-database-disposal"
 import { SafeJournalExport } from "../home/DeviceJournal"
@@ -35,11 +35,11 @@ export function EraseLocalData({ onOpenRestore, showBackup = true }: {
   }
 
   return (
-    <div style={{ marginTop: 28, paddingTop: 18, borderTop: "1px solid var(--line)" }}>
-      <SectionLb>이 기기 데이터 지우기</SectionLb>
-      <p style={{ fontFamily: "var(--sans)", fontSize: 12.5, lineHeight: 1.6, color: "var(--ink-2)", margin: "8px 0 0" }}>
-        이 기기에 저장된 일지·계획·포인트·로그인 정보를 모두 지워요.
-        <b> 되돌릴 수 없으니 필요하면 먼저 백업을 받아 두세요.</b>
+    <div className="device-erase">
+      <h2><Trash2 size={19} aria-hidden="true" />이 기기 데이터 지우기</h2>
+      <p>
+        이 기기에 저장한 일지, 계획, 포인트와 로그인 정보를 지워요.
+        <b> 되돌릴 수 없으니 필요한 기록은 먼저 백업해 주세요.</b>
       </p>
 
       {/*
@@ -57,13 +57,10 @@ export function EraseLocalData({ onOpenRestore, showBackup = true }: {
         내용이 아니라 "어떤 항목을 지웠다"는 표시만 남는다는 점을 함께 말한다.
         그러지 않으면 사용자는 일지 내용이 남는다고 오해한다.
       */}
-      <p
-        data-testid="erase-deletion-record-notice"
-        style={{ fontFamily: "var(--mono)", fontSize: 10.5, lineHeight: 1.7, color: "var(--ink-4)", margin: "8px 0 0" }}
-      >
-        한 가지는 남아요 — <b>어느 계정에서 어떤 일지를 지웠는지에 대한 표시</b>예요.
-        일지 내용이 아니라 계정 식별자·일지 ID·삭제 시각만 남고, 날짜·수치·메모는 남지 않아요.
-        이걸 지우면 나중에 다시 로그인해 동기화할 때 지운 일지가 서버에서 되살아나기 때문에 남겨 둬요.
+      <p data-testid="erase-deletion-record-notice">
+        <b>어느 계정에서 어떤 일지를 지웠는지</b>는 남아요.
+        일지 내용이 아닌 계정 식별자, 일지 ID, 삭제 시각만 보관해요.
+        이 표시까지 지우면 다시 로그인해 동기화할 때 지운 일지가 되살아나기 때문이에요.
       </p>
 
       {done === null && showBackup && <SafeJournalExport onOpenRestore={onOpenRestore} />}
@@ -90,17 +87,7 @@ export function EraseLocalData({ onOpenRestore, showBackup = true }: {
             onClick={() => { void handleErase() }}
             disabled={erasing}
             aria-busy={erasing}
-            style={{
-              minHeight: 44,
-              borderRadius: "var(--r-md)",
-              cursor: "pointer",
-              border: "1px solid var(--ink)",
-              background: "var(--ink)",
-              color: "var(--paper)",
-              fontFamily: "var(--sans)",
-              fontSize: 14,
-              fontWeight: 600,
-            }}
+            className="device-erase__confirm"
           >
             {erasing ? "기기 데이터를 지우는 중…" : "네, 전부 지울게요"}
           </button>
@@ -112,7 +99,7 @@ export function EraseLocalData({ onOpenRestore, showBackup = true }: {
           </button>
         </div>
       ) : (
-        <button type="button" data-testid="erase-start" onClick={() => setConfirming(true)} style={{ ...secondaryBtn, marginTop: 10, minHeight: 44 }}>
+        <button type="button" data-testid="erase-start" onClick={() => setConfirming(true)} className="device-erase__start">
           이 기기 데이터 전부 지우기
         </button>
       )}

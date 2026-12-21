@@ -76,7 +76,7 @@ it("restores the management opener and scroll when returning to More", async () 
   region.scrollTop = 350
   const opener = screen.getByRole("button", { name: "백업·복원·휴지통" })
   fireEvent.click(opener)
-  region.scrollTop = 0
+  expect(region.scrollTop).toBe(0)
   fireEvent.click(screen.getByRole("button", { name: "더보기로 돌아가기" }))
   await waitFor(() => expect(screen.getByRole("button", { name: "백업·복원·휴지통" })).toHaveFocus())
   expect(region.scrollTop).toBe(350)

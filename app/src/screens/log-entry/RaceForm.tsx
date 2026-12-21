@@ -1,4 +1,5 @@
 import React from "react"
+import { Flag, Timer } from "lucide-react"
 import { JournalWritingDecorationPreview } from "../journal/JournalDecorationPreview"
 import { FormInputDraftBoundary, useFormInputDraft, useRecoveredFormInput } from "./useFormInputDraft"
 import { accountJournalRecordsEnabled } from "../../domain/account/account-journal-record-service"
@@ -40,6 +41,7 @@ export function RaceForm(props: EntryFormProps) {
 
 function RaceFormEditor({ onBack, onExit, onDone, targetDate, initialEntry }: EntryFormProps) {
   const recovered = useRecoveredFormInput("race")
+  const formStart = React.useRef<HTMLDivElement>(null)
   const input = recovered?.input
   const initial = initialEntry?.kind === "race" ? initialEntry : undefined
   const isEditing = initial !== undefined
@@ -219,15 +221,15 @@ function RaceFormEditor({ onBack, onExit, onDone, targetDate, initialEntry }: En
       : "입력한 내용만 저장해요."
 
   return (
-    <div style={{ paddingBottom: flowStep === "review" ? 100 : 24 }} aria-busy={saving}>
+    <div className="race-entry" ref={formStart} style={{ paddingBottom: flowStep === "review" ? 100 : 24 }} aria-busy={saving}>
       <fieldset disabled={saving} style={{ border: 0, margin: 0, padding: 0, minWidth: 0 }}>
       <TopBar onBack={goBackFlow} onExit={navigation.exit}>경기 · 빠른 점검</TopBar>
       {navigation.dialog}
       <FormFinalizationRecovery recovery={finalization} onBack={draft.back(onBack)} />
-      <TaskFlowStep stepKey={flowStep}
+      <TaskFlowStep stepKey={flowStep} scrollFrom={formStart}
         title={flowStep === "info" ? stage === "pre" ? "경기 전 점검" : "경기 후 기록" : flowStep === "memo" ? "경기 메모" : "입력 확인"}
         headingAccessory={<RaceHeader date={entryDate} isToday={entryDate === todayISO()} />}
-        busy={saving} onBack={isFirstStep ? undefined : goBackFlow}
+        busy={saving}
         actions={flowStep === "review" ? <StickyBar onSave={persist} error={saveError && !accountEnabled}
           label={saving ? "저장 중" : isEditing ? "수정 저장" : undefined} /> : (
           <div className="task-flow__actions">
@@ -324,12 +326,13 @@ function RaceHeader({
 
 function StageTabs({ stage, onChange }: { readonly stage: RaceStage; readonly onChange: (stage: RaceStage) => void }) {
   return (
-    <div style={{ padding: "18px 20px 0" }}>
-      <div className="app-choice-group" style={{ display: "grid", gridTemplateColumns: "1fr 1fr" }}>
-        {(["pre", "post"] as const).map((stageOption) => (
-          <button className="app-choice-control" key={stageOption} type="button" aria-pressed={stage === stageOption} onClick={() => onChange(stageOption)}>{stageOption === "pre" ? "경기 직전" : "경기 직후"}</button>
-        ))}
-      </div>
+    <div className="app-choice-group race-entry__stage" role="group" aria-label="경기 시점">
+      {(["pre", "post"] as const).map((stageOption) => {
+        const Icon = stageOption === "pre" ? Flag : Timer
+        return <button className="app-choice-control" key={stageOption} type="button" aria-pressed={stage === stageOption} onClick={() => onChange(stageOption)}>
+          <Icon aria-hidden="true" size={18} />{stageOption === "pre" ? "경기 직전" : "경기 직후"}
+        </button>
+      })}
     </div>
   )
 }

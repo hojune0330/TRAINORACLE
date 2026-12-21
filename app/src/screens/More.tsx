@@ -104,9 +104,8 @@ export function More({
     if (activeView === "tools" && next !== "tools") menuReturn.current = captureReaderPosition(region)
     setInternalView(next)
     onViewChange?.(next)
-    // Both menu and shell must capture the opener before a new introduction starts at the top.
-    // Returning from a destination does not call this entry action, so it keeps the reader's place.
-    if (activeView === "tools" && next === "introduction" && region) region.scrollTop = 0
+    // Reset after both navigation owners have captured the opener. Back restores that position.
+    if (activeView === "tools" && next !== "tools" && region) region.scrollTop = 0
   }
   React.useEffect(() => {
     if (previousView.current === activeView) return
@@ -145,7 +144,7 @@ export function More({
       <div className={`more-screen__list${activeView === "tools" ? " more-screen__list--tools" : ""}`}>
         {activeView === "tools" && <>
         {onOpenAccount && <AccountEntryActions signedIn={Boolean(ownerId)} onOpenAccount={onOpenAccount} />}
-        <AutomaticConnectionEntry onOpen={onOpenImport ?? (() => changeView("connections"))} />
+        <AutomaticConnectionEntry illustrated onOpen={onOpenImport ?? (() => changeView("connections"))} />
         {(onOpenMinigame || onOpenPaceCalculator) && <MenuGroup title="게임·페이스">
           {onOpenMinigame && <MenuAction icon={Gamepad2} label="게임 라운지" illustration="running-game-announcement" onClick={onOpenMinigame} />}
           {onOpenPaceCalculator && <MenuAction category="training" icon={Calculator} label="페이스 계산기" detail="거리와 기록으로 페이스·구간 시간 계산" illustration="pace-calculator-announcement" onClick={onOpenPaceCalculator} />}

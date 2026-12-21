@@ -1,44 +1,51 @@
 /* ============================================================
    TRAINORACLE — Colors & Type
-   "Scientific Minimalism — Tufte × Linear"
+   Track Day
 
    Self-hosted Pretendard Variable for every interface label.
-   직각 박스, hairline border, 색은 정보 전달용으로만.
+   Controls use accent colors. Data uses the original training semantics.
    ============================================================ */
+
+@import "./app/public/colors_and_type.css";
 
 :root {
   /* ============== COLORS ============== */
 
-  /* Neutrals — warm off-white + teal-tinted charcoal */
-  --bg:         #FAFAF7;  /* primary surface (warm off-white) */
-  --surface:    #FFFFFF;  /* card / elevated */
-  --surface-2:  #F4F3EE;  /* recessed (subtle warm gray) */
+  /* Neutrals */
+  --bg:         var(--ui-bg);
+  --surface:    var(--ui-surface);  /* card / elevated */
+  --surface-2:  var(--ui-surface-2);
 
-  --ink:        #0E1412;  /* primary text (deep charcoal, teal-tinted) */
-  --ink-2:      #2B3330;  /* secondary text */
-  --ink-3:      #5F6965;  /* tertiary / meta */
-  --ink-4:      #8F9894;  /* quaternary / disabled */
+  --ink:        var(--ui-ink);
+  --ink-2:      var(--ui-ink-2);
+  --ink-3:      var(--ui-ink-3);
+  --ink-4:      #8491A3;
 
-  --line:       #D9D6CE;  /* default border */
-  --line-2:     #BFBBB0;  /* stronger border */
-  --hair:       #E8E6DF;  /* hairline divider */
+  --line:       var(--ui-line);
+  --line-2:     var(--ui-line-2);
+  --hair:       #E7ECF3;
 
-  /* Brand — Deep Teal, single accent only */
-  --brand:      #0D5F5A;
-  --brand-ink:  #07302E;
+  /* Identity and interaction */
+  --brand:      var(--ui-brand);
+  --brand-ink:  var(--ui-brand-ink);
+  --track-sky:  #A6DFFF;
+  --track-sun:  #FFE361;
+  --track-mint: #D3F6E8;
+  --track-focus: var(--ui-track-focus);
+  --track-spring: cubic-bezier(.22, .88, .32, 1.22);
 
   /* Owner request 2026-10-14: destination identity, never intensity or health.
      Paired icon + label remains meaningful without color. */
-  --category-training: #245BC2;
-  --category-training-wash: #EDF3FF;
+  --category-training: var(--ui-category-training);
+  --category-training-wash: var(--ui-category-training-wash);
   --category-journal: #92570B;
-  --category-journal-wash: #FFF3DC;
-  --category-oracle: #6946BC;
-  --category-oracle-wash: #F2EEFF;
+  --category-journal-wash: #FFF2D1;
+  --category-oracle: var(--ui-category-oracle);
+  --category-oracle-wash: var(--ui-category-oracle-wash);
   --category-body: #A13E63;
   --category-body-wash: #FCEEF3;
   --category-record: var(--brand);
-  --category-record-wash: #E7F5F1;
+  --category-record-wash: var(--ui-category-record-wash);
 
   /* Semantic */
   --ok:    #1F7A3A;
@@ -268,18 +275,18 @@
   --z-tooltip: 300;
 
   /* ============== SEMANTIC TYPE TOKENS ============== */
-  --fs-display: clamp(56px, 8vw, 116px);
-  --fs-h1: clamp(32px, 4.5vw, 52px);
-  --fs-h2: clamp(22px, 3vw, 32px);
+  --fs-display: 56px;
+  --fs-h1: 32px;
+  --fs-h2: 22px;
   --fs-h3: 18px;
   --fs-body-lg: 16.5px;
-  --fs-body: 14.5px;
-  --fs-body-sm: 13px;
+  --fs-body: 15px;
+  --fs-body-sm: 14px;
   --fs-caption: 12px;
   --fs-mono-sm: 11px;
   --fs-mono-xs: 10px;
 
-  --app-frame-canvas: #E4E2DA;
+  --app-frame-canvas: #EBF0F6;
   --app-shell-max-width: 520px;
   --app-tab-height: 44px;
   --app-date-header-height: 88px;
@@ -291,9 +298,9 @@
   --fs-app-title: 24px;
   /* Compatibility role for existing calendar/group headings, not AppHeading section. */
   --fs-app-section-title: 22px;
-  --fs-app-hero: clamp(26px, 6vw, 32px);
+  --fs-app-hero: 26px;
   --fs-app-metric: 28px;
-  --fw-app-heading: 700;
+  --fw-app-heading: 800;
   --lh-app-heading: 1.4;
 }
 
