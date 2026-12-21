@@ -142,8 +142,8 @@ function DatedTraining({ model, readiness, onOpenPlan, onOpenSession }: { model:
     AUTH_REQUIRED: "계획을 확인하려면 다시 로그인해 주세요.",
     INVALID: "보관한 계획을 확인할 수 없어요. 계획에서 원본을 확인해 주세요.",
     REJECTED: "계정에 계획을 저장하지 못했어요. 계획에서 보관 상태를 확인해 주세요.",
-    FAILED: "훈련 계획을 읽지 못했어요. 계획에서 다시 확인해 주세요.",
-    ERROR: "훈련 계획을 읽지 못했어요. 계획에서 다시 확인해 주세요.",
+    FAILED: "계획을 불러오지 못했어요. 훈련 계획에서 다시 확인해 주세요.",
+    ERROR: "저장된 계획을 확인하지 못했어요. 훈련 계획에서 다시 확인해 주세요.",
   }
   return <section className="home-hub__training" aria-labelledby={`${id}-heading`}>
     <AppHeading as="h2" variant="section" id={`${id}-heading`}>

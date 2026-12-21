@@ -38,13 +38,16 @@ export function createAccountPlanCollectionClient(ownerId: string, isCurrent: ()
   dependencies: { client: typeof supabase; owner: typeof activeLocalAccount } = { client: supabase, owner: activeLocalAccount },
 ): AccountPlanCollectionClient {
   const current = () => isCurrent() && dependencies.owner() === ownerId
+  const online = () => globalThis.navigator?.onLine !== false
   const check = (requestedOwner = ownerId) => {
     if (requestedOwner !== ownerId || !current()) throw new AccountPlanCollectionError("STALE")
   }
-  async function invoke(body: object, signal?: AbortSignal, pinnedStorageRevision?: number, beforeSend?: () => boolean) {
+  async function invoke(body: object, signal?: AbortSignal, pinnedStorageRevision?: number, beforeSend?: () => boolean,
+    retryRead = false): Promise<z.infer<typeof responseSchema>> {
     const requestCurrent = () => {
       try {
-        return current() && !signal?.aborted && (!beforeSend || beforeSend() === true)
+        return current() && !signal?.aborted && (!retryRead || currentStorageConsentRevision(ownerId) === pinnedStorageRevision)
+          && (!beforeSend || beforeSend() === true)
           && current() && !signal?.aborted
       } catch { return false }
     }
@@ -75,6 +78,14 @@ export function createAccountPlanCollectionClient(ownerId: string, isCurrent: ()
       let value: unknown = data
       if (error) {
         const status = error.context instanceof Response ? error.context.status : 0
+        // Retry the read only, never the enclosing sync (which can flush a pending write).
+        if (!retryRead && !beforeSend && (operation.action === "readIndex" || operation.action === "readPart")
+          && ([502, 503, 504].includes(status) || (!status && error.name === "FunctionsFetchError"))
+          && online()) {
+          await new Promise(resolve => setTimeout(resolve, 300))
+          checkRequest()
+          if (online()) return invoke(captured, signal, storageRevision, undefined, true)
+        }
         if (status === 409 && "action" in captured && captured.action === "commit") {
           value = await error.context.clone().json(); checkRequest()
           if ((value as { error?: unknown })?.error === "PACE_RECORD_SOURCE_CHANGED") return { kind: "conflict" as const }

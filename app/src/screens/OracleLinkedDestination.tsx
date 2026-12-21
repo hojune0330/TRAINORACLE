@@ -10,7 +10,7 @@ import { useCalendarSnapshot } from "../hooks/useCalendarEntries"
 import { isValidIsoDate } from "../domain/dates"
 import { LogDetail } from "./LogDetail"
 import { AccountPlanHistoricalView } from "./plan-beta/AccountPlanHistoricalView"
-import { AccountPlanStorageControls } from "./plan-beta/AccountPlanStorageControls"
+import { AccountPlanStorageControls, PlanReadNotice } from "./plan-beta/AccountPlanStorageControls"
 import { ACCOUNT_PLAN_EVENT, accountPlansEnabled, accountPlanService, readAccountPlanEntry, type AccountPlanStatus } from "../domain/account/account-plan-service"
 import { createAccountPlanCollectionClient } from "../domain/account/account-plan-collection-api"
 import { validateAccountPlanCollectionEntry } from "../domain/account/account-plan-collection-schema"
@@ -146,18 +146,20 @@ function LinkedPlan({ onBack }: Pick<OracleLinkedDestinationProps, "onBack">) {
     return () => { active = false; controller.abort(); window.removeEventListener(ACCOUNT_PLAN_EVENT, syncStatus) }
   }, [owner, epoch, revision])
   const pending = accountStatus && ["PENDING", "CONFLICT", "REJECTED"].includes(accountStatus)
+  const readNotice = view.status === "FAILED" || view.status === "INVALID" || view.status === "LOADING"
   return <section aria-label="저장한 계획 조회">
     <button type="button" onClick={onBack}><ArrowLeft size={18} aria-hidden="true" />풀이로 돌아가기</button>
-    {owner ? <AccountPlanStorageControls status={(view.status === "READY" || view.status === "EMPTY") && pending ? accountStatus
+    {owner ? <AccountPlanStorageControls initialRead={readNotice} status={(view.status === "READY" || view.status === "EMPTY") && pending ? accountStatus
       : view.status === "EMPTY" && view.archived > 0 ? "READY" : view.status}
-      evidenceRequired={view.evidenceRequired} retryAvailable={false} onRetry={refresh} />
-      : <p role={view.status === "INVALID" || view.status === "FAILED" ? "alert" : "status"}>
-        {view.status === "READY" ? "이 기기에 저장된 계획 원본" : view.status === "EMPTY" ? "이 기기에 저장된 현재 계획이 없어요."
-          : view.status === "LOADING" ? "계획을 불러오고 있어요." : "저장된 계획을 확인하지 못했어요. 원본은 변경하지 않았어요."}</p>}
+      evidenceRequired={view.evidenceRequired} retryAvailable={readNotice} onRetry={refresh} />
+      : readNotice ? <PlanReadNotice loading={view.status === "LOADING"}
+        title={view.status === "LOADING" ? "훈련 계획을 불러오고 있어요" : "저장된 계획을 확인하지 못했어요"}
+        detail={view.status === "LOADING" ? undefined : "이 기기에 저장된 원본은 변경하지 않았어요."} onRetry={refresh} />
+      : <p role="status">{view.status === "READY" ? "이 기기에 저장된 계획 원본" : "이 기기에 저장된 현재 계획이 없어요."}</p>}
     {view.status === "EMPTY" && owner && <p>현재 선택된 계획이 없어요.{view.archived > 0 ? ` 보관된 과거 계획 ${view.archived}개는 그대로 남아 있어요.` : ""}</p>}
     {pending && view.packet && <p>서버에서 읽은 원본만 표시해요. 기기의 대기·충돌 중인 수정본은 변경하지 않았어요.</p>}
     {view.packet && <><p>저장 당시 원본 조회예요. 현재 안전 상태 확인이나 훈련 실행 승인이 아니에요.</p>
       <AccountPlanHistoricalView packet={view.packet} verificationPending={view.evidenceRequired} /></>}
-    <button type="button" onClick={refresh} disabled={view.status === "LOADING"}><RefreshCw size={18} aria-hidden="true" />계획 다시 불러오기</button>
+    {!readNotice && <button type="button" onClick={refresh}><RefreshCw size={18} aria-hidden="true" />계획 다시 불러오기</button>}
   </section>
 }

@@ -5,7 +5,7 @@ import { ErrorBoundary } from "../components/ErrorBoundary"
 import { ACCOUNT_PLAN_EVENT, accountPlanService, accountPlansEnabled } from "../domain/account/account-plan-service"
 import { ensureAccountPlanHistory } from "../domain/account/account-plan-domain"
 import { useAccountPlanRuntime } from "./plan-beta/useAccountPlanRuntime"
-import { AccountPlanHistoryControls, AccountPlanStorageControls } from "./plan-beta/AccountPlanStorageControls"
+import { AccountPlanHistoryControls, AccountPlanStorageControls, PlanReadNotice } from "./plan-beta/AccountPlanStorageControls"
 import { AccountPlanHistoricalView } from "./plan-beta/AccountPlanHistoricalView"
 import { AccountPlanLegacyRecovery } from "./plan-beta/AccountPlanLegacyRecovery"
 import { archiveLegacyPlanForNewEntry, readLegacyPlanArchives } from "../domain/legacy-plan-archive"
@@ -173,7 +173,7 @@ function AccountPlanHistoryList({ plans }: { plans: AccountPlanEntry[] }) {
   </>
 }
 
-export function PlanBeta(props: Omit<React.ComponentProps<typeof PlanBetaContent>, "goalProgramEntry">) {
+export function PlanBeta(props: Omit<React.ComponentProps<typeof PlanBetaContent>, "goalProgramEntry" | "accountOwnsRead">) {
   const service = accountPlanService(), { view, retry } = useAccountPlanRuntime(service)
   const [goalSession, setGoalSession] = React.useState<{ owner: string | null; generation: number } | null>(null)
   const goalEntryButton = React.useRef<HTMLButtonElement>(null)
@@ -216,20 +216,26 @@ export function PlanBeta(props: Omit<React.ComponentProps<typeof PlanBetaContent
       const context = { owner: localAccountScopeSnapshot(), generation: localJournalScopeGeneration() }
       runDraftSafeNavigation(() => setGoalSession(context), false,
         () => localAccountScopeIsCurrent(context.owner) && context.generation === localJournalScopeGeneration())
-    }}><Flag size={18} aria-hidden="true" /><span>10km 한 달 훈련표<small id={goalEntryDescription}>별도 목표 프로그램 · 9.5일 × 3</small></span><ChevronRight size={18} aria-hidden="true" /></button>
+    }}><Flag size={18} aria-hidden="true" /><span>10km 한 달 훈련표<small id={goalEntryDescription}>별도 프로그램으로 보기</small></span><ChevronRight size={18} aria-hidden="true" /></button>
   </div>
   if (goalSession && localAccountScopeIsCurrent(goalSession.owner) && goalSession.generation === localJournalScopeGeneration()) {
     return <ErrorBoundary><React.Suspense fallback={<p role="status">훈련표를 열고 있어요.</p>}>
       <GoalTrainingProgramFlow key={`${goalSession.owner}:${goalSession.generation}`} onClose={closeGoalProgram} onOpenActive={closeGoalProgram} />
     </React.Suspense></ErrorBoundary>
   }
+  const initialRead = !!view && !view.document && !collection?.legacyPending
   return <div className="account-plan-runtime">
     {view && <AccountPlanStorageControls status={view.status} evidenceRequired={historical !== null}
+      initialRead={initialRead}
+      storageUnavailable={collection?.storageUnavailable}
       capacity={!collection && view.document ? accountPlanCapacity(view.document) : undefined}
       collectionCount={collection?.totalPlans}
       browserSupported={collection?.browserSupported}
       retryAvailable={!collection?.legacyPending}
-      onRetry={() => { void (view.status === "PENDING" ? retry() : service?.hydrate()) }}
+      onRetry={() => {
+        if (service !== accountPlanService()) return
+        void (view.status === "PENDING" ? retry() : service?.hydrate())
+      }}
       onUseServer={collection?.legacyPending ? undefined : () => { if (service && view.fingerprint) void service.useServerCurrent(view.fingerprint).then(result => {
         if (accountPlanService() === service) setError(result === "ACCOUNT" ? null : "서버 계획을 확인하지 못했어요. 두 수정본은 그대로 보존돼 있어요.")
       }) }} />}
@@ -259,7 +265,7 @@ export function PlanBeta(props: Omit<React.ComponentProps<typeof PlanBetaContent
     </section>}
     {collection?.legacyPending ? collection.currentPlan?.packet && <AccountPlanHistoricalView packet={collection.currentPlan.packet} verificationPending /> : needsHistoryForNewPlan ? <section className="account-plan-storage" aria-label="이전 계획 확인">
       {!historyOpen && historyControls}
-    </section> : historical ? <AccountPlanHistoricalView packet={historical} /> : <PlanBetaContent {...props} goalProgramEntry={goalProgramEntry} />}
+    </section> : historical ? <AccountPlanHistoricalView packet={historical} /> : <PlanBetaContent {...props} accountOwnsRead={initialRead} goalProgramEntry={goalProgramEntry} />}
     {historyCount > (view?.currentPlan ? 1 : 0) && <details className="account-plan-history" open={historyOpen} onToggle={event => {
       const open = event.currentTarget.open
       setHistoryPanel({ service, open, paused: historyPaused })
@@ -302,6 +308,7 @@ function LegacyPlanArchiveDownloads({ revision }: { readonly revision: unknown }
 }
 
 function PlanBetaContent(props: Omit<React.ComponentProps<typeof LegacyPlanBeta>, "onAdjustedStored" | "storageRead" | "goalProgramEntry"> & {
+  readonly accountOwnsRead: boolean
   readonly readAdjustedEvidence?: React.ComponentProps<typeof AdjustedPlanNextFlow>["readEvidence"]
   readonly readAdjustedEvidenceV3?: () => readonly RetainedAdjustedPlanEvidenceV3[]
   readonly readMultiAdjustedEvidenceV3?: () => readonly RetainedMultiAdjustedEvidenceV3[]
@@ -403,14 +410,13 @@ function PlanBetaContent(props: Omit<React.ComponentProps<typeof LegacyPlanBeta>
       }
       props.onWritePlannedSessionLog?.(draft)
     }} returnToSession={props.returnToSession} />
-  const storageError = storageUnavailable ? <section>
-    <h1>저장된 계획을 확인하지 못했어요</h1>
-    <p>{read.kind === "storage_error"
-      ? "저장 공간에 접근하지 못했어요. 브라우저의 저장 허용 상태를 확인해 주세요."
-      : "저장된 계획의 형식을 읽지 못했어요. 이전 버전의 계획이거나 일부 내용이 누락됐을 수 있어요."}</p>
-    <p role="alert">계획을 지우거나 새 계획으로 바꾸지 않았어요. 다시 확인해 주세요.</p>
-    <button type="button" className="next-action" onClick={() => setRead(readCurrent())}>다시 확인</button>
-  </section> : null
+  // A missing account response is not a browser storage failure. Keep the draft mounted below.
+  const storageError = storageUnavailable && !props.accountOwnsRead ? <PlanReadNotice
+    title="저장된 계획을 확인하지 못했어요"
+    detail={read.kind === "storage_error"
+      ? "브라우저에서 저장을 허용했는지 확인해 주세요. 기존 데이터는 지우지 마세요."
+      : "계획을 지우거나 새 계획으로 바꾸지 않았어요. 저장된 형식을 읽을 수 없어요."}
+    onRetry={() => setRead(readCurrent())} /> : null
   if (!keepLegacy) return storageError
   return <>{storageError}<div hidden={storageUnavailable}>
     <LegacyPlanBeta key={revision} {...props} storageRead={read} goalProgramEntry={legacyOwnsEntry ? props.goalProgramEntry : undefined}

@@ -147,6 +147,27 @@ it("reads the compact index without downloading all plan bodies", async () => {
   expect(deps.invoke).toHaveBeenCalledExactlyOnceWith("account-plan-collection", {
     body: { action: "readIndex" }, headers: { Authorization: "Bearer synthetic-token-A", "x-trainoracle-storage-revision": "0" }, timeout: 30_000 })
 })
+it("recovers a temporary read failure once, checking the session again", async () => {
+  const deps = dependencies({ kind: "missing" })
+  deps.invoke.mockResolvedValueOnce({ error: { context: new Response(null, { status: 503 }) } })
+  expect(await createAccountPlanCollectionClient(OWNER, () => true, deps).readIndex()).toBeNull()
+  expect(deps.invoke).toHaveBeenCalledTimes(2)
+  expect(deps.auth.getSession).toHaveBeenCalledTimes(2)
+})
+it("cancels a retry after a change of storage consent", async () => {
+  const deps = dependencies(null)
+  deps.invoke.mockImplementationOnce(() => {
+    rememberStorageConsentRevision(OWNER, 7)
+    return { error: { name: "FunctionsFetchError" } }
+  })
+  await expect(createAccountPlanCollectionClient(OWNER, () => true, deps).readIndex()).rejects.toMatchObject({ code: "STALE" })
+  expect(deps.invoke).toHaveBeenCalledTimes(1)
+})
+it.each([401, 403, 409, 429])("does not retry HTTP %i", async status => {
+  const deps = dependencies(null, { context: new Response(null, { status }) })
+  await expect(createAccountPlanCollectionClient(OWNER, () => true, deps).readIndex()).rejects.toThrow()
+  expect(deps.invoke).toHaveBeenCalledTimes(1)
+})
 it("only explicit missing is empty; outages and wrong success shapes are not", async () => {
   expect(await createAccountPlanCollectionClient(OWNER, () => true, dependencies({ kind: "missing" })).readIndex()).toBeNull()
   for (const deps of [dependencies(null, { context: new Response(null, { status: 503 }) }),

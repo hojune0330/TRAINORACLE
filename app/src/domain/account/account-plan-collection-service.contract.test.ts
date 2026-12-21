@@ -29,6 +29,20 @@ function setup(server = collectionServer(), extra: Partial<AccountPlanCollection
     client: server.client, buffers: stores.dependencies, legacyBuffer: stores.legacy.buffer, yieldTask: tick, ...extra })
   return { service, server, stores }
 }
+it("reopens unavailable storage on retry without sending a write or assuming an empty account", async () => {
+  vi.stubGlobal("indexedDB", undefined)
+  const { service, server } = setup(undefined, { legacyBuffer: undefined })
+  const read = vi.spyOn(server.client, "readIndex")
+  expect(await service.hydrate()).toBe(false)
+  expect(service.snapshot()).toMatchObject({ storageUnavailable: true, document: null })
+  expect(read).not.toHaveBeenCalled()
+  const open = vi.fn(() => { throw new Error("Draft database blocked") })
+  vi.stubGlobal("indexedDB", { open })
+  expect(await service.hydrate()).toBe(false)
+  expect(open).toHaveBeenCalledTimes(1)
+  expect(server.commits).toHaveLength(0)
+  service.close()
+})
 const select = (packet = accountPlanPacketFixture(3)) => ({ kind: "SELECT" as const, packet,
   confirmsSelection: true as const, freshReview: () => true })
 

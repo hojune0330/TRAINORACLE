@@ -56,10 +56,13 @@ export function createAccountPlanCollectionService(input: AccountPlanCollectionS
   let historyEpoch = 0, historyCompleted = 0
   let historyController: AbortController | null = null
   let hydrationWork: Promise<boolean> | null = null
-  try { buffer = input.buffer ?? createAccountPlanCollectionBuffer(input.ownerId, current, { ...input.buffers, yieldTask }) }
-  catch { status = "FAILED" }
-  try { legacyBuffer = input.legacyBuffer ?? createAccountDocumentBuffer(z.custom<AccountPlanDocument>(validateAccountPlanDocument), "trainoracle-account-plans-v1") }
-  catch { status = "FAILED" }
+  let storageUnavailable = false
+  function ensureBuffers() {
+    // A retry can restore storage access. Never replace a live outbox.
+    buffer ??= input.buffer ?? createAccountPlanCollectionBuffer(input.ownerId, current, { ...input.buffers, yieldTask })
+    legacyBuffer ??= input.legacyBuffer ?? createAccountDocumentBuffer(z.custom<AccountPlanDocument>(validateAccountPlanDocument), "trainoracle-account-plans-v1")
+  }
+  try { ensureBuffers() } catch { storageUnavailable = true; status = "FAILED" }
   const local = () => { check(); if (!buffer) throw Error("FAILED"); return buffer }
   const change = (value: AccountPlanStatus) => { if (current()) { status = value; input.changed?.() } }
   function failure(error: unknown): AccountPlanResult {
@@ -74,6 +77,8 @@ export function createAccountPlanCollectionService(input: AccountPlanCollectionS
     if (code === "REJECTED" || code === "CAPACITY" || code === "CAPACITY_EXCEEDED") {
       change("REJECTED"); return code === "REJECTED" ? "REJECTED" : "CAPACITY"
     }
+    if (error instanceof Error && (["Cannot open draft database", "Draft database blocked"].includes(error.message)
+      || ["QuotaExceededError", "InvalidStateError", "SecurityError"].includes(error.name))) storageUnavailable = true
     change("FAILED"); return "FAILED"
   }
   function serialize<T>(run: () => Promise<T>, fallback: T, mapError?: (e: unknown) => T): Promise<T> {
@@ -94,6 +99,7 @@ export function createAccountPlanCollectionService(input: AccountPlanCollectionS
     const visible = current() ? confirmed : null
     const entry = visible?.data.plans.find(p => p.planId === visible.data.currentPlanId)
     return { status: current() ? status : "IDLE" as AccountPlanStatus,
+      storageUnavailable: current() && status === "FAILED" && storageUnavailable,
       browserSupported: !lockUnavailable && !!(input.runExclusive || typeof globalThis.navigator?.locks?.request === "function"),
       document: visible ? structuredClone(visible) : null, confirmedDocument: visible ? structuredClone(visible) : null,
       fingerprint: visible ? accountPlanFingerprint(visible) : null,
@@ -279,7 +285,10 @@ export function createAccountPlanCollectionService(input: AccountPlanCollectionS
     change("PENDING"); return "PENDING"
   }
   async function hydrate() {
+    storageUnavailable = false
     change("LOADING")
+    check()
+    try { ensureBuffers() } catch (error) { storageUnavailable = true; throw error }
     const oldOutbox = await inspectLegacyOutbox()
     const remote = await readIndex()
     if (legacyHandoffRevision > (remote?.revision ?? 0)) throw Error("INVALID")

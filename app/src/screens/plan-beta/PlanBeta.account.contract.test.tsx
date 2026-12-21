@@ -58,6 +58,23 @@ afterEach(() => { cleanup(); runtime.service?.close(); runtime.service = null; r
   else Reflect.deleteProperty(navigator, "locks")
   resetAccountJournalProjection(null); setActiveLocalAccount(null); vi.useRealTimers(); vi.unstubAllGlobals(); vi.restoreAllMocks() })
 
+it("shows one account read action, never a false empty count or a device error, and retries the server", async () => {
+  runtime.service?.close()
+  runtime.service = createService()
+  const read = vi.spyOn(remote.client, "readIndex").mockRejectedValueOnce(new Error("offline"))
+  const before = read.mock.calls.length
+  render(<PlanBeta />)
+  expect(screen.getByRole("status")).toHaveTextContent("훈련 계획을 불러오고 있어요")
+  const retry = await screen.findByRole("button", { name: "다시 확인" })
+  expect(screen.getAllByRole("alert")).toHaveLength(1)
+  expect(screen.queryByText(/보관한 계획 0개|브라우저에서 저장|계획 조회/)).toBeNull()
+  expect(screen.queryByRole("button", { name: "5km" })).toBeNull()
+  fireEvent.click(retry)
+  expect(await screen.findByRole("button", { name: "5km" })).toBeVisible()
+  expect(read.mock.calls.length - before).toBe(2)
+  expect(remote.commits).toHaveLength(0)
+})
+
 it.each([4, 5, 6] as const)("V%s actual apply, schedule progress, account archive and unverified new-device original display", async version => {
   const onSaved = vi.fn(), key = activePlanBetaStorageKey()
   localStorage.setItem(key, "DEVICE_ORIGINAL")

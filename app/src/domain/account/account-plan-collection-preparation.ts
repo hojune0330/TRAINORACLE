@@ -68,7 +68,9 @@ export function createAccountPlanCollectionPreparationStore(factory: IDBFactory 
       request.onsuccess = () => {
         const db = request.result
         if (closed || blocked) { db.close(); reject(Error("STALE")); return }
-        db.onversionchange = () => { db.close(); database = undefined }
+        const opened = database
+        db.onclose = () => { if (database === opened) database = undefined }
+        db.onversionchange = () => { db.close(); if (database === opened) database = undefined }
         resolve(db)
       }
     }).catch(error => { database = undefined; throw error })

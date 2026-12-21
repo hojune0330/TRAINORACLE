@@ -104,6 +104,89 @@
   flex-shrink: 0;
 }
 
+.plan-read-notice {
+  display: grid;
+  justify-items: center;
+  gap: 18px;
+  max-width: 480px;
+  margin-inline: auto;
+  padding: clamp(32px, 8svh, 76px) var(--track-gutter, 20px) 20px;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+
+.plan-read-notice img { width: 92px; height: 92px; object-fit: contain; }
+.plan-read-notice h1 {
+  margin: 0;
+  font: 800 22px/1.4 var(--sans);
+  text-wrap: balance;
+  color: var(--ink);
+}
+.plan-read-notice p {
+  margin: 10px auto 0;
+  max-width: 32ch;
+  color: var(--ink-2);
+  font: 500 var(--fs-body)/1.6 var(--sans);
+  white-space: pre-line;
+  text-wrap: balance;
+}
+.plan-read-notice button.next-action {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 52px;
+  margin: 6px 0 0;
+  border-radius: var(--r-action);
+  background: var(--category-training);
+  color: var(--surface);
+}
+.plan-read-notice__spinner { color: var(--category-training); }
+@media (prefers-reduced-motion: no-preference) {
+  .app-shell:not([data-reduced-motion="true"]) .plan-read-notice__spinner { animation: plan-read-spin 1s linear infinite; }
+}
+@keyframes plan-read-spin { to { transform: rotate(360deg); } }
+.account-plan-runtime:has(> .plan-read-notice) > .plan-program-entry {
+  max-width: 480px;
+  margin-inline: auto;
+  padding: 0 var(--track-gutter, 20px);
+}
+.account-plan-status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-weight: 700;
+}
+.account-plan-status > span + span { color: var(--ink-3); font-weight: 500; margin-left: auto; }
+.account-plan-storage[data-confirmed="true"] {
+  padding-block: 10px;
+  border: none;
+  font-size: var(--fs-body-sm);
+  color: var(--brand);
+}
+.account-plan-runtime > .account-plan-storage button,
+.account-plan-runtime > button,
+.account-plan-runtime > [role="alertdialog"] button,
+.account-plan-history button {
+  min-height: 44px;
+  padding: 10px 14px;
+  border-radius: var(--r-action);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  background: var(--surface);
+  font: 650 var(--fs-body-sm)/1.5 var(--sans);
+}
+.account-plan-runtime > :is([role="alertdialog"], [role="alert"], section:not([class])) {
+  padding: 16px var(--track-gutter, 20px);
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+}
+.account-plan-runtime > button { margin-inline: var(--track-gutter, 20px); }
+.account-plan-runtime > [role="alertdialog"] button { margin: 4px 8px 4px 0; }
+
 @media (min-width: 600px) {
   .account-plan-recovery-actions {
     grid-template-columns: repeat(2, minmax(0, 1fr));

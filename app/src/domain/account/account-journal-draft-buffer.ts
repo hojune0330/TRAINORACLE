@@ -305,7 +305,9 @@ export function createAccountDocumentBuffer<T>(schema: z.ZodType<T>, databaseNam
       request.onsuccess = () => {
         const db = request.result
         if (refused || closed) { db.close(); reject(new Error("Draft buffer closed")); return }
-        db.onversionchange = () => { db.close(); database = undefined }
+        const opened = database
+        db.onclose = () => { if (database === opened) database = undefined }
+        db.onversionchange = () => { db.close(); if (database === opened) database = undefined }
         resolve(db)
       }
     }).catch(error => { database = undefined; throw error })

@@ -19,7 +19,7 @@ it("keeps the neutral personal analysis destination without fictional previews",
   const open = vi.fn()
   render(<TrainingHome model={BASE} onOpenOracle={open} oraclePreview={<HomeOraclePreview kind="example" question="예시 결과" answer="가상 기록" sourceLabel="예시 데이터" onOpen={vi.fn()} />} />)
   expect(screen.queryByText(/예시|가상 기록/)).toBeNull()
-  fireEvent.click(screen.getByRole("button", { name: "내 기록 분석" }))
+  fireEvent.click(screen.getByRole("button", { name: "경기 기록 비교" }))
   expect(open).toHaveBeenCalledWith("level")
 })
 
