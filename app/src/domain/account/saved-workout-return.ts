@@ -6,7 +6,7 @@ type Position = {
   owner: string
   epoch: string
   consent: number
-  detail: { id: string; revision: number; tab: number; fromSaved: boolean } | null
+  detail: { id: string; documentId: string | null; revision: number; tab: number; fromSaved: boolean } | null
 }
 type Pending = Position & { generation: number; until: number }
 let visible: Position | null = null
