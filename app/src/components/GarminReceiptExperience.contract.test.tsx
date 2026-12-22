@@ -61,7 +61,7 @@ it.each(["받은 운동", "저장된 운동"])("opens a confirmed workout and it
   expect(screen.queryByRole("heading", { name: "운동 상세" })).toBeNull()
 })
 
-it.each(["repeat", "relogin", "denied", "revision", "epoch", "consent"])("rechecks the server before resuming a saved graph after another tab signs in (%s)", async scenario => {
+it.each(["repeat", "relogin", "denied", "revision", "epoch", "consent", "laterPage", "newRevision", "otherDocument", "otherInbox", "reviewRequired", "lostConsent", "missing"])("rechecks the server before resuming a saved graph after another tab signs in (%s)", async scenario => {
   const user = { id: owner, email: null, phone: null, provider: null }
   let notify!: () => void, resumed = false, checks = 0
   const stop = startVerifiedAccountScope(() => {}, {
@@ -77,9 +77,26 @@ it.each(["repeat", "relogin", "denied", "revision", "epoch", "consent"])("rechec
     loadStorageConsent: async () => { if (resumed && scenario === "consent") rememberStorageConsentRevision(owner, 3) },
     setActiveLocalAccount, setAccountAuthState: () => {}, isQuarantined: () => false, subscribeQuarantine: () => () => {},
   })
-  const transport: GarminTransport = async (_owner, request) => request.action === "status"
-    ? success({ ...status, connection: resumed && scenario === "epoch" ? { ...status.connection, epoch: "abcde000-0000-4000-8000-000000000010" } : status.connection, pendingCount: 0, experience })
-    : success({ schemaVersion: GARMIN_VERSION, items: [resumed && scenario === "revision" ? { ...saved, revision: saved.revision + 1 } : saved], nextCursor: null })
+  const newer = { ...saved, inboxId: "abcde000-0000-4000-8000-000000000020", documentId: "abcde000-0000-4000-8000-000000000021" }
+  const paged = ["laterPage", "newRevision", "otherDocument", "otherInbox", "reviewRequired", "lostConsent", "missing", "epoch", "consent", "relogin"].includes(scenario)
+  let reads = 0
+  const transport: GarminTransport = async (_owner, request) => {
+    if (request.action === "status") return success({ ...status, connection: resumed && scenario === "epoch" ? { ...status.connection, epoch: "abcde000-0000-4000-8000-000000000010" } : status.connection, pendingCount: 0, experience })
+    if (request.action === "read") {
+      reads++
+      expect(request).toEqual({ action: "read", documentId: saved.documentId, experience: true })
+      if (scenario === "missing") return { ok: false, code: "UNAVAILABLE" }
+      if (scenario === "lostConsent") rememberStorageConsentRevision(owner, 3)
+      return success({ schemaVersion: GARMIN_VERSION, item: {
+        ...saved, revision: scenario === "newRevision" ? saved.revision + 1 : saved.revision,
+        documentId: scenario === "otherDocument" ? newer.documentId : saved.documentId,
+        inboxId: scenario === "otherInbox" ? newer.inboxId : saved.inboxId, reviewRequired: scenario === "reviewRequired",
+      } })
+    }
+    if (resumed && paged && request.action === "inbox" && !request.cursor)
+      return success({ schemaVersion: GARMIN_VERSION, items: [newer], nextCursor: newer.inboxId })
+    return success({ schemaVersion: GARMIN_VERSION, items: [resumed && scenario === "revision" ? { ...saved, revision: saved.revision + 1 } : saved], nextCursor: null })
+  }
   const panel = () => render(<div className="app-scroll-region"><GarminConnectionPanel ownerId={owner} configured featureEnabled transport={transport} /></div>)
   try {
     await waitFor(() => expect(activeLocalAccount()).toBe(owner))
@@ -97,15 +114,21 @@ it.each(["repeat", "relogin", "denied", "revision", "epoch", "consent"])("rechec
     if (scenario === "denied") { expect(activeLocalAccount()).toBeNull(); return }
     expect(activeLocalAccount()).toBe(owner)
     panel()
-    if (scenario === "repeat") {
+    if (scenario === "repeat" || scenario === "laterPage") {
       expect(await screen.findByRole("tab", { name: "그래프" })).toHaveAttribute("aria-selected", "true")
       fireEvent.click(screen.getByRole("button", { name: "뒤로" }))
-      expect(await screen.findByRole("button", { name: "운동 상세 보기" })).toBeVisible()
+      if (scenario === "laterPage") {
+        expect(await screen.findAllByRole("button", { name: "운동 상세 보기" })).toHaveLength(2)
+        fireEvent.click(screen.getByRole("button", { name: "받은 기록 20개 더 보기" }))
+        await waitFor(() => expect(screen.queryByRole("button", { name: "받은 기록 20개 더 보기" })).toBeNull())
+        expect(screen.getAllByRole("button", { name: "운동 상세 보기" })).toHaveLength(2)
+      } else expect(await screen.findByRole("button", { name: "운동 상세 보기" })).toBeVisible()
       expect(screen.getByRole("heading", { name: "저장된 운동" })).toBeVisible()
     } else {
       expect(await screen.findByRole("button", { name: "운동 상세 보기" })).toBeVisible()
       expect(screen.queryByRole("tab", { name: "그래프" })).toBeNull()
     }
+    expect(reads).toBe(paged && !["epoch", "consent", "relogin"].includes(scenario) ? 1 : 0)
   } finally { act(() => { stop() }) }
 })
 

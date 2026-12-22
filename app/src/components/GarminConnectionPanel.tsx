@@ -93,6 +93,8 @@ function GarminConnectionSession({ onSubviewChange, ownerId, onOpenAccount, onOp
   const origin = useRef<{ label: string; scroll: number; view: typeof view; selectedId: string | null }[]>([])
   const heading = useRef<HTMLDivElement | null>(null)
   const detailButtons = useRef(new Map<string, HTMLButtonElement>())
+  // Keep a directly revalidated older workout after the contiguous pages until its own page arrives.
+  const restoredTail = useRef<string | null>(null)
   const connectTrigger = useRef<HTMLButtonElement | null>(null)
   const setupHeading = useRef<HTMLHeadingElement | null>(null)
   const openConnectReview = () => {
@@ -153,7 +155,7 @@ function GarminConnectionSession({ onSubviewChange, ownerId, onOpenAccount, onOp
     if (selectedId && (!row?.observation || row.state !== "CONFIRMED" || pending[row.inboxId])) return
     return trackSavedWorkout({
       owner: ownerId, epoch: status.connection.epoch, consent,
-      detail: row ? { id: row.inboxId, revision: row.revision, tab: detailTab, fromSaved: origin.current.at(-1)?.view === "saved" } : null,
+      detail: row ? { id: row.inboxId, documentId: row.documentId, revision: row.revision, tab: detailTab, fromSaved: origin.current.at(-1)?.view === "saved" } : null,
     })
   }, [view, ownerId, ready, busy, error, callbackAvailable, status, selectedId, items, pending, detailTab])
 
@@ -207,7 +209,7 @@ function GarminConnectionSession({ onSubviewChange, ownerId, onOpenAccount, onOp
       if (!current(controller)) return false
       if (!result.ok) { setError(result.code); if (["AUTH_REQUIRED", "ACCESS_DENIED", "CONSENT_CHANGED", "STORAGE_CONSENT_REQUIRED"].includes(result.code)) { setStatus(null); setItems([]); setLoaded(false); setAuthorizationPaused(true) }; return false }
       if (!("items" in result.data)) { setError("INVALID_RESPONSE"); return false }
-      const rows = result.data.items
+      const rows = [...result.data.items]
       if (background) {
         const state = passiveView.current
         const changed = JSON.stringify(rows) !== JSON.stringify(state.items)
@@ -215,18 +217,43 @@ function GarminConnectionSession({ onSubviewChange, ownerId, onOpenAccount, onOp
           && !Object.values(state.reviewed).some(Boolean) && Object.keys(state.pending).length === 0
           && ![...state.items, ...rows].some(row => pendingGarminOperation(ownerId, row.inboxId))
         if (canApply) {
+          restoredTail.current = null
           setItems(rows); setCursor(result.data.nextCursor); setLoaded(true); setUpdatesAvailable(false)
         } else if (changed) setUpdatesAvailable(true)
         return true
       }
       setUpdatesAvailable(false)
-      setItems(previous => next ? [...previous.filter(item => !rows.some(row => row.inboxId === item.inboxId)), ...rows] : rows)
-      if (resume && Date.now() < resume.until && resume.generation === localJournalScopeGeneration() &&
+      const canResume = () => resume && Date.now() < resume.until && resume.generation === localJournalScopeGeneration() &&
         activeLocalAccount() === ownerId && currentStorageConsentRevision(ownerId) === resume.consent &&
-        passiveView.current.view === "list" && !passiveView.current.connectReview && !hasGarminCallback()) {
-        const detail = resume.detail
-        if (!detail || rows.some(row => row.inboxId === detail.id && row.revision === detail.revision &&
-          row.state === "CONFIRMED" && row.observation && !pendingGarminOperation(ownerId, row.inboxId))) {
+        passiveView.current.view === "list" && !passiveView.current.connectReview && !hasGarminCallback()
+      const detail = resume?.detail
+      const matches = (row: GarminItem) => detail && row.inboxId === detail.id && row.documentId === detail.documentId &&
+        row.revision === detail.revision && row.state === "CONFIRMED" && row.observation && !row.reviewRequired &&
+        !pendingGarminOperation(ownerId, row.inboxId)
+      const previousTail = restoredTail.current
+      if (!next || !result.data.nextCursor || rows.some(row => row.inboxId === restoredTail.current)) restoredTail.current = null
+      // Never cache activity data or scan every page to find the user's previous position.
+      if (canResume() && detail?.documentId && result.data.nextCursor && !pendingGarminOperation(ownerId, detail.id) &&
+        !rows.some(row => row.inboxId === detail.id || row.documentId === detail.documentId)) {
+        const read = await send({ action: "read", documentId: detail.documentId, experience: true }, controller)
+        if (!current(controller)) return false
+        if (!read.ok && ["AUTH_REQUIRED", "ACCESS_DENIED", "CONSENT_CHANGED", "STORAGE_CONSENT_REQUIRED"].includes(read.code)) {
+          setError(read.code); setStatus(null); setItems([]); setLoaded(false); setAuthorizationPaused(true)
+          return false
+        }
+        if (canResume() && read.ok && "item" in read.data && matches(read.data.item)) {
+          restoredTail.current = detail.id
+          rows.push(read.data.item)
+        }
+      }
+      const tail = restoredTail.current
+      setItems(previous => {
+        if (!next) return rows
+        const kept = previous.filter(item => (tail || item.inboxId !== previousTail) && !rows.some(row => row.inboxId === item.inboxId))
+        return [...kept.filter(row => row.inboxId !== tail), ...rows, ...kept.filter(row => row.inboxId === tail)]
+      })
+      if (canResume()) {
+        if (!detail || rows.some(matches)) {
           origin.current = [{ label: "저장된 운동 보기", scroll: 0, view: "list", selectedId: null }]
           if (detail?.fromSaved) origin.current.push({ label: "운동 상세 보기", scroll: 0, view: "saved", selectedId: null })
           setView("saved"); setSelectedId(detail?.id ?? null); setDetailTab(detail?.tab ?? 0)
