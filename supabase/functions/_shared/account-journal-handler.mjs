@@ -407,7 +407,7 @@ function receiptFor(result, input) {
  * Reads return SQL-shaped rows or null, list returns ordered rows; failures must throw.
  * getMaterial() -> {active: {keyId,key}, get(keyId): {keyId,key}|undefined}; nonextractable AES-256-GCM keys.
  * validateDocument(document) -> boolean, synchronous and non-transforming; union schema always enforced.
- * allowedOrigins: exact http(s) origins, no wildcard. No environment access before runtime/auth.
+ * allowedOrigins: exact http(s) origins or the explicit iOS app origin, no wildcard.
  * Responses: ready | document | deleted | list (documents,nextCursor, optional deletedDocuments)
  * | history (documentId,versions) | saved/deleted/restored/conflict/source_unavailable receipts.
  * Conflict/source_unavailable receipts return HTTP 409; successes return 200.
@@ -418,6 +418,7 @@ export function createAccountJournalHandler({ authenticate, getMaterial, validat
   // Deployment-owned option only. No request field can select this profile.
   const maxCorrectionBytes = runtimeBudget === 'COMPANY_NODE' ? FILE_DOCUMENT_MAX_BYTES : FILE_CORRECTION_MAX_BYTES;
   const origins = new Set(allowedOrigins.filter(origin => {
+    if (origin === 'capacitor://localhost') return true;
     try { return origin !== '*' && new URL(origin).origin === origin && /^https?:\/\//u.test(origin); }
     catch { return false; }
   }));

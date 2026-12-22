@@ -15,8 +15,8 @@ async function entrypoint(environment) {
     {env: {get: name => environment[name]}, serve: value => { handler = value; }},
     untouched, createAccountJournalHandler, untouched,
   );
-  return origin => handler(new Request('https://gateway.example.test/account-journal', {
-    method: 'OPTIONS', headers: {Origin: origin, 'Access-Control-Request-Method': 'POST',
+  return (origin,method = 'OPTIONS') => handler(new Request('https://gateway.example.test/account-journal', {
+    method, headers: {Origin: origin, 'Access-Control-Request-Method': 'POST',
       'Access-Control-Request-Headers': 'authorization,apikey,content-type,x-trainoracle-storage-revision'},
   }));
 }
@@ -42,4 +42,27 @@ test('journal canonical origin remains optional and cannot bypass exact-origin v
     assert.equal((await request(canonical)).status, 403, String(value));
   }
   assert.equal((await (await entrypoint({}))(existing)).status, 403);
+});
+
+test('app origins need explicit opt-in, preserve web origins and cannot replace a session', async () => {
+  const origins = ['capacitor://localhost', 'https://localhost'];
+  for (const toggle of [undefined,'false','yes','*','TRUE']) {
+    const off = await entrypoint({TRAINORACLE_JOURNAL_NATIVE_ENABLED: toggle});
+    for (const origin of origins) assert.equal((await off(origin)).status, 403);
+  }
+  const on = await entrypoint({TRAINORACLE_JOURNAL_NATIVE_ENABLED:'true',
+    TRAINORACLE_JOURNAL_ALLOWED_ORIGINS:existing, TRAINORACLE_CANONICAL_ORIGIN:canonical});
+  for (const origin of [...origins,existing,canonical]) {
+    const r = await on(origin);
+    assert.equal(r.status,204);
+    assert.equal(r.headers.get('access-control-allow-origin'),origin);
+    assert.equal(r.headers.get('access-control-allow-credentials'),null);
+    assert.equal((await on(origin,'POST')).status,401);
+  }
+  for (const origin of ['capacitor://localhost/', 'capacitor://localhost:1234', 'capacitor://localhost.example.org',
+    'capacitor://localhost@other.test', 'https://localhost:3000', 'https://localhost.other.test', 'http://localhost', 'null', '*']) {
+    const r = await on(origin);
+    assert.equal(r.status,403);
+    assert.equal(r.headers.get('access-control-allow-origin'),null);
+  }
 });
