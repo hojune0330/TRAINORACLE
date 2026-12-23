@@ -372,7 +372,6 @@ export function PlanIntake({
         )}
         </div>
       )}
-      {step === "days" && <p className="plan-choice-note">매일을 골라도 모두 강한 훈련은 아니에요.</p>}
       {step === "safety" && !refining && (
         <p className="plan-choice-note plan-choice-note--muted">
           이 질문은 진단이나 의료 허가가 아니에요.
@@ -380,6 +379,8 @@ export function PlanIntake({
         </p>
       )}
       {showQuickAnswers && answeredSteps.length > 0 && (
+        <details className="plan-entry-options plan-intake__answers">
+        <summary>고른 답 <span>{answeredSteps.length}개</span></summary>
         <div className="plan-intake__summary" role="group" aria-label="앞서 선택한 답 수정">
           {answeredSteps.map(({ step: answeredStep, label }) => {
             const question = STEP_META[answeredStep].eyebrow
@@ -396,6 +397,7 @@ export function PlanIntake({
             ) : <span key={answeredStep} className="plan-intake__summary-answer">{question} · {label}</span>
           })}
         </div>
+        </details>
       )}
       {!refining && (step === "goal" || step === "preview") && <IntakeCalendarPeek draft={draft}
         frameLengthDays={draft.requestedFrameLength === 9.5 ? 10 : draft.requestedFrameLength ?? 9} />}

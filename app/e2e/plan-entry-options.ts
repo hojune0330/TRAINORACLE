@@ -1,7 +1,7 @@
 import { expect, type Page } from "@playwright/test"
 
 export async function openPlanEntryTools(page: Page) {
-  const summary = page.getByText("경기 기록, 표기 도움말, 다른 프로그램", { exact: true })
+  const summary = page.getByText("다른 방법", { exact: true })
   await expect(summary).toBeVisible()
   // Returning from record management preserves the mounted disclosure.
   const panel = page.locator("details").filter({ has: summary })

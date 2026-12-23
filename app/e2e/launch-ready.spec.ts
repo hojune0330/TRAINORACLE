@@ -47,6 +47,7 @@ test("keeps plan help inside the narrow scroll region", async ({ page }) => {
   await page.goto("/?app=1")
   await page.getByRole("navigation", { name: "주 탭" }).getByRole("button", { name: "훈련", exact: true }).click()
   await enterPlanWithoutRecord(page)
+  await page.getByText("고른 답").click()
   await page.getByRole("group", { name: "앞서 선택한 답 수정" }).getByRole("button", { name: "목표 1500m 답 바꾸기", exact: true }).click()
   await page.getByRole("button", { name: "준비 목표 설명 보기" }).click()
 

@@ -102,12 +102,14 @@
   }
   .app-shell .app-choice-group.track-distances {
     container-type: inline-size;
-    display: grid;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
+    display: flex;
+    flex-wrap: wrap;
     gap: 10px;
   }
   .app-shell .app-choice-group.track-distances > button.app-choice-control {
-    grid-column: span 3;
+    /* Two or three to a row; larger text drops to fewer instead of splitting a distance. */
+    flex: 1 1 40%;
+    min-width: max-content;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -124,7 +126,7 @@
     overflow-wrap: anywhere;
   }
   .app-shell .app-choice-group.track-distances > button.app-choice-control[data-track-distance] {
-    grid-column: span 2;
+    flex-basis: 30%;
     background: var(--category-training-wash);
     border-color: transparent;
     color: var(--category-training);
@@ -166,7 +168,7 @@
 }
 @container (width < 265px) {
   .app-shell .app-choice-group.track-distances > button.app-choice-control[data-track-distance],
-  .app-shell .app-choice-group.track-distances > button.app-choice-control { grid-column: 1 / -1; min-height: 52px; }
+  .app-shell .app-choice-group.track-distances > button.app-choice-control { flex-basis: 100%; min-height: 52px; }
 }
 
 @media screen {

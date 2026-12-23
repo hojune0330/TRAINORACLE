@@ -22,6 +22,28 @@
   color: var(--ink);
 }
 .more-screen .utility-header > button:focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; }
+/* An index to scan, not a list to read: two short columns that become one when text grows. */
+.more-screen__list--tools .more-screen__group {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 8.6em), 1fr));
+  gap: var(--space-2);
+  margin-block: var(--space-5);
+  font-size: 16px;
+}
+.more-screen__list--tools .more-screen__group > :is(.more-screen__group-label, .run-bti-entry) { grid-column: 1 / -1; }
+.more-screen__list--tools .more-screen__group-label { margin: 0; }
+.more-screen__list--tools .more-screen__group > .menu-action:not(.run-bti-entry) {
+  grid-template-columns: 28px minmax(0, 1fr);
+  gap: var(--space-2);
+  min-height: 60px;
+  padding: var(--space-2) 10px;
+  border: 0;
+  border-radius: var(--r-task-surface);
+  background: var(--surface);
+}
+.more-screen__list--tools .more-screen__group > .menu-action:not(.run-bti-entry):active { background: var(--category-wash); }
+.more-screen__list--tools .menu-action:not(.run-bti-entry) .menu-action__arrow { display: none; }
+.more-screen__list--tools .menu-action__copy strong { font-size: 15px; line-height: 1.35; }
 .more-screen__trash { margin-top: 20px; border-block: 1px solid var(--line); }
 .more-screen__trash > summary {
   display: flex;

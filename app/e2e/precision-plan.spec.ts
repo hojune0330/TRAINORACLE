@@ -7,7 +7,7 @@ test.use({ serviceWorkers: "block" })
 test("precision choices stay readable and save only after the chosen candidate starts", async ({ page }, info) => {
   await page.goto("/?app=1&uitest=1")
   await page.getByRole("button", { name: "훈련 계획", exact: true }).click()
-  const mode = page.locator("summary").filter({ hasText: /^입력 방식\s*간단히$/u })
+  const mode = page.locator("summary").filter({ hasText: /^다른 방법$/u })
   await mode.click()
   const precision = page.getByRole("group", { name: "계획 입력 방식", exact: true })
     .getByRole("button", { name: "직접 설정", exact: true })

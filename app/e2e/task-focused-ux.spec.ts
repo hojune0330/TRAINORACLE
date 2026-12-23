@@ -76,6 +76,7 @@ test("plan native Back returns one question and preserves unsent record input", 
   await expect(page.getByRole("heading", { name: "이번 9일 중 며칠 훈련할까요?" })).toBeFocused()
   await page.goBack()
   await expect(page.getByRole("button", { name: /빠른 훈련과 쉬운 훈련을 나눠 꾸준히 해왔어요/ })).toHaveAttribute("aria-pressed", "true")
+  await page.getByText("고른 답").click()
   await expect(page.getByRole("group", { name: "앞서 선택한 답 수정" })).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   await page.screenshot({ path: info.outputPath("plan-return-desktop.png"), fullPage: true })

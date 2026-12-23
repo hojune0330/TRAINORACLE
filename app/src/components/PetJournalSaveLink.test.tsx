@@ -74,7 +74,7 @@ it('offers only a neutral room visit for a past-date save without requesting bed
   const before = localStorage.getItem(petHomeKey(owner))
   const write = vi.spyOn(Storage.prototype, 'setItem')
   render(<PetJournalSaveLink journal={pastJournal} />)
-  expect(screen.getByText('일지를 저장했어요. 친구 방에도 들러 볼까요?')).toBeVisible()
+  expect(screen.getByText('친구 방에도 들러 볼까요?')).toBeVisible()
   expect(screen.queryByRole('button', { name: '잠자리 준비하기' })).toBeNull()
   expect(screen.queryByText('일지를 저장했어요. 친구들 잠자리도 준비할까요?')).toBeNull()
   fireEvent.click(screen.getByRole('button', { name: '친구 방 보기' }))

@@ -374,3 +374,73 @@ test("keeps a file problem and the save action on screen while importing", async
   await save.click()
   await expect(page.getByTestId("import-saved")).toContainText("새 일지 5건 저장")
 })
+
+// Leaving the app can land on an earlier document that shows Home too, so ask whether this one survived.
+const markDocument = (page: Page) => page.evaluate(() => { document.documentElement.dataset.sameDocument = "yes" })
+const sameDocument = (page: Page) => page.evaluate(() => document.documentElement.dataset.sameDocument === "yes")
+
+for (const route of ["더보기", "훈련"] as const) {
+  test(`the phone's Back returns Home from ${route} instead of leaving the app`, async ({ page }) => {
+    await page.goto("/?app=1")
+    await markDocument(page)
+    const home = page.getByRole("heading", { name: "오늘의 기록", exact: true })
+    await expect(home).toBeVisible()
+    if (route === "더보기") {
+      await page.getByRole("button", { name: "더보기", exact: true }).click()
+      await expect(page.getByRole("heading", { name: "더보기", level: 1 })).toBeVisible()
+    } else {
+      await page.getByRole("navigation", { name: "주 탭" }).getByRole("button", { name: "훈련", exact: true }).click()
+      await expect(page.getByRole("heading", { name: "어떤 종목을 준비하세요?" })).toBeVisible()
+    }
+    await page.goBack()
+    await expect(home).toBeVisible()
+    await page.waitForTimeout(450)
+    expect(await sameDocument(page)).toBe(true)
+  })
+}
+
+test("asks one thing at a time and keeps everything else behind one line", async ({ page }) => {
+  await page.goto("/?app=1")
+  const main = page.locator(".app-scroll-region")
+  const choices = () => main.locator("button:visible, a[href]:visible, summary:visible").count()
+  await page.getByRole("navigation", { name: "주 탭" }).getByRole("button", { name: "훈련", exact: true }).click()
+  await expect(page.getByRole("heading", { name: "어떤 종목을 준비하세요?" })).toBeVisible()
+  // Seven events and one way to everything else.
+  expect(await choices()).toBe(8)
+  await page.getByText("다른 방법", { exact: true }).click()
+  for (const name of ["직접 설정", "내 경기 기록", "훈련표 표기 읽기", "개인 계획 파일 불러오기"]) {
+    await expect(main.getByRole("button", { name, exact: true })).toBeVisible()
+  }
+
+  await page.goto("/?app=1")
+  await page.getByRole("navigation", { name: "주 탭" }).getByRole("button", { name: "오라클", exact: true }).click()
+  await expect(page.getByRole("button", { name: "운동 기록 쓰기", exact: true })).toBeVisible()
+  await expect(page.getByRole("button", { name: "훈련량", exact: true })).toBeHidden()
+  await page.getByRole("button", { name: "다른 분석 보기", exact: true }).click()
+  for (const name of ["훈련량", "최고기록 남기기", "몸 상태·회복 기록", "페이스 계산"]) {
+    await expect(page.getByRole("button", { name, exact: true })).toBeVisible()
+  }
+})
+
+for (const leave of ["screen", "phone"] as const) {
+  test(`returns to the plan by the ${leave}'s Back when a record is opened before the plan has settled`, async ({ page }) => {
+    await page.goto("/?app=1")
+    await markDocument(page)
+    const tabs = page.getByRole("navigation", { name: "주 탭" })
+    const question = page.getByRole("heading", { name: "어떤 종목을 준비하세요?" })
+    await tabs.getByRole("button", { name: "훈련", exact: true }).click()
+    await tabs.getByRole("button", { name: /기록/u }).click()
+    const chooser = page.getByRole("heading", { name: "무엇을 기록할까요?" })
+    await expect(chooser).toBeVisible()
+    await page.waitForTimeout(450) // a wrongly consumed history entry is popped only after the screen changed
+    await expect(chooser).toBeVisible()
+    if (leave === "screen") await page.getByRole("button", { name: "← 뒤로", exact: true }).click()
+    else await page.goBack()
+    await expect(question).toBeVisible()
+    await page.waitForTimeout(450)
+    await expect(question).toBeVisible()
+    await page.goBack()
+    await expect(page.getByRole("heading", { name: "오늘의 기록", exact: true })).toBeVisible()
+    expect(await sameDocument(page)).toBe(true)
+  })
+}

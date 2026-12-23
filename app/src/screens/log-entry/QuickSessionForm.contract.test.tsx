@@ -1,6 +1,6 @@
 import React from "react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { loadAnalysisEntries, loadEntries } from "../../domain/journal-store"
 import { QuickSessionForm } from "./QuickSessionForm"
 import { createPlannedSessionLogDraft } from "../../domain/planned-session-link"
@@ -223,9 +223,8 @@ describe("quick session journal contract", () => {
     fireEvent.click(screen.getByRole("button", { name: /^힘든 정도 7\/10,/ }))
     expect(screen.getByRole("heading", { name: "운동 후 불편하거나 아픈 곳이 있나요?" })).toBeVisible()
     expect(screen.queryByRole("group", { name: "힘든 정도 1부터 10까지" })).toBeNull()
-    expect(screen.getByRole("button", { name: /운동 완료/ })).toBeVisible()
-    expect(screen.getByRole("button", { name: /오후/ })).toBeVisible()
-    expect(screen.getByRole("button", { name: /힘든 정도 7\/10/ })).toBeVisible()
+    // Earlier answers stay out of the way until the final check.
+    expect(screen.queryByRole("region", { name: "현재까지 답한 내용" })).toBeNull()
     fireEvent.click(screen.getByRole("button", { name: "← 뒤로" }))
     expect(screen.getByRole("button", { name: /^힘든 정도 7\/10,/ })).toHaveAttribute("aria-pressed", "true")
     fireEvent.click(screen.getByRole("button", { name: "← 뒤로" }))
@@ -235,11 +234,13 @@ describe("quick session journal contract", () => {
     fireEvent.click(screen.getByRole("button", { name: "오전" }))
     fireEvent.click(screen.getByRole("button", { name: "모르겠어요 · 비워 둘게요" }))
     fireEvent.click(screen.getByRole("button", { name: "없어요" }))
+    const answers = within(screen.getByRole("region", { name: "현재까지 답한 내용" }))
+    for (const name of [/운동 완료/, /오전/, /힘든 정도 입력 안 함/, /몸 상태 불편한 곳 없음/]) expect(answers.getByRole("button", { name })).toBeVisible()
     fireEvent.click(screen.getByRole("button", { name: "이대로 저장" }))
     expect(loadEntries()[0]).toMatchObject({ activitySlot: "AM", rpe: 0, painCheckStatus: "NO_SIGNAL_REPORTED", fieldProvenance: { rpe: { provenance: "MISSING" } } })
   })
 
-  it("uses one focused task heading and shows the saved answers below the current question", () => {
+  it("uses one focused task heading and shows nothing but the current question", () => {
     render(<QuickSessionForm />)
 
     const firstQuestion = screen.getByRole("heading", { name: "오늘 운동은 어떻게 됐나요?" })
@@ -251,7 +252,7 @@ describe("quick session journal contract", () => {
     const nextQuestion = screen.getByRole("heading", { name: "언제 했나요?" })
     expect(nextQuestion.tagName).toBe("H2")
     expect(screen.getAllByRole("heading", { name: "언제 했나요?" })).toHaveLength(1)
-    expect(screen.getByRole("button", { name: /운동 완료/ })).toBeVisible()
+    expect(screen.queryByRole("region", { name: "현재까지 답한 내용" })).toBeNull()
     expect(screen.queryByRole("group", { name: "힘든 정도 1부터 10까지" })).toBeNull()
   })
   it("accepts a note and two exercises first without saving or bypassing the activity and body check", () => {

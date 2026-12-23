@@ -55,10 +55,9 @@ export function PetJournalSaveLink({ journal }: { readonly journal: SavedPetJour
   }
   return <>
     <div className="journal-save-friends" aria-label="일지와 친구들">
-      <strong>{!currentDay ? '일지를 저장했어요. 친구 방에도 들러 볼까요?' : resting ? '친구들은 자고 있어요. 아침에 다시 만나요.' : morning ? '친구들이 일어났어요. 밤에 무슨 일이 있었을까요?' : '일지를 저장했어요. 친구들 잠자리도 준비할까요?'}</strong>
+      <strong>{!currentDay ? '친구 방에도 들러 볼까요?' : resting ? '친구들은 자고 있어요. 아침에 다시 만나요.' : morning ? '친구들이 일어났어요. 밤에 무슨 일이 있었을까요?' : '친구들 잠자리도 준비할까요?'}</strong>
       {ready && !error && <div className="journal-save-friends__pet">
         <PetSprite id={progress.friend.id} pose={progress.friend.pose} motion={progress.friend.pose === 'sleeping' ? 'sleep' : 'hello'} replay={journal.id} active={!opened} />
-        <span>{petById(progress.friend.id).name}{progress.friend.pose === 'sleeping' ? '도 새근새근 자고 있어요.' : '도 방에서 기다리고 있어요.'}</span>
       </div>}
       <p aria-live="polite">{summary}</p>
       <div className="journal-save-friends__actions">

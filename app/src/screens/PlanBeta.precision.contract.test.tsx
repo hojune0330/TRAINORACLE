@@ -15,7 +15,7 @@ describe("precision intake shares generation and explicit activation", () => {
   it("keeps the exact unsaved numeric entry when switching input mode", async () => {
     const user = userEvent.setup()
     render(<PlanBeta />)
-    await user.click(screen.getByText("입력 방식", { selector: "summary" }))
+    await user.click(screen.getByText("다른 방법", { selector: "summary" }))
     expect(screen.getByRole("button", { name: "간단히" })).toHaveAttribute("aria-pressed", "true")
     expect(screen.getByRole("button", { name: "직접 설정" })).toHaveAttribute("aria-pressed", "false")
     await user.click(screen.getByRole("button", { name: "1500m" }))
@@ -37,7 +37,7 @@ describe("precision intake shares generation and explicit activation", () => {
   it("generates only after final body confirmation and saves chosen precision settings only on start", async () => {
     const generate = vi.spyOn(generation, "generatePlanFromDraft")
     render(<PlanBeta />)
-    fireEvent.click(screen.getByText("입력 방식", { selector: "summary" }))
+    fireEvent.click(screen.getByText("다른 방법", { selector: "summary" }))
     fireEvent.click(screen.getByRole("button", { name: "직접 설정" }))
     await enterPlanWithoutRecord("1500m")
     fireEvent.click(screen.getByRole("button", { name: /빠른 훈련과 쉬운 훈련을 나눠 꾸준히 해왔어요/u }))
@@ -64,7 +64,7 @@ describe("precision intake shares generation and explicit activation", () => {
   it("cannot skip unanswered required facts by jumping to review", async () => {
     const generate = vi.spyOn(generation, "generatePlanFromDraft")
     render(<PlanBeta />)
-    fireEvent.click(screen.getByText("입력 방식", { selector: "summary" }))
+    fireEvent.click(screen.getByText("다른 방법", { selector: "summary" }))
     fireEvent.click(screen.getByRole("button", { name: "직접 설정" }))
     await enterPlanWithoutRecord()
     fireEvent.click(screen.getByRole("button", { name: /선택한 조건/u }))

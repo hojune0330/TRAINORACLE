@@ -600,8 +600,8 @@ function QuickSessionFormEditor({
       <FormFinalizationRecovery recovery={finalization} onBack={draft.back(onBack)} />
       {saving && <p role="status">저장 중이에요.</p>}
       {progress}
-      <TaskFlowStep stepKey={activeQuestion} scrollFrom={formStart} title={taskTitle} className={progress ? "quick-log__course" : undefined} summary={outcomeLabel === undefined ? undefined : recordSummary}
-        summaryFirst={step === "review"} actions={taskFlowActions} busy={saving} motion={motion}>
+      <TaskFlowStep stepKey={activeQuestion} scrollFrom={formStart} title={taskTitle} className={progress ? "quick-log__course" : undefined} summary={step === "review" && outcomeLabel !== undefined ? recordSummary : undefined}
+        summaryFirst actions={taskFlowActions} busy={saving} motion={motion}>
       {saveError !== null && <p className="quick-log__error" role="alert">{saveError}</p>}
       <div className="quick-log__stage">
         <div data-task-motion-surface>

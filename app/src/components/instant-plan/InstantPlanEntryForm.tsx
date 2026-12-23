@@ -284,9 +284,6 @@ export function InstantPlanEntryForm({
             ))}
           </div>
           {fieldError("event")}
-          <p className="instant-plan__hint instant-plan__entry-context">
-            기록 없이도 시작할 수 있어요.
-          </p>
         </section>
       )}
       {step === "basis" && (

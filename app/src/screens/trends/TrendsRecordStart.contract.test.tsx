@@ -44,6 +44,7 @@ it("keeps import and PB actions direct on a confirmed empty analysis", () => {
   fireEvent.click(screen.getByRole("button", { name: "러닝 취향 보기" }))
   expect(preferences).toHaveBeenCalledOnce()
   expect(screen.getByRole("button", { name: /운동 파일 가져오기/ })).toBeVisible()
+  fireEvent.click(screen.getByRole("button", { name: "다른 분석 보기" }))
   expect(screen.getByRole("region", { name: "이미 있는 기록으로 시작하기" })).toBeVisible()
   expect(screen.queryByText("운동 파일·최고기록 추가")).not.toBeInTheDocument()
   fireEvent.click(screen.getByRole("button", { name: /운동 파일 가져오기/ }))

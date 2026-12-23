@@ -426,11 +426,12 @@ function PlanBetaContent(props: Omit<React.ComponentProps<typeof LegacyPlanBeta>
   if (!keepLegacy) return storageError
   return <>{storageError}<div hidden={storageUnavailable}>
     <LegacyPlanBeta key={revision} {...props} storageRead={read} goalProgramEntry={legacyOwnsEntry ? props.goalProgramEntry : undefined}
-      onAdjustedStored={() => setRead(readCurrent())} planTools={<>
+      onAdjustedStored={() => setRead(readCurrent())}
+      planImportEntry={<div className="plan-program-entry"><button className="plan-entry-link plan-entry-link--secondary" type="button" onClick={() => setImportOpen(true)}><FileUp size={18} aria-hidden="true" /><span>개인 계획 파일 불러오기</span><ChevronRight size={18} aria-hidden="true" /></button></div>}
+      planTools={<>
     <LegacyPlanArchiveDownloads revision={read} />
     {read.kind === "missing" && <MultiPlanCloudControlsV3 fingerprint={null} readEvidence={readMultiV3Evidence}
-      readRestoreReview={props.readMultiRestoreReviewV3 ?? readCurrentMultiRestoreReviewV3} onCurrentRestored={() => setRead(readCurrent())} />}
-    <div className="plan-program-entry"><button className="plan-entry-link plan-entry-link--secondary" type="button" onClick={() => setImportOpen(true)}><FileUp size={18} aria-hidden="true" /><span>개인 계획 파일 불러오기</span><ChevronRight size={18} aria-hidden="true" /></button></div></>} />
+      readRestoreReview={props.readMultiRestoreReviewV3 ?? readCurrentMultiRestoreReviewV3} onCurrentRestored={() => setRead(readCurrent())} />}</>} />
   </div></>
   }
   return <>{renderContent()}{!legacyOwnsEntry && props.goalProgramEntry}</>
@@ -447,6 +448,7 @@ function LegacyPlanBeta({
   onAdjustedStored,
   storageRead,
   planTools,
+  planImportEntry,
   goalProgramEntry,
 }: {
   readonly onWriteLog?: (entryType?: JournalEntryType) => void
@@ -459,6 +461,7 @@ function LegacyPlanBeta({
   readonly onAdjustedStored: () => void
   readonly storageRead: ReturnType<typeof readPlanBetaStateFromStorage>
   readonly planTools?: React.ReactNode
+  readonly planImportEntry?: React.ReactNode
   readonly goalProgramEntry?: React.ReactNode
 }) {
   const [adjusting, setAdjusting] = React.useState<{ entry: AdjustmentEntry; revision: number } | null>(null)
@@ -1126,7 +1129,7 @@ function LegacyPlanBeta({
         <summary>다른 프로그램 보기</summary>
         {goalProgramEntry}
       </details>}
-      {!activePlanEditing && planTools}
+      {!activePlanEditing && <>{planTools}{planImportEntry}</>}
       </>
     )
   }
@@ -1327,6 +1330,7 @@ function LegacyPlanBeta({
           }}
         />
         {planTools}
+        {planImportEntry}
       </>
     )
   }
@@ -1372,17 +1376,15 @@ function LegacyPlanBeta({
       }
     }} renderSupport={selectingEvent => <>
       {instantEntryError && <p role="alert">{instantEntryError}</p>}
-      <details className="plan-entry-options">
-        <summary>입력 방식 <span>{intakeMode === "precision" ? "직접 설정" : "간단히"}</span></summary>
-        <PlanIntakeMode value={intakeMode} disabled={instantRecordSaving} onChange={setIntakeMode} />
-      </details>
       <details className="plan-entry-options" open={Boolean(instantEntryError)}>
-        <summary>{selectingEvent ? "경기 기록, 표기 도움말, 다른 프로그램" : "경기 기록과 표기 도움말"}</summary>
+        <summary>다른 방법{intakeMode === "precision" && <> <span>직접 설정</span></>}</summary>
+        <PlanIntakeMode value={intakeMode} disabled={instantRecordSaving} onChange={setIntakeMode} />
         <div className="plan-support-actions" role="group" aria-label="경기 기록과 훈련표 표기">
           <button type="button" className="plan-text-action" onClick={() => setRecordsOpen(true)}>내 경기 기록</button>
           <button type="button" className="plan-text-action" onClick={() => setNotationReaderOpen(true)}>훈련표 표기 읽기</button>
         </div>
         {selectingEvent && goalProgramEntry}
+        {planImportEntry}
       </details>
     </>} />
     </div>

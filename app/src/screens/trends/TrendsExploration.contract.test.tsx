@@ -128,13 +128,13 @@ describe("Trends exploration hub", () => {
     render(<Trends onOpenImport={onOpenImport} onWriteLog={onWriteLog} />)
 
     expect(screen.getByRole("button", { name: "운동 기록 쓰기" })).toBeVisible()
+    await user.click(screen.getByRole("button", { name: "다른 분석 보기" }))
     const analysis = screen.getByRole("group", { name: "훈련 분석 자세히 보기" })
     expect(within(analysis).getAllByRole("button")).toHaveLength(4)
     expect(within(analysis).queryByRole("button", { name: "파일 분석" })).toBeNull()
     expect(screen.getByRole("button", { name: "파일 분석" })).toBeVisible()
     for (const button of within(analysis).getAllByRole("button")) {
       expect(button).toBeVisible()
-      expect(button.closest("details")).toBeNull()
     }
 
     await chooseDetail(user, "훈련량")
