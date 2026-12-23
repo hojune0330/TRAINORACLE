@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { afterEach, expect, it, vi } from "vitest"
+import { InstallShortcutProvider } from "../components/InstallShortcut"
 import { More } from "./More"
 
 afterEach(cleanup)
@@ -86,6 +87,22 @@ it("does not repeat a destination name as a heading or supporting description", 
   render(<More onBack={vi.fn()} onOpenMinji={vi.fn()} onOpenGuide={vi.fn()} onOpenRewards={vi.fn()} />)
   expect(screen.getByRole("button", { name: "일지 꾸미기" })).not.toHaveAccessibleDescription()
   expect(screen.queryByRole("heading", { name: "일지 꾸미기", level: 2 })).toBeNull()
+})
+
+it("lets people tell every destination apart by its picture, not only by its words", () => {
+  const open = vi.fn()
+  const { container } = render(<InstallShortcutProvider><More onBack={open} onOpenMinji={open} onOpenGuide={open} onOpenPlan={open} onOpenRecords={open}
+    onOpenPaceCalculator={open} onOpenAnalysis={open} onOpenRecordReading={open} onOpenRunningProfile={open} onOpenOracleLibrary={open}
+    onOpenRewards={open} onOpenMinigame={open} onOpenContent={open} /></InstallShortcutProvider>)
+  const pictures = [...container.querySelectorAll(".menu-action .category-icon svg")]
+    .map(icon => icon.getAttribute("class")!.split(" ").find(name => name.startsWith("lucide-")))
+  expect(pictures).toHaveLength(17)
+  expect(new Set(pictures).size).toBe(pictures.length)
+})
+
+it("keeps the app shortcut inside the management list", () => {
+  render(<InstallShortcutProvider><More onBack={vi.fn()} onOpenMinji={vi.fn()} onOpenGuide={vi.fn()} /></InstallShortcutProvider>)
+  expect(within(screen.getByRole("region", { name: "관리" })).getByTestId("install-shortcut-menu")).toBeVisible()
 })
 
 it("shows learning and decoration destinations directly in More", () => {

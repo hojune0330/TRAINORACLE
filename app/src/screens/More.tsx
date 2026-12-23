@@ -1,5 +1,5 @@
 import React from "react"
-import { ArrowLeft, BookOpen, Calculator, ChartNoAxesCombined, CircleHelp, CircleUserRound, Compass, DatabaseBackup, Flag, Gamepad2, Heart, Info, LibraryBig, MessageSquareText, NotebookPen, ScrollText, ShieldCheck, Sticker, Trash2, Watch } from "lucide-react"
+import { ArrowLeft, BookOpen, Calculator, CalendarDays, ChartNoAxesCombined, CircleHelp, CircleUserRound, Compass, DatabaseBackup, Flag, Gamepad2, GraduationCap, Heart, Info, LibraryBig, MessageSquareText, NotebookPen, ScrollText, ShieldCheck, Sticker, Trash2, Trophy, Watch } from "lucide-react"
 import { AppHeading } from "../components/AppHeading"
 import { MenuAction } from "../components/MenuAction"
 import { RunBtiLink } from "../components/RunBtiLink"
@@ -146,31 +146,31 @@ export function More({
         {onOpenAccount && <AccountEntryActions signedIn={Boolean(ownerId)} onOpenAccount={onOpenAccount} />}
         <AutomaticConnectionEntry illustrated onOpen={onOpenImport ?? (() => changeView("connections"))} />
         <MenuGroup title="훈련과 기록">
-          {onOpenPlan && <MenuAction category="training" icon={Flag} label="훈련 계획" onClick={onOpenPlan} />}
+          {onOpenPlan && <MenuAction category="training" icon={CalendarDays} label="훈련 계획" onClick={onOpenPlan} />}
           {onOpenRecords && <MenuAction category="record" icon={Flag} label="경기 기록 관리" onClick={onOpenRecords} />}
           {onOpenPaceCalculator && <MenuAction category="training" icon={Calculator} label="페이스 계산기" onClick={onOpenPaceCalculator} />}
           <MenuAction category="journal" icon={BookOpen} label="일지 예시 보기" onClick={onOpenMinji} />
         </MenuGroup>
         {(onOpenAnalysis || onOpenRunningProfile || onOpenRecordReading || onOpenOracleLibrary) && <MenuGroup title="분석과 성장">
           {onOpenAnalysis && <MenuAction category="oracle" icon={ChartNoAxesCombined} label="운동 분석" onClick={onOpenAnalysis} />}
-          {onOpenRecordReading && <MenuAction category="oracle" icon={ChartNoAxesCombined} label="최고기록으로 풀이하기" onClick={onOpenRecordReading} />}
+          {onOpenRecordReading && <MenuAction category="oracle" icon={Trophy} label="최고기록으로 풀이하기" onClick={onOpenRecordReading} />}
           {onOpenRunningProfile && <MenuAction category="oracle" icon={Heart} label="러닝 취향" onClick={onOpenRunningProfile} />}
-          {onOpenOracleLibrary && <MenuAction category="oracle" icon={BookOpen} label="오라클 읽을거리" onClick={onOpenOracleLibrary} />}
+          {onOpenOracleLibrary && <MenuAction category="oracle" icon={LibraryBig} label="오라클 읽을거리" onClick={onOpenOracleLibrary} />}
         </MenuGroup>}
         <MenuGroup title="꾸미기와 즐길거리">
           <RunBtiLink showSaved={false} />
           {onOpenRewards && <MenuAction category="journal" icon={NotebookPen} label="일지 꾸미기" onClick={onOpenRewards} />}
           {onOpenMinigame && <MenuAction icon={Gamepad2} label="게임 라운지" onClick={onOpenMinigame} />}
         </MenuGroup>
-        <InstallShortcutMenuEntry />
         <MenuGroup title="배우기">
           <MenuAction category="training" icon={CircleHelp} label="훈련 용어집·도움말" onClick={onOpenGuide} />
-          {onOpenContent && <MenuAction category="training" icon={BookOpen} label="훈련법 읽기" onClick={onOpenContent} />}
+          {onOpenContent && <MenuAction category="training" icon={GraduationCap} label="훈련법 읽기" onClick={onOpenContent} />}
         </MenuGroup>
         <MenuGroup title="관리">
           <MenuAction icon={Compass} label={VIEW_TITLES.introduction} onClick={() => changeView("introduction")} />
           <MenuAction icon={CircleUserRound} label={accountTitle} onClick={() => changeView("account")} />
           <MenuAction icon={DatabaseBackup} label={VIEW_TITLES.backup} onClick={() => changeView("backup")} />
+          <InstallShortcutMenuEntry />
           <MenuAction icon={Info} label={VIEW_TITLES.about} onClick={() => changeView("about")} />
         </MenuGroup>
         </>}
