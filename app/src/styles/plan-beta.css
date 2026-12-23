@@ -1592,10 +1592,6 @@
   min-width: 0;
 }
 
-.plan-intake .plan-heading-row h1.active-content-scroll-target {
-  scroll-margin-block-start: var(--space-8);
-}
-
 .active-plan__edit-heading {
   display: flex;
   align-items: center;

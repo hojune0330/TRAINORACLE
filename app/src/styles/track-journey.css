@@ -86,8 +86,7 @@
   .app-shell .plan-intake-mode__next { grid-column: 1 / -1; margin: 0; }
   .app-shell .plan-intake-mode__next:empty { display: none; }
   .app-shell .instant-plan__step-heading::before,
-  .app-shell .plan-heading-row h1::before,
-  .app-shell .plan-intake h1.active-content-scroll-target::before { content: none; }
+  .app-shell .plan-heading-row h1::before { content: none; }
   .app-shell .instant-plan__step-heading, .app-shell .plan-heading-row h1#plan-intake-title {
     font: 800 var(--fs-app-title)/1.3 var(--sans);
     color: var(--ink);
@@ -312,7 +311,9 @@
     gap: 8px;
     align-items: center;
   }
-  .app-shell .plan-intake__question-nav .plan-precision-entry { margin-inline-start: auto; }
+  .app-shell .plan-intake__question-nav .plan-precision-entry { margin: 0 0 0 auto; }
+  .app-shell .plan-intake .plan-choice-list--days { font-size: 16px; grid-template-columns: repeat(auto-fit, minmax(min(3em, 100%), 1fr)); }
+  .app-shell .plan-intake .plan-day-choice { padding-inline: 2px; white-space: nowrap; }
   .app-shell :is(.plan-back, .plan-text-action, .instant-plan__step-back, .instant-plan__event-edit) {
     min-height: 44px;
     padding: 6px 8px;
@@ -348,6 +349,14 @@
   }
   .app-shell .plan-intake .plan-choice-list--cards .plan-choice strong { font-size: 16px; font-weight: 740; }
   .app-shell .plan-intake .plan-choice-list--cards .plan-choice small { font-size: 14px; line-height: 1.5; }
+  @media (max-width: 360px) {
+    .app-shell .plan-intake:not([data-refining="true"]) { padding-top: 8px; }
+    .app-shell .plan-intake .plan-choice-list--cards { gap: 6px; }
+    .app-shell .plan-intake .plan-choice-list--cards button.plan-choice { min-height: 60px; padding: 7px 14px; }
+    .app-shell .plan-intake .plan-choice-list--cards .plan-choice :is(strong, small) { line-height: 1.35; }
+    .app-shell .plan-intake .plan-intake__quick-progress { margin-top: 0; }
+    .app-shell .plan-intake .plan-copy { margin-block: 4px 8px; line-height: 1.45; }
+  }
   .app-shell .plan-instant-entry .plan-support-actions {
     display: flex;
     flex-wrap: wrap;

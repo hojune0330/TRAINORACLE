@@ -624,6 +624,7 @@ function LegacyPlanBeta({
     Omit<CandidatePrescriptionBinding, "generated">
   >({ kind: "fallback", code: "PACE_TARGET_FALLBACK_NO_EXPLICIT_ANCHOR" })
   const intakeQuestionRef = React.useRef<HTMLHeadingElement>(null)
+  const intakeStartRef = React.useRef<HTMLElement>(null)
   const intakeMotion = useOrderedStepMotion(step, INTAKE_MOTION_ORDER)
   // PlanIntake remounts per step; retain the click-series boundary in this owner.
   const answerActivation = useAutoAdvanceActivation(step)
@@ -685,7 +686,7 @@ function LegacyPlanBeta({
   }, [viewKey])
   useActiveContentScroll(
     viewKey.startsWith("intake-") ? viewKey : null,
-    intakeQuestionRef,
+    intakeStartRef,
     intakeQuestionRef,
     true,
   )
@@ -1416,17 +1417,18 @@ function LegacyPlanBeta({
   return (
     <>
       {nextDraftHeader}
-      {!refining && <button type="button" className="plan-text-action plan-precision-entry" onClick={() => {
-        invalidateGenerationRetry(); setIntakeMode("precision")
-        if (draft.eventDistanceM === undefined) setInstantEntryOpen(true)
-        else setPrecisionOpen(true)
-      }}>직접 설정</button>}
       <PlanIntake
         key={step}
         step={step}
         motion={intakeMotion}
         answerActivation={answerActivation}
         questionRef={intakeQuestionRef}
+        startRef={intakeStartRef}
+        navAction={refining ? undefined : <button type="button" className="plan-text-action plan-precision-entry" onClick={() => {
+          invalidateGenerationRetry(); setIntakeMode("precision")
+          if (draft.eventDistanceM === undefined) setInstantEntryOpen(true)
+          else setPrecisionOpen(true)
+        }}>직접 설정</button>}
         draft={draft}
         refining={refining}
         canGoBack={canGoBackInIntake}

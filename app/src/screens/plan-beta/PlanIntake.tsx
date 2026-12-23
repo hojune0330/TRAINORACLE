@@ -46,6 +46,10 @@ type PlanIntakeProps = {
   readonly answerActivation?: Pick<React.HTMLAttributes<HTMLElement>, "onClickCapture" | "onKeyDownCapture">
   readonly draft: IntakeDraft
   readonly questionRef?: React.RefObject<HTMLHeadingElement>
+  /** Start of the whole question, including Back. Scrolling here never cuts Back off. */
+  readonly startRef?: React.RefObject<HTMLElement>
+  /** Secondary route shown beside Back, so it stays reachable on every question. */
+  readonly navAction?: React.ReactNode
   readonly canGoBack?: boolean
   /** true면 "다듬기"에서 열린 단일 질문 — 달력 미리보기를 숨기고 뒤로 가기 문구를 바꾼다. */
   readonly refining?: boolean
@@ -79,6 +83,8 @@ export function PlanIntake({
   answerActivation,
   draft,
   questionRef,
+  startRef,
+  navAction,
   canGoBack = true,
   refining = false,
   deferGeneration = false,
@@ -144,17 +150,21 @@ export function PlanIntake({
   const detailedTemplates = step === "template" ? resolveDetailedPlanTemplateOptions(draft) : []
   return (
     <section
+      ref={startRef}
       className="plan-intake active-stage-content"
       data-flow-direction={motion}
       data-refining={refining ? "true" : undefined}
       aria-labelledby="plan-intake-title"
     >
-      {canGoBack && <button className="plan-back" type="button" onClick={onBack}>
-        <ArrowLeft aria-hidden="true" size={17} />
-        {refining ? "계획으로" : "이전"}
-      </button>}
+      {(canGoBack || navAction) && <div className="plan-intake__question-nav">
+        {canGoBack && <button className="plan-back" type="button" onClick={onBack}>
+          <ArrowLeft aria-hidden="true" size={17} />
+          {refining ? "계획으로" : "이전"}
+        </button>}
+        {navAction}
+      </div>}
       <div className="plan-heading-row">
-        <h1 ref={questionRef} tabIndex={-1} className="active-content-scroll-target" id="plan-intake-title">{meta.title}</h1>
+        <h1 ref={questionRef} tabIndex={-1} id="plan-intake-title">{meta.title}</h1>
         {meta.helpTerm !== null && <TermHelp term={meta.helpTerm} />}
       </div>
       {showQuickProgress && <div className="plan-intake__quick-progress" aria-live="polite" aria-atomic="true">
