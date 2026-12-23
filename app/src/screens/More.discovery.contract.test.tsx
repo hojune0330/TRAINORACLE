@@ -113,7 +113,7 @@ it("shows learning and decoration destinations directly in More", () => {
     ["운동 분석", "onOpenAnalysis"],
     ["운동 가져오기", "onOpenImport"],
     ["러닝 취향", "onOpenRunningProfile"],
-    ["최고기록으로 풀이하기", "onOpenRecordReading"],
+    ["최고기록 풀이", "onOpenRecordReading"],
     ["오라클 읽을거리", "onOpenOracleLibrary"],
     ["훈련법 읽기", "onOpenContent"],
     ["일지 꾸미기", "onOpenRewards"],
@@ -130,18 +130,18 @@ it("shows learning and decoration destinations directly in More", () => {
     fireEvent.click(button)
     expect(actions[key]).toHaveBeenCalledOnce()
   }
-  expect(within(screen.getByRole("region", { name: "훈련과 기록" })).getByRole("button", { name: "일지 예시 보기" })).toBeVisible()
+  expect(within(screen.getByRole("region", { name: "훈련" })).getByRole("button", { name: "일지 예시 보기" })).toBeVisible()
   expect(within(screen.getByRole("region", { name: "배우기" })).queryByRole("button", { name: "게임 라운지" })).toBeNull()
-  const play = within(screen.getByRole("region", { name: "꾸미기와 즐길거리" }))
+  const play = within(screen.getByRole("region", { name: "놀이" }))
   expect(play.getByRole("button", { name: "일지 꾸미기" })).toBeVisible()
   expect(play.getByRole("button", { name: "게임 라운지" })).toBeVisible()
-  expect(screen.getAllByRole("region")[0]).toHaveAccessibleName("훈련과 기록")
-  expect(screen.getAllByRole("region")[1]).toHaveAccessibleName("분석과 성장")
+  expect(screen.getAllByRole("region")[0]).toHaveAccessibleName("훈련")
+  expect(screen.getAllByRole("region")[1]).toHaveAccessibleName("분석")
   const automaticEntry = screen.getByRole("button", { name: "운동 가져오기" })
   expect(automaticEntry.parentElement?.firstElementChild).toBe(automaticEntry)
   expect(automaticEntry).toHaveAccessibleName("운동 가져오기")
   expect(screen.queryByRole("button", { name: "워치 파일 가져오기" })).toBeNull()
-  for (const name of ["러닝 취향", "최고기록으로 풀이하기", "게임 라운지"]) {
+  for (const name of ["러닝 취향", "최고기록 풀이", "게임 라운지"]) {
     expect(screen.getByRole("button", { name })).toHaveTextContent(new RegExp(`^${name}$`))
     expect(screen.getByRole("button", { name })).not.toHaveAccessibleDescription()
   }

@@ -290,25 +290,22 @@ export function InstantPlanEntryForm({
         <section className="instant-plan__step" aria-labelledby={`${id}-basis-heading`}>
           <button className="instant-plan__step-back" type="button" disabled={disabled}
             onClick={() => revisitEvent("basis")}>
-            <ArrowLeft size={18} aria-hidden="true" />종목 다시 선택
+            <ArrowLeft size={18} aria-hidden="true" />이전
           </button>
           <h2 id={`${id}-basis-heading`} ref={stepHeadingRef} tabIndex={-1} className="instant-plan__step-heading">
             {selectedEventLabel} 기록이 있나요?
           </h2>
           <div className="instant-plan__step-choices instant-plan__basis-choices app-choice-group" role="group" aria-labelledby={`${id}-basis-heading`}>
             {([
-              ["CURRENT_RECORD", "내 기록", "실제로 달린 시간"],
-              ["GOAL_ONLY", "목표만 있어요", "앞으로 달리고 싶은 시간"],
-              ["NO_RECORD", "기록 없이", "시간 입력 건너뛰기"],
-            ] as const).map(([value, label, description]) => (
+              ["CURRENT_RECORD", "내 기록"],
+              ["GOAL_ONLY", "목표만 있어요"],
+              ["NO_RECORD", "기록 없이"],
+            ] as const).map(([value, label]) => (
               <button key={value} className="instant-plan__step-choice app-choice-control app-choice-control--answer" type="button" disabled={disabled}
-                aria-labelledby={`${id}-basis-${value}`} aria-describedby={`${id}-basis-${value}-hint`}
+                aria-labelledby={`${id}-basis-${value}`}
                 aria-pressed={basisChosen && kind === value} onClick={() => chooseBasis(value)}>
                 <ContextualIllustration image={value === "CURRENT_RECORD" ? "record-stopwatch" : value === "GOAL_ONLY" ? "training-map" : "running-shoe"} />
-                <span className="instant-plan__basis-text">
-                  <span id={`${id}-basis-${value}`}>{label}</span>
-                  <span id={`${id}-basis-${value}-hint`} className="instant-plan__hint">{description}</span>
-                </span>
+                <span className="instant-plan__basis-text" id={`${id}-basis-${value}`}>{label}</span>
                 <ArrowRight size={18} aria-hidden="true" />
               </button>
             ))}

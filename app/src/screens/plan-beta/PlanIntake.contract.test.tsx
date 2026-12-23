@@ -85,14 +85,14 @@ describe("question-first plan preparation", () => {
   it("shows progress for only the three quick questions after the event is known", () => {
     const { rerender } = render(<PlanIntake step="experience" draft={{ eventDistanceM: 5000 }} {...callbacks} />)
     expect(screen.getByText("질문 1/3")).toBeVisible()
-    expect(screen.getByText("요즘 무리 없이 하는 훈련을 기준으로 골라 주세요.")).toBeVisible()
+    expect(document.querySelector(".plan-copy")).toBeNull()
 
     rerender(<PlanIntake step="days" draft={{ eventDistanceM: 5000, experienceBand: "NEW_TO_RUNNING" }} {...callbacks} />)
     expect(screen.getByText("질문 2/3")).toBeVisible()
 
     rerender(<PlanIntake step="safety" draft={stateFixture().intake} {...callbacks} />)
     expect(screen.getByText("질문 3/3")).toBeVisible()
-    expect(screen.getByText("이 질문은 진단이나 의료 허가가 아니에요.")).toBeVisible()
+    expect(screen.getByText("의료 판단이 아니에요.")).toBeVisible()
 
     rerender(<PlanIntake step="experience" draft={{ eventDistanceM: 5000 }} refining {...callbacks} />)
     expect(screen.queryByText(/질문 \d\/3/u)).not.toBeInTheDocument()

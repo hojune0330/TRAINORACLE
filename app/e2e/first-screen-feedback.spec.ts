@@ -89,7 +89,7 @@ test("keeps the welcome home clear and usable on narrow phones", async ({ page }
   await page.screenshot({ path: testInfo.outputPath("record-choice-375x667.png"), fullPage: true })
   await page.getByRole("button", { name: "직접 기록하기", exact: true }).click()
   await expect(page.getByRole("heading", { name: "어떻게 기록할까요?" })).toBeFocused()
-  await expect(page.getByRole("button", { name: /대회 기록.*경기 결과와 전후 컨디션/u })).toBeInViewport()
+  await expect(page.getByRole("button", { name: /^대회 기록$/u })).toBeInViewport()
   await expect(page.getByRole("button", { name: "← 뒤로" })).toBeInViewport()
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
 })

@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test"
 import type { Page } from "@playwright/test"
 import { expectActivePlanHeading, openActiveSessionDetails } from "./active-plan-flow"
-import { completeDetailedPlan, openPlanOptions, openPlanRefinement } from "./plan-flow"
+import { completeDetailedPlan, openPlanOptions, openPlanRefinement, openPlanChanges } from "./plan-flow"
 
 test.use({ serviceWorkers: "block" })
 const appPath = process.env.PLAYWRIGHT_APP_PATH ?? "/"
@@ -74,6 +74,7 @@ async function showCandidatePurpose(
   page: Page,
   name: "훈련 조절" | "일정·운동 시간",
 ): Promise<void> {
+  await openPlanChanges(page)
   const entry = page.getByRole("group", { name: "계획 확인·변경" })
     .getByRole("button", { name, exact: true })
   if (await entry.getAttribute("aria-expanded") !== "true") await entry.click()

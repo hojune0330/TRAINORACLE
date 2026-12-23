@@ -6,7 +6,7 @@ import type { AccountJournalRecord } from "../src/domain/account/account-journal
 import type { AccountAthleteRecordDocument } from "../src/domain/account/account-athlete-record-schema"
 import { mockPlanCollectionServer } from "./fixtures/account-plan-collection-server"
 import { closeActiveDayReader, expectActivePlanHeading, openActivePlanCards, openActiveSessionDetails } from "./active-plan-flow"
-import { completeQuickPlan, openPlanOptions, refinePlan } from "./plan-flow"
+import { completeQuickPlan, openPlanOptions, refinePlan, openPlanChanges } from "./plan-flow"
 
 const origin = "http://127.0.0.1:4497"
 const owner = "11111111-1111-4111-8111-111111111111"
@@ -307,6 +307,7 @@ async function saveImport(page: Page) {
 async function openFileAnalysis(page: Page) {
   const panel = page.getByTestId("file-analysis-panel")
   if (await panel.isVisible()) return panel
+  await page.getByRole("button", { name: "다른 분석 보기", exact: true }).click()
   await page.getByRole("button", { name: "파일 분석", exact: true }).click()
   await expect(panel).toBeVisible()
   return panel
@@ -403,6 +404,7 @@ test("TCX account acknowledgement -> report -> pace plan saved/reopened -> confi
   await panel.getByRole("button", { name: "훈련 계획 보기" }).click()
   await completeQuickPlan(page, { event: /^5000m/u, experience: /빠른 훈련과 쉬운 훈련을 나눠 꾸준히 해왔어요/u })
   await refinePlan(page, "훈련 종류", /유산소 반복 훈련/u)
+  await openPlanChanges(page)
   await page.getByRole("group", { name: "계획 확인·변경" })
     .getByRole("button", { name: "훈련 조절", exact: true }).click()
   const method = page.getByRole("region", { name: "처방 확인·조절", exact: true })
@@ -446,6 +448,7 @@ test("TCX account acknowledgement -> report -> pace plan saved/reopened -> confi
   const choose = candidate.getByRole("button", { name: "A안 선택됨", exact: true })
   await expect(choose).toBeDisabled()
   await assertNoAutomaticPlanWrite()
+  await openPlanChanges(page)
   await page.getByRole("group", { name: "계획 확인·변경" })
     .getByRole("button", { name: "훈련 조절", exact: true }).click()
   await method.getByRole("button", { name: "이 훈련으로 변경", exact: true }).click()

@@ -24,7 +24,7 @@ export function ProductAnnouncement({ notice, onOpen, folded = false }: { readon
   </button>
   if (folded) return <aside className="product-announcement product-announcement--folded" aria-label="새 소식">
     <details>
-      <summary><span className="product-announcement__eyebrow">새 소식</span><strong>{notice.title}</strong><ChevronDown size={18} aria-hidden="true" /></summary>
+      <summary><strong>{notice.title}</strong><ChevronDown size={18} aria-hidden="true" /></summary>
       <p>{notice.description}</p>
       {open}
     </details>

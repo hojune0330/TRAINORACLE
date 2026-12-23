@@ -180,6 +180,8 @@ export function Trends({ onBack, onWriteLog, onOpenImport, onOpenRecords, onWrit
   const firstVisitEligible = !savedRace && raceRecords.status === "READY" && pendingFileCount === 0
   const startWithRecord = section === "training" && detail === "summary" && reportSource === "my"
     && readComplete && !hasSavedEntries && report.status === "missing" && firstVisitEligible
+  // Recovery stays in view. The other tools also live in More, so they wait behind one line here.
+  const foldTools = section === "training" && detail === "summary" && reportSource === "my"
   const analysisChoices = section === "training" && <div className="trends-hub__drilldowns" role="group" aria-label="훈련 분석 자세히 보기">
     {ANALYSIS_SECTIONS.filter(item => item.id !== "files").map(item => <button key={item.id} type="button" aria-pressed={detail === item.id}
       aria-label={item.label} aria-describedby={`trends-choice-${item.id}`}
@@ -273,7 +275,7 @@ export function Trends({ onBack, onWriteLog, onOpenImport, onOpenRecords, onWrit
           <InfoDisclosure purpose="actions" title="내 관심 주제·기록할 요일"><OracleResume onOpenTopic={onOpenOracle} /></InfoDisclosure>
         </div>}
         {!startWithRecord && topicGrid}
-        {!startWithRecord && recordStart}
+        {!startWithRecord && !foldTools && recordStart}
         {section === "training" && detail === "summary" && reportSource === "my" && onOpenCoachingDay && onOpenPlan && (
           <SelfHostedCoachingPanel ownerId={activeLocalAccount()} onReviewJournal={source => onOpenCoachingDay(source.date, source.journalEntryId)} onReviewPlan={onOpenPlan} />
         )}
@@ -284,7 +286,9 @@ export function Trends({ onBack, onWriteLog, onOpenImport, onOpenRecords, onWrit
           {recordStart}
           {recovery}
           {analysisTools}
-        </InfoDisclosure> : <>{recovery}{analysisTools}</>}
+        </InfoDisclosure> : foldTools ? <>{recovery}
+          <InfoDisclosure purpose="actions" title="다른 분석 보기" className="trends-hub__later">{recordStart}{analysisTools}</InfoDisclosure>
+        </> : <>{recovery}{analysisTools}</>}
       </div>
     </div>
   )

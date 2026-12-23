@@ -180,17 +180,17 @@ export function TrainingContent({ onBack, backOwner = "screen" }: {
         </div>
       </div>
       <CategoryCard category="training" icon={CircleHelp} variant="row" className="training-content-basics-link"
-        title="훈련 용어부터 보기" onClick={event => openReader(null, event.currentTarget)} />
+        title="훈련 용어" onClick={event => openReader(null, event.currentTarget)} />
       <AppHeading as="h2" variant="section">선수들의 훈련 사례</AppHeading>
       <div className="training-content-list" aria-label="훈련법 콘텐츠 목록">
         {TRAINING_CONTENT_CATALOG.map(article => (
           <CategoryCard key={article.id} category="training" icon={BookOpen} variant="row"
-            label={SOURCE_STATE_LABEL[article.sourceState]}
+            {...(article.sourceState === "DISCOVERY_SOURCE_ONLY" ? { label: SOURCE_STATE_LABEL[article.sourceState] } : {})}
             title={<>{article.title}{saved.includes(article.id) && <BookmarkCheck aria-label="저장됨" size={17} />}</>}
             onClick={event => openReader(article.id, event.currentTarget)} />
         ))}
       </div>
-      <div className="training-content-reward-note"><InfoDisclosure title="훈련 자료와 읽기 포인트 안내"><p>선수 사례와 훈련 개념을 소개하는 자료예요. 글을 읽거나 저장해도 내 계획을 자동으로 바꾸지 않아요.</p><p>읽기 포인트는 아직 준비 중이에요.</p></InfoDisclosure></div>
+      <div className="training-content-reward-note"><InfoDisclosure title="자료 안내"><p>선수 사례와 훈련 개념을 소개하는 자료예요. 글을 읽거나 저장해도 내 계획을 자동으로 바꾸지 않아요.</p><p>읽기 포인트는 아직 준비 중이에요.</p></InfoDisclosure></div>
     </div>
   )
 }

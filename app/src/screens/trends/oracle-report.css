@@ -36,7 +36,6 @@
 }
 .report-graph__overview span[data-selected] { background: var(--category-oracle); }
 .report-graph__overview span[data-missing] { height: 0; border-bottom: 2px dashed var(--ink-4); }
-.oracle-report__month-label { margin: 0 0 8px; color: var(--ink-3); font-size: var(--fs-body-sm); }
 .report-graph { display: grid; gap: 6px; }
 .oracle-report__bar-row {
   display: grid;

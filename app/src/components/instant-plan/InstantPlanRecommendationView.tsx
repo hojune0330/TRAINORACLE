@@ -40,6 +40,9 @@ export type InstantPlanRecommendationViewProps = {
   readonly afterStart?: ReactNode
   /** The selected candidate's prescription calendar, replacing the generic projection. */
   readonly calendar?: ReactNode
+  /** With a toggle, everything that is not the start decision sits behind one line. */
+  readonly moreOpen?: boolean
+  readonly onMoreToggle?: (open: boolean) => void
 }
 
 const roleLabels: Record<InstantPlanDaySummary["sessions"][number]["role"], string> = {
@@ -77,6 +80,8 @@ export function InstantPlanRecommendationView({
   executionSummary,
   afterStart,
   calendar,
+  moreOpen,
+  onMoreToggle,
 }: InstantPlanRecommendationViewProps) {
   const headingId = useId()
   const actionStatusId = useId()
@@ -148,17 +153,13 @@ export function InstantPlanRecommendationView({
       <div className="instant-plan__decision">
       {startAction}
       {startNote && <p id={startNoteId} className="instant-plan__hint instant-plan__start-note">{startNote}</p>}
-      {!showSupportingDetails && onShowAlternatives && <div className="instant-plan__actions">
-        <button className="instant-plan__secondary" type="button" disabled={waiting} onClick={onShowAlternatives}>
-          다른 계획안 비교하기
-        </button>
-      </div>}
       {onEditWorkout && <div className="instant-plan__actions">
         <button className="instant-plan__secondary" type="button" disabled={waiting} onClick={onEditWorkout}>
           훈련 조절
         </button>
       </div>}
       </div>
+      <MoreDetails open={moreOpen} onToggle={onMoreToggle}>
       {afterStart}
       <section aria-label="이번 일정">
         <h3>이번 일정</h3>
@@ -168,6 +169,7 @@ export function InstantPlanRecommendationView({
           <RecommendationCalendar identity={recommendation.id} days={recommendation.days} />
         ))}
       </section>
+      </MoreDetails>
       {showSupportingDetails && <details className="instant-plan__disclosure">
         <summary>전체 훈련 시간·목표</summary>
         <InstantPlanRecommendationFacts recommendation={recommendation} goalLabel={goalLabel} programPurposeLabel={programPurposeLabel} />
@@ -218,6 +220,16 @@ export function InstantPlanRecommendationView({
       )}
     </section>
   )
+}
+
+/** Everything that is not the start decision. Without a toggle the content stays open as before. */
+function MoreDetails({ open, onToggle, children }: { readonly open: boolean | undefined; readonly onToggle: ((open: boolean) => void) | undefined; readonly children: ReactNode }) {
+  if (!onToggle) return <>{children}</>
+  return <details className="instant-plan__disclosure instant-plan__more" open={open}
+    onToggle={event => { if (event.target === event.currentTarget) onToggle(event.currentTarget.open) }}>
+    <summary>일정 보고 바꾸기</summary>
+    {children}
+  </details>
 }
 
 export function InstantPlanRecommendationFacts({ recommendation, goalLabel, programPurposeLabel }: Pick<InstantPlanRecommendationViewProps, "recommendation" | "goalLabel" | "programPurposeLabel">) {

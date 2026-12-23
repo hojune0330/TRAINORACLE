@@ -35,13 +35,13 @@ afterEach(() => {
 })
 const dialog = () => screen.getByRole("dialog", { hidden: true })
 const openSettings = () => {
-  if (!screen.queryByRole("button", { name: "내 응답·정보" })) fireEvent.click(screen.getByRole("button", { name: "취향" }))
-  fireEvent.click(screen.getByRole("button", { name: "내 응답·정보" }))
+  if (!screen.queryByRole("button", { name: "내 답" })) fireEvent.click(screen.getByRole("button", { name: "취향" }))
+  fireEvent.click(screen.getByRole("button", { name: "내 답" }))
 }
-const openInterests = () => fireEvent.click(screen.getByRole("button", { name: "다른 취향 알아보기" }))
+const openInterests = () => fireEvent.click(screen.getByRole("button", { name: "다른 취향" }))
 const openTopics = () => screen.getByRole("radiogroup", { name: "읽을거리 주제" })
 function openManagerReading(id: string) {
-  const manager = screen.queryByRole("dialog", { name: "내 응답·정보" })
+  const manager = screen.queryByRole("dialog", { name: "내 답" })
   if (manager) fireEvent.click(within(manager).getByRole("button", { name: "닫기" }))
   fireEvent.click(screen.getByRole("button", { name: "읽을거리" }))
   const topic = ORACLE_CONTENT_CATALOG.find(item => item.id === id)!
@@ -100,13 +100,13 @@ it("offers one-axis questions or direct reading without promising six completed 
   expect(runBti).toHaveAttribute("target", "_blank")
   expect(runBti.firstElementChild).toHaveAttribute("aria-hidden", "true")
   expect(runBti.firstElementChild?.getAttribute("style")).toContain("run-bti/art/club-animal-explore.webp")
-  expect(runBti).toHaveAccessibleDescription(/러닝 취향과 닮은 캐릭터/)
+  expect(runBti).not.toHaveAccessibleDescription()
   expect(screen.getByRole("button", { name: "읽을거리" })).toBeVisible()
   expect(screen.getByRole("button", { name: "친구와 비교" })).toBeVisible()
-  expect(screen.getByRole("button", { name: "내 응답·정보" })).toBeVisible()
-  expect(screen.getByText("취향 질문(선택) · 체력·실력 평가는 아니에요.")).toBeVisible()
+  expect(screen.getByRole("button", { name: "내 답" })).toBeVisible()
+  expect(screen.getByText("실력 평가는 아니에요.")).toBeVisible()
   expect(screen.queryByText(/질문 3개로 계획 취향/)).toBeNull()
-  expect(screen.getByRole("status")).toHaveTextContent("임시 응답은 새로고침하면 사라져요.")
+  expect(screen.getByRole("status")).toHaveTextContent("새로고침하면 답이 사라져요.")
   expect(screen.queryByText("6가지 취향을 점수와 육각 그래프로 볼 수 있어요.")).toBeNull()
   expect(screen.queryByRole("navigation", { name: "러닝 취향 보기" })).toBeNull()
   expect(screen.queryByRole("img", { name: /러닝 취향/ })).toBeNull()
@@ -143,7 +143,7 @@ it("keeps real response scores and pending storage status ahead of optional prof
   expect(pending).toBeVisible()
   expect(pending.closest("details")).toBeNull()
   expect(screen.queryByRole("group", { name: "러닝 취향 시작 방법" })).toBeNull()
-  expect(result.compareDocumentPosition(screen.getByRole("button", { name: "내 응답·정보" })) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0)
+  expect(result.compareDocumentPosition(screen.getByRole("button", { name: "내 답" })) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0)
   expect(p.onCommit).not.toHaveBeenCalled()
 })
 it("offers friend comparison directly without opening profile settings", () => {
@@ -235,12 +235,12 @@ it("keeps optional guide art separate from the direct answer and reading actions
   const { rerender } = render(<OracleProfileExperience {...props()} />)
   expect(screen.queryByRole("complementary")).toBeNull()
   const title = screen.getByRole("heading", { name: "나는 어떤 달리기를 좋아할까요?" })
-  const companion = screen.getByRole("button", { name: "답변 팁 보기" })
+  const companion = screen.getByRole("button", { name: "답변 팁" })
   expect(title).toBeVisible()
   expect(companion).toBeVisible()
   expect(title.compareDocumentPosition(companion) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0)
   openSettings()
-  expect(screen.getByRole("dialog", { name: "내 응답·정보" })).toBeVisible()
+  expect(screen.getByRole("dialog", { name: "내 답" })).toBeVisible()
   expect(screen.queryByText("마리의 안내")).toBeNull()
   fireEvent.click(within(dialog()).getByRole("button", { name: "닫기" }))
   for (const axis of ["STRUCTURE", "SOCIAL", "REFRESH"] as const) {
@@ -344,13 +344,13 @@ it("separates additional questions, response management and reading without savi
   expect(screen.queryByRole("navigation", { name: "러닝 취향 보기" })).toBeNull()
   expect(screen.getByRole("button", { name: "친구와 비교" })).toBeVisible()
   openInterests()
-  expect(dialog()).toHaveAttribute("aria-label", "다른 취향 알아보기")
+  expect(dialog()).toHaveAttribute("aria-label", "다른 취향")
   expect(within(dialog()).getByRole("group", { name: "추가 취향" }).querySelectorAll("[aria-pressed], [aria-checked]")).toHaveLength(0)
   expect(within(dialog()).queryByRole("button", { name: "응답 삭제" })).toBeNull()
   fireEvent.click(within(dialog()).getByRole("button", { name: "닫기" }))
   openSettings()
   const settings = within(dialog())
-  expect(settings.getByRole("heading", { name: "내 응답·정보" })).toBeVisible()
+  expect(settings.getByRole("heading", { name: "내 답" })).toBeVisible()
   expect(settings.getByRole("heading", { name: "응답 관리" })).toBeVisible()
   expect(settings.queryByRole("group", { name: "추가 취향" })).toBeNull()
   expect(settings.queryByRole("button", { name: "읽을거리 살펴보기" })).toBeNull()
@@ -446,7 +446,7 @@ it("moves optional context into profile settings and keeps its unfinished action
 
 it("uses a concise, honest transient message for guest responses", () => {
   render(<OracleProfileExperience {...props()} />)
-  expect(screen.getByText("게스트 · 임시 응답은 새로고침하면 사라져요.")).toBeVisible()
+  expect(screen.getByText("새로고침하면 답이 사라져요.")).toBeVisible()
 })
 
 it("keeps account pending status visible with its retry action", () => {
@@ -462,7 +462,7 @@ it("describes a loading account without hiding its status", () => {
   render(<OracleProfileExperience {...props({ account: true, status: "LOADING" })} />)
   expect(screen.getByText("계정에서 불러오는 중").closest("details")).toBeNull()
   openSettings()
-  expect(screen.getByRole("dialog", { name: "내 응답·정보" })).toBeVisible()
+  expect(screen.getByRole("dialog", { name: "내 답" })).toBeVisible()
   expect(screen.getByText("계정에서 불러오는 중")).toBeVisible()
 })
 it("keeps the response-based result and its answer evidence together", () => {
@@ -482,7 +482,7 @@ it("keeps the response-based result and its answer evidence together", () => {
 it("asks one question at a time and only commits after the third response", async () => {
   const p = props(); render(<OracleProfileExperience {...p} />)
   fireEvent.click(screen.getByRole("button", { name: "내 훈련 방식 알아보기 · 질문 3개" }))
-  expect(screen.getByText(/취향 질문\(선택\)/u)).toBeVisible()
+  expect(screen.getByText("실력 평가는 아니에요.")).toBeVisible()
   for (let n = 0; n < 3; n++) {
     expect(within(dialog()).getAllByRole("heading", { hidden: true })).toHaveLength(1)
     expect(within(dialog()).getByRole("heading", { level: 1, hidden: true })).toHaveClass("app-heading--screen", "app-heading--accent")
@@ -641,7 +641,7 @@ it("finishes one preference before offering an optional next topic and never cal
   const p = props()
   render(<OracleProfileExperience {...p} />)
   fireEvent.click(screen.getByRole("button", { name: "내 훈련 방식 알아보기 · 질문 3개" }))
-  expect(screen.queryByRole("button", { name: "답변 팁 보기" })).toBeNull()
+  expect(screen.queryByRole("button", { name: "답변 팁" })).toBeNull()
   for (let n = 0; n < 3; n++) fireEvent.click(within(dialog()).getByRole("button", { name: "매우 그래요" }))
   await waitFor(() => expect(within(dialog()).getByRole("button", { name: "기록 도전도 알아보기" })).toBeEnabled())
   expect(screen.getAllByRole("button", { name: "계획을 챙기는 여우 캐릭터 이야기" })).toHaveLength(1)

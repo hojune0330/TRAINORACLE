@@ -31,7 +31,7 @@ test("audits empty home and chooser touch actions", async ({ page }, testInfo) =
   await page.getByRole("button", { name: "운동 내용도 기록하기" }).click()
   await auditTouchTargets(page, [
     { name: "quick.back", locator: page.getByRole("button", { name: "← 뒤로" }) },
-    { name: "quick.outcome", locator: page.getByRole("button", { name: /^(운동을 마쳤어요|하던 운동을 일부만 했어요|가볍게 움직였어요|오늘은 쉬었어요|하려던 운동을 건너뛰었어요)$/u }), count: 5, heightOnly: true },
+    { name: "quick.outcome", locator: page.getByRole("button", { name: /^(운동을 마쳤어요|일부만 했어요|가볍게 움직였어요|오늘은 쉬었어요|건너뛰었어요)$/u }), count: 5, heightOnly: true },
   ])
   await expectNoHorizontalOverflow(page)
   // Leave the blank recording task before using the main tabs.
@@ -47,9 +47,9 @@ test("audits empty home and chooser touch actions", async ({ page }, testInfo) =
   await page.getByRole("button", { name: "직접 기록하기", exact: true }).click()
   await auditTouchTargets(page, [
     { name: "manual.back", locator: page.getByRole("button", { name: "← 뒤로" }) },
-    { name: "chooser.quick", locator: page.getByRole("button", { name: /빠르게 기록.*거리, 시간, 힘든 정도/u }), heightOnly: true },
-    { name: "chooser.post", locator: page.getByRole("button", { name: /자세히 기록.*운동별로 자세히/u }), heightOnly: true },
-    { name: "chooser.race", locator: page.getByRole("button", { name: /대회 기록.*경기 결과와 전후 컨디션/u }), heightOnly: true },
+    { name: "chooser.quick", locator: page.getByRole("button", { name: /^빠르게 기록$/u }), heightOnly: true },
+    { name: "chooser.post", locator: page.getByRole("button", { name: /^자세히 기록$/u }), heightOnly: true },
+    { name: "chooser.race", locator: page.getByRole("button", { name: /^대회 기록$/u }), heightOnly: true },
   ])
   await expectNoHorizontalOverflow(page)
 })

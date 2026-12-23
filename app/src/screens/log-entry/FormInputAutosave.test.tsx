@@ -169,11 +169,11 @@ describe("existing form input autosave", () => {
     render(<QuickSessionForm targetDate="2026-09-08" />)
     fireEvent.click(await screen.findByRole("button", { name: "운동을 마쳤어요" }))
     fireEvent.click(screen.getByRole("button", { name: "오전" }))
-    fireEvent.click(screen.getByRole("button", { name: "모르겠어요 · 비워 둘게요" }))
+    fireEvent.click(screen.getByRole("button", { name: "모르겠어요" }))
     await waitFor(() => expect(savedInput()).toMatchObject({ rpe: 0, effortAnswered: true, step: "effort",
       activeQuestion: "pain", painStatus: "UNANSWERED" }))
     cleanup(); render(<QuickSessionForm targetDate="2026-09-08" />)
-    expect(await screen.findByRole("heading", { name: "운동 후 불편하거나 아픈 곳이 있나요?" })).toBeVisible()
+    expect(await screen.findByRole("heading", { name: "불편하거나 아픈 곳이 있나요?" })).toBeVisible()
     expect(savedInput()).toMatchObject({ rpe: 0, effortAnswered: true, step: "effort", activeQuestion: "pain" })
     expect(screen.queryByRole("button", { name: "완료" })).toBeNull()
     expect(mocks.persist).not.toHaveBeenCalled()
@@ -192,7 +192,7 @@ describe("existing form input autosave", () => {
       outcome: "COMPLETED", slot: "AM", rpe: 7, effortAnswered: true, painStatus: "UNANSWERED" }))
     cleanup(); render(<QuickSessionForm targetDate="2026-09-08" />)
 
-    expect(await screen.findByRole("heading", { name: "몸에는 어느 정도로 느껴졌나요?" })).toBeVisible()
+    expect(await screen.findByRole("heading", { name: "얼마나 힘들었나요?" })).toBeVisible()
     expect(screen.getByRole("button", { name: /^힘든 정도 7\/10,/ })).toHaveAttribute("aria-pressed", "true")
     expect(savedInput()).toMatchObject({ step: "effort", activeQuestion: "rpe", outcome: "COMPLETED",
       slot: "AM", rpe: 7, effortAnswered: true, painStatus: "UNANSWERED" })
@@ -259,7 +259,7 @@ describe("existing form input autosave", () => {
     records.set(key, { ...view, draft: encodeFormDraft("2026-09-08", { ...body, input: legacyInput }) })
     cleanup(); render(<QuickSessionForm targetDate="2026-09-08" />)
 
-    expect(await screen.findByRole("heading", { name: "운동 후 불편하거나 아픈 곳이 있나요?" })).toBeVisible()
+    expect(await screen.findByRole("heading", { name: "불편하거나 아픈 곳이 있나요?" })).toBeVisible()
     expect(savedInput()).toMatchObject({ rpe: 6 })
     expect(savedInput()).not.toHaveProperty("activeQuestion")
     expect(loadEntries()).toHaveLength(0)

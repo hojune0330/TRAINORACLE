@@ -110,7 +110,7 @@ it("keeps one plan context and groups the daily view with keyboard-operable date
   await user.keyboard("{ArrowLeft}")
   expect(list).toHaveFocus()
   expect(screen.getByRole("button", { name: "8월 27일 목요일 선택" })).toHaveAttribute("aria-pressed", "true")
-  const guide = screen.getByText("훈련 구분·약어")
+  const guide = screen.getByText("약어")
   expect(list.compareDocumentPosition(guide) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0)
   await user.click(guide)
   expect(screen.getByRole("button", { name: "주요 훈련 MAIN 일정표 구분 설명 보기" })).toBeVisible()

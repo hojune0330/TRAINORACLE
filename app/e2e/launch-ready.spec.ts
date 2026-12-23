@@ -32,7 +32,8 @@ async function expectCanonicalPlanCandidates(page: Page): Promise<void> {
   await expect(page.locator(".plan-candidate")).toHaveCount(2)
   const comparison = page.getByRole("region", { name: "다른 계획 비교", exact: true })
   if (!await comparison.isVisible()) {
-    await page.getByRole("button", { name: "다른 계획안 비교하기", exact: true }).click()
+    await page.getByText("일정 보고 바꾸기", { exact: true }).click()
+    await page.getByText("다른 계획 보기", { exact: true }).click()
   }
   await expect(comparison.getByRole("button", { name: /^[AB]안 선택(?:됨)?$/u })).toHaveCount(2)
   await expect(page.getByRole("button", { name: "이 일정으로 시작", exact: true })).toHaveCount(1)
@@ -326,7 +327,7 @@ test("shows a truthful distance receipt and opens the real trend", async ({ page
   await page.goto("/?app=1")
   await page.getByRole("navigation", { name: "주 탭" }).getByRole("button", { name: "기록하기" }).click()
   await page.getByRole("button", { name: "직접 기록하기", exact: true }).click()
-  await page.getByRole("button", { name: /자세히 기록.*운동별로 자세히/u }).click()
+  await page.getByRole("button", { name: /^자세히 기록$/u }).click()
   await page.getByRole("button", { name: "지금 입력 확인", exact: true }).click()
   await page.getByRole("button", { name: "거리와 시간 수정", exact: true }).click()
   await page.getByRole("textbox", { name: "거리 (km)" }).fill("8")
@@ -346,7 +347,7 @@ test("shows a truthful distance receipt and opens the real trend", async ({ page
   await expect(report.getByRole("img", { name: /거리 · 월별 중앙값.*8 km/u })).toBeVisible()
   await detailMenu.getByRole("button", { name: "훈련량", exact: true }).click()
   await expect(report.getByRole("img", { name: /월별 누적 거리.*8 km/u })).toBeVisible()
-  await report.locator("summary", { hasText: "집계 기준·출처" }).click()
+  await report.locator("summary", { hasText: "집계 기준" }).click()
   await expect(report.getByText(/거리 합계: 반영 1건/u)).toBeVisible()
 })
 

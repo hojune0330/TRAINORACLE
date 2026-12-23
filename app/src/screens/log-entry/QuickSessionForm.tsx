@@ -55,18 +55,18 @@ type PainStatus = NonNullable<PostSessionEntry["painCheckStatus"]>
 
 const GENERIC_OUTCOMES: readonly { readonly value: Outcome; readonly label: string; readonly ink: string }[] = [
   { value: "COMPLETED", label: "운동을 마쳤어요", ink: "운동 완료" },
-  { value: "PARTIAL", label: "하던 운동을 일부만 했어요", ink: "일부 완료" },
+  { value: "PARTIAL", label: "일부만 했어요", ink: "일부 완료" },
   { value: "LIGHT_ACTIVITY", label: "가볍게 움직였어요", ink: "가벼운 운동" },
   { value: "RESTED", label: "오늘은 쉬었어요", ink: "휴식" },
-  { value: "SKIPPED", label: "하려던 운동을 건너뛰었어요", ink: "건너뜀" },
+  { value: "SKIPPED", label: "건너뛰었어요", ink: "건너뜀" },
 ]
 
 const PLANNED_OUTCOMES: readonly { readonly value: Outcome; readonly label: string; readonly ink: string }[] = [
   { value: "COMPLETED", label: "계획대로 마쳤어요", ink: "계획대로 완료" },
-  { value: "PARTIAL", label: "일부만 했거나 내용을 바꿨어요", ink: "계획 일부 변경" },
-  { value: "LIGHT_ACTIVITY", label: "계획 대신 가볍게 움직였어요", ink: "가벼운 운동으로 변경" },
-  { value: "RESTED", label: "계획 대신 쉬었어요", ink: "휴식으로 변경" },
-  { value: "SKIPPED", label: "계획한 훈련을 건너뛰었어요", ink: "계획 건너뜀" },
+  { value: "PARTIAL", label: "일부만 했거나 바꿨어요", ink: "계획 일부 변경" },
+  { value: "LIGHT_ACTIVITY", label: "가볍게 움직였어요", ink: "가벼운 운동으로 변경" },
+  { value: "RESTED", label: "쉬었어요", ink: "휴식으로 변경" },
+  { value: "SKIPPED", label: "건너뛰었어요", ink: "계획 건너뜀" },
 ]
 
 const RPE_OPTIONS = [
@@ -534,7 +534,7 @@ function QuickSessionFormEditor({
   const taskTitle = step === "activity"
     ? activityQuestion === "outcome" ? `${savedDateLabel(date)} 운동은 어떻게 됐나요?` : "언제 했나요?"
     : step === "effort"
-      ? effortQuestion === "rpe" ? "몸에는 어느 정도로 느껴졌나요?" : "운동 후 불편하거나 아픈 곳이 있나요?"
+      ? effortQuestion === "rpe" ? "얼마나 힘들었나요?" : "불편하거나 아픈 곳이 있나요?"
       : step === "review" ? "이 내용으로 남길까요?"
         : step === "exercise" ? "실제로 한 운동"
           : step === "memo" ? "오늘 남길 말"
@@ -611,13 +611,13 @@ function QuickSessionFormEditor({
         </div>}
         {step === "activity" && activityQuestion === "outcome" && (
           <section>
-            {planLink !== undefined && <div className="quick-log__plan-source">계획 {planLink.sessionDay}일차 · {planLink.sessionSlot === "AM" ? "오전" : "오후"}</div>}
+            {planLink !== undefined && <div className="quick-log__plan-source">{planLink.sessionSlot === "AM" ? "오전" : "오후"} 계획</div>}
             {planLink && <PlannedWorkoutContext entryId={entryId} date={date} link={planLink} />}
             <div className="quick-log__choices app-choice-group track-answers">
               {outcomes.map(item => <JournalStepAnswer key={item.value} {...item}
                 selected={outcome === item.value} onChoose={() => selectOutcome(item.value)} />)}
             </div>
-            <InfoDisclosure purpose="actions" title="메모·운동 내용 먼저 쓰기">
+            <InfoDisclosure purpose="actions" title="다른 방법">
               <div className="quick-log__choices app-choice-group">
                 <button className="app-choice-control" type="button" onClick={() => setStep("memo")}>메모 먼저 쓰기<FilePenLine aria-hidden="true" /></button>
                 <button className="app-choice-control" type="button" onClick={() => setStep("exercise")}>달리기·근력 등 운동 추가<ChevronRight aria-hidden="true" /></button>
@@ -626,7 +626,6 @@ function QuickSessionFormEditor({
           </section>
         )}
         {step === "activity" && activityQuestion === "slot" && <section>
-          {planLink && <p>계획은 {planLink.sessionSlot === "AM" ? "오전" : "오후"}이에요. 실제로 한 시간대를 골라 주세요.</p>}
           <div className="quick-log__choices app-choice-group track-answers">
             {[...ACTIVITY_SLOTS].sort((a, b) => Number(b.value === planLink?.sessionSlot) - Number(a.value === planLink?.sessionSlot)).map(item =>
               <JournalStepAnswer key={item.value} {...item} selected={slot === item.value} onChoose={() => selectSlot(item.value)} />
@@ -645,13 +644,13 @@ function QuickSessionFormEditor({
                 </div>
               ))}
             </div>
-            <button data-auto-advance className="quick-log__unknown" type="button" aria-pressed={effortAnswered && rpe === 0} onClick={() => selectRpe(0)}>모르겠어요 · 비워 둘게요</button>
+            <button data-auto-advance className="quick-log__unknown" type="button" aria-pressed={effortAnswered && rpe === 0} onClick={() => selectRpe(0)}>모르겠어요</button>
             <InfoDisclosure title="숫자별 느낌"><dl className="quick-log__rpe-guide">{RPE_OPTIONS.map(item => <div key={item.value}><dt>{item.value}</dt><dd>{item.detail}</dd></div>)}</dl></InfoDisclosure>
           </section>
         )}
         {step === "effort" && effortQuestion === "pain" && (
               <section>
-                <p>이 확인은 몸 상태를 남기기 위한 것이며 의료 판단이 아니에요.</p>
+                <p>의료 판단이 아니에요.</p>
                 <div className="quick-log__safety-actions">
                   <button data-auto-advance type="button" aria-pressed={painStatus === "NO_SIGNAL_REPORTED"} onClick={selectNoPain}>없어요</button>
                   <button data-auto-advance type="button" aria-pressed={painStatus === "SIGNAL_REPORTED"} onClick={selectPain}>있어요</button>
@@ -689,7 +688,7 @@ function QuickSessionFormEditor({
           {exerciseEditor && <p role="status">작성 중인 운동이 있어요. 반영 여부를 확인해 주세요.</p>}
           {proposedProgress !== null && <label className="quick-log__plan-confirm">
             <input type="checkbox" checked={includeProgress} onChange={event => setRequestedProgress(event.target.checked ? progressIdentity : null)} />
-            계획에도 {progressLabel} 표시 남기기
+            계획에도 {progressLabel} 표시
           </label>}
         </section>}
         {step === "exercise" && <section>

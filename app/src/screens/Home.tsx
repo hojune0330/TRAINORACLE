@@ -185,8 +185,7 @@ export function Home({
         announcement={onOpenMinigame && <ProductAnnouncement folded notice={MINIGAME_ANNOUNCEMENT} onOpen={onOpenMinigame} />}
         oraclePreview={oraclePreview}
         oraclePreviewLabel={oraclePreviewLabel}
-        recordStart={<ConnectedDataHome entries={journalSnapshot.status === "READY" ? entries : []} today={today} onOpenImport={onOpenImport} onOpenDay={onOpenDay} onOpenTrends={onOpenTrends}
-          shownEntryIds={sessionRecords && new Set([...sessionRecords.values()].flatMap(record => record.entryId ?? []))} />}
+        recordStart={<ConnectedDataHome entries={journalSnapshot.status === "READY" ? entries : []} today={today} onOpenImport={onOpenImport} onOpenDay={onOpenDay} onOpenTrends={onOpenTrends} />}
         onWriteLog={onWriteLog}
         onOpenArchive={onOpenArchive}
         onOpenToday={onOpenDay === undefined ? onOpenArchive : () => onOpenDay(today)}

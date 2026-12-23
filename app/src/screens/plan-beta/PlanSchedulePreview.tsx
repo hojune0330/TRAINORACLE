@@ -602,11 +602,11 @@ export function PlanSchedulePreview({
                         onClick={() => openDayReader(index)} aria-haspopup="dialog"
                         aria-label={`${calendarDateLabel(date)} 전체 처방 보기`}>
                         <time dateTime={date}>{calendarDateLabel(date)}</time>
-                        <small>{dayAnnotations?.[date] ?? `DAY ${day}`}</small>
+                        {dayAnnotations?.[date] && <small>{dayAnnotations[date]}</small>}
                       </button>
                     ) : <>
                       <time dateTime={date}>{calendarDateLabel(date)}</time>
-                      <small>{dayAnnotations?.[date] ?? `DAY ${day}`}</small>
+                      {dayAnnotations?.[date] && <small>{dayAnnotations[date]}</small>}
                     </>}
                   </span>
                   <em>
@@ -971,7 +971,7 @@ function PlanSessionGuidance({ prescriptionCalendar, sessionProgress }: {
   readonly sessionProgress?: (session: PlanSession) => PlanProgressState | undefined
 }) {
   return <details className="plan-session-guidance">
-    <summary>훈련 구분·약어</summary>
+    <summary>약어</summary>
     <p>AM 오전 · PM 오후. {prescriptionCalendar ? "달력의 날짜를 누르면 선택한 날의 전체 처방을 볼 수 있어요." : "주요 훈련의 종류와 방법은 날짜를 눌러 확인해요."}</p>
     <ul className="plan-training-flow__legend" aria-label="훈련 구분">
       <li><PlanFlowCodeHelp primary="MAIN" kind="main" variant="legend" /></li>

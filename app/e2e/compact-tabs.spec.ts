@@ -101,7 +101,7 @@ test("shared choices keep selection, keyboard operation and enlarged labels acro
     await expectTouchTarget(choice)
   }
   await page.emulateMedia({ reducedMotion: "reduce" })
-  await expect(page.getByRole("heading", { name: "내 훈련", exact: true, level: 2 })).toBeVisible()
+  await expect(page.getByRole("heading", { name: "첫 운동을 남겨 보세요", exact: true, level: 2 })).toBeVisible()
   await expect(choices.first()).toBeVisible()
   await page.screenshot({ path: info.outputPath("rounded-oracle-default.png"), fullPage: true })
   // A larger user font must grow the face, not clip a fixed-height label.

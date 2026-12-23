@@ -35,10 +35,10 @@ export async function undersizedInteractiveTargets(root: Locator) {
 }
 
 const entryNames = {
-  quick: /빠르게 기록.*거리, 시간, 힘든 정도/u,
-  detail: /자세히 기록.*운동별로 자세히/u,
+  quick: /^빠르게 기록$/u,
+  detail: /^자세히 기록$/u,
   evening: /^컨디션 메모$/u,
-  race: /대회 기록.*경기 결과와 전후 컨디션/u,
+  race: /^대회 기록$/u,
 }
 
 export async function openEntry(page: Page, kind: keyof typeof entryNames) {

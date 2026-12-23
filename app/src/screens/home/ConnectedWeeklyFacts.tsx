@@ -1,6 +1,6 @@
 import { useId } from "react"
+import { ChevronDown } from "lucide-react"
 import { AppHeading } from "../../components/AppHeading"
-import { RecordAction } from "../../components/RecordUI"
 import type { JournalEntry } from "../../domain/journal-schema"
 import { connectedWeeklyFacts, withGarminWeeklyDistance, type WeeklyFactPeriod } from "../../domain/connected-weekly-facts"
 import { activityDuration } from "../../components/ImportedActivityMetrics"
@@ -26,7 +26,6 @@ export function ConnectedWeeklyFacts({ entries, today, onOpenDay, garminConnecti
   const current = withGarminWeeklyDistance(facts.current, garmin?.current)
   const previous = withGarminWeeklyDistance(facts.previous, garmin?.previous)
   const groups = [...new Set([...current.groups, ...previous.groups].map(group => group.id))]
-  const latest = current.records[0]
   const records = (period: WeeklyFactPeriod, label: string) => <section className="home-weekly__period" aria-label={label + " 근거 기록"}>
     <h3>{label} · {period.records.length}개</h3>
     <p>{period.start} ~ {period.end}</p>
@@ -46,16 +45,15 @@ export function ConnectedWeeklyFacts({ entries, today, onOpenDay, garminConnecti
   </section>
   return <section className="home-weekly" aria-labelledby={titleId}>
     <AppHeading as="h2" variant="section" id={titleId}>이번 주 운동 기록</AppHeading>
-    <p>지난주 같은 요일까지, 내 일지에 저장된 기록을 비교해요.</p>
     <div className="home-weekly__counts">
-      <div><span>이번 주</span><strong>{current.records.length}<small>개</small></strong><span>{current.start} ~ {current.end}</span></div>
-      <div><span>지난주 같은 기간</span><strong>{previous.records.length}<small>개</small></strong><span>{previous.start} ~ {previous.end}</span></div>
+      <div><span>이번 주</span><strong>{current.records.length}<small>개</small></strong></div>
+      <div><span>지난주</span><strong>{previous.records.length}<small>개</small></strong></div>
     </div>
     {groups.length > 0 && <dl className="home-weekly__facts">{groups.map(id => {
       const a = current.groups.find(group => group.id === id), b = previous.groups.find(group => group.id === id)
       const clocks = [...new Set([...(a?.times ?? []), ...(b?.times ?? [])].map(time => time.clock))]
       return <div key={id}><dt>{(a ?? b)!.label}</dt><dd>
-        <span>거리 · 이번 주 {a?.distanceKm == null ? "비교할 값 없음" : distance(a.distanceKm, id.startsWith("GARMIN_")) + " (" + a.distanceSamples + "개)"}
+        <span>이번 주 {a?.distanceKm == null ? "비교할 값 없음" : distance(a.distanceKm, id.startsWith("GARMIN_")) + " (" + a.distanceSamples + "개)"}
           {" / 지난주 "}{b?.distanceKm == null ? "비교할 값 없음" : distance(b.distanceKm, id.startsWith("GARMIN_")) + " (" + b.distanceSamples + "개)"}</span>
         {clocks.map(clock => {
           const left = a?.times.find(time => time.clock === clock), right = b?.times.find(time => time.clock === clock)
@@ -64,10 +62,11 @@ export function ConnectedWeeklyFacts({ entries, today, onOpenDay, garminConnecti
         })}
       </dd></div>
     })}</dl>}
+    <details className="home-weekly__basis"><summary>비교 기준<ChevronDown size={16} aria-hidden="true" /></summary>
+    <p className="home-weekly__coverage">지난주도 같은 요일까지만 비교해요.</p>
     <p className="home-weekly__coverage">미수신·미기록 운동은 포함하지 않아요. 거리와 시간은 출처·종목·시간 기준을 확인한 값만 비교해요.</p>
     {(current.excludedDistance > 0 || previous.excludedDistance > 0 || current.excludedTime > 0 || previous.excludedTime > 0) &&
       <p className="home-weekly__coverage">값이 없거나 비교 기준이 확인되지 않은 기록은 합계에서 제외했어요. 직접 적은 시간은 타이머·이동 시간과 합치지 않아요.</p>}
-    <details><summary>비교에 사용한 기록과 제외 내역</summary>{records(current, "이번 주")}{records(previous, "지난주")}</details>
-    {latest && onOpenDay && <RecordAction priority="secondary" onClick={() => onOpenDay(latest.date, latest.id)}>최근 운동 일지에서 돌아보기</RecordAction>}
+    {records(current, "이번 주")}{records(previous, "지난주")}</details>
   </section>
 }

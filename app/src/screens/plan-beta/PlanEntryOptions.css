@@ -3,7 +3,8 @@
   margin: var(--space-2) 0 0;
 }
 
-.plan-entry-options > summary {
+.plan-entry-options > summary,
+.instant-plan__more > summary {
   cursor: pointer;
   padding: 14px 0;
   font: 650 15px/1.5 var(--sans);
@@ -11,6 +12,7 @@
 }
 
 .plan-entry-options > summary::marker,
+.instant-plan__more > summary::marker,
 .plan-entry-options > summary > span {
   color: var(--category-training);
 }

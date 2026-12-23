@@ -65,12 +65,14 @@ describe("deferred workout editors on a candidate result", () => {
       ? resolveCatalogBinding(firstWorkout.prescription.catalogWorkout) : null
     const seconds = calculation?.totals.seconds
     const expectedTotal = seconds
-      ? `전체 구간 합계 ${formatTrainingSeconds(seconds.minimum)}${seconds.minimum === seconds.maximum ? "" : `~${formatTrainingSeconds(seconds.maximum)}`}`
+      ? `${formatTrainingSeconds(seconds.minimum)}${seconds.minimum === seconds.maximum ? "" : `~${formatTrainingSeconds(seconds.maximum)}`}`
       : total.instruction
     const visibleTotal = within(first).getByText(expectedTotal)
     expect(visibleTotal).toBeVisible()
     expect(visibleTotal.closest("details")).toBeNull()
+    fireEvent.click(screen.getByText("일정 보고 바꾸기"))
     const calendar = screen.getByRole("region", { name: "이번 일정" })
+    expect(calendar).toBeVisible()
     expect(first.compareDocumentPosition(calendar)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
     expect(calendar.querySelectorAll('[data-in-range="true"] button[data-date]')).toHaveLength(9)
     expect(props.onSelect).not.toHaveBeenCalled()
@@ -89,6 +91,7 @@ describe("deferred workout editors on a candidate result", () => {
     expect(screen.queryByRole("region", { name: "첫 주요 훈련" })).toBeNull()
     const overview = screen.getByRole("region", { name: "선택한 계획 요약" })
     expect(overview).toHaveTextContent("주요 훈련 없음 · 훈련 0회")
+    fireEvent.click(screen.getByText("일정 보고 바꾸기"))
     expect(screen.getByRole("region", { name: "이번 일정" })).toBeVisible()
     expect(props.onSelect).not.toHaveBeenCalled()
   })

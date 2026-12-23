@@ -87,10 +87,11 @@ describe("candidate-owned optional recommendation preference", () => {
       expect(label.nextElementSibling).toBeVisible()
       const total = calculation?.totals.seconds
       const expected = step.role === "TOTAL_DURATION" && total
-        ? `전체 구간 합계 ${formatTrainingSeconds(total.minimum)}${total.minimum === total.maximum ? "" : `~${formatTrainingSeconds(total.maximum)}`}`
+        ? `${formatTrainingSeconds(total.minimum)}${total.minimum === total.maximum ? "" : `~${formatTrainingSeconds(total.maximum)}`}`
         : step.instruction
       expect(label.nextElementSibling?.textContent).toBe(expected)
     }
+    fireEvent.click(screen.getByText("일정 보고 바꾸기"))
     const calendar = screen.getByRole("region", { name: "이번 일정" })
     expect(within(calendar).getAllByRole("grid")).toHaveLength(1)
     for (const session of sessions) {

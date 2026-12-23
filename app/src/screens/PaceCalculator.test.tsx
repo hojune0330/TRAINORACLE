@@ -50,7 +50,7 @@ it("fills an omitted zero only when requested, without changing a race record", 
 it("reuses a saved record from the first screen without entering the same event and time or saving again", () => {
   const before = localStorage.getItem(activeAthleteRecordsStorageKey())
   render(<Harness />)
-  fireEvent.click(screen.getByRole("button", { name: "저장한 경기 기록 사용" }))
+  fireEvent.click(screen.getByRole("button", { name: "내 기록 사용" }))
   fireEvent.click(screen.getByRole("button", { name: /2:01.5/ }))
   expect(screen.getByRole("heading", { name: "내 기록으로 페이스 계산" })).toBeVisible()
   expect(screen.getByText("저장한 경기 기록 · 2026-10-01")).toBeVisible()
@@ -67,7 +67,7 @@ it("reuses a saved record from the first screen without entering the same event 
 it("retains the direct input alternative when no saved records are eligible", () => {
   localStorage.clear()
   render(<Harness />)
-  fireEvent.click(screen.getByRole("button", { name: "저장한 경기 기록 사용" }))
+  fireEvent.click(screen.getByRole("button", { name: "내 기록 사용" }))
   expect(screen.getByText(/저장한 경기 기록이 없어요/)).toBeVisible()
   fireEvent.click(screen.getByRole("button", { name: "다른 기록 직접 입력" }))
   fireEvent.click(screen.getByRole("button", { name: "800m" }))
@@ -147,7 +147,7 @@ it("updates source-derived tables when a different record is selected", () => {
 
 it("describes track guidance and its unavailable calculation before entry", () => {
   render(<Harness initial="result" request={{ record }} />)
-  expect(screen.getByText("계산 미리보기 · 기록·계획 변경 없음")).toBeVisible()
+  expect(screen.getByText("저장되지 않는 계산이에요.")).toBeVisible()
   const trackAction = screen.getByRole("button", { name: /트랙 안내/u })
   expect(trackAction).toHaveAccessibleName("트랙 안내 · 레인 계산은 아직 준비 중이에요")
   expect(screen.getByText("트랙 안내: 레인 계산은 아직 준비 중이에요.")).toBeVisible()

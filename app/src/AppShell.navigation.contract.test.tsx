@@ -84,7 +84,7 @@ describe("AppShell origin-preserving navigation", { timeout: 15000 }, () => {
     render(<AppShell />)
     await user.click(screen.getByRole("button", { name: "더보기" }))
     await user.click(await screen.findByRole("button", { name: "훈련법 읽기" }))
-    await user.click(await screen.findByRole("button", { name: "훈련 용어부터 보기" }))
+    await user.click(await screen.findByRole("button", { name: "훈련 용어" }))
     expect(screen.getByRole("heading", { name: "훈련 용어집" })).toBeVisible()
     act(() => window.history.back())
     await waitFor(() => expect(screen.getByRole("heading", { name: "어떤 훈련이 궁금한가요?" })).toBeVisible())

@@ -84,7 +84,7 @@ describe("common calendar-month Oracle report", () => {
     expect(screen.getByRole("heading", { name: demo.insights.hero.headline })).toBeVisible()
     const totalLabel = screen.getByText("누적 거리")
     expect(totalLabel.nextElementSibling).toHaveTextContent(`${demo.distance.totalKm} km`)
-    expect(screen.getByText("근거를 볼 월")).toBeVisible()
+    expect(screen.getByText("근거를 볼 월")).toHaveClass("sr-only")
     expect(screen.getByRole("group", { name: "근거를 볼 월 선택" })).toHaveAccessibleDescription("근거를 볼 월")
     expect(container.querySelector(".oracle-report__interpretation")).toHaveTextContent(`거리 기록 ${demo.distance.includedSourceCount}건을 합산했어요.`)
     expect(container.querySelector(".oracle-report__interpretation")).not.toHaveTextContent("가장 많아요")
@@ -224,10 +224,10 @@ describe("common calendar-month Oracle report", () => {
     expect(screen.getByRole("heading", { name: "거리 · 월별 중앙값" })).toBeVisible()
   })
 
-  it("shows only three recent evidence rows before the explicit full-list disclosure", () => {
+  it("keeps evidence rows behind one line until the full list is asked for", () => {
     render(<Harness />)
     const list = screen.getByRole("region", { name: "리포트 근거" })
-    expect(list.querySelectorAll(":scope > ul > li")).toHaveLength(3)
+    expect(list.querySelectorAll(":scope > ul > li")).toHaveLength(0)
     expect(list.querySelector(".oracle-report__all-evidence")).not.toHaveAttribute("open")
     fireEvent.click(screen.getByText(/반영 기록 \d+개 모두 보기/u))
     expect(list.querySelector(".oracle-report__all-evidence")).toHaveAttribute("open")

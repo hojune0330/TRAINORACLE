@@ -255,7 +255,7 @@ export function OracleProfileExperience(props: OracleProfileExperienceProps) {
     const next = peers[peers.findIndex(item => item.id === topic.id) + direction]
     if (next) setTopicId(next.id)
   }
-  const sourceMessage = props.message || (props.account ? props.draftState === "EDITING" && props.status === "PENDING" ? "작성 중 · 이 기기에 임시 보관했어요. 응답을 마치면 계정에 저장해요." : ({ LOADING: "계정에서 불러오는 중", READY: "계정에 저장됨", PENDING: "계정으로 보내는 중", CONFLICT: "다른 곳에서 바뀐 응답을 확인해 주세요", FAILED: "계정 저장을 확인하지 못했어요", DELETED: "삭제된 프로필이에요" }[props.status]) : "게스트 · 임시 응답은 새로고침하면 사라져요.")
+  const sourceMessage = props.message || (props.account ? props.draftState === "EDITING" && props.status === "PENDING" ? "작성 중 · 이 기기에 임시 보관했어요. 응답을 마치면 계정에 저장해요." : ({ LOADING: "계정에서 불러오는 중", READY: "계정에 저장됨", PENDING: "계정으로 보내는 중", CONFLICT: "다른 곳에서 바뀐 응답을 확인해 주세요", FAILED: "계정 저장을 확인하지 못했어요", DELETED: "삭제된 프로필이에요" }[props.status]) : "새로고침하면 답이 사라져요.")
   return <section className="oracle-v2" data-reduced-motion={reduced ? "true" : undefined}>
     <OracleSectionNavigation current={activeView === "library" ? "library" : "profile"}
       onBack={props.onBack} backLabel={props.backLabel ?? "오라클로 돌아가기"}
@@ -267,7 +267,8 @@ export function OracleProfileExperience(props: OracleProfileExperienceProps) {
       {props.accountActions}
       {props.readings.length > 0 && activeView !== "library" && <ViewSwitcher label="러닝 취향 보기" category="oracle"
         value={activeView} onValueChange={setView} options={viewTabs} className="oracle-v2__tabs" />}
-      <p className="oracle-v2__status" role="status">{sourceMessage}</p>
+      {/* A guest who has not answered has nothing to lose yet. */}
+      {(props.account || props.message || activeView !== "library" || Object.keys(props.answers).length > 0) && <p className="oracle-v2__status" role="status">{sourceMessage}</p>}
       {props.onContext && props.responsesDisabled && <button type="button" disabled={busy || accountBlocked} onClick={props.onContext}>작성하던 추가 맥락 이어가기<ChevronRight size={16} /></button>}
       {(dirty.current || props.hasPendingScore || props.draftAnswers && JSON.stringify(props.draftAnswers) !== JSON.stringify(props.answers)) && <button type="button" disabled={blocked} onClick={() => {
         if (dirty.current) { setQuestionOpen(true); return }
@@ -286,7 +287,7 @@ export function OracleProfileExperience(props: OracleProfileExperienceProps) {
           {visibleScores.length === 0 && illustrationAllowed && !questionOpen && <ProfileCompanion mode="intro" />}
         </div>
         {visibleScores.length === 0 ? <>
-          <p className="oracle-v2__intro-scope">취향 질문(선택) · 체력·실력 평가는 아니에요.</p>
+          <p className="oracle-v2__intro-scope">실력 평가는 아니에요.</p>
           <div className="oracle-v2__entry-choices app-choice-group" role="group" aria-label="러닝 취향 시작 방법">
             <button type="button" className="oracle-v2__primary" aria-label="내 훈련 방식 알아보기 · 질문 3개" disabled={blocked} onClick={() => openQuestions("STRUCTURE")}><span>질문 3개 답하기</span><ArrowRight size={18} aria-hidden="true" /></button>
           </div>
@@ -307,31 +308,30 @@ export function OracleProfileExperience(props: OracleProfileExperienceProps) {
         </section>
         <div className="oracle-v2__secondary-actions" role="group" aria-label="러닝 취향 다른 메뉴">
           <RunBtiLink />
-          <CategoryCard category="oracle" icon={Pencil} variant="row" title="다른 취향 알아보기" onClick={() => setInterestsOpen(true)} />
+          <CategoryCard category="oracle" icon={Pencil} variant="row" title="다른 취향" onClick={() => setInterestsOpen(true)} />
           <CategoryCard category="oracle" icon={Users} variant="row" title="친구와 비교" onClick={() => props.onNavigate("FRIENDS")} />
-          <CategoryCard category="oracle" icon={Settings} variant="row" title="내 응답·정보" onClick={() => setSettingsOpen(true)} />
+          <CategoryCard category="oracle" icon={Settings} variant="row" title="내 답" onClick={() => setSettingsOpen(true)} />
         </div>
       </>}
       {activeView === "library" && <>
         <AppHeading variant="screen" accent>주제 골라 읽기</AppHeading>
         <ViewSwitcher label="읽을거리 주제" category="oracle" value={group} onValueChange={setGroup}
           options={groups.map(({ id, label }) => ({ value: id, label }))} className="oracle-v2__groups" />
-        {group === "A" && <RunBtiLink />}
         <div className="oracle-v2__topics">{ORACLE_CONTENT_CATALOG.filter(item => item.group === group).map(item => <CategoryCard key={item.id} category="oracle" icon={BookOpen} variant="row" title={item.title} onClick={() => setTopicId(item.id)} />)}</div>
       </>}
       {activeView === "saved" && <><AppHeading variant="screen" accent>보관한 풀이</AppHeading><div className="oracle-v2__topics">{props.readings.map(item => <CategoryCard category="oracle" icon={Bookmark} variant="row" title={`${item.source.answeredAt.slice(0, 10)} · 당시 응답`} key={item.source.revision} onClick={() => setSavedReading(item)} />)}</div></>}
     </div>
-    {interestsOpen && <Reader title="다른 취향 알아보기" onClose={() => setInterestsOpen(false)}>{(_close, leave) => <>
+    {interestsOpen && <Reader title="다른 취향" onClose={() => setInterestsOpen(false)}>{(_close, leave) => <>
         <section className="oracle-v2__settings-section">
-          <AppHeading variant="screen" accent>다른 취향 알아보기</AppHeading>
+          <AppHeading variant="screen" accent>다른 취향</AppHeading>
           <div className="oracle-v2__settings-rows" role="group" aria-label="추가 취향">
             {ORACLE_AXES.map(axis => <CategoryCard category="oracle" icon={Pencil} variant="row" title={axis.label} key={axis.id} disabled={blocked || dirty.current || props.hasPendingScore}
               onClick={() => leave(() => openQuestions(axis.id))} />)}
           </div>
         </section>
     </>}</Reader>}
-    {settingsOpen && <Reader title="내 응답·정보" onClose={() => { setSettingsOpen(false); setConfirmDelete(false) }}>{(_close, leave) => <>
-        <AppHeading variant="screen" accent>내 응답·정보</AppHeading>
+    {settingsOpen && <Reader title="내 답" onClose={() => { setSettingsOpen(false); setConfirmDelete(false) }}>{(_close, leave) => <>
+        <AppHeading variant="screen" accent>내 답</AppHeading>
         {visibleScores.length > 0 && <section className="oracle-v2__settings-section">
           <AppHeading as="h2" variant="section">내 응답 확인·수정</AppHeading>
           <div className="oracle-v2__settings-rows" role="group" aria-label="내 응답 확인·수정">

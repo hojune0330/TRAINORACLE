@@ -72,7 +72,8 @@ export function JournalSaveResult({ result, onClose, onOpenSaved, onDecorateSave
       {showFinishAfterNotices && <div className="journal-save-result__finish">{finishActions}</div>}
       {result.storageStatus === "CONFIRMED" && result.savedJournal && !needsReview
         && <PetJournalSaveLink key={result.savedJournal.id} journal={result.savedJournal} />}
-      {summary && <InfoDisclosure title="저장한 내용" purpose="actions" className="journal-save-result__summary">{summary}</InfoDisclosure>}
+      {/* "기록 보기" right above already opens the saved record. */}
+      {summary && !showFinishAfterNotices && <InfoDisclosure title="저장한 내용" purpose="actions" className="journal-save-result__summary">{summary}</InfoDisclosure>}
       {!needsReview && <div className="journal-save-result__optional">
         {onDecorateSaved && <button type="button" className="journal-save-result__decorate" onClick={onDecorateSaved}><Palette size={19} aria-hidden="true" />일지 꾸미기</button>}
         {presentation.actionLabel && result.receipt.kind !== "generic" && onOpenTrends

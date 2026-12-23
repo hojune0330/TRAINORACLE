@@ -32,7 +32,7 @@ function candidateProps(): React.ComponentProps<typeof PlanCandidates> {
 }
 
 describe("batch2 purpose-first plan journey", () => {
-  it("keeps import at entry and result, not every question, without losing explicit activation", async () => {
+  it("keeps import at entry, not every question or the result, without losing explicit activation", async () => {
     render(<PlanBeta />)
     expect(screen.getByRole("button", { name: "개인 계획 파일 불러오기" })).not.toBeVisible()
     fireEvent.click(screen.getByText("다른 방법"))
@@ -48,7 +48,7 @@ describe("batch2 purpose-first plan journey", () => {
     expect(screen.queryByRole("button", { name: "개인 계획 파일 불러오기" })).toBeNull()
     fireEvent.click(screen.getByRole("button", { name: /통증은 없고 몸 상태는 평소와 같아요/ }))
     expect(await screen.findByRole("heading", { name: "계획이 준비됐어요" })).toBeVisible()
-    expect(screen.getByRole("button", { name: "개인 계획 파일 불러오기" })).toBeVisible()
+    expect(screen.queryByRole("button", { name: "개인 계획 파일 불러오기" })).toBeNull()
     expect(screen.getByRole("button", { name: "이 일정으로 시작" })).toBeEnabled()
     expect(loadPlanBetaState()).toBeNull()
   })
@@ -56,6 +56,7 @@ describe("batch2 purpose-first plan journey", () => {
   it("exposes three purpose entries and keeps each refinement reachable without stacked wrappers", async () => {
     const props = candidateProps(), original = JSON.stringify(props.generated)
     render(<PlanCandidates {...props} />)
+    fireEvent.click(screen.getByText("일정 보고 바꾸기"))
     const entries = within(screen.getByRole("group", { name: "계획 확인·변경" }))
     const incomplete = within(screen.getByRole("region", { name: "선택한 계획 요약" })).getByText(
       "상세 구성 미정 · 전체 시간을 본운동 시간으로 사용하지 마세요.", { exact: true },

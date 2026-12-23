@@ -51,15 +51,14 @@ export function DeviceConnections({ onOpenImport, ownerId = null, onOpenAccount,
   return <div className="device-connections">
     <section aria-labelledby="connection-auto-title">
       <div hidden={subview}>
-        <AppHeading as="h2" variant="section" id="connection-auto-title">{inlineSetup ? "내 워치와 운동 기록" : "워치에서 자동으로 가져오기"}</AppHeading>
-        {!inlineSetup && <p>한 번 연결하면 새 운동을 여기에서 확인할 수 있어요.</p>}
+        <AppHeading as="h2" variant="section" id="connection-auto-title">{inlineSetup ? "내 워치와 운동 기록" : "워치 연결"}</AppHeading>
       </div>
       {ownerId && storageReadiness === undefined && garminEndpoint() && garminIntegrationEnabled() && accountJournalConfigured()
         ? <WatchConnectionWithConsent key={ownerId} {...garminProps} ownerId={ownerId} />
         : <GarminConnectionPanel {...garminProps} inlineSetup={inlineSetup} onOpenStorageSettings={onOpenStorageSettings} storageReadiness={storageReadiness} />}
       <div hidden={subview}>
       <CorosConnectionPanel {...{ ownerId, onOpenAccount, onOpenStorageSettings }} />
-      <InfoDisclosure title={corosEnabled ? "애플·삼성은 어떻게 연결하나요?" : "COROS·애플·삼성은 어떻게 연결하나요?"}>
+      <InfoDisclosure title={corosEnabled ? "애플, 삼성" : "COROS, 애플, 삼성"}>
       <p>자동 연결은 아직 준비 중이에요. 개별 운동 파일이 있으면 파일 가져오기를 이용해 주세요.</p>
       <ul className="device-connections__providers" aria-label="다른 기기 연결 제공 여부">
         {!corosEnabled && <li><Watch aria-hidden="true" size={24} /><strong>COROS</strong><span>자동 연결 준비 중</span></li>}
@@ -68,7 +67,7 @@ export function DeviceConnections({ onOpenImport, ownerId = null, onOpenAccount,
       </ul>
       <p>건강앱 전체 백업 파일은 아직 읽지 못해요. 파일 가져오기에서 지원 형식과 준비 방법을 확인할 수 있어요.</p>
       </InfoDisclosure>
-      <InfoDisclosure title="어떤 데이터를 가져올 수 있나요?">
+      <InfoDisclosure title="가져오는 내용">
         <dl>
           <dt>Garmin 운동</dt><dd>권한을 허용한 뒤 Garmin Connect에 새로 올라오는 운동의 거리·원본 시간을 보여줘요. 이전 기록은 파일로 가져올 수 있어요.</dd>
           <dt>운동 중 심박·경로·구간</dt><dd>해당 운동에서 실제로 받은 세부 자료만 보여줘요. 없는 값은 0으로 채우지 않아요.</dd>

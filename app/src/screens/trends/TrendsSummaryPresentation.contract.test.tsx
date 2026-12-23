@@ -67,7 +67,7 @@ it.each(["RPE-only", "rich", "old RPE"])("shows the actual %s facts in the commo
   if (kind === "RPE-only" || kind === "old RPE") expect(within(result).getByRole("region", { name: "리포트 근거" })).toHaveTextContent("힘든 정도 6/10")
   else expect(within(result).getByLabelText("기간 핵심 수치")).toHaveTextContent("누적 거리8 km")
   expect(result).toHaveAttribute("data-source", "my")
-  const settings = screen.getByText(/기간과 자료 선택/)
+  const settings = screen.getByText("최근 3개월", { selector: "summary" })
   expect(settings.closest("details")).not.toHaveAttribute("open")
   fireEvent.click(settings)
   expect(screen.getByRole("button", { name: "예시" })).toHaveAttribute("aria-pressed", "false")

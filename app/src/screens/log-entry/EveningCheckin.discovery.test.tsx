@@ -11,9 +11,9 @@ afterEach(cleanup)
 it("names both multi-exercise and memo choices without adding another required choice", () => {
   const pick = vi.fn()
   render(<EntryChooser onPick={pick} />)
-  expect(screen.getByRole("button", { name: /자세히 기록.*운동별로 자세히/ })).toBeVisible()
+  expect(screen.getByRole("button", { name: /^자세히 기록$/ })).toBeVisible()
   expect(screen.getByTestId("entry-choice-quick-session")).toHaveClass("category-card--row")
-  fireEvent.click(screen.getByRole("button", { name: /컨디션·메모.*수면·몸 상태·기분·메모/ }))
+  fireEvent.click(screen.getByRole("button", { name: /^컨디션·메모$/ }))
   expect(pick).toHaveBeenCalledWith("evening")
 })
 
@@ -131,9 +131,9 @@ it("opens body and mood independently without requiring either answer", () => {
 
 it("keeps a compact date and one back control across questions without saving an empty answer", () => {
   render(<EveningCheckin targetDate="2026-07-20" />)
-  expect(screen.getByText("2026·07·20").closest("time")).toHaveAttribute("datetime", "2026-07-20")
+  expect(screen.getByText("7월 20일 월요일").closest("time")).toHaveAttribute("datetime", "2026-07-20")
   fireEvent.click(screen.getByRole("button", { name: "몸 상태" }))
-  expect(screen.getByText("2026·07·20").closest("time")).toHaveAttribute("datetime", "2026-07-20")
+  expect(screen.getByText("7월 20일 월요일").closest("time")).toHaveAttribute("datetime", "2026-07-20")
   expect(screen.getByRole("heading", { name: "오늘 몸 상태" })).toHaveFocus()
   expect(screen.getByRole("button", { name: "← 뒤로" })).toBeVisible()
   expect(screen.queryByRole("button", { name: "이전 질문" })).toBeNull()
@@ -143,12 +143,12 @@ it("keeps a compact date and one back control across questions without saving an
   fireEvent.click(screen.getByRole("button", { name: "입력 확인" }))
   expect(screen.getByRole("heading", { name: "입력 확인" })).toHaveFocus()
   expect(screen.getByRole("button", { name: "몸 상태 입력" })).toBeVisible()
-  expect(screen.getByText("2026·07·20").closest("time")).toHaveAttribute("datetime", "2026-07-20")
+  expect(screen.getByText("7월 20일 월요일").closest("time")).toHaveAttribute("datetime", "2026-07-20")
   expect(loadEntries()).toEqual([])
 
   fireEvent.click(screen.getByRole("button", { name: "기분 입력" }))
   expect(screen.getByRole("button", { name: "입력 확인으로" })).toBeVisible()
-  expect(screen.getByText("2026·07·20").closest("time")).toHaveAttribute("datetime", "2026-07-20")
+  expect(screen.getByText("7월 20일 월요일").closest("time")).toHaveAttribute("datetime", "2026-07-20")
   fireEvent.click(screen.getByRole("button", { name: "← 뒤로" }))
   expect(screen.getByRole("heading", { name: "입력 확인" })).toHaveFocus()
   expect(loadEntries()).toEqual([])

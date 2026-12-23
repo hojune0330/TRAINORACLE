@@ -278,7 +278,7 @@ export function JournalArchive({
           {exampleVisible ? <CalendarEmptyExample today={today} expanded={emptyView === "example"} onExpand={() => setEmptyView("example")}
             onCalendar={() => setEmptyView("calendar")} onWrite={onWriteLog} hasRealRecords={entries.length > 0} illustrationAllowed={readiness === "READY"} /> : <>
           {entries.length === 0 && readiness === "READY" && <div className="journal-empty-switch">
-            <div><h2>내 달력</h2><p>아직 남긴 일지가 없어요.</p></div>
+            <p>아직 남긴 일지가 없어요.</p>
             <button type="button" className="journal-archive__empty-actions track-control"
               aria-label="일지가 쌓인 예시 보기" onClick={() => setEmptyView("example")}>
               {!emptyIllustrationFailed && <img className="journal-archive__empty-illustration"

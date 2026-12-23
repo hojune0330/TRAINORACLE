@@ -70,7 +70,7 @@ export const STEP_META: Record<IntakeStep, {
   days: {
     eyebrow: "운동할 날",
     title: "이번 계획에서 며칠 훈련할까요?",
-    copy: "가볍게 뛰거나 걷는 날도 포함해서 골라요.",
+    copy: "",
     helpTerm: "training-days",
   },
   "training-time": {
@@ -88,7 +88,7 @@ export const STEP_META: Record<IntakeStep, {
   safety: {
     eyebrow: "몸 상태",
     title: "지금 몸은 어때요?",
-    copy: "통증이 있어도 체크 후 계획안을 볼 수 있어요. 시작 전 몸 상태는 따로 확인해요.",
+    copy: "",
     helpTerm: "review",
   },
 }

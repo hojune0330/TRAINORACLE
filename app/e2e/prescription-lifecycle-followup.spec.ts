@@ -65,7 +65,7 @@ for (const outcome of ["PARTIAL", "COMPLETED"] as const) test(`edited MAIN -> ${
   await expect(journalDay.getByRole("heading", { level: 2 })).toHaveText("2026년 10월 6일 화요일")
   await openSessionRecords(journalSession)
   await journalSession.getByRole("button", { name: "이 훈련 일지 쓰기", exact: true }).click()
-  await page.getByRole("button", { name: outcome === "PARTIAL" ? "일부만 했거나 내용을 바꿨어요" : "계획대로 마쳤어요", exact: true }).click()
+  await page.getByRole("button", { name: outcome === "PARTIAL" ? "일부만 했거나 바꿨어요" : "계획대로 마쳤어요", exact: true }).click()
   await page.getByRole("button", { name: "오전", exact: true }).focus()
   await page.keyboard.press("Enter")
   await page.getByRole("button", { name: /^힘든 정도 7\/10,/ }).click()

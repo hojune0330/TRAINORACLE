@@ -38,7 +38,7 @@
   min-height: 60px;
   padding: var(--space-2) 10px;
   border: 0;
-  border-radius: var(--r-task-surface);
+  border-radius: var(--r-action);
   background: var(--surface);
 }
 .more-screen__list--tools .more-screen__group > .menu-action:not(.run-bti-entry):active { background: var(--category-wash); }

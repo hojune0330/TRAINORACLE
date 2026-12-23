@@ -1126,10 +1126,11 @@ function LegacyPlanBeta({
         </div>}
       </section>}
       {!activePlanEditing && goalProgramEntry && <details className="plan-entry-options">
-        <summary>다른 프로그램 보기</summary>
+        <summary>다른 계획</summary>
         {goalProgramEntry}
+        {planImportEntry}
       </details>}
-      {!activePlanEditing && <>{planTools}{planImportEntry}</>}
+      {!activePlanEditing && <>{planTools}{!goalProgramEntry && planImportEntry}</>}
       </>
     )
   }
@@ -1330,7 +1331,6 @@ function LegacyPlanBeta({
           }}
         />
         {planTools}
-        {planImportEntry}
       </>
     )
   }

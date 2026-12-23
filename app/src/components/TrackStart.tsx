@@ -1,4 +1,4 @@
-import { ArrowRight, Flag } from "lucide-react"
+import { ArrowRight } from "lucide-react"
 import type { ReactNode } from "react"
 import { AppHeading } from "./AppHeading"
 
@@ -19,9 +19,7 @@ export function TrackStart({ label, onStart, coaching, children }: TrackStartPro
         <AppHeading variant="hero" id="home-hub-title" tabIndex={-1}>{children}</AppHeading>
         <p>기록 없이도 괜찮아요.</p>
       </> : <>
-        <AppHeading variant="hero" accent id="home-hub-title" tabIndex={-1}>
-          <Flag size={15} aria-hidden="true"/>훈련과 기록
-        </AppHeading>
+        <AppHeading variant="hero" accent id="home-hub-title" tabIndex={-1} className="sr-only">훈련과 기록</AppHeading>
         <strong>{children}</strong>
       </>}
       <button className="track-start__go track-control" type="button" onClick={onStart}>

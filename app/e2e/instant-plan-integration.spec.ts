@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test"
-import { completeQuickPlan, enterPlanWithoutRecord, openPlanOptions, refinePlan } from "./plan-flow"
+import { completeQuickPlan, enterPlanWithoutRecord, openPlanChanges, openPlanOptions, refinePlan } from "./plan-flow"
 
 test.use({ serviceWorkers: "block" })
 test.beforeEach(async ({ page }) => {
@@ -20,6 +20,7 @@ for (const width of [320, 375]) {
     await page.getByRole("button", { name: /^매일/u }).click()
     await page.getByRole("button", { name: /통증은 없고 몸 상태는 평소와 같아요/u }).click()
     const recommendation = page.getByRole("region", { name: "1500m · 9일 훈련", exact: true })
+    await openPlanChanges(page)
     await recommendation.getByRole("radiogroup", { name: "계획 일정 보기" }).getByRole("radio", { name: "달력", exact: true }).click()
     await expect(recommendation.getByRole("grid")).toBeVisible()
     const rangeDates = () => recommendation.locator('[data-in-range="true"] button[data-date]')
@@ -113,7 +114,7 @@ test("decimal current record binds, survives reload and reaches the linked journ
   await expect(page.getByRole("heading", { name: "오늘 훈련", exact: true })).toBeVisible()
   expect(await page.evaluate(() => localStorage.getItem("trainoracle.plan-beta.v1"))).toBe(before)
   await page.getByRole("button", { name: /오전 훈련 기록 남기기/u }).click()
-  await expect(page.getByText("계획 1일차 · 오전", { exact: false })).toBeVisible()
+  await expect(page.getByText("오전 계획", { exact: true })).toBeVisible()
   await expect(page.getByRole("button", { name: "계획대로 마쳤어요", exact: true })).toBeVisible()
 })
 
@@ -167,7 +168,7 @@ test("both daily sessions remain reachable and the selected afternoon links to i
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   await expect(page.getByRole("button", { name: /오전 훈련 기록 남기기/u })).toBeVisible()
   await page.getByRole("button", { name: /오후 훈련 기록 남기기/u }).click()
-  await expect(page.getByText("계획 1일차 · 오후", { exact: false })).toBeVisible()
+  await expect(page.getByText("오후 계획", { exact: true })).toBeVisible()
 })
 
 test("safety remains before activation and the small screen works at enlarged text", async ({ page }, info) => {

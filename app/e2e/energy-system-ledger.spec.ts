@@ -56,7 +56,7 @@ test("keeps explicit energy records separate from legacy defaults across home an
   const distance = page.getByRole("region", { name: "기간별 훈련 리포트", exact: true })
   await expect(distance.getByRole("img", { name: /내 기록.*월별 누적 거리.*8 km/u })).toBeVisible()
   await expect(distance.getByText(/집계 제외 · 거리 1건 · 훈련 종류 1건/u)).toBeVisible()
-  await distance.locator("summary", { hasText: "집계 기준·출처" }).click()
+  await distance.locator("summary", { hasText: "집계 기준" }).click()
   await expect(distance.getByText(/거리 합계: 반영 1건 · 제외 1건/u)).toBeVisible()
   await expect(distance.getByText(/기록이 없는 값은 0으로 채우지 않아요/u)).toBeVisible()
   await detailMenu.getByRole("button", { name: "훈련 구성", exact: true }).click()

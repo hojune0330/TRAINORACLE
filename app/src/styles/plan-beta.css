@@ -530,7 +530,7 @@
 }
 
 .plan-flow-code-help__trigger {
-  min-width: 44px;
+  min-width: var(--app-touch-min);
   max-width: 100%;
   white-space: normal;
   overflow-wrap: anywhere;
@@ -3147,6 +3147,7 @@
 }
 
 .plan-session-guidance summary {
+  min-width: var(--app-touch-min);
   width: fit-content;
   min-height: var(--app-touch-min);
   color: var(--ink-3);

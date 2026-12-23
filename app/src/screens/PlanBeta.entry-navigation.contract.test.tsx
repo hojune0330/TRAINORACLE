@@ -155,8 +155,8 @@ describe("plan entry supporting navigation", () => {
     const savedHeading = await screen.findByRole("heading", { name: "7일 훈련 계획" }, { timeout: 10_000 })
     await waitFor(() => expect(savedHeading).toHaveFocus())
     expect(loadPlanBetaState()).not.toBeNull()
-    expect(screen.getByText("다른 프로그램 보기").closest("details")).not.toHaveAttribute("open")
-    await user.click(screen.getByText("다른 프로그램 보기"))
+    expect(screen.getByText("다른 계획").closest("details")).not.toHaveAttribute("open")
+    await user.click(screen.getByText("다른 계획"))
     expect(screen.getAllByRole("button", { name: "10km 한 달 훈련표" })).toHaveLength(1)
     expectBefore(screen.getByRole("heading", { name: "7일 훈련 계획" }),
       screen.getByRole("button", { name: "10km 한 달 훈련표" }))

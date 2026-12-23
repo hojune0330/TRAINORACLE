@@ -104,7 +104,7 @@ test("shows provenance-safe trends without leaking private memo signals", async 
 
   const distance = page.getByRole("region", { name: "기간별 훈련 리포트" })
   await expect(distance.getByRole("img", { name: /월별 누적 거리.*8 km/u })).toBeVisible()
-  await distance.locator("summary", { hasText: "집계 기준·출처" }).click()
+  await distance.locator("summary", { hasText: "집계 기준" }).click()
   await expect(distance.getByText(/거리 합계: 반영 1건 · 제외 2건/u)).toBeVisible()
   await distance.getByRole("button", { name: "6개월", exact: true }).click()
   await expect(distance.getByRole("button", { name: "6개월", exact: true })).toHaveAttribute("aria-pressed", "true")

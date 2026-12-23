@@ -16,7 +16,7 @@ test("one question, retained answers, native Back and a single Quick completion"
   await expect(page.getByRole("button", { name: "오전", exact: true })).toHaveCount(0)
   await page.getByRole("button", { name: "운동을 마쳤어요", exact: true }).click()
   await page.getByRole("button", { name: "오후", exact: true }).click()
-  await expect(page.getByRole("heading", { name: "몸에는 어느 정도로 느껴졌나요?" })).toBeFocused()
+  await expect(page.getByRole("heading", { name: "얼마나 힘들었나요?" })).toBeFocused()
   await page.goBack()
   await expect(page.getByRole("heading", { name: "언제 했나요?" })).toBeFocused()
   await expect(page.getByRole("button", { name: "오후", exact: true })).toHaveAttribute("aria-pressed", "true")

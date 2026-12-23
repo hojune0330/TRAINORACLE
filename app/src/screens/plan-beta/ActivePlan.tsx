@@ -365,7 +365,7 @@ export function ActivePlan({
               </button>)}
             <details className="active-plan__information">
               <summary>
-                <span><Info aria-hidden="true" size={17} />계획 정보와 유의사항</span>
+                <span><Info aria-hidden="true" size={17} />유의사항</span>
                 <ChevronDown aria-hidden="true" size={18} />
               </summary>
               <div className="active-plan__information-body">

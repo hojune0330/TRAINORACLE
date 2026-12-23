@@ -36,7 +36,7 @@ export function PlannedSegmentEditor({ workout, link, value, onChange, inputs }:
     onChange(next.length ? { ...rest, plannedSegments: { version: 1, source: "SELF_REPORTED", plannedSessionId: link.plannedSessionId,
       sessionContentFingerprint: link.sessionContentFingerprint, calculationFingerprint: workout.fingerprint, results: next } } : rest)
   }
-  return <details className="planned-repetition-editor"><summary>구간별로 자세히 남기기{results.length ? ` · ${results.length}개 입력` : ""}</summary>
+  return <details className="planned-repetition-editor"><summary>구간별로 남기기{results.length ? ` · ${results.length}개 입력` : ""}</summary>
     {(results.length > 0 || Object.keys(inputs.values).length > 0) && <button className="planned-repetition-editor__clear" type="button" aria-label="구간 기록 지우기" title="구간 기록 지우기" onClick={clear}><Trash2 size={18} aria-hidden="true" /></button>}
     {pages > 1 && <label>세트·구간 바로 이동<select value={current} onChange={event => setPage(Number(event.target.value))}>
       {Array.from({ length: pages }, (_, index) => {

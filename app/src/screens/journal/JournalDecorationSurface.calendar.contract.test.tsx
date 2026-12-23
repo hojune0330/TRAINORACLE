@@ -35,7 +35,7 @@ describe("JournalDecorationSurface calendar decoration flow", () => {
     const stored = localStorage.getItem("trainoracle.decorations.v3")
     fireEvent.click(screen.getByRole("button", { name: /예시 그림 바꾸기/ }))
     expect(screen.getByRole("button", { name: /현재 달리는 고양이/ })).toBeVisible()
-    const papers = screen.getByText("종이 미리보기")
+    const papers = screen.getByText("종이")
     expect(screen.getByRole("button", { name: /예시 그림 바꾸기/ })).toAppearBefore(papers)
     expect(papers.closest("details")).not.toHaveAttribute("open")
     fireEvent.click(papers)

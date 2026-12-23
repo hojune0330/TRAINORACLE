@@ -62,7 +62,7 @@ test("shows the plan, its total time and the start action together before anythi
   await expect(days).toHaveCount(9)
   await expectReachable(page, days.first())
   const main = page.getByRole("region", { name: "첫 주요 훈련", exact: true })
-  await expectReachable(page, main.getByText(/전체 구간 합계/u))
+  await expectReachable(page, main.getByText(/^\d+분(?: \d+초)?$/u))
   for (const day of await days.all()) {
     const box = await day.boundingBox()
     expect(box!.width).toBeGreaterThanOrEqual(44)
@@ -115,8 +115,8 @@ test("opens the quick log at its top and keeps Back and Save on screen", async (
   }
   await answer("오늘 운동은 어떻게 됐나요?", "계획대로 마쳤어요")
   await answer("언제 했나요?", "오전")
-  await answer("몸에는 어느 정도로 느껴졌나요?", /^힘든 정도 4\/10,/u)
-  await answer("운동 후 불편하거나 아픈 곳이 있나요?", "없어요")
+  await answer("얼마나 힘들었나요?", /^힘든 정도 4\/10,/u)
+  await answer("불편하거나 아픈 곳이 있나요?", "없어요")
 
   await expect(page.getByRole("heading", { name: "이 내용으로 남길까요?" })).toBeInViewport({ ratio: 1 })
   await page.waitForTimeout(450)
@@ -124,7 +124,7 @@ test("opens the quick log at its top and keeps Back and Save on screen", async (
   const save = page.getByRole("button", { name: "이대로 저장", exact: true })
   await expect(save).toBeInViewport({ ratio: 1 })
   expect((await save.boundingBox())!.height).toBeGreaterThanOrEqual(52)
-  await expect(page.getByRole("checkbox", { name: "계획에도 완료 표시 남기기" })).not.toBeChecked()
+  await expect(page.getByRole("checkbox", { name: "계획에도 완료 표시" })).not.toBeChecked()
   const flag = await page.locator(".run-progress__track > svg").boundingBox()
   expect(flag!.x + flag!.width).toBeLessThanOrEqual(320 - 16)
   await page.screenshot({ path: info.outputPath("quick-log-review.png") })
@@ -229,7 +229,8 @@ test("tells an empty month from an empty journal and closes a day from Home with
   await tab("홈").click()
   await expect(page.getByRole("heading", { name: "최근 기록", exact: true })).toBeVisible()
   const record = page.locator(".app-scroll-region").getByRole("button", { name: /기록 1개 보기/u }).first()
-  await record.scrollIntoViewIfNeeded()
+  // Home is short enough to show the record at once, so move it before checking that Back restores the place.
+  await scrollRegion(page).evaluate(element => { element.scrollTop = 40 })
   const origin = await scrollRegion(page).evaluate(element => element.scrollTop)
   expect(origin).toBeGreaterThan(0)
   const reader = page.getByRole("button", { name: "홈으로 돌아가기", exact: true })

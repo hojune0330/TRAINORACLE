@@ -241,7 +241,7 @@ test("home launch banner opens the game, returns home and stays acknowledged aft
   expect(await noSideScroll(page)).toBe(true)
   await page.screenshot({ path: info.outputPath("home-launch-banner.png"), fullPage: true })
   await expect(banner.getByRole("button", { name: "게임 라운지 열기" })).toBeHidden()
-  await banner.getByText("게임 라운지에서 한 판 어때요?").click()
+  await banner.getByText("게임 라운지", { exact: true }).first().click()
   await banner.getByRole("button", { name: "게임 라운지 열기" }).click()
   await expect(page.getByRole("heading", { name: "게임 라운지", exact: true })).toBeVisible()
   await dismissInitialPetHome(page)
@@ -263,7 +263,7 @@ test("home launch banner opens the game, returns home and stays acknowledged aft
 test("closing the launch banner preserves the journal action and stays closed", async ({ page }) => {
   await page.route("**/*", route => new URL(route.request().url()).hostname === "127.0.0.1" ? route.continue() : route.abort())
   await page.goto("/?app=1")
-  await page.getByRole("button", { name: "게임 라운지에서 한 판 어때요? 안내 닫기" }).click()
+  await page.getByRole("button", { name: "게임 라운지 안내 닫기" }).click()
   await expect(page.getByRole("textbox", { name: "오늘의 메모", exact: true })).toBeVisible()
   await page.reload()
   await expect(page.getByRole("button", { name: "더보기", exact: true })).toBeVisible()

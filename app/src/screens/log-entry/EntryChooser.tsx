@@ -26,10 +26,10 @@ interface EntryChooserProps {
 }
 
 const ENTRY_OPTIONS = [
-  { id: "quick-session", t: "빠르게 기록", d: "거리, 시간, 힘든 정도", Icon: CheckCircle2 },
-  { id: "post-session", t: "자세히 기록", d: "운동별로 자세히", Icon: PencilLine },
-  { id: "evening", t: "컨디션·메모", d: "수면·몸 상태·기분·메모", Icon: HeartPulse },
-  { id: "race", t: "대회 기록", d: "경기 결과와 전후 컨디션", Icon: Flag },
+  { id: "quick-session", t: "빠르게 기록", Icon: CheckCircle2 },
+  { id: "post-session", t: "자세히 기록", Icon: PencilLine },
+  { id: "evening", t: "컨디션·메모", Icon: HeartPulse },
+  { id: "race", t: "대회 기록", Icon: Flag },
 ] as const
 
 export function EntryChooser({ onBack, onPick, onOpenImport, onWritePlanned, targetDate }: EntryChooserProps) {
@@ -103,7 +103,7 @@ export function EntryChooser({ onBack, onPick, onOpenImport, onWritePlanned, tar
         {ENTRY_OPTIONS.filter(option => !onOpenImport || (choosingManual && option.id !== "evening")).map((option) => (
           <CategoryCard key={option.id} className="entry-chooser__option" data-testid={`entry-choice-${option.id}`}
             category={option.id === "evening" ? "body" : "record"} icon={option.Icon} title={option.t}
-            description={option.d} variant="row" onClick={() => onPick?.(option.id)} />
+            variant="row" onClick={() => onPick?.(option.id)} />
         ))}
       </div>
 

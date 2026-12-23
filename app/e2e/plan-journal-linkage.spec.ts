@@ -22,7 +22,7 @@ test("links one explicitly selected plan session to its journal without copying 
   await openSessionRecords(morning)
   await morning.getByRole("button", { name: "이 훈련 일지 쓰기" }).click()
 
-  await expect(page.getByText("계획 1일차 · 오전")).toBeVisible()
+  await expect(page.getByText("오전 계획", { exact: true })).toBeVisible()
   await page.getByRole("button", { name: "계획대로 마쳤어요" }).click()
   await page.getByRole("button", { name: "오전" }).click()
   await page.getByRole("button", { name: /힘든 정도 6\/10,/u }).click()

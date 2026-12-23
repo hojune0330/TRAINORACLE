@@ -39,7 +39,7 @@ async function saveQuickPlanJournal(input: {
   const onSaved = vi.fn()
   const view = render(<QuickSessionForm targetDate={draft.date} plannedSessionLink={draft.link} onSaved={onSaved} />)
   fireEvent.click(screen.getByRole("button", {
-    name: input.outcome === "COMPLETED" ? "계획대로 마쳤어요" : "일부만 했거나 내용을 바꿨어요",
+    name: input.outcome === "COMPLETED" ? "계획대로 마쳤어요" : "일부만 했거나 바꿨어요",
   }))
   fireEvent.click(screen.getByRole("button", { name: matchingSlotLabel(draft.link.sessionSlot) }))
   fireEvent.click(screen.getByRole("button", { name: /힘든 정도 6\/10,/ }))

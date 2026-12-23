@@ -5,7 +5,7 @@ import { accountJournalRecordsEnabled } from "../../domain/account/account-journ
 import { FormFinalizationRecovery, useFormFinalization } from "./useFormFinalization"
 import { MoodStrip } from "../../components/JournalPrimitives"
 import { ChevronDown, ChevronRight, HeartPulse, Smile, Moon, Pencil, Activity, Plus } from "lucide-react"
-import { compactDate, dowOf } from "../../domain/dates"
+import { koreanDay } from "../../domain/dates"
 import { explicitOrMissing } from "../../domain/field-provenance"
 import {
   newEntryId,
@@ -391,8 +391,7 @@ function EveningCheckinEditor({ onBack, onExit, onDone, targetDate, initialEntry
           onComposingChange={value => { composing.current = value }} />
       </div>}
       {!homeInline && <p className="evening-checkin__body-date">
-        <time dateTime={entryDate}>{compactDate(entryDate)}</time>
-        <span>{dowOf(entryDate)}</span>
+        <time dateTime={entryDate}>{entryDate === todayISO() ? "오늘" : koreanDay(entryDate)}</time>
         {!embedded && <button type="button" className="evening-checkin__sleep-link" onClick={() => setSleepInnOpen(true)}>
           <Moon size={17} aria-hidden="true" /> 펫과 함께 자기
         </button>}

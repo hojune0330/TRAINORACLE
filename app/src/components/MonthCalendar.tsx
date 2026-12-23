@@ -222,7 +222,7 @@ export function MonthCalendar({ month, today, selectedDate, onMonthChange, onSel
     </table>
     </div>
     {trainingColors && <details className="calendar-color-guide">
-      <summary><CircleHelp size={16} aria-hidden="true" />훈련 색·종류 알아보기<ChevronDown size={16} aria-hidden="true" /></summary>
+      <summary><CircleHelp size={16} aria-hidden="true" />색 안내<ChevronDown size={16} aria-hidden="true" /></summary>
       <ul aria-label="달력 색상 범례" data-context={legendContext}>
         {(legendContext === "journal" ? JOURNAL_LEGEND : PLAN_LEGEND).map(([tone, label, description]) =>
           <li key={label}><span className="calendar-color-guide__swatch" data-tone={tone} aria-hidden="true"><CalendarRoleIcon tone={tone} /></span><span><strong>{label}</strong><small>{description}</small></span></li>)}

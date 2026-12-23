@@ -74,7 +74,7 @@ export function DecorationStudioStart({ items, themeId, sample, onSample, onCale
     </div>
     <details className="studio-start__choices">
       <summary className="studio-start__caption">
-        <strong>종이 미리보기</strong>
+        <strong>종이</strong>
         <span aria-live="polite">{paper?.name}</span>
         <ChevronRight size={18} aria-hidden="true" />
       </summary>
@@ -87,7 +87,6 @@ export function DecorationStudioStart({ items, themeId, sample, onSample, onCale
       </div>
     </details>
     <div className="studio-start__actions">
-      <p>예시는 저장되지 않아요.</p>
       {onWrite && <button type="button" className="studio-start__write" onClick={onWrite}>
         <PenLine aria-hidden="true" size={19} />오늘 일지 쓰기
       </button>}

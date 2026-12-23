@@ -100,7 +100,7 @@ function projectMainSession(session: PlanSession) {
   const otherSteps = steps.filter(step => step.role !== "MAIN" && step.role !== "RECOVERY" && step.role !== "TOTAL_DURATION")
   const total = calculated?.totals.seconds
   const totalInstruction = total
-    ? `전체 구간 합계 ${formatTrainingSeconds(total.minimum)}${total.minimum === total.maximum ? "" : `~${formatTrainingSeconds(total.maximum)}`}`
+    ? `${formatTrainingSeconds(total.minimum)}${total.minimum === total.maximum ? "" : `~${formatTrainingSeconds(total.maximum)}`}`
     : steps.find(step => step.role === "TOTAL_DURATION")?.instruction
   return { calculationUnavailable, guidanceOnly, mainSteps, otherSteps, totalInstruction }
 }

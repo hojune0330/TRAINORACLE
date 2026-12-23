@@ -17,6 +17,18 @@ body:has(.app-shell),
 }
 button, input, textarea, select { font: inherit; letter-spacing: inherit; }
 
+/* Names for assistive technology only. Without this rule the text shows on screen. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 .journal-ten-scale {
   grid-template-columns: repeat(10, minmax(0, 1fr));
 }

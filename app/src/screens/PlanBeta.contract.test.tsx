@@ -61,6 +61,8 @@ type RefinementGroup = "schedule" | "workout"
 
 async function openRefinementGroup(group: RefinementGroup): Promise<HTMLElement> {
   const user = userEvent.setup()
+  const more = await screen.findByText("일정 보고 바꾸기")
+  if (!more.closest("details")!.open) await user.click(more)
   const trigger = await screen.findByRole("button", {
     name: group === "schedule" ? "일정·운동 시간" : "훈련 조절",
   })

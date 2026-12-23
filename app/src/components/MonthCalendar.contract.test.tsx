@@ -56,7 +56,7 @@ describe("shared civil-date calendar", () => {
     const props = { month: "2026-10", today: "2026-10-18", onMonthChange: vi.fn(), onSelectDate: vi.fn(),
       dayDescription: () => "", renderDay: () => null, trainingColors: true }
     const view = render(<MonthCalendar {...props} legendContext="journal" />)
-    fireEvent.click(screen.getByText("훈련 색·종류 알아보기"))
+    fireEvent.click(screen.getByText("색 안내"))
     const legend = screen.getByRole("list", { name: "달력 색상 범례" })
     expect(legend).toHaveAttribute("data-context", "journal")
     expect(legend).toHaveTextContent("LT · VO₂ · GLY · ATP-PC · MIX")

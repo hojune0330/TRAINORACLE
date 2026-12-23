@@ -15,7 +15,7 @@ async function openOracle(page: Page) {
 
 async function openReportSettings(report: Awaited<ReturnType<typeof openOracle>>) {
   const settings = report.locator("details.oracle-entry-settings")
-  const toggle = settings.getByText("내 기록 3개월 기준, 기간과 자료 선택", { exact: true })
+  const toggle = settings.getByText("최근 3개월", { exact: true })
   await expect(toggle).toBeVisible()
   await expect(settings).toHaveJSProperty("open", false)
   await toggle.click()

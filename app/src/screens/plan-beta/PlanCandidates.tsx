@@ -180,7 +180,10 @@ export function PlanCandidates({
   const recoveryRef = React.useRef<HTMLElement>(null)
   const confirmationRequested = React.useRef(false)
   const [navigation, setNavigation] = React.useState<{ kind: "result" | "options" | "date" | "method" | "catalog" | "recovery" | "record"; revision: number } | null>(null)
+  // Start stays the one decision; changing or studying the plan opens on request, or when the start is blocked.
+  const [moreOpen, setMoreOpen] = React.useState(false)
   const reveal = React.useCallback((kind: "result" | "options" | "date" | "method" | "catalog" | "recovery" | "record") => {
+    if (kind !== "result" && kind !== "recovery") setMoreOpen(true)
     if (kind === "date") setPurpose("schedule")
     else if (kind === "options") { setPurpose(null); setComparisonOpen(true) }
     else if (kind === "method" || kind === "catalog" || kind === "record") {
@@ -467,7 +470,8 @@ export function PlanCandidates({
       )}
       {recommendation && <InstantPlanRecommendationView recommendation={recommendation}
         showSupportingDetails={false}
-        onShowAlternatives={() => reveal("options")}
+        moreOpen={moreOpen || needsReview}
+        onMoreToggle={setMoreOpen}
         calendar={<PlanSchedulePreview
           presentation="prescription-calendar"
           startDate={startDate}
@@ -496,7 +500,7 @@ export function PlanCandidates({
           </details>
           {planSelection}
         </>}
-        startNote="아직 저장 전이에요. ‘이 일정으로 시작’을 누르면 저장돼요."
+        startNote="아직 저장 전이에요."
         recoveryRef={recoveryRef}
         blockedAction={!selectionUnavailable && !saveError && !initialApplying && unresolvedMains.length > 0
           && !catalogDraftPending && !initialMainPending && !methodDraftPending && !targetDraftPending && !recordConfirmationPending && !detailedEvidencePending
@@ -555,7 +559,7 @@ export function PlanCandidates({
       {!recommendation && <>
         {planControls}
         {planSelection}
-        <p className="instant-plan__hint">아직 저장 전이에요. ‘이 일정으로 시작’을 누르면 저장돼요.</p>
+        <p className="instant-plan__hint">아직 저장 전이에요.</p>
         <button className="instant-plan__button" type="button" disabled={!canSelect}
           onClick={() => {
             if (!canSelect || !localAccountScopeIsCurrent(accountScope)) return

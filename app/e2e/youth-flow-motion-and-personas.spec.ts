@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test"
-import { completeDetailedPlan, enterPlanWithoutRecord, openPlanOptions } from "./plan-flow"
+import { completeDetailedPlan, enterPlanWithoutRecord, openPlanOptions, openPlanChanges } from "./plan-flow"
 
 test.use({ serviceWorkers: "block" })
 
@@ -49,7 +49,7 @@ test("moves from a choice to the next question and gives a clear journal save co
   await page.getByRole("navigation", { name: "주 탭" }).getByRole("button", { name: "기록하기" }).click()
   await expect(page.getByRole("heading", { name: "무엇을 기록할까요?" })).toBeVisible()
   await page.getByRole("button", { name: "직접 기록하기", exact: true }).click()
-  await page.getByRole("button", { name: /자세히 기록.*운동별로 자세히/u }).click()
+  await page.getByRole("button", { name: /^자세히 기록$/u }).click()
   await expect(page.getByRole("heading", { name: "훈련 후 · 기록" })).toBeVisible()
   await page.getByRole("button", { name: "지금 입력 확인", exact: true }).click()
   await page.getByRole("button", { name: "거리와 시간 수정", exact: true }).click()
@@ -81,6 +81,7 @@ test("a high-school athlete can make a ten-day two-a-day plan without prior reco
   await expect(page.getByRole("heading", { name: "계획이 준비됐어요" })).toBeVisible()
   await expect(page.getByRole("group", { name: /훈련 2개/u }).first()).toBeVisible()
   await expect(page.getByLabel("10일 훈련 일정").first()).toContainText(/MAIN|REC|BASE/u)
+  await openPlanChanges(page)
   await page.getByRole("group", { name: "계획 확인·변경" })
     .getByRole("button", { name: "추천 근거", exact: true }).click()
   await openPlanOptions(page)
@@ -108,6 +109,7 @@ test("a self-directed runner with no journal can still reach an RPE plan", async
   await configuration.locator(":scope > summary").click()
   await expect(configuration.getByText("시간·힘든 정도로 훈련", { exact: true })).toBeVisible()
   await expect(page.getByText(/내 기록으로 페이스 계산|목표기록으로 페이스 계산|직접 정한 페이스·구간 시간/u)).toHaveCount(0)
+  await openPlanChanges(page)
   await page.getByRole("group", { name: "계획 확인·변경" })
     .getByRole("button", { name: "추천 근거", exact: true }).click()
   await expect(page.getByText("기준 기록 없이 만든 계획")).toBeVisible()

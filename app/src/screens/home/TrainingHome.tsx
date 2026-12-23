@@ -71,10 +71,10 @@ export function TrainingHome({
   const title = useRef<HTMLHeadingElement>(null)
   const start = welcome && !model.hasPlan && (planReadiness === "READY" || planReadiness === "EMPTY") && journalReadiness === "READY" && !safetyNotice && onOpenPlan
   const compactTitle = model.hasPlan
-  const homeTitle = <AppHeading ref={title} tabIndex={-1} id="home-hub-title" variant="hero" accent>훈련과 기록</AppHeading>
-  const analysisEntry = onOpenOracle && <button type="button" className="category-shortcut" data-category="oracle" onClick={() => onOpenOracle("level")}>
+  const homeTitle = <AppHeading ref={title} tabIndex={-1} id="home-hub-title" variant="hero" accent className="sr-only">훈련과 기록</AppHeading>
+  const analysisEntry = onOpenOracle && <button type="button" className="category-shortcut" data-category="oracle" aria-label="경기 기록 비교" onClick={() => onOpenOracle("level")}>
     <ContextualIllustration image="analysis-lens" className="category-shortcut__illustration" />
-    <span className="category-shortcut__label">경기 기록 비교</span>
+    <span className="category-shortcut__label">기록 비교</span>
   </button>
   const shortcuts: CategoryShortcutItem[] = []
   if (onOpenContent) shortcuts.push({ id: "training-guide", category: "training", illustration: "plan-notebook", label: "훈련법", accessibleLabel: "훈련법 읽기", onClick: onOpenContent })
@@ -103,7 +103,7 @@ export function TrainingHome({
       {!start && <DatedTraining model={model} readiness={planReadiness} onOpenPlan={onOpenPlan} onOpenSession={onOpenTrainingSession}
         onWriteSession={onWriteTrainingSession} records={sessionRecords} onOpenRecord={onOpenSessionRecord} />}
       <section className="home-hub__work-area" aria-labelledby="home-record-title">
-        <div className="home-hub__section-heading"><AppHeading as="h2" variant="section" id="home-record-title">오늘의 기록</AppHeading>
+        <div className="home-hub__section-heading"><AppHeading as="h2" variant="section" id="home-record-title" className="sr-only">오늘의 기록</AppHeading>
           {journalReadiness === "READY" && model.todayRecordCount > 0 && <button type="button" onClick={onOpenToday}>남긴 기록 {model.todayRecordCount}개<ChevronRight aria-hidden="true" size={16} /></button>}
         </div>
         {journalReadiness === "READY" && model.briefing !== "" && <p className="home-hub__briefing" aria-label="오늘 기록 요약">{model.briefing}</p>}

@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test"
 import type { Page } from "@playwright/test"
-import { completeDetailedPlan } from "./plan-flow"
+import { completeDetailedPlan, openPlanChanges } from "./plan-flow"
 import { closeActiveDayReader, openActiveDayReader, openActivePlanCards, openSessionRecords } from "./active-plan-flow"
 import { mkdir, writeFile } from "node:fs/promises"
 import path from "node:path"
@@ -220,6 +220,7 @@ async function createBoundActivePlan(page: Page, projectionLength: 7 | 9 | 10): 
     template: /5000m 경기 페이스 상세 훈련 포함/u, time: /아침에 운동해요/u,
     frame: projectionLength === 7 ? /^7일만 먼저 받기/u : new RegExp(`^${projectionLength}일 계획 받기`, "u") })
 
+  await openPlanChanges(page)
   await page.getByRole("group", { name: "계획 확인·변경" })
     .getByRole("button", { name: "훈련 조절", exact: true }).click()
   await expect(page.getByRole("region", { name: "훈련 조절", exact: true })).toBeVisible()
