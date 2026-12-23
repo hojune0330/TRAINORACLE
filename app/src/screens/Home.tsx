@@ -1,12 +1,12 @@
 import React from "react"
 import type { ReactNode } from "react"
 import { useAthleteRecordsSnapshot } from "../hooks/useAthleteRecordsSnapshot"
-import { ACCOUNT_PLAN_EVENT, accountPlanService, accountPlansEnabled } from "../domain/account/account-plan-service"
+import { ACCOUNT_PLAN_EVENT, accountPlansEnabled } from "../domain/account/account-plan-service"
 import { TermHelp } from "../components/TermHelp"
 import { buildTrainingHomeViewModel, type HomeSession } from "../domain/home-view-model"
 import { useCalendarSnapshot } from "../hooks/useCalendarEntries"
 import { useLocalToday } from "../hooks/useLocalToday"
-import { readPlanBetaStateFromStorage } from "../domain/plan-beta-store"
+import { readHomePlan } from "../domain/home-plan"
 import { toAnalysisJournalEntry, type AnalysisJournalEntry } from "../domain/safe-export"
 import { compactDate, isoShift } from "../domain/dates"
 import { summarizeToDateDistances } from "../domain/cumulative-distance"
@@ -92,17 +92,7 @@ export function Home({
     [entries],
   )
   const today = useLocalToday()
-  const planRead = readPlanBetaStateFromStorage()
-  const planState = planRead.kind === "loaded" ? planRead.state : null
-  const adjustedPlan = planRead.kind === "adjusted_loaded" || planRead.kind === "adjusted_v3_loaded" || planRead.kind === "multi_adjusted_v3_loaded"
-    ? { ...planRead.state.selection, progress: planRead.state.progress } : null
-  const accountPlanSnapshot = accountPlansEnabled() ? accountPlanService()?.snapshot() : null
-  const accountCurrent = accountPlanSnapshot?.currentPlan ?? null
-  const original = accountCurrent?.kind === "evidence_required" ? accountCurrent.packet.state : null
-  const homePlan = original ? original.version === 2 || original.version === 3
-    ? original
-    : { ...original.selection, progress: original.progress }
-    : adjustedPlan ?? planState
+  const { planRead, adjustedPlan, accountPlanSnapshot, accountCurrent, homePlan } = readHomePlan()
   const observations = React.useMemo(() => projectStructuredJournalObservations(entries), [entries])
   const toDateDistance = React.useMemo(() => summarizeToDateDistances(observations, today), [observations, today])
   const baseModel = buildTrainingHomeViewModel(entries, analysisEntries, homePlan, today)

@@ -173,3 +173,71 @@ test("logs today's planned session from Home and comes back to its record", asyn
   await page.getByRole("button", { name: "홈으로 돌아가기", exact: true }).click()
   await expect(today).toBeVisible()
 })
+
+test("offers today's planned session first in the record chooser and steps back to it", async ({ page }, info) => {
+  const record = page.getByRole("navigation", { name: "주 탭" }).getByRole("button", { name: "기록하기", exact: true })
+  const planned = page.getByTestId("entry-choice-planned")
+  await record.click()
+  await expect(page.getByRole("heading", { name: "무엇을 기록할까요?" })).toBeVisible()
+  await expect(planned).toHaveCount(0) // no plan yet
+  await page.getByRole("button", { name: "← 뒤로" }).click()
+
+  await completeQuickPlan(page, { event: "5km" })
+  await page.getByRole("button", { name: "이 일정으로 시작", exact: true }).click()
+  await expect.poll(() => storedPlan(page)).not.toBeNull()
+  await record.click()
+  await expect(planned).toContainText("오늘 훈련 기록")
+  for (const choice of [planned, page.getByRole("button", { name: "운동 가져오기", exact: true }),
+    page.getByRole("button", { name: "직접 기록하기", exact: true }), page.getByTestId("entry-choice-evening")]) await expectReachable(page, choice)
+  await page.screenshot({ path: info.outputPath("chooser-with-plan.png") })
+
+  await planned.click()
+  const question = page.getByRole("heading", { name: "오늘 운동은 어떻게 됐나요?" })
+  await expect(question).toBeInViewport({ ratio: 1 })
+  await expect(page.getByRole("button", { name: "계획대로 마쳤어요", exact: true })).toBeVisible()
+  await page.getByRole("button", { name: "← 뒤로" }).click()
+  await expectReachable(page, planned)
+
+  await planned.click()
+  for (const name of ["계획대로 마쳤어요", "오전", /^힘든 정도 4\/10,/u, "없어요", "이대로 저장"]) {
+    await page.waitForTimeout(450) // the settling scroll and the double-tap guard
+    await page.getByRole("button", { name, exact: typeof name === "string" }).click()
+  }
+  await page.getByRole("region", { name: "오늘 기록을 남겼어요.", exact: true }).getByRole("button", { name: "완료", exact: true }).click()
+  await record.click()
+  await expect(page.getByRole("heading", { name: "무엇을 기록할까요?" })).toBeVisible()
+  await expect(planned).toHaveCount(0) // already logged
+})
+
+test("keeps a file problem and the save action on screen while importing", async ({ page }, info) => {
+  await page.getByRole("navigation", { name: "주 탭" }).getByRole("button", { name: "기록하기", exact: true }).click()
+  await page.getByRole("button", { name: "운동 가져오기", exact: true }).click()
+  await page.getByRole("button", { name: "파일 가져오기", exact: true }).click()
+  const file = page.getByLabel("가져올 운동 파일 선택", { exact: true })
+  const choose = (name: string, body: string) => file.setInputFiles({ name, mimeType: "application/octet-stream", buffer: Buffer.from(body, "utf-8") })
+  const failure = page.getByTestId("import-failure")
+  await expectReachable(page, page.getByRole("button", { name: /바로 선택/u }))
+  await choose("broken.fit", "not a workout")
+  await expect(failure).toBeInViewport({ ratio: 1 })
+  // Also when the page was scrolled to the format notes before choosing again.
+  await scrollRegion(page).evaluate(element => { element.scrollTop = element.scrollHeight })
+  await choose("broken.tcx", "still not a workout")
+  await expect(failure).toBeInViewport({ ratio: 1 })
+  await page.screenshot({ path: info.outputPath("import-failure.png") })
+
+  const lap = (day: number) => `<Activity Sport="Running"><Id>2026-09-0${day}T06:00:00Z</Id><Lap StartTime="2026-09-0${day}T06:00:00Z"><TotalTimeSeconds>1800</TotalTimeSeconds><DistanceMeters>${day}000</DistanceMeters></Lap></Activity>`
+  await choose("five.tcx", `<?xml version="1.0"?><TrainingCenterDatabase><Activities>${[1, 2, 3, 4, 5].map(lap).join("")}</Activities></TrainingCenterDatabase>`)
+  await expect(page.getByTestId("import-draft-row")).toHaveCount(5)
+  await expect(failure).toHaveCount(0)
+  const save = page.getByRole("button", { name: "고른 5건 일지에 저장", exact: true })
+  await page.waitForTimeout(400)
+  await expect(save).toBeInViewport({ ratio: 1 })
+  expect((await save.boundingBox())!.height).toBeGreaterThanOrEqual(52)
+  for (const preview of await page.getByRole("button", { name: "저장 전 상세 보기", exact: true }).all()) expect((await preview.boundingBox())!.height).toBeGreaterThanOrEqual(44)
+  await page.getByTestId("import-draft-row").last().scrollIntoViewIfNeeded()
+  await expect(save).toBeInViewport({ ratio: 1 })
+  await page.screenshot({ path: info.outputPath("import-review.png") })
+  expect(await page.evaluate(() => localStorage.getItem("to-local-journal.journal.v2"))).toBeNull()
+  await save.click()
+  await expect(page.getByTestId("import-saved")).toContainText("새 일지 5건 저장")
+})

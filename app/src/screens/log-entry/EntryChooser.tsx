@@ -1,11 +1,14 @@
 import React from "react"
-import { CheckCircle2, Flag, HeartPulse, PencilLine, Watch } from "lucide-react"
+import { CalendarCheck, CheckCircle2, Flag, HeartPulse, PencilLine, Watch } from "lucide-react"
 import { CategoryCard } from "../../components/CategoryCard"
 import { useTaskFlowBack } from "../../hooks/useTaskFlowBack"
 import { requestBrowserBackLayer } from "../../navigation/browserNavigation"
 import "./EntryChooser.css"
 import { compactDate, dowOf } from "../../domain/dates"
 import { todayISO } from "../../domain/journal-store"
+import { todaysUnloggedSession } from "../../domain/home-plan"
+import type { PlannedSessionLogDraft } from "../../domain/planned-session-link"
+import { sessionLabel, sessionSlotLabel } from "../plan-beta/labels"
 import { useCalendarSnapshot } from "../../hooks/useCalendarEntries"
 import { ContextualIllustration } from "../../components/ContextualIllustration"
 import { AppHeading } from "../../components/AppHeading"
@@ -18,6 +21,8 @@ interface EntryChooserProps {
   readonly targetDate?: string
   /** 자동연동을 기본으로 여는 가져오기 입구. */
   readonly onOpenImport?: () => void
+  /** Offers today's planned session first, already linked to the plan. */
+  readonly onWritePlanned?: ((draft: PlannedSessionLogDraft) => void) | undefined
 }
 
 const ENTRY_OPTIONS = [
@@ -27,7 +32,7 @@ const ENTRY_OPTIONS = [
   { id: "race", t: "대회 기록", d: "경기 결과와 전후 컨디션", Icon: Flag },
 ] as const
 
-export function EntryChooser({ onBack, onPick, onOpenImport, targetDate }: EntryChooserProps) {
+export function EntryChooser({ onBack, onPick, onOpenImport, onWritePlanned, targetDate }: EntryChooserProps) {
   const headingRef = React.useRef<HTMLHeadingElement>(null)
   const manualRef = React.useRef<HTMLButtonElement>(null)
   const [manual, setManual] = React.useState(false)
@@ -44,6 +49,9 @@ export function EntryChooser({ onBack, onPick, onOpenImport, targetDate }: Entry
   const entryCount = journalSnapshot.entries.filter(entry => entry.date === entryDate).length
   const hasEntries = entryCount > 0
   const confirmedEmpty = journalSnapshot.status === "READY" && !hasEntries
+  // Only a complete read can say that today's session has no log yet.
+  const planned = onWritePlanned && entryDate === today && journalSnapshot.status === "READY"
+    ? todaysUnloggedSession(journalSnapshot.entries, today, new Date().toISOString()) : null
   const readMessage = journalSnapshot.status === "LOADING" ? "기록을 불러오는 중이에요."
     : journalSnapshot.status === "STALE" ? "기록의 최신 상태를 확인하지 못했어요. 보관된 기록은 계속 볼 수 있어요."
     : journalSnapshot.status === "ERROR" ? "기록을 불러오지 못했어요."
@@ -77,6 +85,9 @@ export function EntryChooser({ onBack, onPick, onOpenImport, targetDate }: Entry
       </div>
 
       <div className="entry-chooser__options app-choice-group">
+        {planned && !choosingManual && <CategoryCard variant="row" className="entry-chooser__option" category="training" icon={CalendarCheck}
+          title="오늘 훈련 기록" description={`${sessionSlotLabel(planned.session.slot)} ${sessionLabel(planned.session)}`} data-testid="entry-choice-planned"
+          onClick={() => onWritePlanned?.(planned.draft)} />}
         {onOpenImport && !choosingManual && <>
           <CategoryCard variant="row" className="entry-chooser__option" category="record" icon={Watch}
             title="운동 가져오기" aria-label="운동 가져오기" description="워치 연결 또는 운동 파일 선택"

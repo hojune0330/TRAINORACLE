@@ -1845,10 +1845,15 @@ export function AppShell({ multiPlanRuntime, systemStatus }: {
           ? v.journalDraft === undefined
             ? goHome
             : () => runViewTransition("pop", () => setV(viewForJournalReturn(v)))
+          // Picked in the chooser: one step back is the chooser, not the plan.
+          : recordingOrigin.current && v.journalDraft?.initialEntry === undefined && v.journalDraft?.plannedSessionLink !== undefined
+            ? () => runViewTransition("pop", () => setV(viewForTab("log", "choose")))
           : v.journalDraft?.initialEntry !== undefined || v.journalDraft?.plannedSessionLink !== undefined
             ? () => runViewTransition("pop", () => setV(viewForJournalReturn(v)))
             : () => runViewTransition("pop", () => setV(s => ({ ...s, entryType: "choose" })))}
         onOpenImport={openImport}
+        onWritePlanned={v.entryType === "choose" && v.journalDraft === undefined && recordingOrigin.current && !oracleInputRef.current
+          ? draft => runViewTransition("push", () => setV(current => viewForPlannedSessionDraft(current, draft))) : undefined}
         onContinueDetailed={(entry) => runViewTransition("replace", () => setV((state) => viewForJournalDraft(state, entry.date, entry)))}
         onSaved={(entry, reviewMessage, storageMessage) => {
           const reward = confirmSavedJournalEffects(entry)
