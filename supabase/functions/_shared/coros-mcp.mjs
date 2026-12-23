@@ -1,3 +1,5 @@
+import { isCorosServerRuntime } from './coros-runtime.mjs'
+
 // Server-only COROS MCP protocol boundary; authenticated manual preview is wired by coros-mcp-entry.
 // Sources: COROS Build on MCP / coroslab/COROS-MCP and MCP 2025-03-26.
 export const COROS_MCP_REGIONS = Object.freeze({
@@ -181,7 +183,7 @@ async function sseRpc(response, id, signal) {
 // No writes, downloads, health/profile queries, automatic retries or background polling.
 export function createCorosMcpReadClient({ region, ownerId, tokenProvider, isCurrent,
   fetchImpl = fetch, enabled = false, timeoutMs = 15000 }) {
-  if (typeof window !== "undefined" || typeof document !== "undefined") throw fail("COROS_MCP_SERVER_ONLY")
+  if (!isCorosServerRuntime()) throw fail("COROS_MCP_SERVER_ONLY")
   const endpoints = corosMcpEndpoints(region)
   text(ownerId, 256)
   if (typeof tokenProvider !== "function" || typeof isCurrent !== "function"
@@ -191,7 +193,7 @@ export function createCorosMcpReadClient({ region, ownerId, tokenProvider, isCur
   function guard(accountId) {
     let current = false
     try { current = isCurrent() === true } catch { /* Fail closed without adapter errors. */ }
-    if (typeof window !== "undefined" || typeof document !== "undefined" || enabled !== true || closed || accountId !== ownerId || !current) throw fail("COROS_MCP_DISABLED_OR_STALE")
+    if (!isCorosServerRuntime() || enabled !== true || closed || accountId !== ownerId || !current) throw fail("COROS_MCP_DISABLED_OR_STALE")
   }
   async function post(accountId, method, params, notification = false) {
     guard(accountId)

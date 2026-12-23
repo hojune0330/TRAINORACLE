@@ -1,3 +1,5 @@
+import { isCorosServerRuntime } from './coros-runtime.mjs'
+
 // Server-only COROS OAuth state. Supabase RPCs serialize the revision-bound CAS
 // with storage withdrawal/deletion. Only encrypted state leaves this module.
 const UUID = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/u
@@ -44,7 +46,7 @@ function isFreshEmpty(record) {
 }
 
 export async function createCorosMcpStore({ client, service, ownerId, sessionId, key, revision } = {}) {
-  if (typeof window !== 'undefined' || typeof document !== 'undefined') throw fail('SERVER_ONLY')
+  if (!isCorosServerRuntime()) throw fail('SERVER_ONLY')
   if (typeof client?.rpc !== 'function' || typeof service?.rpc !== 'function'
     || !isUuid(ownerId) || !isUuid(sessionId) || !validRevision(revision)) throw fail('INVALID_CONFIG')
   let material, raw
