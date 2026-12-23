@@ -7,13 +7,17 @@ const collections = new Set(['journal','history','planParts','planIndex','legacy
 const uuid = value => typeof value==='string' && /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/u.test(value);
 // No save/restore/mutation, provider call, analytics or logging is permitted here.
 export function createAccountDataRightsHandler({ authenticate, getMaterial, allowedOrigins=[] }) {
+  const origins = new Set(allowedOrigins.filter(origin => {
+    if (origin === 'capacitor://localhost') return true;
+    try { return new URL(origin).origin === origin && /^https?:\/\//u.test(origin); } catch { return false; }
+  }));
   return async request => {
     const headers=new Headers({'Content-Type':'application/json','Cache-Control':'no-store',
       'X-Content-Type-Options':'nosniff','Vary':'Origin'});
     const response=(status,value)=>new Response(value===null?null:JSON.stringify(value),{status,headers});
     try {
       const origin=request.headers.get('origin');
-      if(origin && !allowedOrigins.includes(origin)) return response(403,{error:'ACCESS_DENIED'});
+      if(origin !== null && !origins.has(origin)) return response(403,{error:'ACCESS_DENIED'});
       if(origin) headers.set('Access-Control-Allow-Origin',origin);
       if(request.method==='OPTIONS') {
         const requested=(request.headers.get('access-control-request-headers')??'').toLowerCase().split(',').map(v=>v.trim()).filter(Boolean);

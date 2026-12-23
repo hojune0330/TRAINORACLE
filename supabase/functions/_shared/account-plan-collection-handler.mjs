@@ -103,6 +103,7 @@ function validateReceipt(receipt, ownerId, operationId) {
 /** Storage only. Neither hashes, staged evidence nor migration grant execution authority. */
 export function createAccountPlanCollectionHandler({ authenticate, getMaterial, allowedOrigins = [], now = () => new Date() }) {
   const origins = new Set(allowedOrigins.filter(origin => {
+    if (origin === 'capacitor://localhost') return true;
     try { return new URL(origin).origin === origin && /^https?:\/\//u.test(origin); } catch { return false; }
   }));
   return async request => {

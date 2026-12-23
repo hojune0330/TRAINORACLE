@@ -4,8 +4,12 @@ import { importJournalKeyring, importJournalAttestor } from '../_shared/account-
 
 // Reuse journal consent/feature gates and runtime key injection. Never log payloads.
 Deno.serve((request: Request) => createAccountPlanCollectionHandler({
-  allowedOrigins: (Deno.env.get('TRAINORACLE_JOURNAL_ALLOWED_ORIGINS') ?? '')
-    .split(',').map((origin: string) => origin.trim()).filter(Boolean),
+  allowedOrigins: [
+    ...(Deno.env.get('TRAINORACLE_JOURNAL_ALLOWED_ORIGINS') ?? '').split(','),
+    Deno.env.get('TRAINORACLE_CANONICAL_ORIGIN') ?? '',
+    ...(Deno.env.get('TRAINORACLE_JOURNAL_NATIVE_ENABLED') === 'true'
+      ? ['capacitor://localhost', 'https://localhost'] : []),
+  ].map((origin: string) => origin.trim()).filter(Boolean),
   getMaterial: async () => importJournalKeyring(Deno.env.get('TRAINORACLE_JOURNAL_KEYRING_JSON')),
   authenticate: async (token: string) => {
     const client = createClient(Deno.env.get('SUPABASE_URL') ?? '', Deno.env.get('SUPABASE_ANON_KEY') ?? '', {
