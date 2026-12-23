@@ -209,6 +209,84 @@ test("offers today's planned session first in the record chooser and steps back 
   await expect(planned).toHaveCount(0) // already logged
 })
 
+test("tells an empty month from an empty journal and closes a day from Home with the phone's Back", async ({ page }, info) => {
+  const tab = (name: string) => page.getByRole("navigation", { name: "주 탭" }).getByRole("button", { name, exact: true })
+  await tab("일지").click()
+  await expectReachable(page, page.getByText("아직 남긴 일지가 없어요.", { exact: true }))
+  await page.evaluate(() => {
+    const day = new Date(); day.setMonth(day.getMonth() - 1, 12)
+    const date = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, "0")}-12`
+    localStorage.setItem("to-local-journal.journal.v2", JSON.stringify([{ id: "synthetic", kind: "post-session", date,
+      savedAt: `${date}T08:00:00.000Z`, syncState: "local", system: "base", title: "", distanceKm: "6", durationMin: "40", avgPace: "", rpe: 4, memo: "" }]))
+  })
+  await page.reload()
+  await tab("일지").click()
+  await page.getByRole("button", { name: "다음 달", exact: true }).click()
+  await expectReachable(page, page.getByText(/^\d+월에 남긴 일지가 없어요\.$/u))
+  await expect(page.getByText("아직 남긴 일지가 없어요.", { exact: true })).toHaveCount(0)
+  await page.screenshot({ path: info.outputPath("month-empty.png") })
+
+  await tab("홈").click()
+  await expect(page.getByRole("heading", { name: "최근 기록", exact: true })).toBeVisible()
+  const record = page.locator(".app-scroll-region").getByRole("button", { name: /기록 1개 보기/u }).first()
+  await record.scrollIntoViewIfNeeded()
+  const origin = await scrollRegion(page).evaluate(element => element.scrollTop)
+  expect(origin).toBeGreaterThan(0)
+  const reader = page.getByRole("button", { name: "홈으로 돌아가기", exact: true })
+  await record.click()
+  await expect(reader).toBeVisible()
+  await page.goBack()
+  await expect(reader).toHaveCount(0)
+  await expect.poll(() => scrollRegion(page).evaluate(element => element.scrollTop)).toBe(origin)
+  await expect(record).toBeFocused()
+
+  // Leaving the open day for a log or a tab is a second step, so Back returns to the day first.
+  for (const [next, landed] of [["기록하기", page.getByRole("button", { name: "운동 가져오기", exact: true })],
+    ["일지", page.getByRole("heading", { name: "지난 일지", exact: true })]] as const) {
+    // A fresh document each time: entries left by earlier steps would hide a lost one.
+    await page.goto(`/?app=1&uitest=1&fresh=${encodeURIComponent(next)}`)
+    await record.click()
+    await expect(reader).toBeVisible()
+    await tab(next).click()
+    await expect(landed).toBeVisible()
+    await page.waitForTimeout(450) // a wrongly consumed history entry is popped only after the screen changed
+    await page.goBack()
+    await expect(reader).toBeVisible()
+  }
+  await page.goBack()
+  await expect(reader).toHaveCount(0)
+  await expect(record).toBeVisible()
+})
+
+test("returns from editing or adding on a day opened from Home to that day, then to Home", async ({ page }) => {
+  await page.evaluate(() => {
+    const day = new Date(), date = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, "0")}-${String(day.getDate()).padStart(2, "0")}`
+    localStorage.setItem("to-local-journal.journal.v2", JSON.stringify([{ id: "synthetic", kind: "post-session", date,
+      savedAt: `${date}T00:10:00.000Z`, syncState: "local", system: "base", title: "", distanceKm: "6", durationMin: "40", avgPace: "", rpe: 4, memo: "" }]))
+  })
+  const reader = page.getByRole("button", { name: "홈으로 돌아가기", exact: true })
+  for (const [action, form] of [["훈련 기록 수정", "입력 확인"], ["이 날짜에 일지 더 쓰기", "무엇을 기록할까요?"]] as const) {
+    for (const leave of ["phone", "screen"] as const) {
+      // A fresh document each time: entries left by earlier steps would hide a lost one.
+      await page.goto(`/?app=1&uitest=1&fresh=${encodeURIComponent(action + leave)}`)
+      await page.locator(".app-scroll-region").getByRole("button", { name: /기록 1개/u }).first().click()
+      await expect(reader).toBeVisible()
+      await page.getByText("추가·수정", { exact: true }).click()
+      await page.getByRole("button", { name: action, exact: true }).click()
+      const heading = page.getByRole("heading", { name: form })
+      await expect(heading).toBeVisible()
+      await page.waitForTimeout(450)
+      if (leave === "phone") await page.goBack()
+      else await page.getByRole("button", { name: "← 뒤로", exact: true }).click()
+      await expect(heading).toHaveCount(0)
+      await expect(reader).toBeVisible()
+      await page.goBack()
+      await expect(reader).toHaveCount(0)
+      await expect(page.getByRole("heading", { name: "최근 기록", exact: true })).toBeVisible()
+    }
+  }
+})
+
 test("keeps a file problem and the save action on screen while importing", async ({ page }, info) => {
   await page.getByRole("navigation", { name: "주 탭" }).getByRole("button", { name: "기록하기", exact: true }).click()
   await page.getByRole("button", { name: "운동 가져오기", exact: true }).click()

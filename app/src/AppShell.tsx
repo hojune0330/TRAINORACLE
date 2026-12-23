@@ -777,6 +777,16 @@ export function AppShell({ multiPlanRuntime, systemStatus }: {
     }
   }, [])
 
+  // A day opened from Home is one step: the phone's Back closes it like its own button.
+  const homeDayPosition = React.useRef<ReaderPosition | null>(null)
+  const closeHomeDay = () => runViewTransition("pop", () => {
+    const returnToRewards = homeDetailOrigin === "rewards", position = homeDayPosition.current
+    homeDayPosition.current = null
+    setV(s => ({ ...s, detailDate: null }))
+    setUtilityView(returnToRewards ? "rewards" : null)
+    if (position && !returnToRewards) scheduleReturnFrame(() => restoreReaderPosition(scrollRegionRef.current, position))
+  })
+  const releaseHomeDayBack = useTaskFlowBack({ enabled: v.tab === "home" && v.detailDate !== null, page: true, onBack: closeHomeDay })
   const goHome = () => {
     runViewTransition("pop", () => {
       forgetDomain()
@@ -1236,6 +1246,7 @@ export function AppShell({ multiPlanRuntime, systemStatus }: {
   }
   function enterDomain(domain: NavigationDomain, target?: Extract<AppOverlay, { kind: "running-profile" }>, analysis?: AnalysisNavigation, originOverride?: DomainVisit["origin"]) {
     if (domainVisit.current?.domain !== domain) {
+      if (v.tab === "home" && v.detailDate !== null) releaseHomeDayBack()
       const origin = originOverride ?? captureDomainOrigin(typeof window.history.state?.[DOMAIN_HISTORY_KEY] === "string" ? window.history.state[DOMAIN_HISTORY_KEY] as string : null)
       const token = `domain-${Date.now()}-${Math.random().toString(36).slice(2)}`
       domainVisit.current = { domain, token, scope: localJournalScopeGeneration(), direct: domain === "oracle" && oracleEntry.requested, historyOwner: overlayHistoryOwnerRef.current, origin }
@@ -1362,6 +1373,8 @@ export function AppShell({ multiPlanRuntime, systemStatus }: {
   const startRecording = (entryType: import("./screens/LogEntry").EntryType = "choose", plannedView?: typeof v) => {
     if (v.tab === "log" && entryType === "choose" && v.entryType === "choose") return
     runViewTransition(tabMotion(v.tab, "log"), () => {
+      // The log adds its own Back entry, so the open day must not consume it.
+      if (v.tab === "home" && v.detailDate !== null) releaseHomeDayBack()
       if (v.tab !== "log") {
         const origin = captureRecordingOrigin(entryType !== "choose")
         // Only the plan reader reopens on a session; a log started from Home returns to Home.
@@ -1526,14 +1539,25 @@ export function AppShell({ multiPlanRuntime, systemStatus }: {
     else restoreReturnPoint(null)
   })
 
+  const openDayDraft = (date: string, entry?: JournalEntry) => runViewTransition("push", () => {
+    // The form takes over the open Home day's Back entry, so one Back returns to that day.
+    if (v.tab === "home" && v.detailDate !== null && releaseHomeDayBack()) {
+      const token = `calendar-draft-${Date.now()}`
+      try {
+        window.history.replaceState({ ...window.history.state, calendarDraft: token }, "", window.location.href)
+        calendarDraftReturn.current = { token, owner: activeLocalAccount(), view: v }
+      } catch { /* The in-app Back action still returns to the day. */ }
+    }
+    setV(s => viewForJournalDraft(s, date, entry))
+  })
   const detailScreen = (onBack: () => void, withReader = false) => {
     const common = {
       date: v.detailDate ?? "",
       initialEntryId: v.detailEntryId,
       readComplete: calendarSnapshot.status === "READY",
       onBack,
-      onAddEntry: (date: string) => runViewTransition("push", () => setV(s => viewForJournalDraft(s, date))),
-      onEditEntry: (entry: JournalEntry) => runViewTransition("push", () => setV(s => viewForJournalDraft(s, entry.date, entry))),
+      onAddEntry: (date: string) => openDayDraft(date),
+      onEditEntry: (entry: JournalEntry) => openDayDraft(entry.date, entry),
       onJournalSaved: confirmSavedJournalEffects,
     }
     return withReader ? (
@@ -1664,11 +1688,7 @@ export function AppShell({ multiPlanRuntime, systemStatus }: {
     />
   } else if (v.tab === "home") {
     screen = v.detailDate !== null
-      ? detailScreen(() => runViewTransition("pop", () => {
-        const returnToRewards = homeDetailOrigin === "rewards"
-        setV(s => ({ ...s, detailDate: null }))
-        setUtilityView(returnToRewards ? "rewards" : null)
-      }), true)
+      ? detailScreen(() => { if (!requestBrowserBackLayer()) closeHomeDay() }, true)
       : (
         <Home
           memoReceipt={homeMemoReceipt}
@@ -1691,6 +1711,7 @@ export function AppShell({ multiPlanRuntime, systemStatus }: {
           onWriteLog={(entryType) => startRecording(entryType)}
           onWritePlannedSessionLog={(draft) => startRecording("quick-session", viewForPlannedSessionDraft(v, draft))}
           onOpenDay={(date, entryId) => runViewTransition("push", () => {
+            homeDayPosition.current = captureReaderPosition(scrollRegionRef.current)
             setHomeDetailOrigin("home")
             setV(s => ({ ...s, detailDate: date, detailEntryId: entryId }))
           })}

@@ -11,6 +11,11 @@
   color: var(--ink);
   font: 760 17px/1.4 var(--sans);
 }
+.journal-empty-switch > div { flex: 1 1 120px; min-width: 0; }
+.journal-empty-switch p { margin: 2px 0 0; color: var(--ink-2); font: 500 14px/1.45 var(--sans); word-break: keep-all; }
+.journal-archive .calendar-guidance-actions { margin-inline: var(--track-gutter, 16px); font-size: 14px; }
+.journal-archive .calendar-guidance-actions > p { flex: 1 1 150px; margin: 0; color: var(--ink); font: 600 16px/1.45 var(--sans); word-break: keep-all; }
+.journal-archive > div > .info-disclosure { margin-inline: var(--track-gutter, 16px); }
 .app-shell .journal-empty-switch .journal-archive__empty-actions {
   width: auto;
   max-width: 100%;

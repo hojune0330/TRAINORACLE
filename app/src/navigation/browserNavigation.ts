@@ -3,12 +3,17 @@ export const BROWSER_BACK_LAYER_HISTORY_KEY = "trainoracleBackLayer"
 
 type BackLayerOptions = {
   readonly id: string
+  /** A whole screen rather than something open above one: it takes Back, but
+   * never Escape or focus from the dialogs and editors shown inside it. */
+  readonly page?: boolean
   readonly canClose: () => boolean
   readonly onClose: () => void
 }
 
 type BackLayer = {
   readonly id: string
+  /** Push order. History keeps later entries above earlier ones. */
+  order: number
   ownsEntry: boolean
   active: boolean
   pendingBack: boolean
@@ -18,6 +23,7 @@ type BackLayer = {
 }
 
 let navigationEpoch = 0
+let pushOrder = 0
 let restoringPopScroll = false
 let restorationFrame: number | undefined
 let observedLayer: string | null = null
@@ -71,7 +77,7 @@ export function isBrowserPopNavigationConsumed(event: PopStateEvent): boolean {
 }
 
 export function hasActiveBrowserBackLayer(): boolean {
-  return [...layers.values()].some(layer => layer.active)
+  return [...layers.values()].some(layer => layer.active && layer.options?.page !== true)
 }
 
 /** Read-only: a new native reader must not replace a layer's queued Back target. */
@@ -113,6 +119,7 @@ function pushLayerEntry(layer: BackLayer): void {
   try {
     window.history.pushState({ ...window.history.state, [BROWSER_BACK_LAYER_HISTORY_KEY]: layer.id }, "", window.location.href)
     layer.ownsEntry = true
+    layer.order = ++pushOrder
     navigationEpoch += 1
   } catch {
     layer.ownsEntry = false
@@ -135,7 +142,7 @@ export function registerBrowserBackLayer(options: BackLayerOptions): {
   const currentMarker = layerMarker(window.history.state)
   let layer = layers.get(options.id)
   if (layer === undefined) {
-    layer = { id: options.id, ownsEntry: false, active: false, pendingBack: false, waitingForParentBack: false, revision: 0, options: null }
+    layer = { id: options.id, order: 0, ownsEntry: false, active: false, pendingBack: false, waitingForParentBack: false, revision: 0, options: null }
     layers.set(options.id, layer)
   }
   const registered = layer
@@ -243,6 +250,10 @@ export function consumeBrowserBackLayer(event: PopStateEvent): boolean {
     return consume()
   }
   recoveringLayer = null
+
+  // Forward from an open parent into its completed child leaves the parent open.
+  const target = nextMarker === null ? undefined : layers.get(nextMarker)
+  if (departed?.active && target?.ownsEntry && !target.active && target.order > departed.order) return consume()
 
   if (departed?.ownsEntry && departed.id !== nextMarker) {
     consume()

@@ -63,6 +63,34 @@ describe("native browser layer history", () => {
     expect(window.history.state).toEqual(parentState)
   })
 
+  it("keeps an open parent when Forward re-enters its completed child, then steps back normally", () => {
+    const parentClose = vi.fn(), childClose = vi.fn()
+    navigation.registerBrowserBackLayer({ id: "forward-parent", canClose: () => true, onClose: parentClose })
+    const parentState = window.history.state
+    navigation.registerBrowserBackLayer({ id: "forward-child", canClose: () => true, onClose: childClose })
+    const childState = window.history.state
+    expect(popTo(parentState)).toBe(true)
+    expect(popTo(childState)).toBe(true)
+    expect(popTo(parentState)).toBe(true)
+    expect(childClose).toHaveBeenCalledOnce()
+    expect(parentClose).not.toHaveBeenCalled()
+    expect(popTo({ parent: "origin" })).toBe(true)
+    expect(parentClose).toHaveBeenCalledOnce()
+  })
+
+  it("does not report a whole screen as something open above the current one", () => {
+    const close = vi.fn()
+    navigation.registerBrowserBackLayer({ id: "screen", page: true, canClose: () => true, onClose: close })
+    const screenState = window.history.state
+    expect(navigation.hasActiveBrowserBackLayer()).toBe(false)
+    navigation.registerBrowserBackLayer({ id: "dialog", canClose: () => true, onClose: vi.fn() })
+    expect(navigation.hasActiveBrowserBackLayer()).toBe(true)
+    popTo(screenState)
+    expect(navigation.hasActiveBrowserBackLayer()).toBe(false)
+    popTo({ parent: "origin" })
+    expect(close).toHaveBeenCalledOnce()
+  })
+
   it("does not fall back to leaving a screen while a prior layer departure is pending", () => {
     const close = vi.fn()
     const layer = navigation.registerBrowserBackLayer({ id: "pending-button", canClose: () => true, onClose: close })
