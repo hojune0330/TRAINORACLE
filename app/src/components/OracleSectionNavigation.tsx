@@ -22,7 +22,7 @@ export function OracleSectionNavigation({ current, onSelect, onBack, backLabel =
         <ArrowLeft size={16} aria-hidden="true" /><span>뒤로</span>
       </button>}
       <Title className="app-chrome-title">오라클</Title>
-      {navigation.onRecord && <button type="button" className="oracle-section-header__record" aria-label="기록하기" onClick={navigation.onRecord}>
+      {navigation.onRecord && <button type="button" className="oracle-section-header__record" aria-label="오라클에서 기록하기" onClick={navigation.onRecord}>
         <Plus size={22} aria-hidden="true" /><span>기록</span>
       </button>}
     </header>

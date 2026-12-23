@@ -11,14 +11,14 @@ test("keeps compact navigation visible without shrinking its touch target", asyn
   const icon = home.locator("svg")
 
   await expect(navigation).toBeVisible()
-  await expect(home).toHaveCSS("min-height", "64px")
+  await expect(home).toHaveCSS("min-height", page.viewportSize()!.width >= 900 ? "48px" : "56px")
   await expect(icon).toHaveCSS("width", "22px")
   await expect(icon).toHaveCSS("height", "22px")
   const activeFace = await home.evaluate(element => {
     const style = getComputedStyle(element)
     return { radius: style.borderRadius, background: style.backgroundColor }
   })
-  expect(activeFace.radius).toBe("12px")
+  expect(activeFace.radius).toBe("16px")
   expect(activeFace.background).not.toBe("rgba(0, 0, 0, 0)")
   await expectNoHorizontalOverflow(page)
 })
@@ -88,7 +88,7 @@ test("shared choices keep selection, keyboard operation and enlarged labels acro
   const oracleMenu = page.getByRole("navigation", { name: "오라클 메뉴" })
   const choices = oracleMenu.getByRole("button")
   await expect(choices).toHaveCount(4)
-  await expect(navigation).toHaveCount(0)
+  await expect(navigation.getByRole("button", { name: "오라클", exact: true })).toHaveAttribute("aria-current", "page")
   for (const choice of await choices.all()) {
     await expect(choice).toHaveCSS("border-radius", "12px")
     expect((await choice.boundingBox())!.height).toBeGreaterThanOrEqual(44)

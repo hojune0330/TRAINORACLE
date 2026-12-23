@@ -84,7 +84,7 @@ describe("home hub destinations and information", () => {
     expect(screen.getByRole("button", { name: "운동 내용도 기록하기" })).toBeVisible()
     expect(screen.getByRole("textbox", { name: "오늘의 메모" })).toBeVisible()
     expect(screen.queryByRole("button", { name: /훈련 계획 받기/ })).toBeNull()
-    const analysis = screen.getByRole("button", { name: "내 기록 분석" })
+    const analysis = screen.getByRole("button", { name: "경기 기록 비교" })
     const recent = screen.getByRole("region", { name: "최근 하루 기록" })
     expect(recent.compareDocumentPosition(analysis) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0)
     fireEvent.click(analysis)

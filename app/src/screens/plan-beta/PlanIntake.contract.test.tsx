@@ -81,7 +81,7 @@ describe("question-first plan preparation", () => {
   it("shows progress for only the three quick questions after the event is known", () => {
     const { rerender } = render(<PlanIntake step="experience" draft={{ eventDistanceM: 5000 }} {...callbacks} />)
     expect(screen.getByText("질문 1/3")).toBeVisible()
-    expect(screen.getByText("달려 본 경험에 맞는 훈련을 골라요.")).toBeVisible()
+    expect(screen.getByText("요즘 무리 없이 하는 훈련을 기준으로 골라 주세요.")).toBeVisible()
 
     rerender(<PlanIntake step="days" draft={{ eventDistanceM: 5000, experienceBand: "NEW_TO_RUNNING" }} {...callbacks} />)
     expect(screen.getByText("질문 2/3")).toBeVisible()

@@ -464,7 +464,12 @@ for (const persona of personas) test(`${persona.id} ${persona.name}`, async ({ p
       await openSessionRecords(dayReader.locator(`[data-session-slot="${main.slot}"]`))
       await dayReader.locator(`[data-session-slot="${main.slot}"]`).getByRole("button", { name: "이 훈련 일지 쓰기", exact: true }).click()
       await page.getByRole("button", { name: persona.partial ? "일부만 했거나 내용을 바꿨어요" : "계획대로 마쳤어요", exact: true }).click()
-      await page.getByRole("button", { name: persona.slot === "PM" || main.slot === "PM" ? "오후" : "오전", exact: true }).click()
+      // On narrow screens the PM button can occupy the previous answer's exact
+      // centre. Tap its leading edge so this is not a double-tap across questions.
+      const slot = page.getByRole("region", { name: "언제 했나요?" })
+        .getByRole("button", { name: persona.slot === "PM" || main.slot === "PM" ? "오후" : "오전", exact: true })
+      await slot.click({ position: { x: 20, y: 20 } })
+      await expect(page.getByRole("group", { name: "힘든 정도 1부터 10까지" })).toBeVisible()
       await page.getByRole("button", { name: /^힘든 정도 7\/10,/ }).click()
       await page.getByRole("button", { name: "없어요", exact: true }).click()
       if (persona.partial) await page.getByRole("button", { name: "횟수를 줄였어요", exact: true }).click()
