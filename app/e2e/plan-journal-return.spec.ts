@@ -168,7 +168,7 @@ test("the first workout precedes the calendar and editing isolates its close act
   const calendar = page.getByRole("region", { name: "이번 일정" })
   await expect(summary).toBeVisible()
   const firstWorkout = summary.getByRole("region", { name: "첫 주요 훈련", exact: true })
-  await expect(firstWorkout.getByRole("heading", { name: "2026-07-28 · 오전 · 변속주", exact: true })).toBeVisible()
+  await expect(firstWorkout.getByRole("heading", { name: "7월 28일 화요일 오전 변속주", exact: true })).toBeVisible()
   await expect(firstWorkout.getByText("총 시간", { exact: true })).toBeVisible()
   await expect(firstWorkout.getByText("전체 구간 합계 47분 20초", { exact: true })).toBeVisible()
   expect(await summary.evaluate((node, selector) => {

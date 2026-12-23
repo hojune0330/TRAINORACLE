@@ -57,7 +57,7 @@ describe("deferred workout editors on a candidate result", () => {
     ] as const }
     render(<PlanCandidates {...props} generated={generated} startDateValue="2026-09-20" />)
     const first = screen.getByRole("region", { name: "첫 주요 훈련" })
-    expect(first).toHaveTextContent("2026-09-22 · 오후")
+    expect(first).toHaveTextContent("9월 22일 화요일 오후")
     expect(first).not.toHaveTextContent("오늘")
     const total = projectInstantExecutionSteps(firstWorkout).find(step => step.role === "TOTAL_DURATION")
     if (!total) throw Error("Expected the existing total-time projection")

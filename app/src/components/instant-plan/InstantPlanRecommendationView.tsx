@@ -33,6 +33,8 @@ export type InstantPlanRecommendationViewProps = {
   readonly scheduleReview?: ReactNode
   readonly showSupportingDetails?: boolean
   readonly beforeStart?: ReactNode
+  /** What pressing the start action does. Shown beside it and read with it. */
+  readonly startNote?: string
   /** The selected candidate's execution facts, before the full calendar. */
   readonly executionSummary?: ReactNode
   readonly afterStart?: ReactNode
@@ -71,6 +73,7 @@ export function InstantPlanRecommendationView({
   scheduleReview,
   showSupportingDetails = true,
   beforeStart,
+  startNote,
   executionSummary,
   afterStart,
   calendar,
@@ -78,6 +81,7 @@ export function InstantPlanRecommendationView({
   const headingId = useId()
   const actionStatusId = useId()
   const actionRecoveryId = useId()
+  const startNoteId = useId()
   const saving = actionState.kind === "SAVING"
   const waiting = saving || actionState.kind === "PENDING"
   const ready = actionState.kind === "READY"
@@ -90,7 +94,7 @@ export function InstantPlanRecommendationView({
       className={`instant-plan__button${actionState.kind === "BLOCKED" && blockedAction ? " next-action" : ""}`}
       type="button"
       disabled={!ready && !(actionState.kind === "BLOCKED" && blockedAction)}
-      aria-describedby={status !== null ? actionStatusId : undefined}
+      aria-describedby={[status !== null && actionStatusId, startNote && startNoteId].filter(Boolean).join(" ") || undefined}
       onClick={() => {
         if (ready) onStart(recommendation.id)
         else if (actionState.kind === "BLOCKED") blockedAction?.onClick()
@@ -143,6 +147,7 @@ export function InstantPlanRecommendationView({
           the action; browsing every date is not another acceptance requirement. */}
       <div className="instant-plan__decision">
       {startAction}
+      {startNote && <p id={startNoteId} className="instant-plan__hint instant-plan__start-note">{startNote}</p>}
       {!showSupportingDetails && onShowAlternatives && <div className="instant-plan__actions">
         <button className="instant-plan__secondary" type="button" disabled={waiting} onClick={onShowAlternatives}>
           다른 계획안 비교하기

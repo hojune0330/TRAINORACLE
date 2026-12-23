@@ -496,9 +496,7 @@ export function PlanCandidates({
           </details>
           {planSelection}
         </>}
-        beforeStart={<>
-          <p className="instant-plan__hint">아직 저장 전이에요. ‘이 일정으로 시작’을 누르면 저장돼요.</p>
-        </>}
+        startNote="아직 저장 전이에요. ‘이 일정으로 시작’을 누르면 저장돼요."
         recoveryRef={recoveryRef}
         blockedAction={!selectionUnavailable && !saveError && !initialApplying && unresolvedMains.length > 0
           && !catalogDraftPending && !initialMainPending && !methodDraftPending && !targetDraftPending && !recordConfirmationPending && !detailedEvidencePending

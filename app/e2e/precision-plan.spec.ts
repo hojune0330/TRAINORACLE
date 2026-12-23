@@ -53,7 +53,7 @@ test("precision choices stay readable and save only after the chosen candidate s
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true)
   await page.getByRole("heading", { name: "계획이 준비됐어요" }).scrollIntoViewIfNeeded()
   await page.screenshot({ path: info.outputPath("precision-result.png"), fullPage: true })
-  await page.locator(".plan-candidate-overview__quality").screenshot({ path: info.outputPath("precision-main-work.png") })
+  await page.getByRole("region", { name: "첫 주요 훈련", exact: true }).screenshot({ path: info.outputPath("precision-main-work.png") })
   await page.getByRole("button", { name: "이 일정으로 시작", exact: true }).click()
   await expectActivePlanHeading(page, 7)
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("trainoracle.plan-beta.v1")!))

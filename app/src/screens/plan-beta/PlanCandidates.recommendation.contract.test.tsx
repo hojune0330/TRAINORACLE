@@ -77,8 +77,8 @@ describe("candidate-owned optional recommendation preference", () => {
     const steps = calculation ? sessionExecutionSteps(firstSession, true).map(step => ({ role: step.role, label: step.title, instruction: step.detail }))
       : projectInstantExecutionSteps(firstSession)
     const qualityRow = within(first).getByRole("heading", {
-      name: `${startDate} · ${sessionSlotLabel(sessions[0]!.slot)} · ${sessionLabel(sessions[0]!)}`,
-    }).closest("li")!
+      name: `9월 5일 토요일 ${sessionSlotLabel(sessions[0]!.slot)} ${sessionLabel(sessions[0]!)}`,
+    }).closest<HTMLElement>('[data-role="main"]')!
     expect(qualityRow).toBeVisible()
     fireEvent.click(within(qualityRow).getByText("준비·정리 방법"))
     for (const step of steps) {
@@ -113,8 +113,8 @@ describe("candidate-owned optional recommendation preference", () => {
     expect(screen.getByRole("button", { name: "이 일정으로 시작" })).toBeDisabled()
     const rerenderedOverview = within(screen.getByRole("region", { name: "선택한 계획 요약" }))
     const rerenderedQualityRow = rerenderedOverview.getByRole("heading", {
-      name: `${startDate} · ${sessionSlotLabel(sessions[0]!.slot)} · ${sessionLabel(sessions[0]!)}`,
-    }).closest("li")!
+      name: `9월 5일 토요일 ${sessionSlotLabel(sessions[0]!.slot)} ${sessionLabel(sessions[0]!)}`,
+    }).closest<HTMLElement>('[data-role="main"]')!
     const preparationDisclosure = within(rerenderedQualityRow).getByText("준비·정리 방법")
     if (!preparationDisclosure.closest("details")?.open) fireEvent.click(preparationDisclosure)
     expect(within(rerenderedQualityRow).getByText("준비")).toBeVisible()
