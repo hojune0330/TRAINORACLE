@@ -20,6 +20,8 @@ export type AppViewState = {
   readonly cycleAnchor: string | null
   readonly cycleIndex: number
   readonly cyclePositionSet?: boolean
+  /** Opened from the tab bar or a menu, not from a flow with its own way back: Back goes Home. */
+  readonly backToHome?: boolean
   readonly returnToSession?: PlannedSessionLogDraft["link"]
   readonly journalDraft?: {
     readonly date: string

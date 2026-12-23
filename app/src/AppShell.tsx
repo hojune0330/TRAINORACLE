@@ -225,6 +225,15 @@ function ConnectionAccountBackBoundary({ enabled, onBack, children }: {
   return <>{children}</>
 }
 
+/** Rendered before its screen, so the page's Back entry sits below any question the screen opens.
+ * It stays outside the screen itself: a screen still loading, or kept behind a record form, must not add an entry late. */
+function PageBack({ onBack, releaseRef }: {
+  readonly onBack: () => void; readonly releaseRef: React.MutableRefObject<() => boolean>
+}) {
+  releaseRef.current = useTaskFlowBack({ enabled: true, page: true, onBack })
+  return null
+}
+
 const hasWearableCallback = () => hasGarminCallback() || hasCorosMcpCallback() || hasPendingWearableReturn()
 
 export function AppShell({ multiPlanRuntime, systemStatus }: {
@@ -787,6 +796,18 @@ export function AppShell({ multiPlanRuntime, systemStatus }: {
     if (position && !returnToRewards) scheduleReturnFrame(() => restoreReaderPosition(scrollRegionRef.current, position))
   })
   const releaseHomeDayBack = useTaskFlowBack({ enabled: v.tab === "home" && v.detailDate !== null, page: true, onBack: closeHomeDay })
+  // 더보기 and the plan tab are steps away from Home too; without an entry the phone's Back left the app.
+  const insideMore = v.tab === "home" && (utilityView === "more"
+    || utilityView !== null && utilityView !== "minigame" && utilityOrigin === "more")
+  const closeMore = () => runViewTransition("pop", () => { moreReturnPosition.current = null; setUtilityView(null) })
+  const releaseMoreBack = useTaskFlowBack({ enabled: insideMore, page: true, onBack: closeMore })
+  const releasePlanBack = React.useRef<() => boolean>(() => false)
+  /** A screen that adds its own Back entry takes over from the page it was opened on. */
+  const releasePageBack = () => {
+    if (v.tab === "home" && v.detailDate !== null) releaseHomeDayBack()
+    else if (insideMore) releaseMoreBack()
+    else if (v.tab === "plan" && v.backToHome) releasePlanBack.current()
+  }
   const goHome = () => {
     runViewTransition("pop", () => {
       forgetDomain()
@@ -919,7 +940,7 @@ export function AppShell({ multiPlanRuntime, systemStatus }: {
       calendarOriginalReturn.current = null
       setCalendarReaderReturn(null)
       coachingDayOrigin.current = null
-      setV(viewForTab(tab))
+      setV(tab === "plan" ? { ...viewForTab(tab), backToHome: true } : viewForTab(tab))
       trainingContentOrigin.current = null
       guideOrigin.current = null
       moreReturnPosition.current = null
@@ -1246,7 +1267,7 @@ export function AppShell({ multiPlanRuntime, systemStatus }: {
   }
   function enterDomain(domain: NavigationDomain, target?: Extract<AppOverlay, { kind: "running-profile" }>, analysis?: AnalysisNavigation, originOverride?: DomainVisit["origin"]) {
     if (domainVisit.current?.domain !== domain) {
-      if (v.tab === "home" && v.detailDate !== null) releaseHomeDayBack()
+      releasePageBack()
       const origin = originOverride ?? captureDomainOrigin(typeof window.history.state?.[DOMAIN_HISTORY_KEY] === "string" ? window.history.state[DOMAIN_HISTORY_KEY] as string : null)
       const token = `domain-${Date.now()}-${Math.random().toString(36).slice(2)}`
       domainVisit.current = { domain, token, scope: localJournalScopeGeneration(), direct: domain === "oracle" && oracleEntry.requested, historyOwner: overlayHistoryOwnerRef.current, origin }
@@ -1374,7 +1395,7 @@ export function AppShell({ multiPlanRuntime, systemStatus }: {
     if (v.tab === "log" && entryType === "choose" && v.entryType === "choose") return
     runViewTransition(tabMotion(v.tab, "log"), () => {
       // The log adds its own Back entry, so the open day must not consume it.
-      if (v.tab === "home" && v.detailDate !== null) releaseHomeDayBack()
+      releasePageBack()
       if (v.tab !== "log") {
         const origin = captureRecordingOrigin(entryType !== "choose")
         // Only the plan reader reopens on a session; a log started from Home returns to Home.
@@ -1638,7 +1659,7 @@ export function AppShell({ multiPlanRuntime, systemStatus }: {
           setMoreView(next)
           if (next === "connections") scheduleReturnFrame(() => { if (scrollRegionRef.current) scrollRegionRef.current.scrollTop = 0 })
         })}
-        onBack={() => runViewTransition("pop", () => { moreReturnPosition.current = null; setUtilityView(null) })}
+        onBack={closeMore}
         onOpenMinji={() => openGuide("minji")}
         onOpenGuide={() => openGuide("guide")}
         onOpenContent={openTrainingReading}
@@ -1971,6 +1992,7 @@ export function AppShell({ multiPlanRuntime, systemStatus }: {
       openTrainingTerm={(term) => openOverlay({ kind: "term", term })}
       openFeedback={() => openOverlay({ kind: "feedback" })}
     >
+    {v.tab === "plan" && v.backToHome && <PageBack key={accountScopeRevision} onBack={goHome} releaseRef={releasePlanBack} />}
     <AppShellFrame
       systemStatus={systemStatus}
       scrollRegionRef={scrollRegionRef}

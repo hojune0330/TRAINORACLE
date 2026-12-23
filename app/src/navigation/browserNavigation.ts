@@ -120,7 +120,8 @@ function pushLayerEntry(layer: BackLayer): void {
     window.history.pushState({ ...window.history.state, [BROWSER_BACK_LAYER_HISTORY_KEY]: layer.id }, "", window.location.href)
     layer.ownsEntry = true
     layer.order = ++pushOrder
-    navigationEpoch += 1
+    // A page arms itself while its own reading position is still being restored.
+    if (layer.options?.page !== true) navigationEpoch += 1
   } catch {
     layer.ownsEntry = false
     // A denied history write must not trap a normal browser/site Back.
@@ -155,7 +156,7 @@ export function registerBrowserBackLayer(options: BackLayerOptions): {
     registered.waitingForParentBack = true
     registered.ownsEntry = false
     registered.pendingBack = false
-    navigationEpoch += 1
+    if (options.page !== true) navigationEpoch += 1
   } else if (currentMarker !== registered.id) pushLayerEntry(registered)
   observedLayer = layerMarker(window.history.state)
 
