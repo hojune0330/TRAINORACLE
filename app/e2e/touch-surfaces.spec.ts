@@ -41,7 +41,7 @@ test("audits empty home and chooser touch actions", async ({ page }, testInfo) =
     { name: "chooser.back", locator: page.getByRole("button", { name: "← 뒤로" }) },
     { name: "chooser.import", locator: page.getByRole("button", { name: "운동 가져오기", exact: true }), heightOnly: true },
     { name: "chooser.manual", locator: page.getByRole("button", { name: "직접 기록하기", exact: true }), heightOnly: true },
-    { name: "chooser.evening", locator: page.getByRole("button", { name: /컨디션 메모.*수면, 몸 상태, 기분이나 메모/u }), heightOnly: true },
+    { name: "chooser.evening", locator: page.getByRole("button", { name: /^컨디션 메모$/u }), heightOnly: true },
   ])
   await expectNoHorizontalOverflow(page)
   await page.getByRole("button", { name: "직접 기록하기", exact: true }).click()

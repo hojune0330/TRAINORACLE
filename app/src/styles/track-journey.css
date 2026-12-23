@@ -197,11 +197,13 @@
   .app-shell .entry-chooser button.entry-chooser__option.category-card {
     margin: 0;
     padding: 14px 16px;
-    min-height: 80px;
+    min-height: 68px;
     border: none;
     border-radius: var(--r-task-surface);
     background: var(--surface);
   }
+  /* Today's session is the one answer to try first. */
+  .app-shell .entry-chooser button.entry-chooser__today.category-card { min-height: 88px; background: var(--category-training); }
   .app-shell .entry-chooser .entry-chooser__option:has(.lucide-pencil-line) .category-icon {
     background: var(--category-training-wash);
     color: var(--category-training);
@@ -213,6 +215,7 @@
   .app-shell .entry-chooser .category-card__title { font: 760 17px/1.4 var(--sans); }
   .app-shell .entry-chooser .category-card__description { color: var(--ink-3); font-size: 14px; }
   .app-shell .entry-chooser .category-card__chevron { color: var(--ink-3); }
+  .app-shell .entry-chooser .entry-chooser__today :is(.category-card__title, .category-card__description, .category-card__chevron) { color: var(--surface); }
   .app-shell .entry-chooser .coach-disclosure { margin-block: 0; }
   .app-shell .entry-chooser .coach-disclosure > button + button { margin-top: 10px; }
 

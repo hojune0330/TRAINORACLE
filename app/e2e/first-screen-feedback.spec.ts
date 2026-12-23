@@ -83,7 +83,7 @@ test("keeps the welcome home clear and usable on narrow phones", async ({ page }
   await page.getByRole("navigation", { name: "주 탭" }).getByRole("button", { name: "기록하기" }).click()
   const heading = page.getByRole("heading", { name: "무엇을 기록할까요?" })
   await expect(heading).toBeFocused()
-  await expect(page.getByRole("button", { name: /컨디션 메모.*수면, 몸 상태, 기분이나 메모/u })).toBeInViewport()
+  await expect(page.getByRole("button", { name: /^컨디션 메모$/u })).toBeInViewport()
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
   await expect(page.getByRole("button", { name: "← 뒤로" })).toBeInViewport()
   await page.screenshot({ path: testInfo.outputPath("record-choice-375x667.png"), fullPage: true })

@@ -4,7 +4,7 @@ import { CategoryCard } from "../../components/CategoryCard"
 import { useTaskFlowBack } from "../../hooks/useTaskFlowBack"
 import { requestBrowserBackLayer } from "../../navigation/browserNavigation"
 import "./EntryChooser.css"
-import { compactDate, dowOf } from "../../domain/dates"
+import { koreanDay } from "../../domain/dates"
 import { todayISO } from "../../domain/journal-store"
 import { todaysUnloggedSession } from "../../domain/home-plan"
 import type { PlannedSessionLogDraft } from "../../domain/planned-session-link"
@@ -67,10 +67,11 @@ export function EntryChooser({ onBack, onPick, onOpenImport, onWritePlanned, tar
     <div className="entry-chooser">
       <TopBar onBack={back}>{choosingManual ? "직접 기록하기" : "새 일지"}</TopBar>
       <div className="entry-chooser__intro">
-        <div className="entry-chooser__date">
-          {entryDate.slice(0, 4) !== today.slice(0, 4) ? `${entryDate.slice(0, 4)}년 ` : ""}{compactDate(entryDate)} {dowOf(entryDate)}
+        {/* Today needs no date; another day, or records already kept, does. */}
+        {(entryDate !== today || hasEntries) && <div className="entry-chooser__date">
+          {entryDate.slice(0, 4) !== today.slice(0, 4) ? `${entryDate.slice(0, 4)}년 ` : ""}{entryDate === today ? "오늘" : koreanDay(entryDate)}
           {hasEntries && <span> {journalSnapshot.status === "READY" ? "일지" : "보관된 일지"} {entryCount}개</span>}
-        </div>
+        </div>}
         <div className="contextual-entry-intro">
           <div className="contextual-entry-intro__copy">
             <AppHeading ref={headingRef} tabIndex={-1} as="h2" variant="screen" accent className="entry-chooser__title">
@@ -85,18 +86,18 @@ export function EntryChooser({ onBack, onPick, onOpenImport, onWritePlanned, tar
       </div>
 
       <div className="entry-chooser__options app-choice-group">
-        {planned && !choosingManual && <CategoryCard variant="row" className="entry-chooser__option" category="training" icon={CalendarCheck}
+        {planned && !choosingManual && <CategoryCard variant="row" className="entry-chooser__option entry-chooser__today" category="training" icon={CalendarCheck}
           title="오늘 훈련 기록" description={`${sessionSlotLabel(planned.session.slot)} ${sessionLabel(planned.session)}`} data-testid="entry-choice-planned"
           onClick={() => onWritePlanned?.(planned.draft)} />}
         {onOpenImport && !choosingManual && <>
           <CategoryCard variant="row" className="entry-chooser__option" category="record" icon={Watch}
-            title="운동 가져오기" aria-label="운동 가져오기" description="워치 연결 또는 운동 파일 선택"
+            title="운동 가져오기"
             onClick={event => { event.currentTarget.focus({ preventScroll: true }); onOpenImport() }} />
           <CategoryCard ref={manualRef} variant="row" className="entry-chooser__option" category="record" icon={PencilLine}
-            title="직접 기록하기" aria-label="직접 기록하기" description="빠른 기록, 상세 기록, 대회 기록"
+            title="직접 기록하기"
             onClick={() => setManual(true)} />
-          <CategoryCard variant="row" className="entry-chooser__option entry-chooser__memo" category="body" icon={HeartPulse}
-            title="컨디션 메모" description="수면, 몸 상태, 기분이나 메모" data-testid="entry-choice-evening"
+          <CategoryCard variant="row" className="entry-chooser__option" category="body" icon={HeartPulse}
+            title="컨디션 메모" data-testid="entry-choice-evening"
             onClick={() => onPick?.("evening")} />
         </>}
         {ENTRY_OPTIONS.filter(option => !onOpenImport || (choosingManual && option.id !== "evening")).map((option) => (

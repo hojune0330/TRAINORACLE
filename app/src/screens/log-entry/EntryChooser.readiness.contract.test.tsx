@@ -123,4 +123,14 @@ describe("entry chooser confirmed-first journal guard", () => {
     expect(guide()).toBeNull()
     expect(screen.getByText(/일지 1개/)).toBeVisible()
   })
+
+  it("names another day in Korean and leaves today's date out", () => {
+    vi.setSystemTime(new Date(`${DATE}T12:00:00`))
+    const { container } = render(<EntryChooser targetDate={DATE} />)
+    expect(container.querySelector(".entry-chooser__date")).toBeNull()
+    cleanup()
+    vi.setSystemTime(new Date("2026-10-31T12:00:00"))
+    render(<EntryChooser targetDate="2026-10-12" />)
+    expect(screen.getByText("10월 12일 월요일")).toBeVisible()
+  })
 })

@@ -3,12 +3,6 @@
   gap: var(--space-1);
   margin: var(--space-3) 20px 0;
 }
-.entry-chooser .entry-chooser__options button.entry-chooser__option.entry-chooser__memo.category-card {
-  margin-top: var(--space-2);
-  min-height: 64px;
-  background: transparent;
-}
-
 button.entry-chooser__option.category-card--row {
   width: 100%;
 }

@@ -107,7 +107,7 @@ test("moves a first visitor from WELCOME to JOURNAL after a real first save", as
 
   await page.getByRole("navigation", { name: "주 탭" }).getByRole("button", { name: "기록하기", exact: true }).click()
   await expect(page.getByRole("heading", { name: "무엇을 기록할까요?" })).toBeVisible()
-  await page.getByRole("button", { name: /컨디션 메모.*수면, 몸 상태, 기분이나 메모/u }).click()
+  await page.getByRole("button", { name: /^컨디션 메모$/u }).click()
   await expect(page.getByRole("heading", { name: "무엇을 남길까요?" })).toBeVisible()
   await page.getByRole("button", { name: "수면", exact: true }).click()
   await expect(page.getByRole("heading", { name: "어젯밤 수면" })).toBeVisible()
