@@ -21,6 +21,11 @@
   margin-inline-start: 8px;
 }
 
+/* Below a running plan the section spans the screen, so its line keeps the shared side gutter. */
+.plan-entry-options--wide > summary {
+  padding-inline: var(--space-5);
+}
+
 .plan-entry-options[open] {
   padding-bottom: 12px;
 }

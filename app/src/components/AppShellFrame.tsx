@@ -8,6 +8,7 @@ import { useCalendarMotion } from "../hooks/useCalendarMotion"
 import type { SavedPetJournalRef } from "../domain/pet-journal-progress"
 import { DomainDock } from "./DomainNavigation"
 import type { DomainDockState } from "./DomainNavigation"
+import { DiscardQuestionHost } from "./DiscardQuestionHost"
 
 export type ShellToastState = {
   readonly count: number
@@ -129,6 +130,7 @@ export function AppShellFrame({
   }, [showResult, scrollRegionRef])
   return (
     <ShellToastHostProvider>
+      <DiscardQuestionHost />
       <InlineJournalSaveResultContext.Provider value={resultHost}>
       <div className={`app-shell${taskSurface ? " app-shell--task" : wideResults ? " app-shell--results" : ""}`}
         data-tab={tab} data-reduced-motion={reduced || undefined} style={{

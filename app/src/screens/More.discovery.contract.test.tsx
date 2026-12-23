@@ -102,6 +102,9 @@ it("lets people tell every destination apart by its picture, not only by its wor
 
 it("keeps the app shortcut inside the management list", () => {
   render(<InstallShortcutProvider><More onBack={vi.fn()} onOpenMinji={vi.fn()} onOpenGuide={vi.fn()} /></InstallShortcutProvider>)
+  const manage = screen.getByRole("button", { name: "관리" })
+  expect(manage).toHaveAttribute("aria-expanded", "false")
+  fireEvent.click(manage)
   expect(within(screen.getByRole("region", { name: "관리" })).getByTestId("install-shortcut-menu")).toBeVisible()
 })
 

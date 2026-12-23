@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test"
+import { openFold } from "./fold"
 import { openEntry } from "./touch-audit"
 import { completeQuickPlan, openPlanOptions } from "./plan-flow"
 
@@ -124,6 +125,7 @@ test("review receipt has one modal-owned copy and a keyboard reachable dismissal
   await page.clock.install()
   await openEntry(page, "quick")
   await page.getByRole("button", { name: "오늘은 쉬었어요", exact: true }).click()
+  await openFold(page, "더 적기")
   await page.getByRole("button", { name: "글 추가", exact: true }).click()
   await page.getByRole("textbox", { name: "일지 내용", exact: true }).fill("무릎이 아파")
   await page.getByRole("radio", { name: "훈련 메모" }).click()

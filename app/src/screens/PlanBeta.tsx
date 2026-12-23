@@ -1125,7 +1125,7 @@ function LegacyPlanBeta({
           <button type="button" onClick={onAdjustedStored}>현재 계획 다시 확인</button>
         </div>}
       </section>}
-      {!activePlanEditing && goalProgramEntry && <details className="plan-entry-options">
+      {!activePlanEditing && goalProgramEntry && <details className="plan-entry-options plan-entry-options--wide">
         <summary>다른 계획</summary>
         {goalProgramEntry}
         {planImportEntry}

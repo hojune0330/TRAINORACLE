@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test"
+import { openFold } from "./fold"
 import { readFile } from "node:fs/promises"
 
 test.use({ serviceWorkers: "block" })
@@ -14,6 +15,7 @@ async function openOracle(page: Page) {
 }
 
 async function openReportSettings(report: Awaited<ReturnType<typeof openOracle>>) {
+  if (await report.locator("details.oracle-report__more").count()) await openFold(report.page(), "자세히 보기")
   const settings = report.locator("details.oracle-entry-settings")
   const toggle = settings.getByText("최근 3개월", { exact: true })
   await expect(toggle).toBeVisible()
@@ -88,6 +90,7 @@ test("exact personal evidence returns to selected month and day", async ({ page 
   ])))
   const report = await openOracle(page)
   const facts = report.getByLabel("기간 핵심 수치", { exact: true })
+  await openFold(page, "자세히 보기")
   await expect(facts).toBeVisible()
   await expect(facts).toContainText("5 km")
   const before = await journalBytes(page)

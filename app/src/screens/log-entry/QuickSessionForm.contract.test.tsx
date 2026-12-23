@@ -356,6 +356,7 @@ describe("quick session journal contract", () => {
     render(<QuickSessionForm />)
     fireEvent.click(screen.getByRole("button", { name: "오늘은 쉬었어요" }))
     expect(loadEntries()).toHaveLength(0)
+    fireEvent.click(screen.getByRole("button", { name: "더 적기" }))
     expect(screen.getByRole("button", { name: "글 추가" })).toBeVisible()
     fireEvent.click(screen.getByRole("button", { name: "이대로 저장" }))
     expect(loadEntries()).toHaveLength(1)

@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test"
+import { openFold } from "./fold"
 import {
   TOUCH_PROJECTS,
   auditTouchTargets,
@@ -68,6 +69,7 @@ test("audits populated home, detail, and trends actions", async ({ page, baseURL
     { name: "populated-home.tabs", locator: page.getByRole("navigation", { name: "주 탭" }).getByRole("button"), count: 5 },
   ])
   await page.getByRole("button", { name: "더보기", exact: true }).click()
+  await openFold(page, "관리")
   await page.getByRole("button", { name: "백업·복원·휴지통" }).click()
   await auditTouchTargets(page, [
     { name: "more.export", locator: page.getByRole("button", { name: /일지 백업/u }), heightOnly: true },
@@ -159,6 +161,7 @@ test("keeps the review toast dismissal touchable", async ({ page }, testInfo) =>
   requireTouchProject(testInfo.project.name)
   await openEntry(page, "quick")
   await page.getByRole("button", { name: "오늘은 쉬었어요", exact: true }).click()
+  await openFold(page, "더 적기")
   await page.getByRole("button", { name: "글 추가", exact: true }).click()
   await page.getByRole("textbox", { name: "일지 내용", exact: true }).fill("무릎이 아파")
   await page.getByRole("radio", { name: "훈련 메모" }).click()

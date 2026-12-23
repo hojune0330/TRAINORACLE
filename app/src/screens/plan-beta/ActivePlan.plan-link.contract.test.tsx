@@ -108,6 +108,7 @@ describe("active plan journal action", () => {
 
     const composition = screen.getByRole("button", { name: "페이스·훈련 구성" })
     expect(composition.closest("details")).not.toHaveAttribute("open")
+    await userEvent.setup().click(screen.getByRole("button", { name: "더보기" }))
     await userEvent.setup().click(composition)
     expect(composition.closest("details")).toHaveAttribute("open")
     expect(screen.getByText("24주 훈련 방향")).toBeVisible()

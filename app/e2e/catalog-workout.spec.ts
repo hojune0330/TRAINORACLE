@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test"
+import { openFold } from "./fold"
 test.beforeEach(async ({ context, page, baseURL }) => {
   const appOrigin = new URL(baseURL ?? "").origin
   await page.clock.setFixedTime(new Date("2026-09-30T03:00:00Z"))
@@ -29,6 +30,7 @@ for (const width of [320, 375, 1280]) test(`catalog selection, precise targets a
   await expect(page.getByTestId("catalog-json")).toContainText('"catalogId":"X-LT-01"')
   await expect(page.getByTestId("catalog-json")).toContainText('"stored":true')
   await page.getByText("다른 훈련으로 바꾸기", { exact: true }).click()
+  await openFold(page, "더 적기")
   await page.getByText("구간별로 남기기", { exact: true }).click()
   await page.getByRole("textbox", { name: "1번 운동 구간 실제 거리" }).fill("1000")
   await page.getByRole("textbox", { name: "1번 운동 구간 실제 시간" }).pressSequentially("239.35")

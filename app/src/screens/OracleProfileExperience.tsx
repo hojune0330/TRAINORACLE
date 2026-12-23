@@ -1,6 +1,6 @@
 import React from "react"
 import { AppHeading } from "../components/AppHeading"
-import { ArrowLeft, ArrowRight, BookOpen, Bookmark, Check, ChevronRight, Pencil, RotateCcw, Settings, Trash2, Users, X } from "lucide-react"
+import { ArrowLeft, ArrowRight, BookOpen, ChevronDown, Bookmark, Check, ChevronRight, Pencil, RotateCcw, Settings, Trash2, Users, X } from "lucide-react"
 import { InfoDisclosure } from "../components/InfoDisclosure"
 import { CategoryCard } from "../components/CategoryCard"
 import { RunBtiLink } from "../components/RunBtiLink"
@@ -132,6 +132,7 @@ export function OracleProfileExperience(props: OracleProfileExperienceProps) {
   const [learning, setLearning] = React.useState<OracleLearningDestination | null>(null)
   const [interestsOpen, setInterestsOpen] = React.useState(false)
   const [settingsOpen, setSettingsOpen] = React.useState(false)
+  const [allTopicsOf, setAllTopicsOf] = React.useState<OracleContentGroup | null>(null)
   const [group, setGroup] = React.useState<OracleContentGroup>(() => groups.find(item => item.id === props.navigationState?.group)?.id ?? "A")
   const [view, setView] = React.useState<"result" | "library" | "saved">(() => props.initialView === "library" ? "library" : props.navigationState?.view ?? "result")
   const profileView = React.useRef<"result" | "saved">(props.navigationState?.view ?? "result")
@@ -242,6 +243,7 @@ export function OracleProfileExperience(props: OracleProfileExperienceProps) {
     flowRef.current = next; setFlow(next)
   }
   const topic = topicId ? oracleContentTopic(topicId) : null
+  const groupTopics = ORACLE_CONTENT_CATALOG.filter(item => item.group === group)
   const activeView = view === "saved" && props.readings.length === 0 ? (visibleScores.length > 0 ? "result" : "library") : view
   const viewTabs: readonly { readonly value: "result" | "library" | "saved"; readonly label: string }[] = [
     { value: "result", label: "내 결과" },
@@ -268,7 +270,7 @@ export function OracleProfileExperience(props: OracleProfileExperienceProps) {
       {props.readings.length > 0 && activeView !== "library" && <ViewSwitcher label="러닝 취향 보기" category="oracle"
         value={activeView} onValueChange={setView} options={viewTabs} className="oracle-v2__tabs" />}
       {/* A guest who has not answered has nothing to lose yet. */}
-      {(props.account || props.message || activeView !== "library" || Object.keys(props.answers).length > 0) && <p className="oracle-v2__status" role="status">{sourceMessage}</p>}
+      {(props.account || props.message || dirty.current || props.hasPendingScore || Object.keys(props.answers).length > 0) && <p className="oracle-v2__status" role="status">{sourceMessage}</p>}
       {props.onContext && props.responsesDisabled && <button type="button" disabled={busy || accountBlocked} onClick={props.onContext}>작성하던 추가 맥락 이어가기<ChevronRight size={16} /></button>}
       {(dirty.current || props.hasPendingScore || props.draftAnswers && JSON.stringify(props.draftAnswers) !== JSON.stringify(props.answers)) && <button type="button" disabled={blocked} onClick={() => {
         if (dirty.current) { setQuestionOpen(true); return }
@@ -306,18 +308,19 @@ export function OracleProfileExperience(props: OracleProfileExperienceProps) {
           <button type="button" disabled={blocked || !props.account || props.status !== "READY" || dirty.current} onClick={async () => { setBusy(true); setLocalMessage(""); try { if (!await props.onRemember()) setLocalMessage("save") } catch { setLocalMessage("save") } finally { setBusy(false) } }}><Bookmark size={16} />이 결과 보관</button>
         </>}
         </section>
-        <div className="oracle-v2__secondary-actions" role="group" aria-label="러닝 취향 다른 메뉴">
+        <InfoDisclosure purpose="actions" title="더보기"><div className="oracle-v2__secondary-actions" role="group" aria-label="러닝 취향 다른 메뉴">
           <RunBtiLink />
           <CategoryCard category="oracle" icon={Pencil} variant="row" title="다른 취향" onClick={() => setInterestsOpen(true)} />
           <CategoryCard category="oracle" icon={Users} variant="row" title="친구와 비교" onClick={() => props.onNavigate("FRIENDS")} />
           <CategoryCard category="oracle" icon={Settings} variant="row" title="내 답" onClick={() => setSettingsOpen(true)} />
-        </div>
+        </div></InfoDisclosure>
       </>}
       {activeView === "library" && <>
         <AppHeading variant="screen" accent>주제 골라 읽기</AppHeading>
         <ViewSwitcher label="읽을거리 주제" category="oracle" value={group} onValueChange={setGroup}
           options={groups.map(({ id, label }) => ({ value: id, label }))} className="oracle-v2__groups" />
-        <div className="oracle-v2__topics">{ORACLE_CONTENT_CATALOG.filter(item => item.group === group).map(item => <CategoryCard key={item.id} category="oracle" icon={BookOpen} variant="row" title={item.title} onClick={() => setTopicId(item.id)} />)}</div>
+        <div className="oracle-v2__topics">{groupTopics.slice(0, allTopicsOf === group ? undefined : 4).map(item => <CategoryCard key={item.id} category="oracle" icon={BookOpen} variant="row" title={item.title} onClick={() => setTopicId(item.id)} />)}</div>
+        {groupTopics.length > 4 && allTopicsOf !== group && <button type="button" className="oracle-v2__more-topics" onClick={() => setAllTopicsOf(group)}>글 {groupTopics.length - 4}개 더 보기<ChevronDown size={16} aria-hidden="true" /></button>}
       </>}
       {activeView === "saved" && <><AppHeading variant="screen" accent>보관한 풀이</AppHeading><div className="oracle-v2__topics">{props.readings.map(item => <CategoryCard category="oracle" icon={Bookmark} variant="row" title={`${item.source.answeredAt.slice(0, 10)} · 당시 응답`} key={item.source.revision} onClick={() => setSavedReading(item)} />)}</div></>}
     </div>

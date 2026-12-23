@@ -5,7 +5,7 @@ import type { InstantPlanRecommendation } from "../../domain/instant-plan-contra
 import { isValidIsoDate, isoShift } from "../../domain/dates"
 import { sessionPrimaryBasis } from "../../domain/prescription-basis"
 import { projectInstantExecutionSteps } from "./instant-plan-today"
-import { formatTrainingSeconds, sessionExecutionSteps, sessionLabel, sessionSlotLabel } from "./labels"
+import { EXECUTION_STOP_CUE, formatTrainingSeconds, sessionExecutionSteps, sessionLabel, sessionSlotLabel } from "./labels"
 import { sessionWorkoutNotation } from "../../domain/workout-notation"
 import { CALENDAR_TRAINING_LABELS, plannedCalendarTone } from "../../domain/calendar-training-presentation"
 import { PlanCourseMap, PlanCourseReaction, courseDateLabel, planCourseDays, sessionCalculationUnavailable, type PlanCourseDay } from "./PlanCourseMap"
@@ -148,20 +148,27 @@ function PlanCourseSession({ session, dateLabel }: { readonly session: PlanSessi
   </div>
   const { calculationUnavailable, guidanceOnly, mainSteps, otherSteps, totalInstruction } = projectMainSession(session)
   const basis = !calculationUnavailable && !guidanceOnly ? sessionPrimaryBasis(session) : null
+  // When to stop is never folded away: it leaves the steps and stays in sight.
+  const hasStopCue = [...mainSteps, ...otherSteps].some(step => step.instruction.endsWith(EXECUTION_STOP_CUE))
   return <div className="plan-course__session" data-role="main">
     {heading}
     {calculationUnavailable && <p className="plan-candidate-overview__notice" role="alert">이 훈련의 계산을 확인하지 못했어요. 훈련 조절에서 구성을 다시 확인해 주세요.</p>}
     {guidanceOnly && <p className="plan-candidate-overview__notice">상세 구성 미정 · 전체 시간을 본운동 시간으로 사용하지 마세요.</p>}
-    {mainSteps.length > 0 && <dl className="plan-course__steps">
-      {mainSteps.map((step, index) => <div key={`${step.role}-${index}`}><dt>{step.label}</dt>{" "}<dd>{step.instruction}</dd></div>)}
-    </dl>}
-    {basis && <p className="plan-candidate-overview__basis">기준: {basis}</p>}
-    {(totalInstruction || otherSteps.length > 0) && <div className="plan-course__foot">
+    {(totalInstruction || mainSteps.length > 0 || otherSteps.length > 0) && <div className="plan-course__foot">
       {totalInstruction && <dl><div><dt>총 시간</dt><dd>{totalInstruction}</dd></div></dl>}
-      {otherSteps.length > 0 && <details>
-        <summary>준비·정리 방법</summary>
-        <dl>{otherSteps.map((step, index) => <div key={`${step.role}-${index}`}><dt>{step.label}</dt><dd>{step.instruction}</dd></div>)}</dl>
+      {(mainSteps.length > 0 || otherSteps.length > 0) && <details>
+        <summary>훈련 방법</summary>
+        {mainSteps.length > 0 && <dl className="plan-course__steps">
+          {mainSteps.map((step, index) => <div key={`${step.role}-${index}`}><dt>{step.label}</dt>{" "}<dd>{withoutStopCue(step.instruction)}</dd></div>)}
+        </dl>}
+        {basis && <p className="plan-candidate-overview__basis">기준: {basis}</p>}
+        {otherSteps.length > 0 && <dl>{otherSteps.map((step, index) => <div key={`${step.role}-${index}`}><dt>{step.label}</dt><dd>{withoutStopCue(step.instruction)}</dd></div>)}</dl>}
       </details>}
     </div>}
+    {hasStopCue && <p className="plan-candidate-overview__basis">{EXECUTION_STOP_CUE}</p>}
   </div>
+}
+
+function withoutStopCue(instruction: string): string {
+  return instruction.endsWith(EXECUTION_STOP_CUE) ? instruction.slice(0, -EXECUTION_STOP_CUE.length).trimEnd() : instruction
 }

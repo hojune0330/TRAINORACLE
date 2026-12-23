@@ -26,3 +26,10 @@
 .oracle-entry-settings { margin-block: var(--space-3); border-block: 1px solid var(--line); }
 .oracle-entry-settings summary { cursor: pointer; padding-block: var(--space-3); color: var(--ink-2); line-height: 1.5; }
 .oracle-entry-settings[open] { padding-bottom: var(--space-2); }
+
+.oracle-report__more { margin-block: var(--space-3); border-block: 1px solid var(--line); }
+.oracle-report__more > summary { display: flex; align-items: center; justify-content: space-between; min-height: 52px; color: var(--ink); font-weight: 600; cursor: pointer; list-style: none; }
+.oracle-report__more > summary::-webkit-details-marker { display: none; }
+.oracle-report__more > summary > svg { transition: transform 200ms var(--ease-out-strong, ease-out); }
+.oracle-report__more[open] > summary > svg { transform: rotate(180deg); }
+@media (prefers-reduced-motion: reduce) { .oracle-report__more > summary > svg { transition: none; } }

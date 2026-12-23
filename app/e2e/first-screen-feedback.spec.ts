@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test"
+import { openFold } from "./fold"
 
 test.use({ serviceWorkers: "block" })
 
@@ -148,6 +149,7 @@ test("opens the closed feedback state from the More entry", async ({ page }) => 
   await page.goto("/")
 
   await page.getByRole("button", { name: "더보기", exact: true }).click()
+  await openFold(page, "관리")
   await page.getByRole("button", { name: "앱 정보·개인정보·문의" }).click()
   await expect(page.getByRole("button", { name: "문의 게시판", exact: true })).toContainText("준비 중")
 

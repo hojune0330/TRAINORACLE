@@ -64,3 +64,7 @@
   .more-screen__list--tools .more-screen__group { margin-block:var(--space-4); }
 }
 .journal-rewards-screen .decoration-shop { margin-top: 20px; }
+
+/* The fold already says what this group is. */
+.more-screen__manage .more-screen__group-label { display: none; }
+.more-screen__list--tools .more-screen__manage .more-screen__group { margin-block: 0; }

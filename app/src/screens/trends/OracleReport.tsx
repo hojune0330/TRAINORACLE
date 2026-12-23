@@ -67,6 +67,7 @@ export function OracleReport({ report, view, selection, onSelectionChange, readS
   readonly onOpenRecords?: (() => void) | undefined
 }) {
   const [shareOpen, setShareOpen] = React.useState(false)
+  const [moreOpen, setMoreOpen] = React.useState(false)
   const [selectorOpen, setSelectorOpen] = React.useState(false)
   const [exampleEntry, setExampleEntry] = React.useState<string | null>(null)
   const [purposeFilter, setPurposeFilter] = React.useState<string | null>(null)
@@ -176,6 +177,8 @@ export function OracleReport({ report, view, selection, onSelectionChange, readS
   </details>
   const showExample = () => onSelectionChange({ ...selection, source: "example", selectedMonth: undefined, selectedDay: undefined, evidenceExpanded: false })
 
+  // Personal facts: the number, then its months. What they were counted from sits behind one line.
+  const chartFirst = factsFirst && hasChartData
   const observation = !confirmedEmpty && !emptyPeriod && <header className="oracle-report__observation">
     {factsFirst && <p className="oracle-report__range">{dateRange(report.period.startDate, report.period.endDate)}</p>}
     <AppHeading as="h2" variant="section">{headline}</AppHeading>
@@ -193,7 +196,7 @@ export function OracleReport({ report, view, selection, onSelectionChange, readS
       <p className="oracle-report__total-label">{selection.months}개월 누적 거리</p>
       <p className="oracle-report__number">{km(report.distance.totalKm)}</p>
     </>}
-    {(report.distance.excludedSourceCount > 0 || !factsFirst && report.energy.excludedSourceCount > 0) && <p className="oracle-report__partial" role="status">집계 제외 · 거리 {report.distance.excludedSourceCount}건 · 훈련 종류 {report.energy.excludedSourceCount}건</p>}
+    {!chartFirst && (report.distance.excludedSourceCount > 0 || !factsFirst && report.energy.excludedSourceCount > 0) && <p className="oracle-report__partial" role="status">집계 제외 · 거리 {report.distance.excludedSourceCount}건 · 훈련 종류 {report.energy.excludedSourceCount}건</p>}
     {monthly && report.metricCoverage[selection.metric].excluded > 0 && <p className="oracle-report__partial" role="status">{metricName} 집계 제외 {report.metricCoverage[selection.metric].excluded}건</p>}
   </header>
   const chart = hasChartData ? <section className="oracle-report__chart-section" aria-label={chartTitle}>
@@ -255,8 +258,37 @@ export function OracleReport({ report, view, selection, onSelectionChange, readS
     {emptyPeriod && selection.months === 3 && <button type="button" className="oracle-report__widen" onClick={() => onSelectionChange({ ...selection, months: 6 })}>최근 6개월 보기<ArrowRight size={16} aria-hidden="true" /></button>}
     {!isExample && <button type="button" onClick={showExample}>예시 결과 보기<ArrowRight size={16} aria-hidden="true" /></button>}
   </div>
-  // Personal facts: the number, then its months, then what they were counted from.
-  const chartFirst = factsFirst && hasChartData
+  const topics = onOpenTopics && <button type="button" className="oracle-report__topics" onClick={onOpenTopics}><Layers size={16} aria-hidden="true" />경기·계획·훈련 비교하기</button>
+  const planLink = !isExample && onOpenPlan && <button type="button" onClick={onOpenPlan}>현재 훈련표 보기</button>
+  const share = view === "summary" && projectOracleShare(report, "summary") && <button type="button" className="oracle-report__share" onClick={() => setShareOpen(true)}>한 장으로 남기기</button>
+
+  const evidenceSection = !confirmedEmpty && !emptyPeriod && <section className="oracle-report__evidence" aria-label="리포트 근거">
+    <div className="oracle-report__section-heading"><h3 ref={showDays ? undefined : monthDetail} tabIndex={-1} className={shownRows ? undefined : "sr-only"} id={showDays ? undefined : monthDetailId}>{selectedMonth ? `${monthText(selectedMonth.label)} 근거` : selectedPurpose ? `${selectedPurpose.label} 기록` : "반영한 기록"}</h3>
+      {selectedPurpose && <button type="button" onClick={() => { setPurposeFilter(null); setExampleEntry(null) }}>전체 종류</button>}
+      {selectedMonth && <button type="button" onClick={() => onSelectionChange({ ...selection, selectedMonth: undefined, selectedDay: undefined })}>전체 기간</button>}</div>
+    {selectedMonth && <p>{dateRange(selectedMonth.startDate, selectedMonth.endDate)}{selectedMonth.partialMonth ? " · 오늘까지" : ""}
+      {monthly && selectedBucket?.kind === "DATA" ? ` · ${metricName} 중앙값 ${formatTrendValue(selection.metric, selectedBucket.median)} · ${selectedBucket.n}건` : ""}</p>}
+    {evidence.length > 0 ? <>
+    {shownRows > 0 && <ul className="oracle-report__evidence-list">
+      {evidence.slice(0, shownRows).map(renderEvidenceRow)}
+    </ul>}
+    {evidence.length > shownRows && <details className="oracle-report__all-evidence" open={selection.evidenceExpanded === true}
+      onToggle={event => { if (event.currentTarget.open !== (selection.evidenceExpanded === true)) onSelectionChange({ ...selection, evidenceExpanded: event.currentTarget.open }) }}><summary>반영 기록 {evidence.length}개 모두 보기</summary>
+      <ul className="oracle-report__evidence-list">{evidence.slice(shownRows).map(renderEvidenceRow)}</ul>
+    </details>}
+    </> : <p>{missingMetric || mix ? "이 지표에 반영한 기록이 없어요." : "이 달에 반영한 기록이 없어요."}</p>}
+    <details className="oracle-report__basis"><summary>집계 기준</summary>
+      {view === "summary" && <p className="oracle-report__interpretation">{interpretation}</p>}
+      <p>거리 합계: 반영 {report.distance.includedSourceCount}건 · 제외 {report.distance.excludedSourceCount}건 · 중복 {report.distance.duplicateSourceCount}건 · 충돌 {report.distance.conflictingSourceCount}건</p>
+      <p>훈련 종류: 반영 {report.energy.includedSourceCount}건 · 제외 {report.energy.excludedSourceCount}건 · 중복 {report.energy.duplicateSourceCount}건 · 충돌 {report.energy.conflictingSourceCount}건</p>
+      {monthly && <p>{metricName}: 반영 {report.metricCoverage[selection.metric].included}건 · 제외 {report.metricCoverage[selection.metric].excluded}건</p>}
+      <p>월 누적 거리는 합계, 월별 변화는 운동 1회 또는 하루 기록의 중앙값이에요. 기록이 없는 값은 0으로 채우지 않아요.</p>
+      {report.exclusions.excludedImported > 0 && <p data-testid="trends-excluded-imported">가져온 일지 {report.exclusions.excludedImported}개의 외부 수치 중 확인되지 않은 값은 분석에서 제외했어요. 일지에는 그대로 남아 있어요. 같은 일지의 직접 기록은 항목별 기준으로 사용하며, 같은 값을 다시 입력할 필요는 없어요.</p>}
+      {report.exclusions.excludedNoProvenance > 0 && <p data-testid="trends-excluded-no-provenance">일지 {report.exclusions.excludedNoProvenance}개는 값의 출처가 없어 일부 수치를 분석에 넣지 못했어요. 일지 내용은 그대로 남아 있어요. 같은 내용을 다시 입력할 필요는 없어요.</p>}
+      {report.notices.map(notice => <p key={notice}>{notice}</p>)}
+      <p>확인된 구조화 기록만 읽어요. 개인 메모를 읽거나 계획·포인트를 바꾸지 않아요.</p>
+    </details>
+  </section>
 
   return <section className="oracle-report" aria-label="기간별 훈련 리포트" data-source={selection.source} data-view={view}>
     {!firstVisit && !factsFirst && controls}
@@ -284,8 +316,9 @@ export function OracleReport({ report, view, selection, onSelectionChange, readS
       </section>}
       {monthToDate && <MonthToDate value={monthToDate} />}
       {chartFirst && chart}
-      {observation}
-      {factsFirst && settings}
+      {chartFirst && report.distance.excludedSourceCount > 0 && <p className="oracle-report__partial" role="status">집계 제외 · 거리 {report.distance.excludedSourceCount}건</p>}
+      {!chartFirst && observation}
+      {!chartFirst && factsFirst && settings}
       {monthly && <div className="oracle-report__metric">
         <button ref={selectorRef} type="button" aria-label={`지표 선택: ${metricName}`} aria-haspopup="dialog"
           aria-expanded={selectorOpen} onClick={() => setSelectorOpen(true)}>{metricName}<ChevronDown size={18} aria-hidden="true" /></button>
@@ -305,7 +338,7 @@ export function OracleReport({ report, view, selection, onSelectionChange, readS
             {insight.action === "records" && onOpenRecords && !isExample && <button type="button" className="oracle-report__share" onClick={onOpenRecords}>경기 기록 보기</button>}
             {insight.action === "plan" && onOpenPlan && !isExample && <button type="button" className="oracle-report__share" onClick={onOpenPlan}>현재 훈련표 보기</button>}
           </article>)}</section>)}
-        {projectOracleShare(report, "summary") && <button type="button" className="oracle-report__share" onClick={() => setShareOpen(true)}>한 장으로 남기기</button>}
+        {!chartFirst && share}
       </>}
       {view === "distance" && selectedMonth && <section className="oracle-report__days" aria-label={`${monthText(selectedMonth.label)} 날짜별 훈련량`}>
         <h3 ref={showDays ? monthDetail : undefined} tabIndex={-1} id={showDays ? monthDetailId : undefined}>{monthText(selectedMonth.label)} 날짜별 기록</h3>
@@ -314,41 +347,23 @@ export function OracleReport({ report, view, selection, onSelectionChange, readS
           <ul className="oracle-report__evidence-list">{day.evidenceRefs.map(ref => report.evidence.find(item => item.id === ref)).filter((item): item is Report['evidence'][number] => !!item).map(renderEvidenceRow)}</ul>
         </details>)}
       </section>}
-      {!confirmedEmpty && !emptyPeriod && <section className="oracle-report__evidence" aria-label="리포트 근거">
-        <div className="oracle-report__section-heading"><h3 ref={showDays ? undefined : monthDetail} tabIndex={-1} className={shownRows ? undefined : "sr-only"} id={showDays ? undefined : monthDetailId}>{selectedMonth ? `${monthText(selectedMonth.label)} 근거` : selectedPurpose ? `${selectedPurpose.label} 기록` : "반영한 기록"}</h3>
-          {selectedPurpose && <button type="button" onClick={() => { setPurposeFilter(null); setExampleEntry(null) }}>전체 종류</button>}
-          {selectedMonth && <button type="button" onClick={() => onSelectionChange({ ...selection, selectedMonth: undefined, selectedDay: undefined })}>전체 기간</button>}</div>
-        {selectedMonth && <p>{dateRange(selectedMonth.startDate, selectedMonth.endDate)}{selectedMonth.partialMonth ? " · 오늘까지" : ""}
-          {monthly && selectedBucket?.kind === "DATA" ? ` · ${metricName} 중앙값 ${formatTrendValue(selection.metric, selectedBucket.median)} · ${selectedBucket.n}건` : ""}</p>}
-        {evidence.length > 0 ? <>
-        {shownRows > 0 && <ul className="oracle-report__evidence-list">
-          {evidence.slice(0, shownRows).map(renderEvidenceRow)}
-        </ul>}
-        {evidence.length > shownRows && <details className="oracle-report__all-evidence" open={selection.evidenceExpanded === true}
-          onToggle={event => { if (event.currentTarget.open !== (selection.evidenceExpanded === true)) onSelectionChange({ ...selection, evidenceExpanded: event.currentTarget.open }) }}><summary>반영 기록 {evidence.length}개 모두 보기</summary>
-          <ul className="oracle-report__evidence-list">{evidence.slice(shownRows).map(renderEvidenceRow)}</ul>
-        </details>}
-        </> : <p>{missingMetric || mix ? "이 지표에 반영한 기록이 없어요." : "이 달에 반영한 기록이 없어요."}</p>}
-        <details className="oracle-report__basis"><summary>집계 기준</summary>
-          {view === "summary" && <p className="oracle-report__interpretation">{interpretation}</p>}
-          <p>거리 합계: 반영 {report.distance.includedSourceCount}건 · 제외 {report.distance.excludedSourceCount}건 · 중복 {report.distance.duplicateSourceCount}건 · 충돌 {report.distance.conflictingSourceCount}건</p>
-          <p>훈련 종류: 반영 {report.energy.includedSourceCount}건 · 제외 {report.energy.excludedSourceCount}건 · 중복 {report.energy.duplicateSourceCount}건 · 충돌 {report.energy.conflictingSourceCount}건</p>
-          {monthly && <p>{metricName}: 반영 {report.metricCoverage[selection.metric].included}건 · 제외 {report.metricCoverage[selection.metric].excluded}건</p>}
-          <p>월 누적 거리는 합계, 월별 변화는 운동 1회 또는 하루 기록의 중앙값이에요. 기록이 없는 값은 0으로 채우지 않아요.</p>
-          {report.exclusions.excludedImported > 0 && <p data-testid="trends-excluded-imported">가져온 일지 {report.exclusions.excludedImported}개의 외부 수치 중 확인되지 않은 값은 분석에서 제외했어요. 일지에는 그대로 남아 있어요. 같은 일지의 직접 기록은 항목별 기준으로 사용하며, 같은 값을 다시 입력할 필요는 없어요.</p>}
-          {report.exclusions.excludedNoProvenance > 0 && <p data-testid="trends-excluded-no-provenance">일지 {report.exclusions.excludedNoProvenance}개는 값의 출처가 없어 일부 수치를 분석에 넣지 못했어요. 일지 내용은 그대로 남아 있어요. 같은 내용을 다시 입력할 필요는 없어요.</p>}
-          {report.notices.map(notice => <p key={notice}>{notice}</p>)}
-          <p>확인된 구조화 기록만 읽어요. 개인 메모를 읽거나 계획·포인트를 바꾸지 않아요.</p>
-        </details>
-      </section>}
+      {chartFirst ? <details className="oracle-report__more" open={moreOpen || selectedMonth !== undefined || selection.evidenceExpanded === true}
+        onToggle={event => { if (event.target === event.currentTarget) setMoreOpen(event.currentTarget.open) }}>
+        <summary>자세히 보기<ChevronDown size={18} aria-hidden="true" /></summary>
+        {evidenceSection}
+        {observation}
+        {settings}
+        {share}
+        <div className="oracle-report__next">{planLink}{topics}</div>
+      </details> : evidenceSection}
       <div className="oracle-report__next" aria-label="리포트 다음 행동" data-secondary={firstVisit || undefined}>
         {isExample ? <button type="button" onClick={() => onSelectionChange({ ...selection, source: "my", selectedMonth: undefined, selectedDay: undefined, evidenceExpanded: false })}>내 기록으로 보기<ArrowRight size={18} aria-hidden="true" /></button>
           : missingMetric && (selection.metric === "MOOD" || selection.metric === "PAIN_MAX") && monthly && onWriteRecovery
             ? <button type="button" onClick={onWriteRecovery}>몸 상태 남기기<ArrowRight size={18} aria-hidden="true" /></button>
             : !firstVisit && (missingMetric || report.workoutDayCount < 3) && onWriteLog && <button type="button" onClick={onWriteLog}>{hasSavedEntries ? "운동 기록 더 남기기" : "운동 기록 쓰기"}<ArrowRight size={18} aria-hidden="true" /></button>}
         {!firstVisit && !isExample && missingMetric && (!monthly && !mix || monthly && selection.metric === "DISTANCE_KM") && onOpenImport && <button type="button" onClick={onOpenImport}>운동 파일 가져오기</button>}
-        {!isExample && onOpenPlan && <button type="button" onClick={onOpenPlan}>현재 훈련표 보기</button>}
-        {onOpenTopics && <button type="button" className="oracle-report__topics" onClick={onOpenTopics}><Layers size={16} aria-hidden="true" />경기·계획·훈련 비교하기</button>}
+        {!chartFirst && planLink}
+        {!chartFirst && topics}
       </div>
     </>}
     {selectorOpen && <MetricSelectorSheet metric={selection.metric} onSelect={metric => onSelectionChange({ ...selection, metric })}

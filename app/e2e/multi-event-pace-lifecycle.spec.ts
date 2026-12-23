@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test"
+import { openFold } from "./fold"
 import { openActiveDayReader, openSessionRecords } from "./active-plan-flow"
 import { openPlanEntryTools } from "./plan-entry-options"
 import type { PlanBetaStateV3 } from "../src/domain/plan-beta-schema"
@@ -91,6 +92,7 @@ async function assertNumeric(page: Page, persona: Persona, seconds: number, sour
 }
 async function openRecords(page: Page, active: boolean) {
   if (active) {
+    await openFold(page, "더보기")
     const disclosure = page.getByRole("button", { name: "페이스·훈련 구성", exact: true })
     if (await disclosure.getAttribute("aria-expanded") !== "true") await disclosure.click()
     await page.getByRole("button", { name: "기준 기록·페이스 바꾸기", exact: true }).click()

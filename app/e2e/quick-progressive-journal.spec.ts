@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test"
+import { openFold } from "./fold"
 
 const JOURNAL_KEY = "to-local-journal.journal.v2"
 
@@ -87,6 +88,7 @@ test("confirms mixed exercises before saving and preserves them when deepening t
   await page.getByRole("button", { name: "없어요", exact: true }).click()
   await expect(page.getByRole("heading", { name: "이 내용으로 남길까요?" })).toBeFocused()
   expect(await page.evaluate(key => JSON.parse(localStorage.getItem(key) ?? "[]"), JOURNAL_KEY)).toHaveLength(0)
+  await openFold(page, "더 적기")
   await page.getByRole("button", { name: "운동 추가·수정" }).click()
   await page.getByRole("button", { name: "운동 추가", exact: true }).click()
   await page.getByRole("button", { name: "반복 달리기", exact: true }).click()
@@ -139,6 +141,7 @@ test("keeps optional exercise controls usable with doubled text and reduced moti
   await page.getByRole("button", { name: "시간 미지정", exact: true }).press("Enter")
   await page.getByRole("button", { name: "모르겠어요", exact: true }).click()
   await page.getByRole("button", { name: "없어요", exact: true }).click()
+  await openFold(page, "더 적기")
   await page.getByRole("button", { name: "운동 추가·수정" }).click()
   await page.getByRole("button", { name: "운동 추가", exact: true }).click()
   await page.getByRole("button", { name: "근력 운동", exact: true }).click()

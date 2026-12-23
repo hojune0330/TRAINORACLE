@@ -8,6 +8,7 @@ import { plannedRepeatRecovery, repetitionPrescription, type PlannedRepetitionEv
 import "./planned-repetition-editor.css"
 import { linkedCatalogWorkout } from "../../domain/planned-segment-evidence"
 import { PlannedSegmentEditor } from "./PlannedSegmentEditor"
+import { askBeforeDiscard } from "../../domain/discard-question"
 import { PlannedActualNumberInput, usePlannedNumberInputs, type PlannedNumberInputs } from "./planned-number-input"
 
 type Result = PlannedRepetitionEvidence["results"][number]
@@ -20,10 +21,11 @@ export function PlannedRepetitionEditor({ entryId, date, link, value, onChange, 
   const inputs = suppliedInputs ?? fallbackInputs
   const saved = value.plannedRepetitions
   const clear = () => {
-    if (!window.confirm("입력한 반복 기록만 지울까요? 원래 훈련 계획과 다른 운동 기록은 그대로 남아요.")) return
-    const { plannedRepetitions: _previous, plannedSegments: _segments, ...rest } = value
-    inputs.clear()
-    onChange(rest)
+    askBeforeDiscard("입력한 반복 기록만 지울까요?", () => {
+      const { plannedRepetitions: _previous, plannedSegments: _segments, ...rest } = value
+      inputs.clear()
+      onChange(rest)
+    }, { confirm: "지우기", cancel: "그대로 두기" })
   }
   const clearButton = <button className="planned-repetition-editor__clear" type="button" aria-label="입력한 반복 기록 지우기" title="입력한 반복 기록 지우기" onClick={clear}><Trash2 aria-hidden="true" size={18} /></button>
   const unavailable = saved || value.plannedSegments || Object.keys(inputs.values).length > 0 ? <section className="planned-repetition-editor" aria-label="반복 기록 확인">

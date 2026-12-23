@@ -666,16 +666,19 @@ function QuickSessionFormEditor({
         {step === "review" && outcome !== null && <section className="quick-log__review">
           {!performed(outcome) && performed(savedEntry?.activityOutcome ?? null) && <p>쉬거나 건너뛴 기록으로 바꾸면 운동 시간·거리·힘든 정도·몸 상태 응답은 제외돼요.</p>}
             <ExerciseLogSummary log={exerciseLog} />
-            {(performed(outcome) || exerciseLog.plannedRepetitions || exerciseLog.plannedSegments || Object.keys(plannedInputs.values).length > 0) && <PlannedRepetitionEditor entryId={entryId} date={date} link={planLink} value={exerciseLog} onChange={setExerciseLog} inputs={plannedInputs} />}
           {plannedInputs.invalidKeys.length > 0 && <p className="quick-log__error">구간 기록 {plannedInputs.invalidKeys.length}곳의 숫자를 확인해 주세요. 확인 전에는 저장되지 않아요.</p>}
           {inheritedMemo.text.trim() !== "" && <p>{inheritedMemo.needsPrivateSetup
             ? "글은 아직 저장 전이에요. 비밀 메모 보관을 먼저 준비해요."
             : "저장 버튼을 누르면 글도 함께 저장돼요."}</p>}
           {performed(outcome) && painStatus === "SIGNAL_REPORTED" && painLevelsRequireReview(painSignals) && <PainReviewBanner />}
+          <InfoDisclosure purpose="actions" title="더 적기" className="quick-log__more"
+            defaultOpen={Boolean(inheritedMemo.text.trim() || exerciseLog.components.length > 0 || exerciseLog.plannedRepetitions || exerciseLog.plannedSegments || Object.keys(plannedInputs.values).length > 0)}>
+          {(performed(outcome) || exerciseLog.plannedRepetitions || exerciseLog.plannedSegments || Object.keys(plannedInputs.values).length > 0) && <PlannedRepetitionEditor entryId={entryId} date={date} link={planLink} value={exerciseLog} onChange={setExerciseLog} inputs={plannedInputs} />}
           <div className="quick-log__choices quick-log__extras">
             {(performed(outcome) || exerciseLog.components.length > 0) && <button type="button" onClick={() => setStep("exercise")}>운동 추가·수정<ChevronRight aria-hidden="true" /></button>}
             <button type="button" onClick={() => setStep("memo")}>{inheritedMemo.text ? "글 수정" : "글 추가"}<FilePenLine aria-hidden="true" /></button>
           </div>
+          </InfoDisclosure>
           {outcome === "PARTIAL" && planLink && <fieldset>
             <legend>무엇이 달랐나요? · 선택</legend>
             <div className="quick-log__choices quick-log__change-choices app-choice-group">

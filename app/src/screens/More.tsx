@@ -1,5 +1,6 @@
 import React from "react"
 import { ArrowLeft, BookOpen, Calculator, CalendarDays, ChartNoAxesCombined, CircleHelp, CircleUserRound, Compass, DatabaseBackup, Flag, Gamepad2, GraduationCap, Heart, Info, LibraryBig, MessageSquareText, NotebookPen, ScrollText, ShieldCheck, Sticker, Trash2, Trophy, Watch } from "lucide-react"
+import { InfoDisclosure } from "../components/InfoDisclosure"
 import { AppHeading } from "../components/AppHeading"
 import { MenuAction } from "../components/MenuAction"
 import { RunBtiLink } from "../components/RunBtiLink"
@@ -166,13 +167,13 @@ export function More({
           <MenuAction category="training" icon={CircleHelp} label="훈련 용어집·도움말" short="용어집" onClick={onOpenGuide} />
           {onOpenContent && <MenuAction category="training" icon={GraduationCap} label="훈련법 읽기" short="훈련법" onClick={onOpenContent} />}
         </MenuGroup>
-        <MenuGroup title="관리">
+        <InfoDisclosure purpose="actions" title="관리" className="more-screen__manage"><MenuGroup title="관리">
           <MenuAction icon={Compass} label={VIEW_TITLES.introduction} onClick={() => changeView("introduction")} />
           <MenuAction icon={CircleUserRound} label={accountTitle} onClick={() => changeView("account")} />
           <MenuAction icon={DatabaseBackup} label={VIEW_TITLES.backup} short="백업" onClick={() => changeView("backup")} />
           <InstallShortcutMenuEntry />
           <MenuAction icon={Info} label={VIEW_TITLES.about} short="개인정보" onClick={() => changeView("about")} />
-        </MenuGroup>
+        </MenuGroup></InfoDisclosure>
         </>}
         {activeView === "connections" && <DeviceConnections ownerId={ownerId} onOpenAccount={onOpenAccount} onOpenJournalRecord={onOpenJournalRecord} onOpenImport={onOpenFileImport ?? onOpenImport} />}
         {activeView === "introduction" && <AppIntroduction

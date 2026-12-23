@@ -34,11 +34,17 @@ afterEach(() => {
   fireEvent(window, new StorageEvent("storage", { key: motionKey }))
 })
 const dialog = () => screen.getByRole("dialog", { hidden: true })
+const openMore = () => {
+  const more = screen.getByRole("button", { name: "더보기" })
+  if (more.getAttribute("aria-expanded") === "false") fireEvent.click(more)
+}
 const openSettings = () => {
-  if (!screen.queryByRole("button", { name: "내 답" })) fireEvent.click(screen.getByRole("button", { name: "취향" }))
+  if (!screen.queryByRole("button", { name: "더보기" })) fireEvent.click(screen.getByRole("button", { name: "취향" }))
+  openMore()
   fireEvent.click(screen.getByRole("button", { name: "내 답" }))
 }
-const openInterests = () => fireEvent.click(screen.getByRole("button", { name: "다른 취향" }))
+const openInterests = () => { openMore(); fireEvent.click(screen.getByRole("button", { name: "다른 취향" })) }
+const showAllTopics = () => { const more = screen.queryByRole("button", { name: /^글 \d+개 더 보기$/u }); if (more) fireEvent.click(more) }
 const openTopics = () => screen.getByRole("radiogroup", { name: "읽을거리 주제" })
 function openManagerReading(id: string) {
   const manager = screen.queryByRole("dialog", { name: "내 답" })
@@ -46,6 +52,7 @@ function openManagerReading(id: string) {
   fireEvent.click(screen.getByRole("button", { name: "읽을거리" }))
   const topic = ORACLE_CONTENT_CATALOG.find(item => item.id === id)!
   fireEvent.click(within(openTopics()).getByRole("radio", { name: topic.group === "B" ? "경기 기록" : "훈련" }))
+  showAllTopics()
   fireEvent.click(screen.getByRole("button", { name: topic.title }))
 }
 it("keeps guide gestures inside the current article while preserving ordinary article swipes", () => {
@@ -95,6 +102,8 @@ it("offers one-axis questions or direct reading without promising six completed 
   const choices = screen.getByRole("group", { name: "러닝 취향 시작 방법" })
   expect(within(choices).getAllByRole("button")).toHaveLength(1)
   expect(within(choices).getByRole("button", { name: "내 훈련 방식 알아보기 · 질문 3개" })).toHaveTextContent("질문 3개 답하기")
+  expect(screen.getByRole("button", { name: "더보기" })).toHaveAttribute("aria-expanded", "false")
+  openMore()
   const runBti = screen.getByRole("link", { name: "런비티아이 해보기 (새 창)" })
   expect(runBti).toHaveAttribute("href", `${import.meta.env.BASE_URL}run-bti/index.html?edition=train`)
   expect(runBti).toHaveAttribute("target", "_blank")
@@ -106,7 +115,7 @@ it("offers one-axis questions or direct reading without promising six completed 
   expect(screen.getByRole("button", { name: "내 답" })).toBeVisible()
   expect(screen.getByText("실력 평가는 아니에요.")).toBeVisible()
   expect(screen.queryByText(/질문 3개로 계획 취향/)).toBeNull()
-  expect(screen.getByRole("status")).toHaveTextContent("새로고침하면 답이 사라져요.")
+  expect(screen.queryByText("새로고침하면 답이 사라져요.")).toBeNull()
   expect(screen.queryByText("6가지 취향을 점수와 육각 그래프로 볼 수 있어요.")).toBeNull()
   expect(screen.queryByRole("navigation", { name: "러닝 취향 보기" })).toBeNull()
   expect(screen.queryByRole("img", { name: /러닝 취향/ })).toBeNull()
@@ -342,6 +351,7 @@ it("separates additional questions, response management and reading without savi
   render(<OracleProfileExperience {...p} />)
   expect(screen.getByRole("button", { name: "내 훈련 방식 알아보기 · 질문 3개" })).toBeVisible()
   expect(screen.queryByRole("navigation", { name: "러닝 취향 보기" })).toBeNull()
+  openMore()
   expect(screen.getByRole("button", { name: "친구와 비교" })).toBeVisible()
   openInterests()
   expect(dialog()).toHaveAttribute("aria-label", "다른 취향")
@@ -445,7 +455,7 @@ it("moves optional context into profile settings and keeps its unfinished action
 })
 
 it("uses a concise, honest transient message for guest responses", () => {
-  render(<OracleProfileExperience {...props()} />)
+  render(<OracleProfileExperience {...props({ answers: { STRUCTURE_1: 5 } })} />)
   expect(screen.getByText("새로고침하면 답이 사라져요.")).toBeVisible()
 })
 
@@ -565,6 +575,8 @@ it("exposes every topic in its group without inventing personal facts", () => {
   names.forEach((name, i) => {
     fireEvent.click(within(openTopics()).getByRole("radio", { name }))
     const topics = ORACLE_CONTENT_CATALOG.filter(topic => topic.group === String.fromCharCode(65 + i))
+    expect(topics.filter(topic => screen.queryByRole("button", { name: topic.title }))).toHaveLength(Math.min(4, topics.length))
+    showAllTopics()
     topics.forEach(topic => expect(screen.getByRole("button", { name: topic.title })).toBeVisible())
   })
 })
@@ -573,6 +585,7 @@ it("keeps the originating topic when opening and closing a learning reader", () 
   fireEvent.click(screen.getByRole("button", { name: "읽을거리" }))
   openTopics()
   fireEvent.click(within(openTopics()).getByRole("radio", { name: "배우기" }))
+  showAllTopics()
   fireEvent.click(screen.getByRole("button", { name: "한 문제로 배우기" }))
   fireEvent.click(within(dialog()).getByRole("button", { name: "문제 풀기", hidden: true }))
   const learning = document.querySelector<HTMLDialogElement>('dialog[aria-label="오라클 배움"]')!

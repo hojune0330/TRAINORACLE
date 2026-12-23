@@ -14,7 +14,7 @@ import { accountJournalProjectionStatus } from "./domain/account/account-journal
 import { rememberCalendarDate } from "./hooks/useCalendarPosition"
 import { runDraftSafeNavigation } from "./domain/unsaved-draft-navigation"
 import { useNavigationReturnFrame } from "./hooks/useNavigationReturnFrame"
-import { BROWSER_BACK_LAYER_HISTORY_KEY, beginBrowserPopNavigation, consumeBrowserBackLayer, getBrowserNavigationEpoch, isBrowserPopScrollRestoration, requestBrowserBackLayer } from "./navigation/browserNavigation"
+import { BROWSER_BACK_LAYER_HISTORY_KEY, beginBrowserPopNavigation, consumeBrowserBackLayer, drainReleasedBrowserEntry, getBrowserNavigationEpoch, isBrowserPopScrollRestoration, markBrowserEntryReleased, openBrowserEntry, requestBrowserBackLayer, whileHandlingBrowserPop } from "./navigation/browserNavigation"
 import { useTaskFlowBack } from "./hooks/useTaskFlowBack"
 import { captureReaderPosition, captureCalendarReaderPosition, restoreReaderPosition, validJournalCalendarReturn,
   type JournalCalendarReturn, type ReaderPosition } from "./navigation/readerPosition"
@@ -543,7 +543,7 @@ export function AppShell({ multiPlanRuntime, systemStatus }: {
   }, [oracleEntry, oracleAuthResolved, accountScopeRevision, applyOverlay, openOverlay])
 
   React.useEffect(() => {
-    const onPopState = (event: PopStateEvent) => {
+    const onPopState = (event: PopStateEvent) => whileHandlingBrowserPop(() => {
       beginBrowserPopNavigation()
       invalidateReturnFrame()
       if (consumeBrowserBackLayer(event)) {
@@ -681,9 +681,10 @@ export function AppShell({ multiPlanRuntime, systemStatus }: {
       if (next !== null) {
         applyOverlay(next)
       } else if (overlayRef.current !== null) {
-        if (overlayRef.current.kind === "running-profile") {
+        if (overlayRef.current.kind === "running-profile" || overlayRef.current.kind === "athlete-records") {
           const previous = overlayRef.current
-          if (!runDraftSafeNavigation(() => applyOverlay(null))) window.history.pushState({ ...window.history.state,
+          // A plan kept underneath stays mounted; only the input on this screen is at stake.
+          if (!runDraftSafeNavigation(() => applyOverlay(null), previous.kind === "athlete-records")) window.history.pushState({ ...window.history.state,
             [OVERLAY_HISTORY_KEY]: { ...previous, owner: overlayHistoryOwnerRef.current, version: 1 } }, "", window.location.href)
         } else applyOverlay(null)
       } else if (moreVisibleRef.current) {
@@ -691,7 +692,7 @@ export function AppShell({ multiPlanRuntime, systemStatus }: {
         const section = marker?.owner === overlayHistoryOwnerRef.current ? marker.view : "tools"
         if (["tools", "learning", "account", "backup", "about", "introduction", "connections"].includes(section)) setMoreView(section)
       }
-    }
+    })
     window.addEventListener("popstate", onPopState)
     return () => window.removeEventListener("popstate", onPopState)
   }, [applyOverlay, invalidateReturnFrame, hasStoredOraclePlan, restoreCalendarOriginal])
@@ -808,6 +809,13 @@ export function AppShell({ multiPlanRuntime, systemStatus }: {
     else if (insideMore) releaseMoreBack()
     else if (v.tab === "plan" && v.backToHome) releasePlanBack.current()
   }
+  const atHomeRoot = v.tab === "home" && v.detailDate === null && utilityView === null && overlay === null && !v.accountOpen
+  React.useEffect(() => {
+    if (!atHomeRoot) return
+    // After the screen that was just left has cleaned up its own entry.
+    const frame = window.requestAnimationFrame(drainReleasedBrowserEntry)
+    return () => window.cancelAnimationFrame(frame)
+  }, [atHomeRoot])
   const goHome = () => {
     runViewTransition("pop", () => {
       forgetDomain()
@@ -1052,6 +1060,7 @@ export function AppShell({ multiPlanRuntime, systemStatus }: {
     if (typeof currentState === "object" && currentState !== null) {
       const { [OVERLAY_HISTORY_KEY]: _marker, ...rest } = currentState as Record<string, unknown>
       window.history.replaceState(rest, "", window.location.href)
+      if (_marker !== undefined && Object.keys(rest).length === 0) markBrowserEntryReleased()
     }
     overlayRef.current = null
     setOverlay(null)
@@ -1262,8 +1271,9 @@ export function AppShell({ multiPlanRuntime, systemStatus }: {
     domainVisit.current = null
     domainVisits.current.clear()
     pendingDomainExit.current = null
-    const { [DOMAIN_HISTORY_KEY]: _domain, ...state } = window.history.state ?? {}
+    const { [DOMAIN_HISTORY_KEY]: domain, ...state } = window.history.state ?? {}
     window.history.replaceState(state, "", window.location.href)
+    if (domain !== undefined && Object.keys(state).length === 0) markBrowserEntryReleased()
   }
   function enterDomain(domain: NavigationDomain, target?: Extract<AppOverlay, { kind: "running-profile" }>, analysis?: AnalysisNavigation, originOverride?: DomainVisit["origin"]) {
     if (domainVisit.current?.domain !== domain) {
@@ -1273,7 +1283,7 @@ export function AppShell({ multiPlanRuntime, systemStatus }: {
       domainVisit.current = { domain, token, scope: localJournalScopeGeneration(), direct: domain === "oracle" && oracleEntry.requested, historyOwner: overlayHistoryOwnerRef.current, origin }
       domainVisits.current.set(token, domainVisit.current)
       const { [OVERLAY_HISTORY_KEY]: _overlay, ...state } = window.history.state ?? {}
-      window.history.pushState({ ...state, [DOMAIN_HISTORY_KEY]: token }, "", window.location.href)
+      openBrowserEntry({ ...state, [DOMAIN_HISTORY_KEY]: token })
     }
     dismissOracle()
     recordingOrigin.current = null
@@ -1406,7 +1416,7 @@ export function AppShell({ multiPlanRuntime, systemStatus }: {
       }
       dismissOracle()
       if (recordingOrigin.current && window.history.state?.recordingDraft !== recordingOrigin.current.token) {
-        window.history.pushState({ ...window.history.state, recordingDraft: recordingOrigin.current.token }, "", window.location.href)
+        openBrowserEntry({ ...window.history.state, recordingDraft: recordingOrigin.current.token })
       }
       setUtilityView(null)
       setAthleteRecordsOpen(false)

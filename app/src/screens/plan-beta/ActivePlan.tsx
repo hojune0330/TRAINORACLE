@@ -13,6 +13,7 @@ import {
   SlidersHorizontal,
   Gauge,
 } from "lucide-react"
+import { InfoDisclosure } from "../../components/InfoDisclosure"
 import { CategoryCard, CategoryDisclosure, CategoryIcon } from "../../components/CategoryCard"
 import { CALENDAR_TRAINING_LABELS, plannedCalendarTone } from "../../domain/calendar-training-presentation"
 import type { LucideIcon } from "lucide-react"
@@ -30,7 +31,7 @@ import {
   PROGRESS_LABELS,
   sessionSlotLabel,
 } from "./labels"
-import { PlanRpeGuide, PlanSchedulePreview, type PlanReaderRequest } from "./PlanSchedulePreview"
+import { PlanRpeGuide, PlanSchedulePreview, PlanSessionGuidance, type PlanReaderRequest } from "./PlanSchedulePreview"
 import { DIVISION_LABELS } from "./plan-intake-meta"
 import { eventDistanceLabel } from "./plan-intake-navigation"
 import type { PlanCurrentCheck } from "../../domain/plan-beta-flow"
@@ -228,6 +229,44 @@ export function ActivePlan({
     }
   }, [showCreated])
 
+  const nextPlan = <CategoryDisclosure category="training" icon={RefreshCw} title={frameComplete ? "다음 계획 시작하기" : "다음 계획 준비"} defaultOpen={frameComplete}>
+  <div className="active-plan__continuity">
+    {frameComplete && hasPendingSuccessor ? (
+      <>
+        <button className="active-plan__next-primary" type="button" onClick={() => setShowActivationCheck(true)}>
+          선택한 다음 계획 시작하기
+        </button>
+        {showActivationCheck && (
+          <div
+            className="plan-adaptation__panel"
+            role="group"
+            aria-label="다음 계획 시작 전 몸 상태 확인"
+          >
+            <strong>지금 몸 상태를 다시 확인해 주세요</strong>
+            <button type="button" onClick={() => onActivateNextFrame("NO_KNOWN_RISK")}>
+              통증 없고 몸 상태는 평소와 같아요
+            </button>
+            <button type="button" onClick={() => onActivateNextFrame("REVIEW_REQUIRED")}>
+              통증·부상·몸 이상이 있거나 잘 모르겠어요
+            </button>
+          </div>
+        )}
+      </>
+    ) : state.activePlan.selectionActor !== "SELF" ? (
+      <p>이 계획은 지도자가 선택한 계획이에요. 연결된 지도자와 다음 계획을 확인해 주세요.</p>
+    ) : frameComplete ? (
+      <button className="active-plan__next-primary" type="button" onClick={onNextFrame}>
+        다음 계획안 만들기<ChevronRight aria-hidden="true" size={18} />
+      </button>
+    ) : (
+      <button type="button" disabled={!frameComplete} onClick={onNextFrame}>
+        현재 계획을 먼저 기록해 주세요
+      </button>
+    )}
+    {frameComplete && <PlanAdaptationFlow state={state} onPendingChange={setHasPendingSuccessor} onPrepareNextFrame={onNextFrame} />}
+  </div>
+  </CategoryDisclosure>
+
   return (
     <section className="active-plan" aria-labelledby="active-plan-title">
       {showCreated && (
@@ -317,6 +356,7 @@ export function ActivePlan({
         loadEvidence={loadSessionEvidence}
         focusSession={returnedSession ?? undefined}
         showRpeGuide={false}
+        showGuidance={false}
         displayMode="swipe"
         detailsExpanded={false}
         readerNotice={saveNotice || executionMessage || executionBlocked ? <>
@@ -329,6 +369,9 @@ export function ActivePlan({
           <>
             <div className="active-plan__tools category-card-grid">
               {onEditPlan && <CategoryCard category="training" icon={SlidersHorizontal} title="계획 수정" data-plan-edit-button onClick={onEditPlan} />}
+            </div>
+            <InfoDisclosure purpose="actions" title="더보기" className="active-plan__more">
+            <div className="active-plan__tools category-card-grid">
               <CategoryDisclosure category="training" icon={Gauge} title="페이스·훈련 구성">
                 {onManagePaceRecords && <button type="button" className="plan-text-action" onClick={onManagePaceRecords}>기준 기록·페이스 바꾸기</button>}
                 <PlanPrescriptionBasis sessions={visibleSessions} inline noticePlacement="outside" />
@@ -357,12 +400,7 @@ export function ActivePlan({
                 )}
               </CategoryDisclosure>
             </div>
-            {futureTrainingEditor}
-            {futureTrainingEditor && onEditSession && activePlan.sessions.filter(session => todayIds.has(instantSessionId(session))
-              && session.role !== "REST" && !recorded.has(`${session.day}:${session.slot}`)).map(session => <button
-                type="button" className="plan-text-action" key={`edit-today:${session.day}:${session.slot}`} onClick={() => onEditSession(session)}>
-                <Pencil aria-hidden="true" size={16} />{sessionSlotLabel(session.slot)} 훈련 수정
-              </button>)}
+            <PlanSessionGuidance prescriptionCalendar sessionProgress={session => recorded.get(`${session.day}:${session.slot}`)} />
             <details className="active-plan__information">
               <summary>
                 <span><Info aria-hidden="true" size={17} />유의사항</span>
@@ -407,6 +445,14 @@ export function ActivePlan({
                 <PlanRpeGuide />
               </div>
             </details>
+            {!frameComplete && nextPlan}
+            </InfoDisclosure>
+            {futureTrainingEditor}
+            {futureTrainingEditor && onEditSession && activePlan.sessions.filter(session => todayIds.has(instantSessionId(session))
+              && session.role !== "REST" && !recorded.has(`${session.day}:${session.slot}`)).map(session => <button
+                type="button" className="plan-text-action" key={`edit-today:${session.day}:${session.slot}`} onClick={() => onEditSession(session)}>
+                <Pencil aria-hidden="true" size={16} />{sessionSlotLabel(session.slot)} 훈련 수정
+              </button>)}
           </>
         )}
         renderSessionAction={(session, leave) => {
@@ -530,43 +576,7 @@ export function ActivePlan({
         }}
       />
       </div>
-      <CategoryDisclosure category="training" icon={RefreshCw} title={frameComplete ? "다음 계획 시작하기" : "다음 계획 준비"} defaultOpen={frameComplete}>
-      <div className="active-plan__continuity">
-        {frameComplete && hasPendingSuccessor ? (
-          <>
-            <button className="active-plan__next-primary" type="button" onClick={() => setShowActivationCheck(true)}>
-              선택한 다음 계획 시작하기
-            </button>
-            {showActivationCheck && (
-              <div
-                className="plan-adaptation__panel"
-                role="group"
-                aria-label="다음 계획 시작 전 몸 상태 확인"
-              >
-                <strong>지금 몸 상태를 다시 확인해 주세요</strong>
-                <button type="button" onClick={() => onActivateNextFrame("NO_KNOWN_RISK")}>
-                  통증 없고 몸 상태는 평소와 같아요
-                </button>
-                <button type="button" onClick={() => onActivateNextFrame("REVIEW_REQUIRED")}>
-                  통증·부상·몸 이상이 있거나 잘 모르겠어요
-                </button>
-              </div>
-            )}
-          </>
-        ) : state.activePlan.selectionActor !== "SELF" ? (
-          <p>이 계획은 지도자가 선택한 계획이에요. 연결된 지도자와 다음 계획을 확인해 주세요.</p>
-        ) : frameComplete ? (
-          <button className="active-plan__next-primary" type="button" onClick={onNextFrame}>
-            다음 계획안 만들기<ChevronRight aria-hidden="true" size={18} />
-          </button>
-        ) : (
-          <button type="button" disabled={!frameComplete} onClick={onNextFrame}>
-            현재 계획을 먼저 기록해 주세요
-          </button>
-        )}
-        {frameComplete && <PlanAdaptationFlow state={state} onPendingChange={setHasPendingSuccessor} onPrepareNextFrame={onNextFrame} />}
-      </div>
-      </CategoryDisclosure>
+      {frameComplete && nextPlan}
     </section>
   )
 }

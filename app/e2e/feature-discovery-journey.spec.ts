@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test"
+import { openFold } from "./fold"
 import { completeQuickPlan } from "./plan-flow"
 
 for (const width of [320, 375]) {
@@ -32,6 +33,7 @@ for (const width of [320, 375]) {
       await expect(page.getByRole("radiogroup", { name: "읽을거리 주제" })).toBeVisible()
       await page.getByRole("navigation", { name: "오라클 메뉴" }).getByRole("button", { name: "오라클 나가기" }).click()
       await page.getByRole("button", { name: "러닝 취향", exact: true }).click()
+      await openFold(page, "더보기")
       await expect(page.getByRole("button", { name: "친구와 비교", exact: true })).toBeVisible()
       await page.getByRole("button", { name: "친구와 비교", exact: true }).click()
       await expect(page.getByRole("heading", { name: "어떻게 비교할까요?", exact: true })).toBeVisible()
@@ -56,6 +58,8 @@ for (const width of [320, 375]) {
       await topics.getByRole("radio", { name: "경기 기록", exact: true }).click()
       await expect(page.getByRole("button", { name: "최근 경기와 최고기록", exact: true })).toBeVisible()
       await topics.getByRole("radio", { name: "훈련", exact: true }).click()
+      await page.getByRole("button", { name: /^글 \d+개 더 보기$/u }).click()
+
       for (const name of ["훈련 목적이 쌓이는 모습", "계획과 실제 수행"]) await expect(page.getByRole("button", { name, exact: true })).toBeVisible()
       await page.getByRole("navigation", { name: "오라클 메뉴" }).getByRole("button", { name: "오라클 나가기" }).click()
       await page.getByRole("button", { name: "홈으로 돌아가기", exact: true }).click()

@@ -49,6 +49,7 @@ export function ConnectedWeeklyFacts({ entries, today, onOpenDay, garminConnecti
       <div><span>이번 주</span><strong>{current.records.length}<small>개</small></strong></div>
       <div><span>지난주</span><strong>{previous.records.length}<small>개</small></strong></div>
     </div>
+    <details className="home-weekly__basis"><summary>{groups.length > 0 ? "거리와 시간 비교" : "비교 기준"}<ChevronDown size={16} aria-hidden="true" /></summary>
     {groups.length > 0 && <dl className="home-weekly__facts">{groups.map(id => {
       const a = current.groups.find(group => group.id === id), b = previous.groups.find(group => group.id === id)
       const clocks = [...new Set([...(a?.times ?? []), ...(b?.times ?? [])].map(time => time.clock))]
@@ -62,7 +63,6 @@ export function ConnectedWeeklyFacts({ entries, today, onOpenDay, garminConnecti
         })}
       </dd></div>
     })}</dl>}
-    <details className="home-weekly__basis"><summary>비교 기준<ChevronDown size={16} aria-hidden="true" /></summary>
     <p className="home-weekly__coverage">지난주도 같은 요일까지만 비교해요.</p>
     <p className="home-weekly__coverage">미수신·미기록 운동은 포함하지 않아요. 거리와 시간은 출처·종목·시간 기준을 확인한 값만 비교해요.</p>
     {(current.excludedDistance > 0 || previous.excludedDistance > 0 || current.excludedTime > 0 || previous.excludedTime > 0) &&

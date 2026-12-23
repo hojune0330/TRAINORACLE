@@ -146,7 +146,8 @@ it("shows the guest helper without starting an account read", () => {
   vi.mocked(activeLocalAccount).mockReturnValue(null)
   render(<OracleProfileV2 {...props} />)
   expect(screen.getByRole("button", { name: "답변 팁" })).toBeVisible()
-  expect(screen.getByText("새로고침하면 답이 사라져요.")).toBeVisible()
+  // Nothing has been answered yet, so there is nothing to lose.
+  expect(screen.queryByText("새로고침하면 답이 사라져요.")).toBeNull()
   expect(createOracleV2Service).not.toHaveBeenCalled()
 })
 

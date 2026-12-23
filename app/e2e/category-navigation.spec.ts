@@ -1,4 +1,5 @@
 import { expect, test, type Page, type TestInfo } from "@playwright/test"
+import { openFold } from "./fold"
 import { completeQuickPlan } from "./plan-flow"
 
 test.use({ serviceWorkers: "block" })
@@ -44,6 +45,7 @@ test("category cards open full workouts and visible editing without changing the
   await expect(card).toContainText(/총 \d+분/u)
   await expect(card).not.toContainText("훈련 내용 보기")
   await expect(card).toHaveAttribute("data-category", "training")
+  await openFold(page, "더보기")
   const pace = page.getByRole("button", { name: "페이스·훈련 구성", exact: true })
   await expect(pace).toHaveAttribute("aria-expanded", "false")
   const nextPlan = page.getByRole("button", { name: "다음 계획 준비", exact: true })

@@ -83,7 +83,7 @@ export function AthleteRecords({ onBack, onSaved, backLabel = "계획으로", in
   React.useEffect(() => registerUnsavedDraftGuard({
     isUnsafe: () => unsafeDraft.current,
     onBlocked: () => setError("입력한 기록을 먼저 저장해 주세요."),
-    confirmDiscard: () => !saveLock.current && window.confirm("저장하지 않은 기록을 지우고 나갈까요?"),
+    discardQuestion: () => saveLock.current ? null : "저장하지 않고 나갈까요?",
     discard: () => { unsafeDraft.current = false },
   }), [])
   React.useEffect(() => {

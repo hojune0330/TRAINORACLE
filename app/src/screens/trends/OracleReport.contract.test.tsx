@@ -102,8 +102,26 @@ describe("common calendar-month Oracle report", () => {
     const report = buildOracleReport({ source: "my", months: 3, today: "2026-09-15", entries })
     render(<OracleReport report={report} view="summary" selection={{ source: "my", months: 3, metric: "DISTANCE_KM" }}
       onSelectionChange={vi.fn()} readState="ready" hasSavedEntries />)
+    fireEvent.click(screen.getByText("자세히 보기"))
     expect(screen.getByRole("heading", { level: 2, name: report.insights.hero.headline })).toBeVisible()
     expect(screen.getByText("누적 거리").nextElementSibling).toHaveTextContent("20 km")
+  })
+
+  it("keeps left-out records in sight while the details stay behind one line, and opens them for a chosen month", () => {
+    const entry = (id: string, date: string, provenance: "EXPLICIT" | undefined): JournalEntry => ({ id, kind: "post-session", date, savedAt: `${date}T08:00:00Z`, syncState: "local",
+      system: "base", title: "", memo: "", distanceKm: "8", durationMin: "", avgPace: "", rpe: 0, ...(provenance ? { fieldProvenance: { distanceKm: { provenance } } } : {}) })
+    const report = buildOracleReport({ source: "my", months: 3, today: "2026-09-15", entries: [entry("kept", "2026-08-20", "EXPLICIT"), entry("left-out", "2026-08-21", undefined)] })
+    expect(report.distance.excludedSourceCount).toBe(1)
+    const show = (selectedMonth?: string) => <OracleReport report={report} view="summary" selection={{ source: "my", months: 3, metric: "DISTANCE_KM", selectedMonth }}
+      onSelectionChange={vi.fn()} readState="ready" hasSavedEntries />
+    const { rerender } = render(show())
+    const details = screen.getByText("자세히 보기").closest("details")
+    expect(details).not.toHaveAttribute("open")
+    expect(screen.getByRole("status")).toHaveTextContent("집계 제외 · 거리 1건")
+    expect(screen.getByText("집계 기준")).not.toBeVisible()
+    rerender(show("2026-08"))
+    expect(details).toHaveAttribute("open")
+    expect(screen.getByRole("heading", { name: "8월 근거" })).toBeVisible()
   })
 
   it("puts this month beside the same dates last month and its months before the counted evidence", () => {

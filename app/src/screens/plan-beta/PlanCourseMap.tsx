@@ -63,7 +63,7 @@ export function PlanCourseMap({ days, selectedDay, panelId, onSelect }: {
           const tone = plannedCalendarTone(session)
           return <span key={session.slot} className="plan-course-map__role" data-tone={tone}>
             {sessionCalculationUnavailable(session) ? <TriangleAlert size={14} aria-hidden="true" /> : <CalendarRoleIcon tone={tone} />}
-            {CALENDAR_TRAINING_LABELS[tone]}
+            {tone === "off" ? null : CALENDAR_TRAINING_LABELS[tone]}
           </span>
         })}
     </button>)}

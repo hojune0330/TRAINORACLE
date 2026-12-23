@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test"
+import { openFold } from "./fold"
 import { enterPlanWithoutRecord } from "./plan-flow"
 
 test.use({ serviceWorkers: "block" })
@@ -36,15 +37,8 @@ test("returns every audited child screen to the screen that opened it", async ({
   await page.evaluate(() => window.history.back())
   await expect(page.getByRole("heading", { name: "지금까지 어떻게 달려왔나요?" })).toBeVisible()
 
-  let discardedPlanDraft = false
-  page.once("dialog", async dialog => {
-    expect(dialog.type()).toBe("confirm")
-    expect(dialog.message()).toContain("아직 저장하지 않은 계획")
-    discardedPlanDraft = true
-    await dialog.accept()
-  })
   await page.getByRole("navigation", { name: "주 탭" }).getByRole("button", { name: "홈", exact: true }).click()
-  expect(discardedPlanDraft).toBe(true)
+  await page.getByRole("dialog", { name: "계획을 저장하지 않고 나갈까요?" }).getByRole("button", { name: "나가기", exact: true }).click()
   await expect(page.getByRole("heading", { name: "훈련과 기록", exact: true })).toBeVisible()
   await page.getByRole("button", { name: "더보기", exact: true }).click()
   await page.getByRole("button", { name: "훈련법 읽기" }).click()
@@ -52,6 +46,7 @@ test("returns every audited child screen to the screen that opened it", async ({
   await page.getByRole("button", { name: "이전 화면" }).click()
   await expect(page.getByRole("heading", { name: "더보기", exact: true })).toBeVisible()
 
+  await openFold(page, "관리")
   await page.getByRole("button", { name: "백업·복원·휴지통" }).click()
   await page.getByRole("button", { name: "백업 복원" }).click()
   await expect(page.getByRole("heading", { name: "내려받은 백업 되돌리기" })).toBeVisible()

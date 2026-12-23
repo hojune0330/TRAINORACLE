@@ -4,6 +4,7 @@ import type { CalculatedWorkout } from "@impl/prescription/all-workout-calculato
 import type { ExerciseLog } from "../../domain/exercise-log"
 import type { PlannedSessionLink } from "../../domain/planned-session-link"
 import type { PlannedSegmentEvidence } from "../../domain/planned-segment-evidence"
+import { askBeforeDiscard } from "../../domain/discard-question"
 import { PlannedActualNumberInput, type PlannedNumberInputs } from "./planned-number-input"
 
 export function PlannedSegmentEditor({ workout, link, value, onChange, inputs }: {
@@ -18,10 +19,11 @@ export function PlannedSegmentEditor({ workout, link, value, onChange, inputs }:
   const requestedPage = inputs.focusRequest ? Math.floor(steps.findIndex(s => inputs.focusRequest!.key.startsWith(`segment:${s.key}:`)) / 2) : -1
   React.useEffect(() => { if (requestedPage >= 0) setPage(requestedPage) }, [inputs.focusRequest, requestedPage])
   const clear = () => {
-    if (!window.confirm("입력한 구간 기록만 지울까요? 계획과 다른 운동 기록은 그대로 남아요.")) return
-    const { plannedSegments: _previous, ...rest } = value
-    inputs.clear()
-    onChange(rest)
+    askBeforeDiscard("입력한 구간 기록만 지울까요?", () => {
+      const { plannedSegments: _previous, ...rest } = value
+      inputs.clear()
+      onChange(rest)
+    }, { confirm: "지우기", cancel: "그대로 두기" })
   }
   if (value.plannedSegments && (value.plannedSegments.plannedSessionId !== link.plannedSessionId
     || value.plannedSegments.sessionContentFingerprint !== link.sessionContentFingerprint

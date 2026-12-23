@@ -91,7 +91,7 @@ describe("plan entry supporting navigation", () => {
     await user.click(await screen.findByRole("button", { name: "시간 입력" }))
     await user.type(screen.getByLabelText("기록 분", { exact: true }), "19")
     await user.click(screen.getByRole("button", { name: "계획으로" }))
-    expect(confirm).toHaveBeenCalledExactlyOnceWith("저장하지 않은 기록을 지우고 나갈까요?")
+    expect(confirm).toHaveBeenCalledExactlyOnceWith("저장하지 않고 나갈까요?")
     expect(screen.getByLabelText("기록 분", { exact: true })).toHaveValue("19")
     confirm.mockReturnValue(true)
     await user.click(screen.getByRole("button", { name: "계획으로" }))

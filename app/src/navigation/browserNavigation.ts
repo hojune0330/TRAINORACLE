@@ -34,6 +34,82 @@ const popListeners = new Set<() => void>()
 const consumedPopEvents = new WeakSet<PopStateEvent>()
 const inspectedPopEvents = new WeakSet<PopStateEvent>()
 let captureInstalled = false
+/** Entries handed over by a screen that then moved on. They show nothing, so Back must not stop on them. */
+const releasedEntries = new Map<string, string>()
+let drainingReleasedEntry = false
+
+/** Browser-assigned and unique per entry, unlike state that the shell copies between entries. */
+function currentEntryKey(): string | null {
+  const key = (window as { navigation?: { currentEntry?: { key?: unknown } | null } }).navigation?.currentEntry?.key
+  return typeof key === "string" ? key : null
+}
+
+/** The entry on screen has been emptied by a screen that moved on. */
+export function markBrowserEntryReleased(): void {
+  const key = currentEntryKey()
+  if (key !== null) releasedEntries.set(key, JSON.stringify(window.history.state))
+}
+
+/** False once anything has written to the entry again: it is in use. */
+function takeReleasedEntry(): boolean {
+  const key = currentEntryKey()
+  if (key === null) return false
+  const released = releasedEntries.get(key)
+  releasedEntries.delete(key)
+  return released !== undefined && released === JSON.stringify(window.history.state)
+}
+
+/** A new screen takes the emptied entry over; otherwise it adds its own. */
+export function openBrowserEntry(state: unknown): void {
+  window.history[takeReleasedEntry() ? "replaceState" : "pushState"](state, "", window.location.href)
+}
+
+type NavigationEntries = EventTarget & { readonly currentEntry: { readonly index: number } | null }
+let handlingPop = 0
+let lastTraversal: { readonly from: number; readonly to: number } | null = null
+let watchedNavigation: NavigationEntries | null = null
+
+/** Only the Navigation API tells Back from Forward. Without it a blocked Back keeps the browser's own question. */
+export function watchBrowserTraversal(): void {
+  const navigation = (window as { navigation?: NavigationEntries }).navigation
+  if (navigation === undefined || navigation === watchedNavigation) return
+  watchedNavigation = navigation
+  navigation.addEventListener("currententrychange", event => {
+    const { navigationType, from } = event as Event & { readonly navigationType?: string | null; readonly from?: { readonly index: number } }
+    const to = navigation.currentEntry?.index
+    lastTraversal = navigationType === "traverse" && from !== undefined && to !== undefined ? { from: from.index, to } : null
+  })
+}
+
+/** Runs a native Back/Forward handler. Questions asked inside it cannot wait for an answer. */
+export function whileHandlingBrowserPop<T>(handle: () => T): T {
+  handlingPop += 1
+  try { return handle() } finally { handlingPop -= 1 }
+}
+
+export function isHandlingBrowserPop(): boolean { return handlingPop > 0 }
+
+/** For a one-step Back that is being refused: wait until the refused screen owns its entry again. */
+export function refusedBrowserBack(): { readonly whenRestored: (run: () => void) => void } | null {
+  const traversal = lastTraversal, navigation = watchedNavigation
+  if (handlingPop === 0 || navigation === null || traversal === null || traversal.from !== traversal.to + 1) return null
+  return { whenRestored: run => {
+    let checks = 0
+    const check = () => {
+      if (navigation.currentEntry?.index === traversal.from && pendingBackLayerId === null) run()
+      // Give up quietly: the input is still there and Back can be pressed again.
+      else if (++checks < 40) window.setTimeout(check, 25)
+    }
+    window.setTimeout(check, 0)
+  } }
+}
+
+/** The step below must be this running app, never the site the person came from. */
+function appEntryBelow(): boolean {
+  const navigation = (window as { navigation?: { entries?: () => readonly { readonly sameDocument: boolean }[], currentEntry?: { readonly index: number } | null } }).navigation
+  const index = navigation?.currentEntry?.index
+  return index !== undefined && navigation?.entries?.()[index - 1]?.sameDocument === true
+}
 
 function layerMarker(state: unknown): string | null {
   if (state === null || typeof state !== "object") return null
@@ -66,6 +142,12 @@ export function continueForwardAfterPop(): void {
   restorationFrame = undefined
 }
 
+/** A question closes with its own Back. That is not the person moving elsewhere,
+ * so it must not cancel the move they were just asked about. */
+export function forgetOwnPop(epochBefore: number): void {
+  if (navigationEpoch === epochBefore + 1) navigationEpoch = epochBefore
+}
+
 export function subscribeBrowserPopNavigation(listener: () => void): () => void {
   popListeners.add(listener)
   return () => { popListeners.delete(listener) }
@@ -82,14 +164,25 @@ export function hasActiveBrowserBackLayer(): boolean {
 
 /** Read-only: a new native reader must not replace a layer's queued Back target. */
 export function hasPendingBrowserBackLayer(): boolean {
-  return pendingBackLayerId !== null
+  return pendingBackLayerId !== null || drainingReleasedEntry
+}
+
+/** On a root screen nothing will take over a released entry, so step off it now. */
+export function drainReleasedBrowserEntry(): void {
+  if (pendingBackLayerId !== null || drainingReleasedEntry || recoveringLayer !== null) return
+  if ([...layers.values()].some(layer => layer.active)) return
+  const state: unknown = window.history.state
+  // Any other marker belongs to the shell or a reader and may still need restoring.
+  if ((state !== null && Object.keys(state as object).length > 0) || !appEntryBelow() || !takeReleasedEntry()) return
+  drainingReleasedEntry = true
+  window.history.back()
 }
 
 /** Let a screen's Back button consume its owned entry before restoring its
  * parent. Closing the screen first queues a disposal POP that can cancel the
  * parent's focus/scroll return frame. False means no owned layer handled it. */
 export function requestBrowserBackLayer(): boolean {
-  if (pendingBackLayerId !== null) return true
+  if (pendingBackLayerId !== null || drainingReleasedEntry) return true
   const marker = layerMarker(window.history.state)
   const layer = marker === null ? undefined : layers.get(marker)
   if (!layer?.active || !layer.ownsEntry) return false
@@ -117,7 +210,7 @@ function closeLayer(layer: BackLayer): void {
 function pushLayerEntry(layer: BackLayer): void {
   layer.waitingForParentBack = false
   try {
-    window.history.pushState({ ...window.history.state, [BROWSER_BACK_LAYER_HISTORY_KEY]: layer.id }, "", window.location.href)
+    openBrowserEntry({ ...window.history.state, [BROWSER_BACK_LAYER_HISTORY_KEY]: layer.id })
     layer.ownsEntry = true
     layer.order = ++pushOrder
     // A page arms itself while its own reading position is still being restored.
@@ -150,7 +243,7 @@ export function registerBrowserBackLayer(options: BackLayerOptions): {
   registered.active = true
   registered.options = options
   registered.revision += 1
-  if (pendingBackLayerId !== null) {
+  if (pendingBackLayerId !== null || drainingReleasedEntry) {
     // A previously closed layer's native Back is asynchronous. Wait for its
     // departure before putting a new (even same-id) layer above the parent.
     registered.waitingForParentBack = true
@@ -164,7 +257,7 @@ export function registerBrowserBackLayer(options: BackLayerOptions): {
     // Explicit handoff to a child screen that replaces this exact sentinel.
     // Never transfer a pending POP or a marker owned by another layer.
     releaseForNavigation: () => {
-      if (pendingBackLayerId !== null || !registered.active || !mayClose(registered)) return false
+      if (pendingBackLayerId !== null || drainingReleasedEntry || !registered.active || !mayClose(registered)) return false
       if (!registered.ownsEntry) {
         registered.active = false; registered.options = null; registered.revision += 1
         return true
@@ -173,6 +266,7 @@ export function registerBrowserBackLayer(options: BackLayerOptions): {
       const { [BROWSER_BACK_LAYER_HISTORY_KEY]: _marker, ...state } = window.history.state
       try { window.history.replaceState(state, "", window.location.href) }
       catch { return false }
+      markBrowserEntryReleased()
       registered.active = false
       registered.ownsEntry = false
       registered.options = null
@@ -209,6 +303,10 @@ export function registerBrowserBackLayer(options: BackLayerOptions): {
 
 /** True means this POP belongs to a layer, not to the parent screen. */
 export function consumeBrowserBackLayer(event: PopStateEvent): boolean {
+  return whileHandlingBrowserPop(() => consumePop(event))
+}
+
+function consumePop(event: PopStateEvent): boolean {
   // A shell callback may synchronously mount a new flow before the window's
   // other listener sees this same event. That new flow did not own this POP.
   if (inspectedPopEvents.has(event)) return isBrowserPopNavigationConsumed(event)
@@ -218,6 +316,15 @@ export function consumeBrowserBackLayer(event: PopStateEvent): boolean {
   const previousMarker = observedLayer
   const departed = previousMarker === null ? undefined : layers.get(previousMarker)
   observedLayer = nextMarker
+
+  if (drainingReleasedEntry) {
+    drainingReleasedEntry = false
+    consume()
+    for (const layer of layers.values()) {
+      if (layer.active && layer.waitingForParentBack) pushLayerEntry(layer)
+    }
+    return true
+  }
 
   if (pendingBackLayerId !== null && previousMarker === pendingBackLayerId) {
     consume()

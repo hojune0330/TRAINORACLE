@@ -66,6 +66,7 @@ describe("active plan first-view overview", () => {
     expect(screen.getByRole("heading", { level: 1, name: "9일 훈련 계획" })).toBeVisible()
     const period = screen.getByText("8월 27일(목) - 9월 4일(금)")
     expect(period).not.toBeVisible()
+    await userEvent.setup().click(screen.getByRole("button", { name: "더보기" }))
     await userEvent.setup().click(screen.getByText("유의사항"))
     expect(period).toBeVisible()
     await userEvent.setup().click(screen.getByText("유의사항"))

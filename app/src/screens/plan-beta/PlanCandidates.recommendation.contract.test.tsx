@@ -8,7 +8,7 @@ import * as templateOptions from "./plan-template-options"
 import { defaultInstantCandidate } from "./instant-plan-projection"
 import { projectInstantExecutionSteps } from "./instant-plan-today"
 import { isoShift } from "../../domain/dates"
-import { formatTrainingSeconds, prescriptionLabel, sessionExecutionSteps, sessionLabel, sessionSlotLabel } from "./labels"
+import { EXECUTION_STOP_CUE, formatTrainingSeconds, prescriptionLabel, sessionExecutionSteps, sessionLabel, sessionSlotLabel } from "./labels"
 import { resolveCatalogBinding } from "@impl/prescription/catalog-session-binding"
 import { loadAthleteRecords } from "../../domain/athlete-records"
 import { listDetailedSessionTargets } from "../../domain/plan-session-target"
@@ -80,7 +80,13 @@ describe("candidate-owned optional recommendation preference", () => {
       name: `9월 5일 토요일 ${sessionSlotLabel(sessions[0]!.slot)} ${sessionLabel(sessions[0]!)}`,
     }).closest<HTMLElement>('[data-role="main"]')!
     expect(qualityRow).toBeVisible()
-    fireEvent.click(within(qualityRow).getByText("준비·정리 방법"))
+    // The stop cue is read before anything is opened, once, and never inside the fold.
+    expect(steps.some(step => step.instruction.endsWith(EXECUTION_STOP_CUE))).toBe(true)
+    const stopCue = [...qualityRow.querySelectorAll("*")].filter(node => node.children.length === 0 && node.textContent?.includes(EXECUTION_STOP_CUE))
+    expect(stopCue).toHaveLength(1)
+    expect(stopCue[0]).toBeVisible()
+    expect(stopCue[0]!.closest("details")).toBeNull()
+    fireEvent.click(within(qualityRow).getByText("훈련 방법"))
     for (const step of steps) {
       const label = within(qualityRow).getByText(step.label)
       expect(label).toBeVisible()
@@ -88,7 +94,7 @@ describe("candidate-owned optional recommendation preference", () => {
       const total = calculation?.totals.seconds
       const expected = step.role === "TOTAL_DURATION" && total
         ? `${formatTrainingSeconds(total.minimum)}${total.minimum === total.maximum ? "" : `~${formatTrainingSeconds(total.maximum)}`}`
-        : step.instruction
+        : step.instruction.replace(EXECUTION_STOP_CUE, "").trimEnd()
       expect(label.nextElementSibling?.textContent).toBe(expected)
     }
     fireEvent.click(screen.getByText("일정 보고 바꾸기"))
@@ -116,7 +122,7 @@ describe("candidate-owned optional recommendation preference", () => {
     const rerenderedQualityRow = rerenderedOverview.getByRole("heading", {
       name: `9월 5일 토요일 ${sessionSlotLabel(sessions[0]!.slot)} ${sessionLabel(sessions[0]!)}`,
     }).closest<HTMLElement>('[data-role="main"]')!
-    const preparationDisclosure = within(rerenderedQualityRow).getByText("준비·정리 방법")
+    const preparationDisclosure = within(rerenderedQualityRow).getByText("훈련 방법")
     if (!preparationDisclosure.closest("details")?.open) fireEvent.click(preparationDisclosure)
     expect(within(rerenderedQualityRow).getByText("준비")).toBeVisible()
     expect(within(rerenderedQualityRow).getByText("정리")).toBeVisible()
