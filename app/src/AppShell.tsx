@@ -346,6 +346,7 @@ export function AppShell({ multiPlanRuntime, systemStatus }: {
   const overlayScrollTopRef = React.useRef(0)
   const overlayReturnPosition = React.useRef<ReaderPosition | null>(null)
   const moreReturnPosition = React.useRef<ReaderPosition | null>(null)
+  const lastMoreView = React.useRef<MoreView | null>(null)
   const moreConnectionReturn = React.useRef<{ view: MoreView; position: ReaderPosition | null } | null>(null)
   const overlayHistoryOwnerRef = React.useRef(`shell-${Date.now()}-${Math.random().toString(36).slice(2)}`)
   const restoreReturnRef = React.useRef<ShellReturnPoint | null>(null)
@@ -379,6 +380,7 @@ export function AppShell({ multiPlanRuntime, systemStatus }: {
       else restoreReaderPosition(region, origin.position)
     })
   }, [scheduleReturnFrame])
+  React.useEffect(() => { lastMoreView.current = utilityView === "more" ? moreView : null }, [utilityView, moreView])
   React.useEffect(() => {
     const connection = moreConnectionReturn.current
     if (utilityView === "more" && connection && moreView === connection.view) {
@@ -1653,6 +1655,7 @@ export function AppShell({ multiPlanRuntime, systemStatus }: {
         onOpenJournalRecord={openGarminJournalRecord}
         view={moreView}
         connectionOrigin={moreConnectionReturn.current?.view}
+        returnedFrom={lastMoreView.current}
         onViewChange={next => runViewTransition(next === "tools" || moreView === "connections" && next === "about" ? "pop" : "push", () => {
           if (moreView === "tools" && next !== "tools") moreReturnPosition.current = captureReaderPosition(scrollRegionRef.current)
           if (next === "connections") moreConnectionReturn.current = { view: moreView, position: captureReaderPosition(scrollRegionRef.current) }

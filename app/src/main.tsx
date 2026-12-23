@@ -44,6 +44,7 @@ import "./styles/track-browse.css"
 import "./styles/track-training.css"
 import "./styles/track-journal.css"
 import "./styles/track-tools.css"
+import "./styles/game-feel.css"
 
 const showP3PaceHarness = import.meta.env.DEV
   && new URLSearchParams(window.location.search).get("p3-pace-fixture") === "1"

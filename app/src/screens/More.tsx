@@ -28,11 +28,16 @@ const VIEW_TITLES: Record<MoreView, string> = {
   connections: "기기 연동 상태",
 }
 
+/** Screens opened from the folded 관리 group. Coming back from one finds the group open. */
+const MANAGED_VIEWS: readonly (MoreView | null)[] = ["introduction", "account", "backup", "about"]
+
 export type MoreProps = {
   readonly ownerId?: string | null
   readonly onOpenJournalRecord?: OpenGarminJournalRecord
   readonly view?: MoreView
   readonly connectionOrigin?: MoreView
+  /** The screen just left, when the owner mounts each view afresh. */
+  readonly returnedFrom?: MoreView | null
   readonly onViewChange?: (view: MoreView) => void
   readonly onBack: () => void
   readonly onOpenMinji: () => void
@@ -61,6 +66,7 @@ export function More({
   onOpenJournalRecord,
   view,
   connectionOrigin: suppliedConnectionOrigin,
+  returnedFrom = null,
   onViewChange,
   onBack,
   onOpenMinji,
@@ -167,7 +173,7 @@ export function More({
           <MenuAction category="training" icon={CircleHelp} label="훈련 용어집·도움말" short="용어집" onClick={onOpenGuide} />
           {onOpenContent && <MenuAction category="training" icon={GraduationCap} label="훈련법 읽기" short="훈련법" onClick={onOpenContent} />}
         </MenuGroup>
-        <InfoDisclosure purpose="actions" title="관리" className="more-screen__manage"><MenuGroup title="관리">
+        <InfoDisclosure purpose="actions" title="관리" className="more-screen__manage" defaultOpen={MANAGED_VIEWS.includes(previousView.current ?? returnedFrom)}><MenuGroup title="관리">
           <MenuAction icon={Compass} label={VIEW_TITLES.introduction} onClick={() => changeView("introduction")} />
           <MenuAction icon={CircleUserRound} label={accountTitle} onClick={() => changeView("account")} />
           <MenuAction icon={DatabaseBackup} label={VIEW_TITLES.backup} short="백업" onClick={() => changeView("backup")} />

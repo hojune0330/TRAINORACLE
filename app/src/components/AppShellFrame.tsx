@@ -5,6 +5,7 @@ import type { SavedFactReceipt } from "../domain/save-receipt"
 import { ShellToastHostProvider, ShellToastOutlet } from "./ShellToastHost"
 import { JournalSaveResult } from "./JournalSaveResult"
 import { useCalendarMotion } from "../hooks/useCalendarMotion"
+import { useArrowChoices } from "../hooks/useArrowChoices"
 import type { SavedPetJournalRef } from "../domain/pet-journal-progress"
 import { DomainDock } from "./DomainNavigation"
 import type { DomainDockState } from "./DomainNavigation"
@@ -95,6 +96,7 @@ export function AppShellFrame({
   readonly wideResults?: boolean
 }) {
   const { reduced } = useCalendarMotion()
+  useArrowChoices(scrollRegionRef)
   const [inlineResult, setInlineResult] = React.useState<{ date: string; token: symbol } | null>(null)
   const registerInlineResult = React.useCallback((date: string) => {
     const token = Symbol("inline-journal-result")

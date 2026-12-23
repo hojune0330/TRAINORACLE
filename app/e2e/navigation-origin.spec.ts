@@ -54,6 +54,8 @@ test("returns every audited child screen to the screen that opened it", async ({
   await expect(page.getByRole("heading", { name: "백업·복원·휴지통" })).toBeVisible()
 
   await page.getByRole("button", { name: "더보기로 돌아가기" }).click()
+  // The folded group is still open, so the athlete lands where they left.
+  await expect(page.getByRole("button", { name: "백업·복원·휴지통" })).toBeInViewport()
   await page.getByRole("button", { name: "홈으로 돌아가기" }).click()
   await page.getByRole("navigation", { name: "주 탭" }).getByRole("button", { name: "기록하기", exact: true }).click()
   await page.getByRole("button", { name: "운동 가져오기", exact: true }).click()
