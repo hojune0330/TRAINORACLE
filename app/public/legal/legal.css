@@ -40,6 +40,24 @@ a:focus-visible { outline: 3px solid var(--ui-track-focus); outline-offset: 2px;
 .legal-brand { color: var(--ui-ink); font-size: 17px; font-weight: 850; }
 .legal-nav { font-size: 15px; font-weight: 640; }
 .legal-nav a { padding: 6px; border-radius: 12px; color: var(--ui-ink-2); }
+.legal-document > .legal-nav {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.legal-document > .legal-nav a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding-inline: 4px;
+  text-align: center;
+  background: var(--ui-category-record-wash);
+  color: var(--ui-brand-ink);
+  text-decoration: none;
+}
+.legal-document:has(> .legal-nav) > h2[id] { scroll-margin-top: 16px; }
+.watch-save-options th:first-child { width: 28%; min-width: 86px; }
+.watch-save-options th:last-child { width: auto; }
 .legal-nav [aria-current="page"] {
   padding-inline: 12px;
   color: var(--ui-brand);

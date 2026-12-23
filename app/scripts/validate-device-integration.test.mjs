@@ -169,10 +169,15 @@ test("public pages are truthful, cross-linked, and do not claim live provider ac
   const garminRow = supportPage.match(/<tr><td>Garmin<\/td>[\s\S]*?<\/tr>/u)?.[0] ?? ""
   const corosRow = supportPage.match(/<tr><td>COROS<\/td>[\s\S]*?<\/tr>/u)?.[0] ?? ""
   assert.match(supportPage, /‘받은 운동’에서 도착 여부를 확인/u)
-  assert.match(garminRow, /Activity API 수신 경로 구성/u)
-  assert.match(garminRow, /보관 동의 및 Garmin 권한 승인 필요/u)
+  assert.match(garminRow, /연결 후 새로 올라온 운동.*자동 저장.*확인 후 저장/u)
+  const garminHelp = supportPage.split('id="garmin"')[1]?.split('id="coros"')[0] ?? ""
+  assert.match(garminHelp, /온라인 보관에 동의[\s\S]*동의하고 Garmin 연결[\s\S]*활동 공유를 허용/u)
+  assert.match(garminHelp, /수신 상태 새로고침[\s\S]*연결하기 전에[\s\S]*href="#files"/u)
   assert.doesNotMatch(garminRow, /제공자 검토 대기|신청 완료 · 제공자 검토/u)
-  assert.match(corosRow, /Partner API 발급 대기 · MCP는 사용자 OAuth 연결 구현 중/u)
+  assert.match(corosRow, /최근 운동 불러오기.*최근 7일.*운동 파일/u)
+  const corosHelp = supportPage.split('id="coros"')[1]?.split('id="health"')[0] ?? ""
+  assert.match(corosHelp, /계정을 등록한 지역[\s\S]*코로스 연결[\s\S]*자동 저장되지 않아요/u)
+  assert.doesNotMatch(supportPage, /훈련 보내기|공개 연결은 아직 준비 중|사용자 OAuth 연결 구현 중/u)
   assert.doesNotMatch(supportPage, /공식 연동 신청은 완료됐고 제공자 검토를 기다리고 있습니다|제공자 검토 대기 중인 공식 자동 연동/u)
   assert.doesNotMatch(supportPage, /신청 준비/u)
   assert.match(supportPage, /legal\/device-integrations\.html/u)
@@ -189,4 +194,22 @@ test("public pages are truthful, cross-linked, and do not claim live provider ac
   assert.match(noticePage, /제공자의 서면 허용 범위와 이용자의 해당 목적 선택이 각각 필요합니다/u)
   assert.match(noticePage, /모델 학습·평가·성능 개선용으로도 사용하지 않습니다/u)
   assert.doesNotMatch(`${supportPage}\n${noticePage}`, /연동 완료|자동 동기화 사용 가능/u)
+})
+
+test("help separates optional on-device viewing, disconnect and deletion without requiring a login", () => {
+  for (const anchor of ["garmin", "coros", "health", "files", "disconnect", "account-deletion"]) {
+    assert.ok(supportPage.includes('href="#' + anchor + '"'))
+    assert.equal(supportPage.split('id="' + anchor + '"').length, 2)
+  }
+  const health = supportPage.split('id="health"')[1].split('id="files"')[0]
+  assert.match(health, /Apple 건강[\s\S]*Health Connect[\s\S]*최근 30일 중 최대 100건/u)
+  assert.match(health, /서버로 보내거나 일지에 저장하지 않아요/u)
+  assert.match(supportPage, /FIT, TCX 또는 GPX[\s\S]*워치 파일 가져오기/u)
+  assert.match(supportPage, /Garmin 연결 해제[\s\S]*연결 끊기[\s\S]*이미 저장한 일지는 남아요/u)
+  const deletion = supportPage.split('id="account-deletion"')[1].split('id="contact"')[0]
+  assert.match(deletion, /TrainOracle 계정과 자료 삭제 요청[\s\S]*계정 삭제 요청[\s\S]*앱이 없거나/u)
+  const link = new URL(deletion.match(/href="(mailto:[^"]+)"/u)?.[1] ?? "")
+  assert.equal(link.pathname, "io.athlete.time@gmail.com")
+  assert.equal(link.searchParams.get("subject"), "TrainOracle 계정 삭제 요청")
+  assert.match(deletion, /기기에만 저장된 기록은 남아요[\s\S]*legal\/privacy\.html/u)
 })
