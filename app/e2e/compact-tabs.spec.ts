@@ -1,7 +1,16 @@
-import { expect, test } from "@playwright/test"
+import { expect, test, type Locator } from "@playwright/test"
 import { expectNoHorizontalOverflow, seedTouchAuditEntries } from "./touch-audit"
 
 test.use({ serviceWorkers: "block" })
+
+async function expectTouchTarget(button: Locator) {
+  // A transformed parent can give a fractional rectangle during the entrance animation.
+  await button.click({ trial: true })
+  await expect.poll(async () => {
+    const rect = await button.boundingBox()
+    return rect ? Math.min(rect.width, rect.height) : 0
+  }).toBeGreaterThanOrEqual(44)
+}
 
 test("keeps compact navigation visible without shrinking its touch target", async ({ page }) => {
   await page.goto("/?app=1&uitest=1")
@@ -33,7 +42,7 @@ test("keeps analysis metric choices touchable and returns selection focus", asyn
     .getByRole("button", { name: /^지표 선택:/u })
   await expect(selector).toBeVisible()
   await expect(selector).toHaveAttribute("aria-expanded", "false")
-  expect((await selector.boundingBox())!.height).toBeGreaterThanOrEqual(44)
+  await expectTouchTarget(selector)
   await selector.click()
   const sheet = page.getByRole("dialog", { name: "볼 지표 선택" })
   const options = sheet.getByRole("group", { name: "추이 항목" }).getByRole("button")
@@ -41,9 +50,7 @@ test("keeps analysis metric choices touchable and returns selection focus", asyn
   await expect(selector).toHaveAttribute("aria-expanded", "true")
 
   for (const option of await options.all()) {
-    const box = await option.boundingBox()
-    expect(box!.width).toBeGreaterThanOrEqual(44)
-    expect(box!.height).toBeGreaterThanOrEqual(44)
+    await expectTouchTarget(option)
     await expect(option).toHaveCSS("border-radius", "12px")
   }
   const distance = sheet.getByRole("button", { name: "거리", exact: true })
@@ -91,7 +98,7 @@ test("shared choices keep selection, keyboard operation and enlarged labels acro
   await expect(navigation.getByRole("button", { name: "오라클", exact: true })).toHaveAttribute("aria-current", "page")
   for (const choice of await choices.all()) {
     await expect(choice).toHaveCSS("border-radius", "12px")
-    expect((await choice.boundingBox())!.height).toBeGreaterThanOrEqual(44)
+    await expectTouchTarget(choice)
   }
   await page.emulateMedia({ reducedMotion: "reduce" })
   await expect(page.getByRole("heading", { name: "내 훈련", exact: true, level: 2 })).toBeVisible()
