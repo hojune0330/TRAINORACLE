@@ -157,6 +157,8 @@ test("returns to the sample on draft back, but to home after decorating the firs
   await page.goto("/?app=1")
   const button = (name: string | RegExp) => page.getByRole("button", { name, exact: typeof name === "string" })
   await button("일지 꾸미기").click()
+  // The papers stay folded until asked for, and stay open after coming back.
+  await page.getByText("종이 미리보기", { exact: true }).click()
   await button("새벽 러닝 미리보기").click()
   await button("오늘 일지 쓰기").click()
   await expect(button("운동을 마쳤어요")).toBeVisible()

@@ -316,6 +316,32 @@ test("shows this month beside last month first and links a month to its records"
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
 })
 
+test("leaves room to pick a sticker while the page stays in view", async ({ page }, info) => {
+  await page.evaluate(() => {
+    const day = new Date(), date = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, "0")}-${String(day.getDate()).padStart(2, "0")}`
+    localStorage.setItem("to-local-journal.journal.v2", JSON.stringify([{ id: "synthetic", kind: "post-session", date,
+      savedAt: `${date}T00:10:00.000Z`, syncState: "local", system: "base", title: "", distanceKm: "6", durationMin: "40", avgPace: "", rpe: 4, memo: "" }]))
+  })
+  await page.goto("/?app=1&uitest=1&fresh=decorate")
+  await page.getByRole("button", { name: "일지 꾸미기", exact: true }).click()
+  const editor = page.getByRole("dialog", { name: "일지 꾸미기", exact: true })
+  await editor.getByRole("button", { name: "꾸미기 재료 도구" }).click()
+  const drawer = editor.getByRole("region", { name: "꾸미기 재료 서랍" })
+  const tile = drawer.locator(".journal-decoration-toolbar__material-tile img").first()
+  await expect(tile).toBeInViewport({ ratio: 1 })
+  // Visible inside the scrolling catalog, not merely inside the window.
+  const shown = await tile.evaluate(element => {
+    const box = element.getBoundingClientRect(), frame = element.closest(".journal-decoration-reward-scroll")!.getBoundingClientRect()
+    return Math.min(box.bottom, frame.bottom) - Math.max(box.top, frame.top) - box.height
+  })
+  expect(shown).toBeGreaterThanOrEqual(-1)
+  const [page_, panel] = [await editor.locator(".decorated-journal-page").first().boundingBox(), await drawer.boundingBox()]
+  expect(panel!.y - page_!.y).toBeGreaterThan(150)
+  await page.screenshot({ path: info.outputPath("materials.png") })
+  await drawer.getByText("포인트와 활동 보상", { exact: true }).click()
+  await expect(drawer.getByRole("region", { name: "기록 습관" })).toBeVisible()
+})
+
 test("keeps a file problem and the save action on screen while importing", async ({ page }, info) => {
   await page.getByRole("navigation", { name: "주 탭" }).getByRole("button", { name: "기록하기", exact: true }).click()
   await page.getByRole("button", { name: "운동 가져오기", exact: true }).click()

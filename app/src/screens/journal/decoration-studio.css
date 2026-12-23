@@ -284,9 +284,10 @@
   .studio-start__caption { margin-bottom: 4px; }
   .studio-start__actions { gap: 6px; }
   .studio-start__actions button { min-height: 44px; }
+  .studio-start__actions button.studio-start__write { min-height: 52px; }
 }
 @media screen and (max-height: 610px) and (max-width: 759px) {
-  .app-shell .journal-decoration-workspace--open[data-empty-studio] > .decorated-journal-page { padding-top: 12px; }
+  .app-shell .journal-decoration-workspace--open[data-empty-studio] > .decorated-journal-page { padding-top: 4px; }
   .studio-start { gap: 8px; }
   .studio-start__sheet { padding: 10px 12px; }
   .studio-start__preview { padding: 12px 10px; }

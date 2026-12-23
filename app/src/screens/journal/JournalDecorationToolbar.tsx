@@ -816,10 +816,11 @@ export function JournalDecorationToolbar(props: JournalDecorationToolbarProps) {
                 )}
               </>
             )}
+        {/* After the materials, not under them: a fixed row left a short phone almost no room to pick from. */}
+        {props.materialsFooter}
         </div>
         {pendingPurchase !== undefined && renderPurchaseRow(pendingPurchase)}
         {openCollection !== undefined && renderBundleRow(openCollection.collection, openCollection.items, true)}
-        {props.materialsFooter}
         </>}
       </section>
     </>
