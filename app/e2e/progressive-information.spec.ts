@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test"
 import { enterPlanWithoutRecord } from "./plan-flow"
+import { openPlanEntryTools } from "./plan-entry-options"
 
 test.use({ serviceWorkers: "block" })
 
@@ -44,11 +45,16 @@ for (const width of [320, 375]) {
     const choices = page.getByRole("group", { name: "어떤 종목을 준비하세요?" })
     await expect(choices.getByRole("button")).toHaveCount(7)
     await expect(choices.getByRole("button").first()).toBeInViewport({ ratio: 1 })
-    const tools = page.getByRole("group", { name: "경기 기록·훈련표 표기" })
+    await expect(page.getByText("기록 없이도 시작할 수 있어요.", { exact: true })).toBeVisible()
+    await expect(page.getByText("내 경기 기록", { exact: true })).toBeHidden()
+    await expect(page.getByText("훈련표 표기 읽기", { exact: true })).toBeHidden()
+    await page.screenshot({ path: testInfo.outputPath(`plan-${width}.png`) })
+    const tools = await openPlanEntryTools(page)
     await expect(tools.getByRole("button", { name: "내 경기 기록", exact: true })).toBeVisible()
     await expect(tools.getByRole("button", { name: "훈련표 표기 읽기", exact: true })).toBeVisible()
-    await page.screenshot({ path: testInfo.outputPath(`plan-${width}.png`) })
+    await page.screenshot({ path: testInfo.outputPath(`plan-tools-${width}.png`) })
     await enterPlanWithoutRecord(page)
+    await expect(page.getByText("10km 한 달 훈련표", { exact: true })).toHaveCount(0)
     const summary = page.getByRole("group", { name: "앞서 선택한 답 수정" })
     await expect(summary).toBeVisible()
     await summary.getByRole("button", { name: "목표 1500m 답 바꾸기", exact: true }).click()

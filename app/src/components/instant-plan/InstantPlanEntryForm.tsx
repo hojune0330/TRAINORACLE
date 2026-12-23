@@ -1,5 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react"
-import type { FormEvent, SyntheticEvent } from "react"
+import type { FormEvent, ReactNode, SyntheticEvent } from "react"
 import { ArrowLeft, ArrowRight, ChevronRight, Pencil } from "lucide-react"
 import type { InstantPlanEntry } from "../../domain/instant-plan-contract"
 import { TEN_K_GOAL_MINUTES, tenKGoalPaceLabel } from "../../domain/goal-program-calendar"
@@ -24,6 +24,7 @@ export type InstantPlanEntryFormProps = {
   readonly onDraftChange?: (dirty: boolean) => void
   /** The integrating flow persists an actual/goal record before showing a plan. */
   readonly savesRecord?: boolean
+  readonly renderSupport?: (selectingEvent: boolean) => ReactNode
 }
 
 const EVENTS: readonly { value: InstantPlanEntry["eventDistanceM"]; label: string }[] = [
@@ -86,6 +87,7 @@ function entryFromCurrentOrGoal(
 /** Collects facts only. Eligibility, safety, generation and storage belong to the caller. */
 export function InstantPlanEntryForm({
   onSubmit, today, readToday, initialEntry, active = true, isSubmitting = false, disabled = false, sourceLabel, onDraftChange, savesRecord = false,
+  renderSupport,
 }: InstantPlanEntryFormProps) {
   const id = useId()
   const [, refreshDateLimit] = useState(today)
@@ -251,6 +253,7 @@ export function InstantPlanEntryForm({
   })
 
   return (
+    <>
     <form className="instant-plan" aria-label="계획 시작 정보" noValidate onSubmit={submit}>
       {sourceLabel && <p className="instant-plan__hint">선택한 프로그램: {sourceLabel}</p>}
       {step === "event" && (
@@ -267,13 +270,11 @@ export function InstantPlanEntryForm({
             </h2>
             {!event && active && !disabled && !isSubmitting && !errors.event && <ContextualIllustration image="otter-explain" />}
           </div>
-          <p className="instant-plan__hint instant-plan__entry-context">
-            기록이 없어도 계획안을 미리 볼 수 있어요. 결과를 확인한 뒤 직접 골라야 계획이 저장돼요.
-          </p>
           <div className="instant-plan__step-choices app-choice-group track-distances" role="group" aria-labelledby={`${id}-event-heading`}
             aria-describedby={errors.event ? `${id}-event-error` : undefined}>
             {EVENTS.map((option, index) => (
               <button key={option.value} ref={index === 0 ? eventButtonRef : undefined}
+                data-track-distance={option.value <= 3000 ? option.value : undefined}
                 className="instant-plan__step-choice app-choice-control app-choice-control--answer" type="button" disabled={disabled}
                 aria-pressed={event === String(option.value)}
                 aria-describedby={errors.event ? `${id}-event-error` : undefined}
@@ -283,6 +284,9 @@ export function InstantPlanEntryForm({
             ))}
           </div>
           {fieldError("event")}
+          <p className="instant-plan__hint instant-plan__entry-context">
+            기록 없이도 시작할 수 있어요.
+          </p>
         </section>
       )}
       {step === "basis" && (
@@ -410,5 +414,7 @@ export function InstantPlanEntryForm({
         </section>
       )}
     </form>
+    {renderSupport?.(step === "event")}
+    </>
   )
 }

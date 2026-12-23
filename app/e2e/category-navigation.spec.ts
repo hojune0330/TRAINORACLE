@@ -52,6 +52,7 @@ test("category cards open full workouts and visible editing without changing the
   await nextPlan.click()
   await expect(page.getByRole("button", { name: "현재 계획을 먼저 기록해 주세요", exact: true })).toBeDisabled()
   await nextPlan.click()
+  await page.getByText("다른 프로그램 보기", { exact: true }).click()
   await expect(page.getByRole("button", { name: "10km 한 달 훈련표", exact: true })).toBeVisible()
   await expect(page.getByRole("button", { name: "개인 계획 파일 불러오기", exact: true })).toBeVisible()
 
@@ -82,6 +83,7 @@ test("category cards open full workouts and visible editing without changing the
   await tabs.getByRole("button", { name: "홈", exact: true }).click()
   const homeWorkout = page.getByRole("button", { name: /^\d{4}-\d{2}-\d{2} 오전 훈련 상세$/u }).first()
   await expect(homeWorkout).toBeVisible()
+  await page.getByRole("button", { name: "메모와 컨디션 열기" }).click()
   const conditionDisclosure = page.getByText("컨디션 추가", { exact: true })
   await expect(conditionDisclosure).toBeVisible()
   await captureLayouts(page, info, "home")

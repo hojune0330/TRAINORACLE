@@ -32,7 +32,8 @@ afterEach(() => {
 })
 
 describe("entry chooser confirmed-first journal guard", () => {
-  it("offers the first-journal guide only after a confirmed empty read and keeps all entry destinations", () => {
+  it("offers the first-journal guide only after a confirmed empty read and keeps all entry destinations", async () => {
+    vi.useRealTimers()
     const pick = vi.fn(), openImport = vi.fn()
     render(<EntryChooser targetDate={DATE} onPick={pick} onOpenImport={openImport} />)
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1)
@@ -42,13 +43,33 @@ describe("entry chooser confirmed-first journal guard", () => {
     expect(prompt).toHaveFocus()
     expect(screen.queryByText(/첫 일지예요/)).toBeNull()
     expect(guide()).not.toBeNull()
-    for (const type of ["quick-session", "post-session", "evening", "race"]) {
-      fireEvent.click(screen.getByTestId(`entry-choice-${type}`))
-      expect(pick).toHaveBeenLastCalledWith(type)
-    }
+    expect(screen.getAllByRole("button").slice(1).map(button => button.querySelector(".category-card__title")?.textContent))
+      .toEqual(["운동 가져오기", "직접 기록하기", "컨디션 메모"])
+    fireEvent.click(screen.getByTestId("entry-choice-evening"))
+    expect(pick).toHaveBeenCalledWith("evening")
     fireEvent.click(screen.getByRole("button", { name: "운동 가져오기" }))
     expect(openImport).toHaveBeenCalledOnce()
     expect(screen.getByRole("button", { name: "운동 가져오기" })).toBeVisible()
+    fireEvent.click(screen.getByRole("button", { name: "직접 기록하기" }))
+    expect(screen.getByRole("heading", { name: "어떻게 기록할까요?" })).toHaveFocus()
+    for (const type of ["quick-session", "post-session", "race"]) {
+      fireEvent.click(screen.getByTestId(`entry-choice-${type}`))
+      expect(pick).toHaveBeenLastCalledWith(type)
+    }
+    window.history.back()
+    expect(await screen.findByRole("button", { name: "직접 기록하기" })).toHaveFocus()
+  })
+
+  it("returns from manual choices before leaving the chooser", async () => {
+    vi.useRealTimers()
+    const back = vi.fn()
+    render(<EntryChooser onBack={back} onOpenImport={vi.fn()} />)
+    fireEvent.click(screen.getByRole("button", { name: "직접 기록하기" }))
+    fireEvent.click(screen.getByRole("button", { name: /뒤로/ }))
+    expect(await screen.findByRole("button", { name: "직접 기록하기" })).toHaveFocus()
+    expect(back).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole("button", { name: /뒤로/ }))
+    expect(back).toHaveBeenCalledOnce()
   })
 
   it.each(["malformed", "read-failure"] as const)("does not present %s local storage as the first journal", failure => {

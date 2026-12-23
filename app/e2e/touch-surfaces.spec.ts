@@ -39,9 +39,17 @@ test("audits empty home and chooser touch actions", async ({ page }, testInfo) =
   await page.getByRole("navigation", { name: "주 탭" }).getByRole("button", { name: "기록하기" }).click()
   await auditTouchTargets(page, [
     { name: "chooser.back", locator: page.getByRole("button", { name: "← 뒤로" }) },
+    { name: "chooser.import", locator: page.getByRole("button", { name: "운동 가져오기", exact: true }), heightOnly: true },
+    { name: "chooser.manual", locator: page.getByRole("button", { name: "직접 기록하기", exact: true }), heightOnly: true },
+    { name: "chooser.evening", locator: page.getByRole("button", { name: /컨디션 메모.*수면, 몸 상태, 기분이나 메모/u }), heightOnly: true },
+  ])
+  await expectNoHorizontalOverflow(page)
+  await page.getByRole("button", { name: "직접 기록하기", exact: true }).click()
+  await auditTouchTargets(page, [
+    { name: "manual.back", locator: page.getByRole("button", { name: "← 뒤로" }) },
+    { name: "chooser.quick", locator: page.getByRole("button", { name: /빠르게 기록.*거리, 시간, 힘든 정도/u }), heightOnly: true },
     { name: "chooser.post", locator: page.getByRole("button", { name: /자세히 기록.*운동별로 자세히/u }), heightOnly: true },
-    { name: "chooser.evening", locator: page.getByRole("button", { name: /컨디션·메모.*수면·몸 상태·기분·메모/u }), heightOnly: true },
-    { name: "chooser.race", locator: page.getByRole("button", { name: /경기 기록.*경기 전후 기록·컨디션/u }), heightOnly: true },
+    { name: "chooser.race", locator: page.getByRole("button", { name: /대회 기록.*경기 결과와 전후 컨디션/u }), heightOnly: true },
   ])
   await expectNoHorizontalOverflow(page)
 })
@@ -133,7 +141,7 @@ test("audits populated home, detail, and trends actions", async ({ page, baseURL
 
 test("saves post-session and evening entries through the mobile shell", async ({ page }, testInfo) => {
   requireTouchProject(testInfo.project.name)
-  await openEntry(page, /자세히 기록.*운동별로 자세히/u)
+  await openEntry(page, "detail")
   await page.getByRole("button", { name: "휴식", exact: true }).click()
   await page.getByRole("button", { name: "지금 입력 확인", exact: true }).click()
   await page.getByRole("button", { name: /^저장/u }).click()
@@ -149,7 +157,7 @@ test("saves post-session and evening entries through the mobile shell", async ({
 
 test("keeps the review toast dismissal touchable", async ({ page }, testInfo) => {
   requireTouchProject(testInfo.project.name)
-  await openEntry(page, /빠르게 기록.*거리·시간·힘든 정도/u)
+  await openEntry(page, "quick")
   await page.getByRole("button", { name: "오늘은 쉬었어요", exact: true }).click()
   await page.getByRole("button", { name: "글 추가", exact: true }).click()
   await page.getByRole("textbox", { name: "일지 내용", exact: true }).fill("무릎이 아파")

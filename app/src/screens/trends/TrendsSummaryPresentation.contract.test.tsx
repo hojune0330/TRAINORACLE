@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from "@testing-library/react"
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react"
 import { afterEach, beforeEach, expect, it, vi } from "vitest"
 import { isoShift } from "../../domain/dates"
 import { todayISO, type JournalEntry } from "../../domain/journal-store"
@@ -26,6 +26,25 @@ beforeEach(async () => {
 })
 afterEach(cleanup)
 
+it("recovers an older workout by widening the period without onboarding", () => {
+  const date = isoShift(todayISO(), -110)
+  localStorage.setItem(JOURNAL_STORAGE_KEY, JSON.stringify([session({
+    date, savedAt: `${date}T08:00:00Z`, distanceKm: "8", fieldProvenance: { distanceKm: { provenance: "EXPLICIT" } },
+  })]))
+  render(<Trends />)
+  expect(screen.queryByRole("region", { name: "첫 운동 기록" })).toBeNull()
+  expect(screen.getByText(/최근 3개월에 집계할 기록이 없어요/)).toBeVisible()
+  fireEvent.click(screen.getByRole("button", { name: "6개월" }))
+  expect(screen.getByLabelText("기간 핵심 수치")).toHaveTextContent("누적 거리8 km")
+})
+
+it.each(["loading", "error"] as const)("respects explicit %s even without the completion flag", state => {
+  render(<Trends journalReadState={state} onOpenImport={vi.fn()} />)
+  expect(screen.queryByRole("region", { name: "첫 운동 기록" })).toBeNull()
+  expect(screen.queryByRole("button", { name: "운동 파일 가져오기" })).toBeNull()
+  expect(screen.getByText(state === "loading" ? "기록을 확인하고 있어요" : "기록을 아직 모두 확인하지 못했어요")).toBeVisible()
+})
+
 it.each(["empty", "date-only", "plan-only", "ineligible RPE"])("offers the common example explicitly when %s supplies no displayed analysis fact", kind => {
   const entries = kind === "empty" || kind === "plan-only" ? [] : [session(kind === "ineligible RPE" ? { rpe: 6 }
     : kind === "old RPE" ? { date: isoShift(todayISO(), -56), rpe: 6, fieldProvenance: { rpe: { provenance: "EXPLICIT" } } } : {})]
@@ -48,6 +67,9 @@ it.each(["RPE-only", "rich", "old RPE"])("shows the actual %s facts in the commo
   if (kind === "RPE-only" || kind === "old RPE") expect(within(result).getByRole("region", { name: "리포트 근거" })).toHaveTextContent("힘든 정도 6/10")
   else expect(within(result).getByLabelText("기간 핵심 수치")).toHaveTextContent("누적 거리8 km")
   expect(result).toHaveAttribute("data-source", "my")
+  const settings = screen.getByText(/기간과 자료 선택/)
+  expect(settings.closest("details")).not.toHaveAttribute("open")
+  fireEvent.click(settings)
   expect(screen.getByRole("button", { name: "예시" })).toHaveAttribute("aria-pressed", "false")
 })
 

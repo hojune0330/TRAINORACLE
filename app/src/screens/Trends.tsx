@@ -130,7 +130,9 @@ export function Trends({ onBack, onWriteLog, onOpenImport, onOpenRecords, onWrit
   const planState = planRead.kind === "loaded" ? planRead.state : null
   const planHistory = React.useMemo(() => readArchivedOriginalPlans(), [entryRevision])
   const isEmpty = observations.length === 0
-  const readComplete = journalReadComplete !== false && loadEntriesForPlanSafety().status === "complete"
+  const readComplete = journalReadComplete !== false && (!journalReadState || journalReadState === "ready")
+    && loadEntriesForPlanSafety().status === "complete"
+  const hasSavedEntries = entries.length > 0 || accountEntries.length > 0
   const demo = React.useMemo(() => buildOracleDemoScenario(reportScenario), [reportScenario])
   const report = React.useMemo(() => buildOracleReport({ source: reportSource, months: reportMonths, today,
     entries: reportSource === "example" ? demo.entries : entries,
@@ -140,7 +142,7 @@ export function Trends({ onBack, onWriteLog, onOpenImport, onOpenRecords, onWrit
     planState: reportSource === "example" ? demo.planState : planState,
     planHistory: reportSource === "example" ? demo.planHistory : planHistory,
     planReadState: reportSource === "example" || planRead.kind === "loaded" ? "loaded" : planRead.kind === "missing" ? "missing" : "error",
-  }), [reportSource, reportMonths, today, demo, entries, accountEntries, raceRecords.records, planState])
+  }), [reportSource, reportMonths, today, demo, entries, accountEntries, raceRecords.records, raceRecords.status, planState, planRead.kind, planHistory])
   const metric = selectedMetric ?? TREND_METRIC_OPTIONS.find(option => report.monthly.some(month => month.metrics[option.metric].kind === "DATA"))?.metric ?? "DISTANCE_KM"
   const reportSelection: OracleReportSelection = { source: reportSource, months: reportMonths, metric, selectedMonth, selectedDay, evidenceExpanded, scenario: reportScenario }
   const reportContext = (patch: Partial<AnalysisNavigation> = {}): AnalysisNavigation => ({ ...initialContext, section: detail,
@@ -175,6 +177,18 @@ export function Trends({ onBack, onWriteLog, onOpenImport, onOpenRecords, onWrit
     }
   }, [isEmpty, observations.length])
 
+  const firstVisitEligible = !savedRace && raceRecords.status === "READY" && pendingFileCount === 0
+  const startWithRecord = section === "training" && detail === "summary" && reportSource === "my"
+    && readComplete && !hasSavedEntries && report.status === "missing" && firstVisitEligible
+  const analysisChoices = section === "training" && <div className="trends-hub__drilldowns" role="group" aria-label="훈련 분석 자세히 보기">
+    {ANALYSIS_SECTIONS.filter(item => item.id !== "files").map(item => <button key={item.id} type="button" aria-pressed={detail === item.id}
+      aria-label={item.label} aria-describedby={`trends-choice-${item.id}`}
+      onClick={() => { setDetail(item.id); onContextChange?.(reportContext({ section: item.id })) }}>
+      <span>{item.id === "summary" ? "요약" : item.id === "mix" ? "구성" : item.id === "monthly" ? "월별" : item.label}</span>
+      <small id={`trends-choice-${item.id}`}>{item.description}</small>
+    </button>)}
+  </div>
+
   return (
     <div className="trends-hub">
       <OracleSectionNavigation current={section} onBack={onBack} heading onSelect={target => {
@@ -184,21 +198,18 @@ export function Trends({ onBack, onWriteLog, onOpenImport, onOpenRecords, onWrit
       }} />
       <div className="trends-motion-stage">
         <TaskGuide className="trends-hub__guide" title={guideTitle} />
-        {section === "training" && <div className="trends-hub__drilldowns" role="group" aria-label="훈련 분석 자세히 보기">
-          {ANALYSIS_SECTIONS.filter(item => item.id !== "files").map(item => <button key={item.id} type="button" aria-pressed={detail === item.id}
-            aria-label={item.label} aria-describedby={`trends-choice-${item.id}`}
-            onClick={() => { setDetail(item.id); onContextChange?.(reportContext({ section: item.id })) }}>
-            <span>{item.id === "summary" ? "요약" : item.id === "mix" ? "구성" : item.id === "monthly" ? "월별" : item.label}</span>
-            <small id={`trends-choice-${item.id}`}>{item.description}</small>
-          </button>)}
-        </div>}
+        {!startWithRecord && analysisChoices}
         {section === "training" && detail !== "files" && <OracleReport report={report} view={detail} selection={reportSelection}
           accountScopeKey={raceRecords.ownerId ?? "device"}
-          readState={readComplete ? "ready" : journalReadState === "loading" ? "loading" : "error"} hasSavedEntries={report.scopedEntryCount > 0}
+          readState={readComplete ? "ready" : journalReadState === "loading" ? "loading" : "error"}
+          hasSavedEntries={hasSavedEntries}
+          firstVisitEligible={firstVisitEligible}
+          onOpenPreferences={onOpenRunningProfile}
           onSelectionChange={changeReportSelection} onRetry={() => { onRetryJournalRead?.(); setEntryRevision(value => value + 1) }}
           onOpenDay={onOpenCoachingDay} onWriteLog={onWriteLog} onWriteRecovery={onWriteRecovery} onOpenImport={onOpenImport}
           onOpenRecords={onOpenRecords}
           onOpenPlan={planState || planRead.kind !== "missing" ? onOpenPlan : undefined} onOpenTopics={onOpenOracle ? () => setTopicsOpen(open => !open) : undefined} />}
+        {startWithRecord && analysisChoices}
         {section === "training" && detail === "summary" && reportSource === "my" && readComplete && <ImportedRecordPreview entries={entries} today={today} onOpenDay={onOpenCoachingDay} />}
         {section === "training" && detail === "summary" && reportSource === "my" && readComplete
           && entries.some(entry => entry.kind === "post-session" && entry.plannedSessionLink && entry.date <= today)

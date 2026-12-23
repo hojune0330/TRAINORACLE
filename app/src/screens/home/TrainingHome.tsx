@@ -101,13 +101,13 @@ export function TrainingHome({
         </div>
         {journalReadiness === "READY" && model.briefing !== "" && <p className="home-hub__briefing" aria-label="오늘 기록 요약">{model.briefing}</p>}
         <div className="home-hub__record-options">
-          {recordStart}
           {onWriteLog && <button type="button" className="home-hub__workout-entry track-control" data-category="record"
             aria-label="운동 내용도 기록하기" onClick={() => onWriteLog("quick-session")}>
             <ContextualIllustration image="record-stopwatch" />
             <span>운동 기록하기</span>
             <ChevronRight size={16} aria-hidden="true" />
           </button>}
+          {recordStart}
         </div>
         {inlineMemo}
       </section>

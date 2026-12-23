@@ -145,23 +145,25 @@ export function More({
         {activeView === "tools" && <>
         {onOpenAccount && <AccountEntryActions signedIn={Boolean(ownerId)} onOpenAccount={onOpenAccount} />}
         <AutomaticConnectionEntry illustrated onOpen={onOpenImport ?? (() => changeView("connections"))} />
-        {(onOpenMinigame || onOpenPaceCalculator) && <MenuGroup title="게임·페이스">
-          {onOpenMinigame && <MenuAction icon={Gamepad2} label="게임 라운지" illustration="running-game-announcement" onClick={onOpenMinigame} />}
-          {onOpenPaceCalculator && <MenuAction category="training" icon={Calculator} label="페이스 계산기" detail="거리와 기록으로 페이스·구간 시간 계산" illustration="pace-calculator-announcement" onClick={onOpenPaceCalculator} />}
-        </MenuGroup>}
-        <MenuGroup title="취향·꾸미기">
-          <RunBtiLink showSaved={false} />
-          {onOpenRunningProfile && <MenuAction category="oracle" icon={Heart} label="러닝 취향" onClick={onOpenRunningProfile} />}
+        <MenuGroup title="훈련과 기록">
+          {onOpenPlan && <MenuAction category="training" icon={Flag} label="훈련 계획" onClick={onOpenPlan} />}
+          {onOpenRecords && <MenuAction category="record" icon={Flag} label="경기 기록 관리" onClick={onOpenRecords} />}
+          {onOpenPaceCalculator && <MenuAction category="training" icon={Calculator} label="페이스 계산기" onClick={onOpenPaceCalculator} />}
+          <MenuAction category="journal" icon={BookOpen} label="일지 예시 보기" onClick={onOpenMinji} />
+        </MenuGroup>
+        {(onOpenAnalysis || onOpenRunningProfile || onOpenRecordReading || onOpenOracleLibrary) && <MenuGroup title="분석과 성장">
+          {onOpenAnalysis && <MenuAction category="oracle" icon={ChartNoAxesCombined} label="운동 분석" onClick={onOpenAnalysis} />}
           {onOpenRecordReading && <MenuAction category="oracle" icon={ChartNoAxesCombined} label="최고기록으로 풀이하기" onClick={onOpenRecordReading} />}
-          {onOpenRewards && <MenuAction category="journal" icon={NotebookPen} label="일지 꾸미기" onClick={onOpenRewards} />}
+          {onOpenRunningProfile && <MenuAction category="oracle" icon={Heart} label="러닝 취향" onClick={onOpenRunningProfile} />}
           {onOpenOracleLibrary && <MenuAction category="oracle" icon={BookOpen} label="오라클 읽을거리" onClick={onOpenOracleLibrary} />}
+        </MenuGroup>}
+        <MenuGroup title="꾸미기와 즐길거리">
+          <RunBtiLink showSaved={false} />
+          {onOpenRewards && <MenuAction category="journal" icon={NotebookPen} label="일지 꾸미기" onClick={onOpenRewards} />}
+          {onOpenMinigame && <MenuAction icon={Gamepad2} label="게임 라운지" onClick={onOpenMinigame} />}
         </MenuGroup>
         <InstallShortcutMenuEntry />
-        {onOpenRecords && <MenuGroup title="기록 도구">
-          {onOpenRecords && <MenuAction category="record" icon={Flag} label="경기 기록 추가·수정" onClick={onOpenRecords} />}
-        </MenuGroup>}
         <MenuGroup title="배우기">
-          <MenuAction category="journal" icon={BookOpen} label="일지 예시 보기" onClick={onOpenMinji} />
           <MenuAction category="training" icon={CircleHelp} label="훈련 용어집·도움말" onClick={onOpenGuide} />
           {onOpenContent && <MenuAction category="training" icon={BookOpen} label="훈련법 읽기" onClick={onOpenContent} />}
         </MenuGroup>

@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "@playwright/test"
 import { openActiveDayReader, openSessionRecords } from "./active-plan-flow"
+import { openPlanEntryTools } from "./plan-entry-options"
 import type { PlanBetaStateV3 } from "../src/domain/plan-beta-schema"
 import type { AthleteRecord } from "../src/domain/athlete-records"
 import type * as Harness from "./fixtures/multi-event-pace-lifecycle"
@@ -94,7 +95,8 @@ async function openRecords(page: Page, active: boolean) {
     await page.getByRole("button", { name: "기준 기록·페이스 바꾸기", exact: true }).click()
   }
   else {
-    await page.getByRole("button", { name: "내 경기 기록", exact: true }).click()
+    const tools = await openPlanEntryTools(page)
+    await tools.getByRole("button", { name: "내 경기 기록", exact: true }).click()
   }
   await expect(page.getByRole("heading", { name: "내 경기 기록", exact: true })).toBeVisible()
 }

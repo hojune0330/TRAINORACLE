@@ -50,6 +50,7 @@ import { PrecisionPlanIntake, PrecisionPlanSummary } from "./plan-beta/Precision
 import { completePrecisionOrigins, restoredPrecisionOrigins } from "./plan-beta/precision-plan-intake"
 import type { PrecisionPlanOrigins, PrecisionPlanField } from "./plan-beta/precision-plan-intake"
 import { PlanIntakeMode } from "./plan-beta/PlanIntakeMode"
+import "./plan-beta/PlanEntryOptions.css"
 import type { IntakeStep } from "./plan-beta/PlanIntake"
 import { NotationReader } from "./plan-beta/NotationReader"
 import { RaceDatePreview } from "./plan-beta/RaceDatePreview"
@@ -181,7 +182,12 @@ export function PlanBeta(props: Omit<React.ComponentProps<typeof PlanBetaContent
   React.useEffect(() => onLocalJournalScopeChange(() => setGoalSession(null)), [])
   const closeGoalProgram = () => {
     setGoalSession(null)
-    requestAnimationFrame(() => goalEntryButton.current?.focus())
+    requestAnimationFrame(() => {
+      const button = goalEntryButton.current
+      const options = button?.closest("details")
+      if (options) options.open = true
+      button?.focus()
+    })
   }
   const [error, setError] = React.useState<string | null>(null)
   const [archiveReview, setArchiveReview] = React.useState<{ fingerprint: string; planId: string } | null>(null)
@@ -1025,10 +1031,10 @@ function LegacyPlanBeta({
 
   const withGoalEntry = (content: React.ReactNode) => <>{content}{goalProgramEntry}</>
   const renderContent = () => {
-  if (recordsOpen && !instantEntryOpen && !precisionOpen) return withGoalEntry(recordsView)
+  if (recordsOpen && !instantEntryOpen && !precisionOpen) return recordsView
 
   if (notationReaderOpen && !instantEntryOpen && !precisionOpen) {
-    return withGoalEntry(<NotationReader onBack={() => setNotationReaderOpen(false)} />)
+    return <NotationReader onBack={() => setNotationReaderOpen(false)} />
   }
 
   if (cloudRestorePending && stored === null) {
@@ -1115,7 +1121,10 @@ function LegacyPlanBeta({
           <button type="button" onClick={onAdjustedStored}>현재 계획 다시 확인</button>
         </div>}
       </section>}
-      {goalProgramEntry}
+      {!activePlanEditing && goalProgramEntry && <details className="plan-entry-options">
+        <summary>다른 프로그램 보기</summary>
+        {goalProgramEntry}
+      </details>}
       {!activePlanEditing && planTools}
       </>
     )
@@ -1145,7 +1154,6 @@ function LegacyPlanBeta({
           setStep("safety")
         }}
       />
-      {goalProgramEntry}
       </>
     )
   }
@@ -1165,7 +1173,6 @@ function LegacyPlanBeta({
           generateCandidates(draft)
         }}
       />
-      {goalProgramEntry}
       </>
     )
   }
@@ -1318,7 +1325,6 @@ function LegacyPlanBeta({
             void saveCandidate(selection, generated)
           }}
         />
-        {goalProgramEntry}
         {planTools}
       </>
     )
@@ -1327,7 +1333,6 @@ function LegacyPlanBeta({
   if (instantEntryOpen) return <>
     {/* Keep unsent values and the current question while a supporting tool is open. */}
     <div className="plan-instant-entry" hidden={recordsOpen || notationReaderOpen}>
-    <PlanIntakeMode value={intakeMode} disabled={instantRecordSaving} onChange={setIntakeMode} />
     <InstantPlanEntryForm today={todayISO()} readToday={todayISO} initialEntry={instantEntry} active={!recordsOpen && !notationReaderOpen} savesRecord
       disabled={instantRecordSaving} isSubmitting={instantRecordSaving} onDraftChange={setInstantEntryDirty} onSubmit={async value => {
       if (instantRecordSaveLock.current) return
@@ -1364,16 +1369,24 @@ function LegacyPlanBeta({
       } finally {
         instantRecordSaveLock.current = false; setInstantRecordSaving(false)
       }
-    }} />
-    {instantEntryError && <p role="alert">{instantEntryError}</p>}
-    <div className="plan-support-actions" role="group" aria-label="경기 기록·훈련표 표기">
-      <button type="button" className="plan-text-action" onClick={() => setRecordsOpen(true)}>내 경기 기록</button>
-      <button type="button" className="plan-text-action" onClick={() => setNotationReaderOpen(true)}>훈련표 표기 읽기</button>
-    </div>
+    }} renderSupport={selectingEvent => <>
+      {instantEntryError && <p role="alert">{instantEntryError}</p>}
+      <details className="plan-entry-options">
+        <summary>입력 방식 <span>{intakeMode === "precision" ? "직접 설정" : "간단히"}</span></summary>
+        <PlanIntakeMode value={intakeMode} disabled={instantRecordSaving} onChange={setIntakeMode} />
+      </details>
+      <details className="plan-entry-options" open={Boolean(instantEntryError)}>
+        <summary>{selectingEvent ? "경기 기록, 표기 도움말, 다른 프로그램" : "경기 기록과 표기 도움말"}</summary>
+        <div className="plan-support-actions" role="group" aria-label="경기 기록과 훈련표 표기">
+          <button type="button" className="plan-text-action" onClick={() => setRecordsOpen(true)}>내 경기 기록</button>
+          <button type="button" className="plan-text-action" onClick={() => setNotationReaderOpen(true)}>훈련표 표기 읽기</button>
+        </div>
+        {selectingEvent && goalProgramEntry}
+      </details>
+    </>} />
     </div>
     {recordsView}
     {notationReaderOpen && <NotationReader onBack={() => setNotationReaderOpen(false)} />}
-    {goalProgramEntry}
     {!recordsOpen && !notationReaderOpen && planTools}
   </>
 
@@ -1529,7 +1542,6 @@ function LegacyPlanBeta({
           {generationRetry.current !== null && <button type="button" onClick={() => generationRetry.current?.()}>다시 시도</button>}
         </div>
       )}
-      {goalProgramEntry}
     </>
   )
   }

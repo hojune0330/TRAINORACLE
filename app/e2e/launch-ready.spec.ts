@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test"
 import type { Locator, Page } from "@playwright/test"
+import { openPlanEntryTools } from "./plan-entry-options"
 import { completeDetailedPlan, completeQuickPlan, enterPlanWithoutRecord } from "./plan-flow"
 import { expectActivePlanHeading, openActiveSessionDetails } from "./active-plan-flow"
 import { EXECUTION_STOP_CUE } from "../src/screens/plan-beta/labels"
@@ -105,7 +106,7 @@ test("moves a first visitor from WELCOME to JOURNAL after a real first save", as
 
   await page.getByRole("navigation", { name: "주 탭" }).getByRole("button", { name: "기록하기", exact: true }).click()
   await expect(page.getByRole("heading", { name: "무엇을 기록할까요?" })).toBeVisible()
-  await page.getByRole("button", { name: /컨디션·메모.*수면·몸 상태·기분·메모/u }).click()
+  await page.getByRole("button", { name: /컨디션 메모.*수면, 몸 상태, 기분이나 메모/u }).click()
   await expect(page.getByRole("heading", { name: "무엇을 남길까요?" })).toBeVisible()
   await page.getByRole("button", { name: "수면", exact: true }).click()
   await expect(page.getByRole("heading", { name: "어젯밤 수면" })).toBeVisible()
@@ -242,7 +243,9 @@ test("keeps an evening two-a-day plan after selection and reload", async ({ page
 test("reads a detailed training notation without creating a plan", async ({ page }) => {
   await page.goto("/?app=1")
   await page.getByRole("navigation", { name: "주 탭" }).getByRole("button", { name: "훈련", exact: true }).click()
-  await page.getByRole("button", { name: "훈련표 표기 읽기" }).click()
+  const tools = await openPlanEntryTools(page)
+  await tools.getByRole("button", { name: "훈련표 표기 읽기", exact: true }).click()
+  await expect(page.getByRole("heading", { name: "훈련표 표기 읽기", exact: true })).toBeVisible()
   await page.getByRole("textbox", { name: "훈련표 표기" }).fill(
     "2×(10×400m) @5000m RP · r60″ STAND · R3′ STAND",
   )
@@ -321,6 +324,7 @@ test("shows a truthful distance receipt and opens the real trend", async ({ page
   })
   await page.goto("/?app=1")
   await page.getByRole("navigation", { name: "주 탭" }).getByRole("button", { name: "기록하기" }).click()
+  await page.getByRole("button", { name: "직접 기록하기", exact: true }).click()
   await page.getByRole("button", { name: /자세히 기록.*운동별로 자세히/u }).click()
   await page.getByRole("button", { name: "지금 입력 확인", exact: true }).click()
   await page.getByRole("button", { name: "거리와 시간 수정", exact: true }).click()

@@ -22,7 +22,7 @@ function Harness({ source = "example", months = 6, selectedMonth, evidenceExpand
   const report = buildOracleReport({ source: selection.source, months: selection.months, today: scenario.today,
     entries: selection.source === "example" ? selectedScenario.entries : entries })
   return <OracleReport report={report} view={view} selection={selection} readState={readState}
-    hasSavedEntries={report.scopedEntryCount > 0} onSelectionChange={next => { setSelection(next); onChange(next) }}
+    hasSavedEntries={entries.length > 0} onSelectionChange={next => { setSelection(next); onChange(next) }}
     onOpenDay={onOpenDay} onRetry={onRetry} onWriteLog={vi.fn()} onWriteRecovery={vi.fn()} onOpenImport={vi.fn()} />
 }
 
@@ -211,7 +211,7 @@ describe("common calendar-month Oracle report", () => {
 
   it("renders confirmed empty and metric-specific missing states with useful actions", () => {
     const { unmount } = render(<Harness source="my" entries={[]} />)
-    expect(screen.getByText("아직 이 기간에 남긴 기록이 없어요")).toBeVisible()
+    expect(screen.getByRole("region", { name: "첫 운동 기록" })).toBeVisible()
     expect(screen.getByRole("button", { name: "예시 결과 보기" })).toBeVisible()
     unmount()
     render(<Harness source="my" view="monthly" entries={scenario.entries.filter(entry => entry.kind === "evening")} />)

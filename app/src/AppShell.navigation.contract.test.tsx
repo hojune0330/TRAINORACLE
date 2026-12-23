@@ -123,7 +123,7 @@ describe("AppShell origin-preserving navigation", { timeout: 15000 }, () => {
     const user = userEvent.setup()
     render(<AppShell />)
     await user.click(screen.getByRole("button", { name: "더보기" }))
-    await user.click(await screen.findByRole("button", { name: "경기 기록 추가·수정" }))
+    await user.click(await screen.findByRole("button", { name: "경기 기록 관리" }))
     await user.click(await screen.findByRole("button", { name: "더보기로" }))
     expect(await screen.findByRole("heading", { name: "더보기" })).toBeVisible()
     await user.click(screen.getByRole("button", { name: "운동 가져오기" }))

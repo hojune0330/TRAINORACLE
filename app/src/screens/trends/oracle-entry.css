@@ -1,0 +1,28 @@
+.oracle-entry-start { display: grid; gap: var(--space-3); }
+.oracle-entry-intro { display: flex; gap: 8px; align-items: center; justify-content: space-between; }
+.oracle-entry-intro img { width: 72px; height: 80px; object-fit: contain; flex: none; }
+.oracle-entry-intro .app-heading { margin-bottom: 8px; }
+.oracle-entry-start > button { min-height: 52px; }
+@media (max-height: 680px), (max-width: 359px) {
+  .oracle-entry-intro img { width: 52px; height: 60px; }
+  .oracle-entry-intro .app-heading { font-size: 18px; }
+}
+.oracle-entry-start p { margin: 0 0 var(--space-2); color: var(--ink-2); line-height: 1.6; }
+.oracle-entry-start button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  background: var(--category-oracle-wash);
+  color: var(--category-oracle);
+  border: 0;
+  border-radius: 8px;
+  font-weight: 650;
+}
+.oracle-entry-start > button:first-of-type { color: white; background: var(--category-oracle); }
+.oracle-entry-start > div { display: flex; flex-wrap: wrap; justify-content: space-evenly; }
+.oracle-entry-start > div button { background: transparent; padding-inline: var(--space-1); }
+.oracle-entry-settings { margin-block: var(--space-3); border-block: 1px solid var(--line); }
+.oracle-entry-settings summary { cursor: pointer; padding-block: var(--space-3); color: var(--ink-2); line-height: 1.5; }
+.oracle-entry-settings[open] { padding-bottom: var(--space-2); }

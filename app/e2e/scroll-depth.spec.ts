@@ -285,7 +285,7 @@ test("기록이 하나 생기면 꾸미기 진입 뒤 포인트 보관함을 확
 
 test("훈련 후 일지가 빈 상태에서 길지 않다", async ({ page }, testInfo) => {
   const { before, limit } = limitsFor(testInfo.project.name)
-  await openEntry(page, /자세히 기록.*운동별로 자세히/u)
+  await openEntry(page, "detail")
   const height = await scrollHeightPx(page)
   console.log(`[SCROLL] ${testInfo.project.name} post-empty before=${before.post} after=${height} limit=${limit.post}`)
   expect(height).toBeLessThanOrEqual(limit.post)
@@ -306,7 +306,7 @@ test("훈련 후 일지가 빈 상태에서 길지 않다", async ({ page }, tes
 
 test("컨디션·메모가 빈 상태에서 길지 않다", async ({ page }, testInfo) => {
   const { before, limit } = limitsFor(testInfo.project.name)
-  await openEntry(page, /컨디션·메모/u)
+  await openEntry(page, "evening")
   const height = await scrollHeightPx(page)
   console.log(`[SCROLL] ${testInfo.project.name} evening-empty before=${before.evening} after=${height} limit=${limit.evening}`)
   expect(height).toBeLessThanOrEqual(limit.evening)
@@ -315,7 +315,7 @@ test("컨디션·메모가 빈 상태에서 길지 않다", async ({ page }, tes
 
 test("RPE 를 채우고 다음으로 넘어가면 화면이 더 짧아진다", async ({ page }, testInfo) => {
   limitsFor(testInfo.project.name)
-  await openEntry(page, /자세히 기록.*운동별로 자세히/u)
+  await openEntry(page, "detail")
   await page.getByRole("button", { name: "지금 입력 확인", exact: true }).click()
   await page.getByRole("button", { name: "운동 강도 수정", exact: true }).click()
   const emptyHeight = await scrollHeightPx(page)
@@ -346,7 +346,7 @@ test("RPE 를 채우고 다음으로 넘어가면 화면이 더 짧아진다", a
 
 test("경기 일지는 나빠지지 않는다", async ({ page }, testInfo) => {
   const { before, limit } = limitsFor(testInfo.project.name)
-  await openEntry(page, /경기 기록.*경기 전후 기록·컨디션/u)
+  await openEntry(page, "race")
   const height = await scrollHeightPx(page)
   console.log(`[SCROLL] ${testInfo.project.name} race before=${before.race} after=${height} limit=${limit.race}`)
   // 손대지 않은 화면이다. 회귀만 막는다.
@@ -355,7 +355,7 @@ test("경기 일지는 나빠지지 않는다", async ({ page }, testInfo) => {
 
 test("접어도 값은 사라지지 않는다 — 객관 기록을 펼쳤다 접었다 해도 입력이 남는다", async ({ page }, testInfo) => {
   limitsFor(testInfo.project.name)
-  await openEntry(page, /자세히 기록.*운동별로 자세히/u)
+  await openEntry(page, "detail")
   await page.getByRole("button", { name: "지금 입력 확인", exact: true }).click()
   await page.getByRole("button", { name: "운동 강도 수정", exact: true }).click()
   const section = page.getByRole("button", { name: /객관 기록 · \d+개/u })

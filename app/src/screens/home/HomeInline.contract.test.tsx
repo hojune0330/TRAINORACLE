@@ -119,6 +119,8 @@ it("keeps inline input after storage failure without a success callback", async 
 it("keeps one save after memo purpose and optional condition inputs", () => {
   render(<EveningCheckin presentation="home-inline" targetDate="2026-10-27" />)
   const text = screen.getByRole("textbox", { name: "오늘의 메모" })
+  expect(screen.queryByRole("button", { name: "저장" })).toBeNull()
+  fireEvent.focus(text)
   const purpose = screen.getByRole("group", { name: "메모 용도" })
   const save = screen.getByRole("button", { name: "저장" })
   const conditions = screen.getByText("컨디션 추가")

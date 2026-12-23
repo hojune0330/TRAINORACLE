@@ -2,6 +2,7 @@ import React from "react"
 import { CalendarDays, Check, ChevronRight, PenLine, RefreshCw } from "lucide-react"
 import { textInkColor } from "../../domain/decorations"
 import type { DecorationCatalogItem, TextInkId } from "../../domain/decorations"
+import "./studio-canvas.css"
 
 // A sample has no date or ownership data. It cannot be used as a saved page.
 export type StudioSample = {
@@ -71,11 +72,12 @@ export function DecorationStudioStart({ items, themeId, sample, onSample, onCale
         <p className="studio-start__memo" style={{ color: textInkColor(sample.ink ?? "TEXT_INK_NAVY") }}>한 바퀴 더 뛰고 싶었다.</p>
       </div>
     </div>
-    <div className="studio-start__choices">
-      <div className="studio-start__caption">
-        <h3>종이 미리보기</h3>
+    <details className="studio-start__choices">
+      <summary className="studio-start__caption">
+        <strong>종이 미리보기</strong>
         <span aria-live="polite">{paper?.name}</span>
-      </div>
+        <ChevronRight size={18} aria-hidden="true" />
+      </summary>
       <div role="group" aria-label="예시 일지 종이" className="studio-start__papers">
         {papers.map(item => <button type="button" key={item.id} title={item.name}
           aria-label={item.name + " 미리보기"} aria-pressed={item.id === paper?.id} onClick={() => onSample({ ...sample, paper: item })}>
@@ -83,7 +85,7 @@ export function DecorationStudioStart({ items, themeId, sample, onSample, onCale
           {item.id === paper?.id && <Check aria-hidden="true" size={15} strokeWidth={3} />}
         </button>)}
       </div>
-    </div>
+    </details>
     <div className="studio-start__actions">
       <p>예시는 저장되지 않아요.</p>
       {onWrite && <button type="button" className="studio-start__write" onClick={onWrite}>

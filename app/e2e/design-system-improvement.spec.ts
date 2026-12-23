@@ -122,7 +122,7 @@ test("home navigation remains usable when the bundled font cannot load", async (
 
 test("review receipt has one modal-owned copy and a keyboard reachable dismissal", async ({ page }) => {
   await page.clock.install()
-  await openEntry(page, /빠르게 기록.*거리·시간·힘든 정도/u)
+  await openEntry(page, "quick")
   await page.getByRole("button", { name: "오늘은 쉬었어요", exact: true }).click()
   await page.getByRole("button", { name: "글 추가", exact: true }).click()
   await page.getByRole("textbox", { name: "일지 내용", exact: true }).fill("무릎이 아파")

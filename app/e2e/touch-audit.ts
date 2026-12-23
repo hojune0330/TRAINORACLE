@@ -34,14 +34,25 @@ export async function undersizedInteractiveTargets(root: Locator) {
   }))
 }
 
-export async function openEntry(page: Page, entryName: RegExp) {
+const entryNames = {
+  quick: /빠르게 기록.*거리, 시간, 힘든 정도/u,
+  detail: /자세히 기록.*운동별로 자세히/u,
+  evening: /컨디션 메모.*수면, 몸 상태, 기분이나 메모/u,
+  race: /대회 기록.*경기 결과와 전후 컨디션/u,
+}
+
+export async function openEntry(page: Page, kind: keyof typeof entryNames) {
   await page.goto("/?app=1")
   await page.getByRole("navigation", { name: "주 탭" }).getByRole("button", { name: "기록하기" }).click()
-  await page.getByRole("button", { name: entryName }).click()
+  if (kind !== "evening") {
+    await page.getByRole("button", { name: "직접 기록하기", exact: true }).click()
+    await expect(page.getByRole("heading", { name: "어떻게 기록할까요?", exact: true })).toBeVisible()
+  }
+  await page.getByRole("button", { name: entryNames[kind] }).click()
 }
 
 export async function openEveningStage(page: Page, stage: "수면" | "몸 상태" | "메모 쓰기" | "체중·심박") {
-  await openEntry(page, /컨디션·메모/u)
+  await openEntry(page, "evening")
   await expect(page.getByRole("heading", { name: "무엇을 남길까요?", exact: true })).toBeVisible()
   await page.getByRole("button", { name: stage, exact: true }).click()
 }

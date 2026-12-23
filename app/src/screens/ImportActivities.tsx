@@ -346,6 +346,11 @@ export function ImportActivities({ onBack, onOpenLog, onOpenEntry, onOpenAnalysi
       </div>
 
       {method === "automatic" ? <div className="import-method__automatic">
+        {!connectionSubview && <p className="import-method__hint">
+          {stage.step === "review"
+            ? `파일 가져오기에서 운동 ${stage.drafts.length}건을 이어서 확인할 수 있어요.`
+            : "워치별 연결 가능 여부를 확인하세요. 이전 운동은 파일로 가져올 수 있어요."}
+        </p>}
         <DeviceConnections ownerId={ownerId} onOpenAccount={onOpenAccount} onOpenJournalRecord={onOpenJournalRecord}
           onSubviewChange={setConnectionSubview} showFileEntry={false} onOpenImport={() => selectMethod("file")} />
       </div> : <div

@@ -91,7 +91,9 @@ it("does not repeat a destination name as a heading or supporting description", 
 it("shows learning and decoration destinations directly in More", () => {
   const entries = [
     ["페이스 계산기", "onOpenPaceCalculator"],
-    ["경기 기록 추가·수정", "onOpenRecords"],
+    ["경기 기록 관리", "onOpenRecords"],
+    ["훈련 계획", "onOpenPlan"],
+    ["운동 분석", "onOpenAnalysis"],
     ["운동 가져오기", "onOpenImport"],
     ["러닝 취향", "onOpenRunningProfile"],
     ["최고기록으로 풀이하기", "onOpenRecordReading"],
@@ -111,12 +113,13 @@ it("shows learning and decoration destinations directly in More", () => {
     fireEvent.click(button)
     expect(actions[key]).toHaveBeenCalledOnce()
   }
-  expect(within(screen.getByRole("region", { name: "배우기" })).getByRole("button", { name: "일지 예시 보기" })).toBeVisible()
+  expect(within(screen.getByRole("region", { name: "훈련과 기록" })).getByRole("button", { name: "일지 예시 보기" })).toBeVisible()
   expect(within(screen.getByRole("region", { name: "배우기" })).queryByRole("button", { name: "게임 라운지" })).toBeNull()
-  expect(within(screen.getByRole("region", { name: "취향·꾸미기" })).getByRole("button", { name: "일지 꾸미기" })).toBeVisible()
-  expect(within(screen.getByRole("region", { name: "게임·페이스" })).getAllByRole("button").map(button => button.getAttribute("aria-label"))).toEqual(["게임 라운지", "페이스 계산기"])
-  expect(screen.getAllByRole("region")[0]).toHaveAccessibleName("게임·페이스")
-  expect(screen.getAllByRole("region")[1]).toHaveAccessibleName("취향·꾸미기")
+  const play = within(screen.getByRole("region", { name: "꾸미기와 즐길거리" }))
+  expect(play.getByRole("button", { name: "일지 꾸미기" })).toBeVisible()
+  expect(play.getByRole("button", { name: "게임 라운지" })).toBeVisible()
+  expect(screen.getAllByRole("region")[0]).toHaveAccessibleName("훈련과 기록")
+  expect(screen.getAllByRole("region")[1]).toHaveAccessibleName("분석과 성장")
   const automaticEntry = screen.getByRole("button", { name: "운동 가져오기" })
   expect(automaticEntry.parentElement?.firstElementChild).toBe(automaticEntry)
   expect(automaticEntry).toHaveAccessibleName("운동 가져오기")

@@ -246,11 +246,13 @@ describe("session explanation review regressions", () => {
   })
 
   it("reads one memo with exact execution and keeps record calculation in reasons", async () => {
-    render(<SessionExplanationEntry session={paceSession()} />)
+    render(<SessionExplanationEntry session={paceSession()} date="2026-09-01" />)
     await userEvent.click(screen.getByRole("button", { name: "훈련 방법과 이유" }))
 
     const reader = screen.getByRole("dialog")
     const paper = within(reader).getByRole("article", { name: "훈련 메모 미리보기" })
+    expect(reader.querySelector(".session-explanation__header")).toHaveTextContent("5일차, 2026.09.01 (화) 오후")
+    expect(paper).not.toHaveTextContent("2026.09.01")
     expect(paper).toBeVisible()
     expect(paper).toHaveTextContent("5 × 1000m")
     expect(paper).toHaveTextContent("1000m마다 3분 42초")

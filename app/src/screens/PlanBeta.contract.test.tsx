@@ -484,6 +484,7 @@ describe("plan beta user flow", () => {
     const user = userEvent.setup()
     render(<PlanBeta />)
 
+    await user.click(screen.getByText("경기 기록, 표기 도움말, 다른 프로그램"))
     await user.click(screen.getByRole("button", { name: "훈련표 표기 읽기" }))
     expect(screen.getByRole("heading", { name: "훈련표 표기 읽기" })).toBeVisible()
     expect(screen.getByText("훈련 표기 읽기", { selector: ".plan-eyebrow" })).toBeVisible()
@@ -507,6 +508,7 @@ describe("plan beta user flow", () => {
     const user = userEvent.setup()
     render(<PlanBeta />)
 
+    await user.click(screen.getByText("경기 기록, 표기 도움말, 다른 프로그램"))
     await user.click(screen.getByRole("button", { name: "훈련표 표기 읽기" }))
     await user.type(screen.getByRole("textbox", { name: "훈련표 표기" }), "10×400m")
     await user.click(screen.getByRole("button", { name: "표기 풀어보기" }))

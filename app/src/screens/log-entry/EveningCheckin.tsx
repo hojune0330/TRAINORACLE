@@ -4,7 +4,7 @@ import { FormInputDraftBoundary, useFormInputDraft, useRecoveredFormInput } from
 import { accountJournalRecordsEnabled } from "../../domain/account/account-journal-record-service"
 import { FormFinalizationRecovery, useFormFinalization } from "./useFormFinalization"
 import { MoodStrip } from "../../components/JournalPrimitives"
-import { ChevronDown, ChevronRight, HeartPulse, Smile, Moon, Pencil, Activity } from "lucide-react"
+import { ChevronDown, ChevronRight, HeartPulse, Smile, Moon, Pencil, Activity, Plus } from "lucide-react"
 import { compactDate, dowOf } from "../../domain/dates"
 import { explicitOrMissing } from "../../domain/field-provenance"
 import {
@@ -59,6 +59,7 @@ export function EveningCheckin(props: EntryFormProps) {
 
 function EveningCheckinEditor({ onBack, onExit, onDone, targetDate, initialEntry, initialBodyPartId, initialSection, embedded, presentation, onNavigationReady, onDraftRestored, onCanRollDateChange, onNavigationBusyChange }: EntryFormProps) {
   const homeInline = presentation === "home-inline"
+  const [memoOpen, setMemoOpen] = React.useState(false)
   const recovered = useRecoveredFormInput("evening")
   const restored = recovered !== null
   React.useEffect(() => onDraftRestored?.(restored), [onDraftRestored, restored])
@@ -335,6 +336,21 @@ function EveningCheckinEditor({ onBack, onExit, onDone, targetDate, initialEntry
     return hasValue ? "수정" : "입력"
   }
   const Step = homeInline ? HomeInlineStep : TaskFlowStep
+  const memoRequired = restored || inputChanged || compositionActive || saving || saveError || Boolean(saveNotice)
+    || step !== "choose" || note.purposeError !== null || sleepInputError
+  const showMemo = memoRequired || memoOpen
+  React.useLayoutEffect(() => {
+    if (!homeInline || !memoOpen) return
+    const form = formStart.current
+    const scroll = form?.closest(".app-scroll-region")
+    if (!form || !scroll) return
+    const bounds = form.getBoundingClientRect()
+    const viewport = scroll.getBoundingClientRect()
+    const overflow = bounds.bottom - viewport.bottom + 12
+    if (overflow > 0 && bounds.top > viewport.top) {
+      scroll.scrollTop += Math.min(bounds.top - viewport.top, overflow)
+    }
+  }, [homeInline, memoOpen])
   const formStart = React.useRef<HTMLDivElement>(null)
   const conditionChoices = <nav className="evening-checkin__choices" aria-label="남길 항목">
     {([
@@ -362,12 +378,18 @@ function EveningCheckinEditor({ onBack, onExit, onDone, targetDate, initialEntry
       </React.Suspense>}
       {navigation.dialog}
       <FormFinalizationRecovery recovery={finalization} onBack={draft.back(onBack)} />
-      {homeInline && <>
+      {homeInline && <div className="memo-quick" data-expanded={showMemo}
+        onFocusCapture={event => { if (event.target instanceof HTMLTextAreaElement) setMemoOpen(true) }}>
+        {!memoRequired && <button type="button" className="memo-quick__toggle track-control"
+          aria-expanded={showMemo} aria-label={showMemo ? "메모 접기" : "메모와 컨디션 열기"}
+          onClick={() => setMemoOpen(open => !open)}>
+          {showMemo ? <ChevronDown aria-hidden="true" /> : <Plus aria-hidden="true" />}
+        </button>}
         <PurposeScopedMemoField controller={note} fieldId="home-evening-note" label="오늘의 메모" textFirst compactLabel
-          placeholder="오늘 몸은 어땠나요?" rows={2} autoGrowMaxRows={8}
+          placeholder={showMemo ? "오늘 몸은 어땠나요?" : "오늘의 메모 쓰기"} rows={showMemo ? 2 : 1} autoGrowMaxRows={8}
           optionalTools={step === "choose" ? <details className="home-hub__condition-options evening-checkin__home-condition"><summary>컨디션 추가<ChevronDown size={16} aria-hidden="true" /></summary>{conditionChoices}</details> : undefined}
           onComposingChange={value => { composing.current = value }} />
-      </>}
+      </div>}
       {!homeInline && <p className="evening-checkin__body-date">
         <time dateTime={entryDate}>{compactDate(entryDate)}</time>
         <span>{dowOf(entryDate)}</span>
@@ -498,7 +520,7 @@ function EveningCheckinEditor({ onBack, onExit, onDone, targetDate, initialEntry
       {homeInline && step !== "choose" && <div className="home-hub__memo-actions">
         <button type="button" className="quick-log__secondary" onClick={() => navigateTo({ step: "choose", editGroup: null })}>다른 항목</button>
       </div>}
-      {homeInline && <div className="home-hub__memo-actions evening-checkin__home-save">
+      {homeInline && showMemo && <div className="home-hub__memo-actions evening-checkin__home-save">
         <button type="button" className="home-hub__primary" onClick={() => void persist()}>{saving ? "저장 중…" : "저장"}</button>
         {emptyNotice && !hasInput && <p role="alert">아직 입력한 내용이 없어요. 남길 항목 하나를 골라 주세요.</p>}
         {saveNotice && <p role="status">{saveNotice}</p>}

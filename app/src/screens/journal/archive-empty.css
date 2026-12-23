@@ -1,0 +1,31 @@
+.journal-empty-switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px var(--track-gutter, 16px);
+}
+.journal-empty-switch h2 {
+  margin: 0;
+  color: var(--ink);
+  font: 760 17px/1.4 var(--sans);
+}
+.app-shell .journal-empty-switch .journal-archive__empty-actions {
+  width: auto;
+  max-width: 100%;
+  min-height: 44px;
+  margin: 0;
+  padding: 4px 10px;
+  gap: 6px;
+  border-radius: var(--r-action);
+}
+.app-shell .journal-empty-switch .journal-archive__empty-illustration {
+  width: 36px;
+  height: 36px;
+  flex: none;
+}
+.journal-empty-switch .journal-archive__empty-actions > span strong {
+  font-size: 15px;
+  color: var(--category-journal);
+}

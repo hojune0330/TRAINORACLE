@@ -85,6 +85,7 @@ for (const kind of ["post-session", "evening", "race"] as const) {
   test(`${kind} edits one answer and saves through a single persistent result`, async ({ page }, info) => {
     await page.setViewportSize({ width: 375, height: 812 })
     await page.getByRole("button", { name: "기록하기", exact: true }).click()
+    if (kind !== "evening") await page.getByRole("button", { name: "직접 기록하기", exact: true }).click()
     await page.getByTestId(`entry-choice-${kind}`).click()
     await expect(page.getByRole("navigation", { name: "주 탭" })).toHaveCount(0)
     if (kind !== "evening") await page.getByRole("button", { name: "지금 입력 확인", exact: true }).click()

@@ -27,6 +27,30 @@
     border: none;
   }
   .app-shell .home-hub__work-area { container-type: inline-size; }
+  .memo-quick { position: relative; min-width: 0; }
+  .memo-quick .memo-quick__toggle {
+    border: 0;
+    position: absolute;
+    inset: 0 0 auto auto;
+    width: 48px;
+    height: 48px;
+    display: grid;
+    place-items: center;
+    color: var(--brand-ink);
+    border-radius: var(--r-action);
+    background: var(--category-training-wash);
+  }
+  .home-hub .memo-quick:has(.memo-quick__toggle) .memo-input textarea {
+    max-width: calc(100% - 56px);
+  }
+  .memo-quick[data-expanded="false"] :is(.memo-input__purpose, .memo-input__tools) { display: none; }
+  .memo-quick[data-expanded="false"] .memo-input__home-paper {
+    min-height: 48px;
+    margin-block: 0;
+    border-radius: var(--r-action);
+  }
+  .memo-quick__toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
+  .app-shell .home-hub .memo-quick textarea { scroll-margin-block: 64px 130px; }
   .app-shell .home-hub__section-heading { margin: 0 0 12px; }
   .app-shell .home-hub__section-heading button { display: flex; gap: 4px; align-items: center; font-size: var(--fs-body-sm); }
   .app-shell .home-hub__section-heading .app-heading { font-size: 21px; }
@@ -175,7 +199,8 @@
   .home-hub__inline-memo .memo-input__tools > details[open] { flex-basis: 100%; }
   .home-hub .evening-checkin__home-save { margin-top: 4px; }
   .app-shell .home-hub .evening-checkin__home-save .home-hub__primary {
-    min-height: 48px;
+    min-height: 52px;
+    width: 100%;
     border-radius: var(--r-action);
     font: 760 16px/1.4 var(--sans);
   }

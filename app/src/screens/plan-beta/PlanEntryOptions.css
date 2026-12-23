@@ -1,0 +1,25 @@
+.plan-entry-options {
+  border-top: 1px solid var(--line);
+  color: var(--ink);
+  margin: 0 var(--space-4);
+}
+
+.plan-entry-options > summary {
+  cursor: pointer;
+  padding: 14px 0;
+  font: 650 15px/1.5 var(--sans);
+  word-break: keep-all;
+}
+
+.plan-entry-options > summary::marker,
+.plan-entry-options > summary > span {
+  color: var(--category-training);
+}
+
+.plan-entry-options > summary > span {
+  margin-inline-start: 8px;
+}
+
+.plan-entry-options[open] {
+  padding-bottom: 12px;
+}
