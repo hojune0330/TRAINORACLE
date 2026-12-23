@@ -51,7 +51,10 @@ test("pace title and event actions fit at 320px and input keeps its original val
 test("record result retains its numbers and actions when artwork fails and text is enlarged", async ({ page }, info) => {
   await page.setViewportSize({ width: 320, height: 740 })
   await page.emulateMedia({ reducedMotion: "reduce" })
+  // Home now uses the same image. Start a fresh document with the fault in place.
+  const blocked = page.waitForEvent("requestfailed", request => request.url().endsWith("/record-stopwatch-v3.webp"))
   await page.route("**/record-stopwatch-v3.webp", route => route.abort())
+  await page.reload()
   await page.getByRole("button", { name: "더보기", exact: true }).click()
   await page.getByRole("button", { name: "최고기록으로 풀이하기", exact: true }).click()
   await expect(page.getByRole("heading", { name: "어떤 기록을 살펴볼까요?" })).toBeFocused()
@@ -59,6 +62,7 @@ test("record result retains its numbers and actions when artwork fails and text 
   await page.getByRole("textbox", { name: "최고기록" }).fill("20:30")
   await page.getByRole("button", { name: "나의 러닝 풀이 보기", exact: true }).click()
   await expect(page.getByRole("heading", { name: "내 5000m 기록 요약" })).toBeFocused()
+  await blocked
   await expect(page.locator('.record-reading__signature img')).toHaveCount(0)
   expect((await page.locator('.record-reading__signature > div').boundingBox())!.width).toBeGreaterThan(200)
   await expect(page.getByText("4분 6초", { exact: true })).toBeVisible()

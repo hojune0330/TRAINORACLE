@@ -14,7 +14,7 @@ for (const width of [320, 375, 1440]) {
     const oracleMenu = page.getByRole("navigation", { name: "오라클 메뉴", exact: true })
     const analysis = oracleMenu.getByRole("button", { name: "분석", exact: true })
     await expect(analysis).toHaveAttribute("aria-current", "page")
-    await expect(tabs).toHaveCount(0)
+    await expect(oracle).toHaveAttribute("aria-current", "page")
     await expect(page.locator(".app-tab-bar")).toHaveCount(1)
     await expect(page.getByRole("button", { name: "운동 기록 쓰기" })).toBeVisible()
     await expect(page.locator("html")).toHaveJSProperty("scrollWidth", width)
@@ -38,7 +38,7 @@ for (const width of [320, 375, 1440]) {
       .getByRole("button", { name: "훈련 요약", exact: true })).toHaveAttribute("aria-pressed", "true")
     await expect(examplePreview).toHaveAttribute("data-source", "my")
     await expect(examplePreview.getByRole("heading", { name: "아직 이 기간에 남긴 기록이 없어요", exact: true })).toBeVisible()
-    await expect(tabs).toHaveCount(0)
+    await expect(oracle).toHaveAttribute("aria-current", "page")
     await expect(page.locator(".app-tab-bar")).toHaveCount(1)
   })
 }

@@ -23,12 +23,12 @@ async function expectFrameAligned(page: Page, tabs = true) {
       && scrollY === 0 && scrollX === 0
       && main.scrollWidth <= main.clientWidth + 1
       && (expectTabs ? (nav !== undefined && document.querySelectorAll(".app-tab-bar").length === 1
-        && Math.abs(marginBottom - 12) < 1
+        && Math.abs(marginBottom) < 1
         && Math.abs(nav.bottom + marginBottom - innerHeight) < 1
         && Math.abs(main.getBoundingClientRect().bottom - nav.top + marginTop) < 1
         && Math.abs(nav.height + marginTop + marginBottom - safeArea - reserved) < 1)
         : (nav === undefined && Math.abs(main.getBoundingClientRect().bottom - bounds.bottom) < 1))
-  }, tabs), { message: "shell and the floating dock outer edge stay aligned without content coverage or horizontal overflow" }).toBe(true)
+  }, tabs), { message: "dock stays flush with the viewport without content coverage or horizontal overflow" }).toBe(true)
 }
 
 test("all five tab entries keep the frame anchored while only their content scrolls", async ({ page }, testInfo) => {

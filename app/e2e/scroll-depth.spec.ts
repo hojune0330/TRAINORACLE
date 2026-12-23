@@ -163,7 +163,7 @@ test("WELCOME keeps its height and readable actions with a reserved scrollbar gu
   expect(await page.evaluate(() => innerWidth)).toBe(320)
   const region = page.locator(SCROLL_REGION)
   expect(await region.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true)
-  // One plan entry leads directly to today's editable memo in keyboard order.
+  // Keyboard order follows the plan and both recording actions before the memo.
   const first = page.getByRole("button", { name: "훈련 계획", exact: true })
   const second = page.getByRole("textbox", { name: "오늘의 메모", exact: true })
   await expect(first).toBeVisible()
@@ -177,9 +177,16 @@ test("WELCOME keeps its height and readable actions with a reserved scrollbar gu
   expect(firstBox!.width).toBeGreaterThanOrEqual(44)
   expect(secondBox!.width).toBeGreaterThanOrEqual(44)
   expect(secondBox!.y).toBeGreaterThanOrEqual(firstBox!.y + firstBox!.height)
-  await first.focus()
-  await page.keyboard.press("Tab")
-  await expect(second).toBeFocused()
+  const tabToMemo = async () => {
+    await first.focus()
+    for (const name of ["운동 가져오기", "운동 내용도 기록하기"]) {
+      await page.keyboard.press("Tab")
+      await expect(page.getByRole("button", { name, exact: true })).toBeFocused()
+    }
+    await page.keyboard.press("Tab")
+    await expect(second).toBeFocused()
+  }
+  await tabToMemo()
   expect(await second.evaluate(el => el.matches(":focus-visible"))).toBe(true)
   expect(await second.evaluate(el => parseFloat(getComputedStyle(el).outlineWidth))).toBeGreaterThan(0)
   await expect(second).toBeInViewport({ ratio: 1 })
@@ -199,9 +206,7 @@ test("WELCOME keeps its height and readable actions with a reserved scrollbar gu
   expect(await first.evaluate(el => parseFloat(getComputedStyle(el).fontSize))).toBe(firstSize * 2)
   expect(await actions.allTextContents()).toEqual(labels)
   expect(await region.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true)
-  await first.focus()
-  await page.keyboard.press("Tab")
-  await expect(second).toBeFocused()
+  await tabToMemo()
   expect(await second.evaluate(el => el.matches(":focus-visible"))).toBe(true)
   expect(await second.evaluate(el => parseFloat(getComputedStyle(el).outlineWidth))).toBeGreaterThan(0)
   // At 200% text, vertical scrolling is allowed; every action remains readable.

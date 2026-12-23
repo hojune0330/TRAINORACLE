@@ -3,7 +3,7 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     align-items: start;
-    gap: 22px;
+    gap: 18px;
     box-sizing: border-box;
     max-width: none;
     padding: 0 var(--track-gutter) 32px;
@@ -34,7 +34,7 @@
     position: relative;
     isolation: isolate;
     container-type: inline-size;
-    margin: -22px calc(-1 * var(--track-gutter)) 0;
+    margin: -18px calc(-1 * var(--track-gutter)) 0;
     background-color: var(--track-sky);
     color: var(--ink);
   }
