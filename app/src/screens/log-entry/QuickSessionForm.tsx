@@ -173,6 +173,7 @@ function QuickSessionFormEditor({
   const outcomes = planLink === undefined ? GENERIC_OUTCOMES : PLANNED_OUTCOMES
   const [step, setStep] = React.useState<QuickStep>(presentation.step)
   const reviewingEdit = React.useRef(false)
+  const formStart = React.useRef<HTMLDivElement>(null)
   const [outcome, setOutcome] = React.useState<Outcome | null>(() => input ? input.outcome : initial?.activityOutcome ?? null)
   const [planExecutionChange, setPlanExecutionChange] = React.useState<PlanExecutionChange | null>(() => input
     ? input.planExecutionChange ?? null : initial?.planExecutionChange ?? null)
@@ -518,7 +519,7 @@ function QuickSessionFormEditor({
 
   const recordSummary = (
       <section className={`quick-log__paper${step !== "saved" ? " quick-log__paper--review" : ""}`} aria-label="현재까지 답한 내용">
-        <div className="quick-log__date">{compactDate(date)} · {dowOf(date)}</div>
+        {step === "saved" && <div className="quick-log__date">{compactDate(date)} · {dowOf(date)}</div>}
         {step === "saved" && planLink !== undefined && <div className="quick-log__plan-source">계획 {planLink.sessionDay}일차 · {planLink.sessionSlot === "AM" ? "오전" : "오후"}</div>}
         <div className="quick-log__ink-stack" aria-live="polite">
           {outcomeLabel === undefined && <span className="quick-log__empty">누르면 여기에 기록돼요.</span>}
@@ -592,14 +593,14 @@ function QuickSessionFormEditor({
       aria-pressed={effortAnswered && rpe === item.value} onClick={() => selectRpe(item.value)}>{item.value}</button>
   )
   return (
-    <div className="quick-log" aria-busy={saving} {...answerActivation}>
+    <div className="quick-log" ref={formStart} aria-busy={saving} {...answerActivation}>
       <fieldset disabled={saving} style={{ border: 0, margin: 0, padding: 0, minWidth: 0 }}>
       <TopBar onBack={goBack} onExit={navigation.exit}>빠르게 기록</TopBar>
       {navigation.dialog}
       <FormFinalizationRecovery recovery={finalization} onBack={draft.back(onBack)} />
       {saving && <p role="status">저장 중이에요.</p>}
       {progress}
-      <TaskFlowStep stepKey={activeQuestion} title={taskTitle} className={progress ? "quick-log__course" : undefined} summary={outcomeLabel === undefined ? undefined : recordSummary}
+      <TaskFlowStep stepKey={activeQuestion} scrollFrom={formStart} title={taskTitle} className={progress ? "quick-log__course" : undefined} summary={outcomeLabel === undefined ? undefined : recordSummary}
         summaryFirst={step === "review"} actions={taskFlowActions} busy={saving} motion={motion}>
       {saveError !== null && <p className="quick-log__error" role="alert">{saveError}</p>}
       <div className="quick-log__stage">
@@ -663,7 +664,7 @@ function QuickSessionFormEditor({
                 )}
               </section>
         )}
-        {step === "review" && outcome !== null && <section>
+        {step === "review" && outcome !== null && <section className="quick-log__review">
           {!performed(outcome) && performed(savedEntry?.activityOutcome ?? null) && <p>쉬거나 건너뛴 기록으로 바꾸면 운동 시간·거리·힘든 정도·몸 상태 응답은 제외돼요.</p>}
             <ExerciseLogSummary log={exerciseLog} />
             {(performed(outcome) || exerciseLog.plannedRepetitions || exerciseLog.plannedSegments || Object.keys(plannedInputs.values).length > 0) && <PlannedRepetitionEditor entryId={entryId} date={date} link={planLink} value={exerciseLog} onChange={setExerciseLog} inputs={plannedInputs} />}
@@ -672,7 +673,7 @@ function QuickSessionFormEditor({
             ? "글은 아직 저장 전이에요. 비밀 메모 보관을 먼저 준비해요."
             : "저장 버튼을 누르면 글도 함께 저장돼요."}</p>}
           {performed(outcome) && painStatus === "SIGNAL_REPORTED" && painLevelsRequireReview(painSignals) && <PainReviewBanner />}
-          <div className="quick-log__choices">
+          <div className="quick-log__choices quick-log__extras">
             {(performed(outcome) || exerciseLog.components.length > 0) && <button type="button" onClick={() => setStep("exercise")}>운동 추가·수정<ChevronRight aria-hidden="true" /></button>}
             <button type="button" onClick={() => setStep("memo")}>{inheritedMemo.text ? "글 수정" : "글 추가"}<FilePenLine aria-hidden="true" /></button>
           </div>

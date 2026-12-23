@@ -52,6 +52,14 @@ export function beginBrowserPopNavigation(): number {
 
 export function isBrowserPopScrollRestoration(): boolean { return restoringPopScroll }
 
+/** A reader closes itself with native Back and only then runs the action chosen
+ * inside it. That action opens a new page, so it must start at its own top. */
+export function continueForwardAfterPop(): void {
+  restoringPopScroll = false
+  if (restorationFrame !== undefined) window.cancelAnimationFrame(restorationFrame)
+  restorationFrame = undefined
+}
+
 export function subscribeBrowserPopNavigation(listener: () => void): () => void {
   popListeners.add(listener)
   return () => { popListeners.delete(listener) }

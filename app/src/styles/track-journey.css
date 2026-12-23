@@ -219,7 +219,23 @@
   }
   .app-shell .task-flow__header .app-heading { font-size: 23px; }
   .app-shell .task-flow.quick-log__course { row-gap: 16px; padding-top: 8px; }
-  .app-shell .quick-log .run-progress { color: var(--brand); }
+  .app-shell .quick-log .run-progress { padding-inline: var(--track-gutter); color: var(--brand); }
+  .app-shell .quick-log__course .task-flow__header .app-heading { margin: 0; }
+  .app-shell .quick-log__course .quick-log__stage { padding-top: 0; }
+  .app-shell .quick-log__course .planned-workout-context { padding-block: 2px 0; }
+  .app-shell .quick-log__course .quick-log__plan-source { margin-top: 0; }
+  .app-shell .quick-log__course .quick-log__paper--review { margin: 0 var(--track-gutter); padding-top: 0; }
+  .app-shell .quick-log__course .quick-log__paper--review .quick-log__ink-stack { margin-top: 0; gap: var(--space-1) var(--space-2); }
+  .app-shell .quick-log__course .quick-log__review .planned-repetition-editor { margin-block: 0; padding-block: 4px; border-top: 0; }
+  .app-shell .quick-log__course .quick-log__review .quick-log__plan-confirm { margin-block: 8px 0; }
+  .app-shell .quick-log__course .quick-log__stage section > p:first-child { margin-top: 0; }
+  .app-shell .quick-log__course .quick-log__safety-actions button { min-height: 52px; font-weight: 690; }
+  .app-shell .quick-log__course > .task-flow__actions .quick-log__primary { flex: 1 1 100%; min-height: 52px; }
+  .app-shell .quick-log__course .quick-log__extras {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(8em, 100%), 1fr));
+    gap: var(--space-2);
+  }
   .app-shell .quick-log .quick-log__stage { padding-inline: var(--track-gutter); }
   .app-shell .task-flow .track-answers {
     display: grid;
@@ -299,6 +315,7 @@
 }
 @media screen and (max-width: 360px) {
   .app-shell .task-flow .track-answers button.app-choice-control { font-size: 15px; gap: 8px; }
+  .app-shell .quick-log__course .track-answers button.app-choice-control { min-height: 56px; padding-block: 6px; }
   .app-shell .quick-log__course .quick-log__effort-pair { font-size: 14px; }
   .app-shell .quick-log__course .quick-log__effort-pair > span { gap: 6px; }
 }

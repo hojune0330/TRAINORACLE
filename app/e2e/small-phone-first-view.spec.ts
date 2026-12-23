@@ -1,0 +1,133 @@
+import { expect, test, type Locator, type Page } from "@playwright/test"
+import { completeQuickPlan, enterPlanWithoutRecord } from "./plan-flow"
+
+// The smallest supported phone. Primary actions must be reachable before any scrolling.
+test.use({ serviceWorkers: "block", viewport: { width: 320, height: 568 } })
+
+test.beforeEach(async ({ page }) => {
+  await page.route("**/*", route => ["127.0.0.1", "localhost"].includes(new URL(route.request().url()).hostname)
+    ? route.continue() : route.abort())
+  await page.goto("/?app=1&uitest=1")
+  await page.getByRole("navigation", { name: "주 탭" }).getByRole("button", { name: "훈련", exact: true }).click()
+})
+
+const storedPlan = (page: Page) => page.evaluate(() => localStorage.getItem("trainoracle.plan-beta.v1"))
+const scrollRegion = (page: Page) => page.locator(".app-scroll-region").first()
+
+/** Fully visible, and not hidden behind the bottom tabs. */
+async function expectReachable(page: Page, target: Locator) {
+  await expect(target).toBeInViewport({ ratio: 1 })
+  const tabs = page.getByRole("navigation", { name: "주 탭" })
+  if (!await tabs.count()) return
+  const [box, bar] = [await target.boundingBox(), await tabs.boundingBox()]
+  expect(box!.y + box!.height).toBeLessThanOrEqual(bar!.y)
+}
+
+test("keeps Back and every answer reachable on each plan question", async ({ page }) => {
+  await enterPlanWithoutRecord(page, "5km")
+  const answer = async (question: string, choices: readonly (string | RegExp)[], pick: string | RegExp) => {
+    await expect(page.getByRole("heading", { name: question })).toBeVisible()
+    await page.waitForTimeout(450) // the settling scroll and the double-tap guard
+    await expectReachable(page, page.getByRole("button", { name: "이전", exact: true }))
+    await expectReachable(page, page.getByRole("button", { name: "직접 설정", exact: true }))
+    for (const choice of choices) await expectReachable(page, page.getByRole("button", { name: choice, exact: typeof choice === "string" }))
+    await page.getByRole("button", { name: pick, exact: typeof pick === "string" }).click()
+  }
+  const experience = /훈련 계획에 맞춰 달려 본 경험/u
+  await answer("지금까지 어떻게 달려왔나요?", [/달리기를 막 시작했어요/u, experience, /빠른 훈련과 쉬운 훈련을 나눠/u], experience)
+  const days = ["3일", "4일", "5일", "6일", "매일"]
+  await expect(page.getByRole("button", { name: "3일", exact: true })).toBeVisible()
+  for (const day of days) {
+    // One line each: a wrapped "3 / 일" makes the button taller than one line of text plus padding.
+    expect(await page.getByRole("button", { name: day, exact: true }).evaluate(element => {
+      const range = document.createRange(); range.selectNodeContents(element)
+      return new Set([...range.getClientRects()].map(rect => Math.round(rect.top))).size
+    })).toBe(1)
+  }
+  await answer("이번 9일 중 며칠 훈련할까요?", days, "3일")
+  const well = /통증은 없고 몸 상태는 평소와 같아요/u
+  await answer("지금 몸은 어때요?", [well, /통증.*부상.*몸 이상이 있거나/u], well)
+  await expect(page.getByRole("button", { name: "이 일정으로 시작", exact: true })).toBeEnabled()
+  expect(await storedPlan(page)).toBeNull()
+})
+
+test("shows the plan, its total time and the start action together before anything is saved", async ({ page }, info) => {
+  await completeQuickPlan(page, { event: "5km" })
+  const start = page.getByRole("button", { name: "이 일정으로 시작", exact: true })
+  await expect(start).toBeEnabled()
+  await page.waitForTimeout(400)
+  await expectReachable(page, start)
+  const map = page.getByRole("group", { name: "날짜별 훈련 미리보기" })
+  const days = map.getByRole("button")
+  await expect(days).toHaveCount(9)
+  await expectReachable(page, days.first())
+  const main = page.getByRole("region", { name: "첫 주요 훈련", exact: true })
+  await expectReachable(page, main.getByText(/전체 구간 합계/u))
+  for (const day of await days.all()) {
+    const box = await day.boundingBox()
+    expect(box!.width).toBeGreaterThanOrEqual(44)
+    expect(box!.height).toBeGreaterThanOrEqual(44)
+  }
+  await page.screenshot({ path: info.outputPath("plan-preview.png") })
+
+  const rest = map.getByRole("button", { name: /휴식/u }).first()
+  // Enlarged text may use more rows, but a day's date and role never spill or split.
+  const spilled = () => map.evaluate(element => [...element.querySelectorAll("button")].filter(day => day.scrollWidth > day.clientWidth + 1
+    || [...day.querySelectorAll<HTMLElement>(".plan-course-map__role")].some(role => role.getBoundingClientRect().height > parseFloat(getComputedStyle(role).lineHeight) * 1.5)).length)
+  expect(await spilled()).toBe(0)
+  await map.evaluate(element => {
+    const nodes = [element, ...element.querySelectorAll<HTMLElement>("*")].filter(node => !(node instanceof SVGElement)) as HTMLElement[]
+    const sizes = nodes.map(node => parseFloat(getComputedStyle(node).fontSize))
+    nodes.forEach((node, index) => node.style.setProperty("font-size", `${sizes[index]! * 2}px`, "important"))
+  })
+  expect(await spilled()).toBe(0)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  await page.screenshot({ path: info.outputPath("plan-preview-double-text.png") })
+  await rest.click()
+  await expect(rest).toHaveAttribute("aria-pressed", "true")
+  await expect(page.getByRole("region", { name: "쉬는 날", exact: true })).toBeVisible()
+  await expect(main).toHaveCount(0)
+  expect(await storedPlan(page)).toBeNull()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+
+  await start.click()
+  await expect.poll(() => storedPlan(page)).not.toBeNull()
+})
+
+test("opens the quick log at its top and keeps Back and Save on screen", async ({ page }, info) => {
+  await completeQuickPlan(page, { event: "5km" })
+  await page.getByRole("button", { name: "이 일정으로 시작", exact: true }).click()
+  const today = page.getByRole("button", { name: /오전 훈련 내용 보기/u }).first()
+  await expect(today).toBeVisible()
+  await scrollRegion(page).evaluate(element => { element.scrollTop = 160 })
+  const origin = await scrollRegion(page).evaluate(element => element.scrollTop)
+  expect(origin).toBeGreaterThan(60)
+  // A plain DOM click keeps the reading position that the reader will remember.
+  await today.evaluate(element => { (element as HTMLElement).focus({ preventScroll: true }); (element as HTMLElement).click() })
+  await page.getByRole("dialog").getByRole("button", { name: "이 훈련 일지 쓰기", exact: true }).click()
+
+  const back = page.getByRole("button", { name: "← 뒤로" })
+  const answer = async (question: string, name: string | RegExp) => {
+    await expect(page.getByRole("heading", { name: question })).toBeInViewport({ ratio: 1 })
+    await page.waitForTimeout(450) // the settling scroll and the double-tap guard
+    await expect(back).toBeInViewport({ ratio: 1 })
+    await page.getByRole("button", { name, exact: typeof name === "string" }).click()
+  }
+  await answer("오늘 운동은 어떻게 됐나요?", "계획대로 마쳤어요")
+  await answer("언제 했나요?", "오전")
+  await answer("몸에는 어느 정도로 느껴졌나요?", /^힘든 정도 4\/10,/u)
+  await answer("운동 후 불편하거나 아픈 곳이 있나요?", "없어요")
+
+  await expect(page.getByRole("heading", { name: "이 내용으로 남길까요?" })).toBeInViewport({ ratio: 1 })
+  await page.waitForTimeout(450)
+  await expect(back).toBeInViewport({ ratio: 1 })
+  const save = page.getByRole("button", { name: "이대로 저장", exact: true })
+  await expect(save).toBeInViewport({ ratio: 1 })
+  expect((await save.boundingBox())!.height).toBeGreaterThanOrEqual(52)
+  await expect(page.getByRole("checkbox", { name: "계획에도 완료 표시 남기기" })).not.toBeChecked()
+  const flag = await page.locator(".run-progress__track > svg").boundingBox()
+  expect(flag!.x + flag!.width).toBeLessThanOrEqual(320 - 16)
+  await page.screenshot({ path: info.outputPath("quick-log-review.png") })
+  await save.click()
+  await expect(page.getByRole("region", { name: "오늘 기록을 남겼어요.", exact: true })).toBeVisible()
+})

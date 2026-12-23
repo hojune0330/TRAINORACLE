@@ -33,6 +33,15 @@ describe("native browser layer history", () => {
     expect(navigation.requestBrowserBackLayer()).toBe(false)
   })
 
+  it("stops treating the page opened from a closing reader as a Back restoration", () => {
+    popTo({ parent: "origin" })
+    expect(navigation.isBrowserPopScrollRestoration()).toBe(true)
+    navigation.continueForwardAfterPop()
+    expect(navigation.isBrowserPopScrollRestoration()).toBe(false)
+    popTo({ parent: "origin" })
+    expect(navigation.isBrowserPopScrollRestoration()).toBe(true)
+  })
+
   it("keeps a guarded screen open when its own Back button requests navigation", () => {
     const close = vi.fn()
     navigation.registerBrowserBackLayer({ id: "guarded-screen", canClose: () => false, onClose: close })
