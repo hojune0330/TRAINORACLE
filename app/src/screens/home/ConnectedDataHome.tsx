@@ -10,12 +10,14 @@ import { accountJournalPreviewEnabled } from "../../domain/account/account-journ
 import type { JournalEntry } from "../../domain/journal-schema"
 import { isoShift } from "../../domain/dates"
 
-type Props = { entries: readonly JournalEntry[]; today: string; onOpenImport?: () => void; onOpenDay?: (date: string, id?: string) => void; onOpenTrends?: () => void }
+type Props = { entries: readonly JournalEntry[]; today: string; onOpenImport?: () => void; onOpenDay?: (date: string, id?: string) => void; onOpenTrends?: () => void
+  /** Entries already shown on today's plan card; the newest-workout row does not repeat them. */
+  shownEntryIds?: ReadonlySet<string> }
 export function ConnectedDataHome(props: Props) {
   const generation = useSyncExternalStore(onLocalJournalScopeChange, localJournalScopeGeneration, () => 0)
   return <ConnectedDataSession key={generation} {...props} />
 }
-function ConnectedDataSession({ entries, today, onOpenImport, onOpenDay }: Props) {
+function ConnectedDataSession({ entries, today, onOpenImport, onOpenDay, shownEntryIds }: Props) {
   const owner = activeLocalAccount()
   const enabled = Boolean(owner && garminIntegrationEnabled() && accountJournalPreviewEnabled() && garminEndpoint())
   const [status, setStatus] = useState<GarminStatus | null>(null)
@@ -71,7 +73,7 @@ function ConnectedDataSession({ entries, today, onOpenImport, onOpenDay }: Props
           : status.connection.lastSyncAt ? "마지막 수신 " + new Date(status.connection.lastSyncAt).toLocaleString("ko-KR", { month: "long", day: "numeric", hour: "numeric", minute: "2-digit" })
           : "아직 받은 운동이 없어요. 이전 운동 가져오기"
         : enabled && !status ? "연결 정보를 불러오고 있어요." : undefined} />}
-    {latest && latestFacts && onOpenDay && <CategoryCard variant="row" category="journal" title="최근 운동 일지" description={latestFacts.length > 1 ? latestFacts.join("  /  ") : latest.date + " 운동 수치와 메모 보기"} onClick={() => onOpenDay(latest.date, latest.id)} />}
+    {latest && latestFacts && onOpenDay && !shownEntryIds?.has(latest.id) && <CategoryCard variant="row" category="journal" title="최근 운동 일지" description={latestFacts.length > 1 ? latestFacts.join("  /  ") : latest.date + " 운동 수치와 메모 보기"} onClick={() => onOpenDay(latest.date, latest.id)} />}
     <ConnectedWeeklyFacts entries={entries} today={today} onOpenDay={onOpenDay}
       garminConnection={enabled && !failed && connected && status?.capability.enabled && status.connection.epoch
         ? [status.connection.epoch, status.connection.lastSyncAt, status.experience?.lastSavedAt].join(":") : null} />

@@ -240,6 +240,8 @@ test("home launch banner opens the game, returns home and stays acknowledged aft
   expect(primaryMemo!.y + primaryMemo!.height).toBeLessThan(notice!.y)
   expect(await noSideScroll(page)).toBe(true)
   await page.screenshot({ path: info.outputPath("home-launch-banner.png"), fullPage: true })
+  await expect(banner.getByRole("button", { name: "게임 라운지 열기" })).toBeHidden()
+  await banner.getByText("게임 라운지에서 한 판 어때요?").click()
   await banner.getByRole("button", { name: "게임 라운지 열기" }).click()
   await expect(page.getByRole("heading", { name: "게임 라운지", exact: true })).toBeVisible()
   await dismissInitialPetHome(page)

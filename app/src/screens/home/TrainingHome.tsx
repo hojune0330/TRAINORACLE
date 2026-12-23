@@ -1,11 +1,13 @@
-import { ChevronRight, LayoutGrid } from "lucide-react"
+import { CheckCircle2, ChevronDown, ChevronRight, LayoutGrid, PenLine } from "lucide-react"
 import { useId, useRef, type ReactNode } from "react"
 import { TrackStart } from "../../components/TrackStart"
 import { ContextualIllustration } from "../../components/ContextualIllustration"
 import { CategoryCard } from "../../components/CategoryCard"
+import { CompanionMotion } from "../../components/CompanionMotion"
 import { CalendarRoleIcon } from "../../components/CalendarTrainingMark"
 import { CategoryShortcuts, type CategoryShortcutItem } from "../../components/CategoryShortcuts"
 import type { HomeSession, TrainingHomeViewModel } from "../../domain/home-view-model"
+import { homeSessionKey, type HomeSessionRecord } from "../../domain/home-session-records"
 import { AppHeading } from "../../components/AppHeading"
 import type { OracleTopicId } from "../../domain/oracle-exploration"
 import { sessionWorkoutNotation } from "../../domain/workout-notation"
@@ -38,6 +40,10 @@ type TrainingHomeProps = {
   readonly onOpenRewards?: () => void
   readonly onOpenNextTraining?: () => void
   readonly onOpenTrainingSession?: (session: HomeSession) => void
+  /** Opens the quick log already linked to this planned session. Nothing is saved by opening it. */
+  readonly onWriteTrainingSession?: (session: HomeSession) => void
+  readonly sessionRecords?: ReadonlyMap<string, HomeSessionRecord>
+  readonly onOpenSessionRecord?: (record: HomeSessionRecord) => void
   readonly safetyNotice?: ReactNode
   readonly announcement?: ReactNode
   readonly oraclePreview?: ReactNode
@@ -55,7 +61,7 @@ type TrainingHomeProps = {
 
 export function TrainingHome({
   model, onWriteLog, onOpenArchive, onOpenToday, onOpenPlan,
-  onOpenOracle, onOpenMore, onOpenContent, onOpenRewards, onOpenTrainingSession,
+  onOpenOracle, onOpenMore, onOpenContent, onOpenRewards, onOpenTrainingSession, onWriteTrainingSession, sessionRecords, onOpenSessionRecord,
   safetyNotice, announcement, accountEntry, recentJournal, installSuggestion, inlineMemo, recordStart, planReadiness = "READY",
   journalReadiness = "READY",
 }: TrainingHomeProps) {
@@ -94,7 +100,8 @@ export function TrainingHome({
       {start ? <TrackStart label="훈련 계획" onStart={start}>오늘은 어떻게<br/>달려볼까요?</TrackStart>
         : !compactTitle && <section className="home-hub__intro" aria-labelledby="home-hub-title">{homeTitle}</section>}
 
-      {!start && <DatedTraining model={model} readiness={planReadiness} onOpenPlan={onOpenPlan} onOpenSession={onOpenTrainingSession} />}
+      {!start && <DatedTraining model={model} readiness={planReadiness} onOpenPlan={onOpenPlan} onOpenSession={onOpenTrainingSession}
+        onWriteSession={onWriteTrainingSession} records={sessionRecords} onOpenRecord={onOpenSessionRecord} />}
       <section className="home-hub__work-area" aria-labelledby="home-record-title">
         <div className="home-hub__section-heading"><AppHeading as="h2" variant="section" id="home-record-title">오늘의 기록</AppHeading>
           {journalReadiness === "READY" && model.todayRecordCount > 0 && <button type="button" onClick={onOpenToday}>남긴 기록 {model.todayRecordCount}개<ChevronRight aria-hidden="true" size={16} /></button>}
@@ -132,7 +139,15 @@ export function TrainingHome({
   )
 }
 
-function DatedTraining({ model, readiness, onOpenPlan, onOpenSession }: { model: TrainingHomeViewModel; readiness: NonNullable<TrainingHomeProps["planReadiness"]>; onOpenPlan?: () => void; onOpenSession?: ((session: HomeSession) => void) | undefined }) {
+function DatedTraining({ model, readiness, onOpenPlan, onOpenSession, onWriteSession, records, onOpenRecord }: {
+  model: TrainingHomeViewModel
+  readiness: NonNullable<TrainingHomeProps["planReadiness"]>
+  onOpenPlan?: () => void
+  onOpenSession?: ((session: HomeSession) => void) | undefined
+  onWriteSession?: ((session: HomeSession) => void) | undefined
+  records?: ReadonlyMap<string, HomeSessionRecord> | undefined
+  onOpenRecord?: ((record: HomeSessionRecord) => void) | undefined
+}) {
   const id = useId()
   const notices: Partial<Record<NonNullable<TrainingHomeProps["planReadiness"]>, string>> = {
     EVIDENCE_REQUIRED: "보관한 계획의 출처 확인이 필요해요. 원본과 진행 기록을 먼저 확인해 주세요.",
@@ -151,15 +166,48 @@ function DatedTraining({ model, readiness, onOpenPlan, onOpenSession }: { model:
     </AppHeading>
     {readiness !== "READY" && readiness !== "EMPTY" ? <p role={readiness === "IDLE" || readiness === "LOADING" || readiness === "PENDING" || readiness === "EVIDENCE_REQUIRED" ? "status" : "alert"}>{notices[readiness]}</p>
       : model.hasPlan === false ? null
-      : <div className="home-hub__training-days">{model.trainingDays?.map((day, index) => <article className="home-hub__training-day" key={day.date} aria-label={`${index === 0 ? "오늘" : "내일"} 훈련`}>
-        {index === 0 && <ContextualIllustration className="home-hub__today-art" size="medium"
-          image={!day.sessions.length ? "plan-notebook" : day.sessions.some(({ session }) => session.role !== "REST") ? "running-shoe" : "preference-refresh"} />}
-        <h3>{index === 0 ? "오늘" : "내일"}<time dateTime={day.date}>{Number(day.date.slice(5, 7))}월 {Number(day.date.slice(8))}일</time></h3>
-        {day.sessions.length === 0 ? <p className="home-hub__training-empty">예정된 훈련이 없어요.</p> : day.sessions.map(({ session, progress }) => <div className={`home-hub__training-slot${session.role === "REST" ? " home-hub__training-slot--rest" : ""}`} key={`${session.day}:${session.slot}`}>
-          <div className="home-hub__training-meta"><span className="home-hub__training-role" data-tone={plannedCalendarTone(session)}><CalendarRoleIcon tone={plannedCalendarTone(session)} />{sessionSlotLabel(session.slot)} · {CALENDAR_TRAINING_LABELS[plannedCalendarTone(session)]}</span>{progress !== null && <strong>{PROGRESS_LABELS[progress as keyof typeof PROGRESS_LABELS] ?? `진행 상태 · ${progress}`}</strong>}</div>
-          {session.role !== "REST" && <><h4>{sessionLabel(session)}</h4><p className="home-hub__training-main">{nextTrainingPrescriptionLabel(session)}</p></>}
-          {session.role !== "REST" && onOpenSession && <button type="button" className="home-hub__text-action" aria-label={`${day.date} ${sessionSlotLabel(session.slot)} 훈련 상세`} onClick={() => onOpenSession(session)}>훈련 상세<ChevronRight size={16} aria-hidden="true" /></button>}
-        </div>)}
-      </article>)}</div>}
+      : <div className="home-hub__training-days">{model.trainingDays?.map((day, index) => {
+        const today = index === 0
+        const work = day.sessions.filter(({ session }) => session.role !== "REST")
+        const recorded = work.flatMap(({ session }) => records?.get(homeSessionKey(session)) ?? [])
+        const finished = today && work.length > 0 && recorded.length === work.length
+        // One main action per day: the first session that still has no journal.
+        const next = today ? work.find(({ session }) => !records?.has(homeSessionKey(session)))?.session : undefined
+        const heading = <h3>{today ? "오늘" : "내일"}<time dateTime={day.date}>{Number(day.date.slice(5, 7))}월 {Number(day.date.slice(8))}일</time></h3>
+        const slots = day.sessions.length === 0 ? <p className="home-hub__training-empty">예정된 훈련이 없어요.</p>
+          : day.sessions.map(({ session, progress }) => {
+            const record = today && session.role !== "REST" ? records?.get(homeSessionKey(session)) : undefined
+            const slot = sessionSlotLabel(session.slot)
+            return <div className={`home-hub__training-slot${session.role === "REST" ? " home-hub__training-slot--rest" : ""}`} key={homeSessionKey(session)}>
+              <div className="home-hub__training-meta"><TrainingRole session={session} />{progress !== null && <strong>{PROGRESS_LABELS[progress as keyof typeof PROGRESS_LABELS] ?? `진행 상태 · ${progress}`}</strong>}</div>
+              {session.role !== "REST" && <><h4>{sessionLabel(session)}</h4><p className="home-hub__training-main">{nextTrainingPrescriptionLabel(session)}</p></>}
+              {record && <p className="home-hub__session-record"><CheckCircle2 size={18} aria-hidden="true" /><span>{record.label}{record.facts && <strong>{record.facts}</strong>}</span></p>}
+              {session.role !== "REST" && <div className="home-hub__session-actions">
+                {record && onOpenRecord && <button type="button" className="home-hub__session-log" aria-label={`${slot} 훈련 기록 보기`} onClick={() => onOpenRecord(record)}>기록 보기<ChevronRight size={18} aria-hidden="true" /></button>}
+                {today && !record && onWriteSession && <button type="button" className="home-hub__session-log" data-primary={session === next || undefined}
+                  aria-label={`${slot} 훈련 기록하기`} onClick={() => onWriteSession(session)}><PenLine size={18} aria-hidden="true" />훈련 기록하기</button>}
+                {onOpenSession && <button type="button" className="home-hub__text-action" aria-label={`${day.date} ${slot} 훈련 상세`} onClick={() => onOpenSession(session)}>훈련 상세<ChevronRight size={16} aria-hidden="true" /></button>}
+              </div>}
+            </div>
+          })
+        const todayHasWork = model.trainingDays?.[0]?.sessions.some(({ session }) => session.role !== "REST") ?? false
+        return <article className="home-hub__training-day" key={day.date} aria-label={`${today ? "오늘" : "내일"} 훈련`}>
+          {today && (finished && recorded.every(record => record.performed)
+            ? <span className="home-hub__today-art home-hub__today-art--done"><CompanionMotion motion="nod" autoPlay size={64} /></span>
+            : <ContextualIllustration className="home-hub__today-art" size="medium"
+              image={!day.sessions.length ? "plan-notebook" : work.length > 0 ? "running-shoe" : "preference-refresh"} />)}
+          {/* Today leads. Tomorrow opens by itself only when today asks for nothing. */}
+          {today || work.length === 0 ? <>{heading}{slots}</>
+            : <details className="home-hub__next-day" open={!todayHasWork}>
+              <summary>{heading}<span className="home-hub__next-day-roles">{day.sessions.map(({ session }) => <TrainingRole key={homeSessionKey(session)} session={session} />)}</span><ChevronDown size={18} aria-hidden="true" /></summary>
+              {slots}
+            </details>}
+        </article>
+      })}</div>}
   </section>
+}
+
+function TrainingRole({ session }: { readonly session: HomeSession }) {
+  const tone = plannedCalendarTone(session)
+  return <span className="home-hub__training-role" data-tone={tone}><CalendarRoleIcon tone={tone} />{sessionSlotLabel(session.slot)} · {CALENDAR_TRAINING_LABELS[tone]}</span>
 }

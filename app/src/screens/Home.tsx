@@ -14,6 +14,7 @@ import { projectStructuredJournalObservations } from "../domain/journal-observat
 import { painLevelsRequireReview } from "../safety/memo-safety"
 import { AccountEntryButton, type AccountEntryMode } from "../components/AccountEntryButton"
 import { TrainingHome } from "./home/TrainingHome"
+import { homeSessionRecords } from "../domain/home-session-records"
 import { LatestJournalDay } from "./home/LatestJournalDay"
 import { LOCAL_JOURNALS_CHANGED } from "../domain/journal-change-events"
 import type { LogEntryType } from "./log-entry/shared"
@@ -27,7 +28,7 @@ import { accountJournalProjectionStatus, readAccountJournalProjection, readCurre
 import { ConnectedDataHome } from "./home/ConnectedDataHome"
 import { ProductAnnouncement } from "../components/ProductAnnouncement"
 import { MINIGAME_ANNOUNCEMENT } from "../domain/product-announcements"
-import { createPlannedSessionLogDraft, type PlannedSessionLink } from "../domain/planned-session-link"
+import { createPlannedSessionLogDraft, type PlannedSessionLink, type PlannedSessionLogDraft } from "../domain/planned-session-link"
 import { companionMotionPoster } from "../domain/training-companions"
 
 export type HomeProps = {
@@ -43,6 +44,7 @@ export type HomeProps = {
   readonly onOpenGuide?: () => void
   readonly onOpenPlan?: () => void
   readonly onOpenNextTraining?: (link: PlannedSessionLink) => void
+  readonly onWritePlannedSessionLog?: (draft: PlannedSessionLogDraft) => void
   readonly onOpenTrends?: () => void
   readonly onOpenImport?: () => void
   readonly onOpenRecords?: () => void
@@ -60,7 +62,7 @@ export type HomeProps = {
 
 export function Home({
   onWriteLog, onOpenDay, onOpenArchive, onOpenGuide, onOpenPlan,
-  onOpenNextTraining, onOpenTrends, onOpenImport, onOpenRecords, onOpenOracle, oraclePreview, oraclePreviewLabel, onOpenMore, onOpenMinigame, onOpenAccount, onOpenContent, onOpenRewards,
+  onOpenNextTraining, onWritePlannedSessionLog, onOpenTrends, onOpenImport, onOpenRecords, onOpenOracle, oraclePreview, oraclePreviewLabel, onOpenMore, onOpenMinigame, onOpenAccount, onOpenContent, onOpenRewards,
   introductionAllowed = true, onJournalSaved, memoReceipt, memoNotice, onMemoSaved, onOpenMemoRecord, onDecorateMemo,
 }: HomeProps) {
   const [, setRevision] = React.useState(0)
@@ -112,6 +114,7 @@ export function Home({
       ? baseModel.analysisSummary
       : "이번 주 " + toDateDistance.week.totalKm + "km · 직접 입력 " + toDateDistance.week.includedSourceCount + "건",
   }
+  const sessionRecords = homePlan === null || journalSnapshot.status !== "READY" ? undefined : homeSessionRecords(entries, homePlan, today)
   const painReviewDates = recentPainReviewDates(analysisEntries, today)
   const needsPainCheck = adjustedPlan?.progress.some(item => item.state === "PAIN_CHECKIN") ?? false
   const storageStatus = accountJournalProjectionStatus()
@@ -167,6 +170,12 @@ export function Home({
     }
     onOpenPlan?.()
   }
+  const writeTrainingSession = (session: HomeSession) => {
+    const draft = homePlan === null ? null : createPlannedSessionLogDraft<HomeSession>(homePlan, session, new Date().toISOString())
+    if (draft !== null) onWritePlannedSessionLog?.(draft)
+    // A plan whose identity cannot be confirmed never receives a linked record.
+    else onOpenPlan?.()
+  }
 
   return (
     <div className="training-home-screen">
@@ -183,10 +192,11 @@ export function Home({
           && (!accountPlansEnabled() || accountPlanSnapshot?.status === "READY" || accountPlanSnapshot?.status === "EMPTY")}
         journalReadiness={journalSnapshot.status}
         safetyNotice={safetyNotice}
-        announcement={onOpenMinigame && <ProductAnnouncement notice={MINIGAME_ANNOUNCEMENT} onOpen={onOpenMinigame} />}
+        announcement={onOpenMinigame && <ProductAnnouncement folded notice={MINIGAME_ANNOUNCEMENT} onOpen={onOpenMinigame} />}
         oraclePreview={oraclePreview}
         oraclePreviewLabel={oraclePreviewLabel}
-        recordStart={<ConnectedDataHome entries={journalSnapshot.status === "READY" ? entries : []} today={today} onOpenImport={onOpenImport} onOpenDay={onOpenDay} onOpenTrends={onOpenTrends} />}
+        recordStart={<ConnectedDataHome entries={journalSnapshot.status === "READY" ? entries : []} today={today} onOpenImport={onOpenImport} onOpenDay={onOpenDay} onOpenTrends={onOpenTrends}
+          shownEntryIds={sessionRecords && new Set([...sessionRecords.values()].flatMap(record => record.entryId ?? []))} />}
         onWriteLog={onWriteLog}
         onOpenArchive={onOpenArchive}
         onOpenToday={onOpenDay === undefined ? onOpenArchive : () => onOpenDay(today)}
@@ -194,6 +204,9 @@ export function Home({
         onOpenPlan={onOpenPlan}
         onOpenNextTraining={openNextTraining}
         onOpenTrainingSession={openTrainingSession}
+        onWriteTrainingSession={onWritePlannedSessionLog && !needsPlanReview && journalSnapshot.status === "READY" ? writeTrainingSession : undefined}
+        sessionRecords={sessionRecords}
+        onOpenSessionRecord={onOpenDay && (record => onOpenDay(record.date, record.entryId))}
         onOpenOracle={onOpenOracle}
         onOpenTrends={onOpenTrends}
         onOpenMore={onOpenMore}

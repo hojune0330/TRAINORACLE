@@ -710,7 +710,7 @@ export function AppShell({ multiPlanRuntime, systemStatus }: {
         confirmedSaveEffects.current = { ...confirmedSaveEffects.current, rewardMessage, rewardRetry: !summary }
       }
       setSavedToast(current => current?.rewardMessage === JOURNAL_REWARD_MESSAGE.PENDING || current?.rewardRetry
-        ? { ...current, rewardMessage, rewardRetry: !summary, rewardLoading: false } : current)
+        ? { ...current, rewardMessage, rewardRetry: !summary, rewardLoading: false, rewardPending: false } : current)
       // A failed summary read is retryable; never resubmit the journal or award.
       if (summary) pendingReward.current = null
     }
@@ -828,7 +828,8 @@ export function AppShell({ multiPlanRuntime, systemStatus }: {
       // All form onDone contracts return only after a confirmed device/account
       // save; pending and conflict results stay in the form recovery flow.
       setSavedToast({ count: localOnlyCount(), phase: "enter", receipt, reviewMessage, storageMessage,
-        storageStatus: "CONFIRMED", savedJournal: { id: savedEntry.id, date: savedEntry.date, kind: savedEntry.kind }, rewardMessage, rewardRetry, completionAlreadyShown })
+        storageStatus: "CONFIRMED", savedJournal: { id: savedEntry.id, date: savedEntry.date, kind: savedEntry.kind }, rewardMessage, rewardRetry,
+        rewardPending: rewardMessage === JOURNAL_REWARD_MESSAGE.PENDING, completionAlreadyShown })
       const intent = oracleInputRef.current
       if (reviewMessage === undefined && intent?.inputKind === "log" && intent.owner === activeLocalAccount()) {
         if (intent.historyToken && window.history.state?.[ORACLE_LOG_HISTORY_KEY] === intent.historyToken) window.history.back()
@@ -1363,7 +1364,8 @@ export function AppShell({ multiPlanRuntime, systemStatus }: {
     runViewTransition(tabMotion(v.tab, "log"), () => {
       if (v.tab !== "log") {
         const origin = captureRecordingOrigin(entryType !== "choose")
-        const plannedLink = plannedView?.journalDraft?.returnTab === "plan" ? plannedView.journalDraft.plannedSessionLink : undefined
+        // Only the plan reader reopens on a session; a log started from Home returns to Home.
+        const plannedLink = v.tab === "plan" && plannedView?.journalDraft?.returnTab === "plan" ? plannedView.journalDraft.plannedSessionLink : undefined
         recordingOrigin.current = plannedLink
           ? { ...origin, view: { ...origin.view, returnToSession: plannedLink } }
           : origin
@@ -1687,6 +1689,7 @@ export function AppShell({ multiPlanRuntime, systemStatus }: {
           onOpenImport={openImport}
           onOpenRecords={() => openOverlay({ kind: "athlete-records", initialPurpose: "PERSONAL_BEST" })}
           onWriteLog={(entryType) => startRecording(entryType)}
+          onWritePlannedSessionLog={(draft) => startRecording("quick-session", viewForPlannedSessionDraft(v, draft))}
           onOpenDay={(date, entryId) => runViewTransition("push", () => {
             setHomeDetailOrigin("home")
             setV(s => ({ ...s, detailDate: date, detailEntryId: entryId }))
@@ -1853,7 +1856,8 @@ export function AppShell({ multiPlanRuntime, systemStatus }: {
           // notice now, so Back/closing never withholds confirmed reward status.
           setSavedToast({ count: localOnlyCount(), phase: "enter", receipt: createSavedFactReceipt(entry),
             storageStatus: "CONFIRMED", savedJournal: { id: entry.id, date: entry.date, kind: entry.kind }, reviewMessage, storageMessage,
-            rewardMessage: reward.rewardMessage, rewardRetry: reward.rewardRetry, completionAlreadyShown: true })
+            rewardMessage: reward.rewardMessage, rewardRetry: reward.rewardRetry,
+            rewardPending: reward.rewardMessage === JOURNAL_REWARD_MESSAGE.PENDING, completionAlreadyShown: true })
         }}
         onDone={(picked, savedEntry, reviewMessage, storageMessage) => {
           if (v.entryType === "choose") {

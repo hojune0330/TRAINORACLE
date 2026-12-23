@@ -16,14 +16,17 @@ const plan: HomePlan = { intake: { startDate: "2026-10-27" }, activePlan: { sess
 beforeEach(async () => { localStorage.clear(); setActiveLocalAccount(null); await initializeCanonicalJournalFixture() })
 afterEach(() => { cleanup(); setActiveLocalAccount(null); vi.restoreAllMocks(); vi.useRealTimers() })
 
-it("shows both dates, all AM/PM slots, rest and recorded progress without clicks", () => {
+it("leads with today and keeps tomorrow one tap away, with every slot, rest and progress", () => {
   const model = buildTrainingHomeViewModel([], [], plan, "2026-10-27")
   render(<TrainingHome model={model} />)
   const today = screen.getByRole("article", { name: "오늘 훈련" })
   const tomorrow = screen.getByRole("article", { name: "내일 훈련" })
   expect(today).toHaveTextContent(/오전.*휴식.*오후.*완료/s)
   expect(today).toHaveTextContent("전체 20–30분")
-  expect(tomorrow).toHaveTextContent("전체 20–30분")
+  expect(within(tomorrow).getByText("오후 · 기본", { selector: "summary *" })).toBeVisible()
+  expect(within(tomorrow).getByText(/전체 20–30분/)).not.toBeVisible()
+  fireEvent.click(tomorrow.querySelector("summary")!)
+  expect(within(tomorrow).getByText(/전체 20–30분/)).toBeVisible()
   expect(model.trainingDays?.[0]?.sessions).toHaveLength(2)
   expect(model.nextTraining?.date).toBe("2026-10-28")
 })
@@ -33,10 +36,43 @@ it("opens the selected dated session while leaving its MAIN visible and unchange
   const model = buildTrainingHomeViewModel([], [], plan, "2026-10-27")
   const original = JSON.stringify(model)
   render(<TrainingHome model={model} onOpenTrainingSession={open} />)
+  fireEvent.click(screen.getByRole("article", { name: "내일 훈련" }).querySelector("summary")!)
   fireEvent.click(screen.getByRole("button", { name: "2026-10-28 오후 훈련 상세" }))
   expect(open).toHaveBeenCalledWith(plan.activePlan.sessions[2])
   expect(within(screen.getByRole("article", { name: "내일 훈련" })).getByText(/전체 20–30분/)).toBeVisible()
   expect(JSON.stringify(model)).toBe(original)
+})
+
+it("opens tomorrow by itself only when today asks for nothing", () => {
+  const model = buildTrainingHomeViewModel([], [], { ...plan, activePlan: { sessions: [rest, { ...work, day: 2 }] } }, "2026-10-27")
+  render(<TrainingHome model={model} />)
+  expect(within(screen.getByRole("article", { name: "내일 훈련" })).getByText(/전체 20–30분/)).toBeVisible()
+})
+
+it("offers one main log action for today's first unrecorded session and none for rest or tomorrow", () => {
+  const am = { ...work, slot: "AM" } as const
+  const model = buildTrainingHomeViewModel([], [], { ...plan, activePlan: { sessions: [am, work, { ...work, day: 2 }] }, progress: [] }, "2026-10-27")
+  const write = vi.fn(), open = vi.fn()
+  const view = render(<TrainingHome model={model} onWriteTrainingSession={write} />)
+  const buttons = screen.getAllByRole("button", { name: /훈련 기록하기$/ })
+  expect(buttons.map(button => [button.getAttribute("aria-label"), button.dataset.primary])).toEqual([["오전 훈련 기록하기", "true"], ["오후 훈련 기록하기", undefined]])
+  fireEvent.click(buttons[1]!)
+  expect(write).toHaveBeenCalledExactlyOnceWith(work)
+  const record = { label: "수행 기록 있음", facts: "8 km, 42분", performed: true, date: "2026-10-27", entryId: "am-entry" }
+  view.rerender(<TrainingHome model={model} onWriteTrainingSession={write} sessionRecords={new Map([["1:AM", record]])} onOpenSessionRecord={open} />)
+  expect(screen.queryByRole("button", { name: "오전 훈련 기록하기" })).toBeNull()
+  expect(screen.getByText("8 km, 42분")).toBeVisible()
+  expect(screen.getByRole("button", { name: "오후 훈련 기록하기" })).toHaveAttribute("data-primary", "true")
+  expect(document.querySelector(".companion-motion")).toBeNull()
+  fireEvent.click(screen.getByRole("button", { name: "오전 훈련 기록 보기" }))
+  expect(open).toHaveBeenCalledExactlyOnceWith(record)
+})
+
+it.each([[true, "수행 기록 있음"], [false, "몸 상태 확인 기록 있음"]])("greets a finished day only when it was performed without a body warning (%s)", (performed, label) => {
+  const model = buildTrainingHomeViewModel([], [], { ...plan, progress: [] }, "2026-10-27")
+  render(<TrainingHome model={model} sessionRecords={new Map([["1:PM", { label, facts: null, performed, date: "2026-10-27" }]])} />)
+  expect(screen.getByText(label)).toBeVisible()
+  expect(document.querySelector(".companion-motion") !== null).toBe(performed)
 })
 
 it("distinguishes missing dated sessions, no plan and evidence-required plans", () => {

@@ -131,3 +131,45 @@ test("opens the quick log at its top and keeps Back and Save on screen", async (
   await save.click()
   await expect(page.getByRole("region", { name: "오늘 기록을 남겼어요.", exact: true })).toBeVisible()
 })
+
+test("logs today's planned session from Home and comes back to its record", async ({ page }, info) => {
+  await completeQuickPlan(page, { event: "5km" })
+  await page.getByRole("button", { name: "이 일정으로 시작", exact: true }).click()
+  await expect.poll(() => storedPlan(page)).not.toBeNull()
+  const home = page.getByRole("navigation", { name: "주 탭" }).getByRole("button", { name: "홈", exact: true })
+  await home.click()
+  const today = page.getByRole("article", { name: "오늘 훈련" })
+  const log = today.getByRole("button", { name: "오전 훈련 기록하기", exact: true })
+  await expectReachable(page, log)
+  expect((await log.boundingBox())!.height).toBeGreaterThanOrEqual(52)
+  await expect(today.getByRole("button", { name: "오전 훈련 기록 보기" })).toHaveCount(0)
+  const before = await storedPlan(page)
+
+  // Opening the log saves nothing, and Back returns to Home rather than the plan reader.
+  await log.click()
+  await expect(page.getByRole("heading", { name: "오늘 운동은 어떻게 됐나요?" })).toBeInViewport({ ratio: 1 })
+  await page.goBack()
+  await expectReachable(page, log)
+
+  await log.click()
+  const answer = async (name: string | RegExp) => {
+    await page.waitForTimeout(450) // the settling scroll and the double-tap guard
+    await page.getByRole("button", { name, exact: typeof name === "string" }).click()
+  }
+  for (const name of ["계획대로 마쳤어요", "오전", /^힘든 정도 4\/10,/u, "없어요", "이대로 저장"]) await answer(name)
+  await page.getByRole("region", { name: "오늘 기록을 남겼어요.", exact: true }).getByRole("button", { name: "완료", exact: true }).click()
+
+  await expect(today.getByText("수행 기록 있음")).toBeVisible()
+  await expectReachable(page, today.getByRole("button", { name: "오전 훈련 기록 보기", exact: true }))
+  await expect(log).toHaveCount(0)
+  // The result screen already showed this receipt.
+  await expect(page.locator(".saved-toast")).toHaveCount(0)
+  // A log never marks the plan as done by itself.
+  expect(await storedPlan(page)).toBe(before)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  await page.screenshot({ path: info.outputPath("home-after-log.png") })
+  await today.getByRole("button", { name: "오전 훈련 기록 보기", exact: true }).click()
+  await expect(page.getByRole("region", { name: /^훈련 · 계획대로 완료/u })).toBeVisible()
+  await page.getByRole("button", { name: "홈으로 돌아가기", exact: true }).click()
+  await expect(today).toBeVisible()
+})
