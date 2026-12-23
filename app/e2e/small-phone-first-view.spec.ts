@@ -287,6 +287,35 @@ test("returns from editing or adding on a day opened from Home to that day, then
   }
 })
 
+test("shows this month beside last month first and links a month to its records", async ({ page }, info) => {
+  await page.clock.setFixedTime(new Date(2026, 8, 15, 12))
+  await page.evaluate(() => localStorage.setItem("to-local-journal.journal.v2", JSON.stringify([["2026-09-10", "12"], ["2026-08-15", "8"], ["2026-08-28", "20"]].map(([date, distanceKm]) => ({
+    id: `synthetic-${date}`, kind: "post-session", date, savedAt: `${date}T00:10:00.000Z`, syncState: "local", system: "base", title: "", distanceKm, durationMin: "", avgPace: "", rpe: 0, memo: "",
+    fieldProvenance: { distanceKm: { provenance: "EXPLICIT" } } })))))
+  await page.goto("/?app=1&uitest=1&fresh=analysis")
+  await page.getByRole("navigation", { name: "주 탭" }).getByRole("button", { name: "오라클", exact: true }).click()
+  await expectReachable(page, page.getByText("12 km", { exact: true }).first())
+  await expectReachable(page, page.getByText("8월 15일까지는 8 km, 지금은 4 km 더 달렸어요.", { exact: true }))
+  await page.screenshot({ path: info.outputPath("analysis.png") })
+  const month = page.getByRole("button", { name: "8월 근거 보기", exact: true })
+  // At twice the text size the row keeps its bar, value and arrow inside.
+  const inside = () => month.evaluate(element => element.scrollWidth <= element.clientWidth + 1
+    && element.querySelector(".oracle-report__track")!.getBoundingClientRect().width >= 20)
+  expect(await inside()).toBe(true)
+  await month.evaluate(element => { element.style.setProperty("font-size", `${parseFloat(getComputedStyle(element).fontSize) * 2}px`, "important") })
+  expect(await inside()).toBe(true)
+  await month.evaluate(element => { element.style.removeProperty("font-size") })
+  expect((await month.boundingBox())!.height).toBeGreaterThanOrEqual(44)
+  await month.click()
+  await page.getByRole("button", { name: "8월 기록 2건 보기", exact: true }).click()
+  await expect(page.getByRole("heading", { name: "8월 근거", exact: true })).toBeInViewport()
+  await page.getByRole("button", { name: "2026-08-28 운동 일지 보기", exact: true }).click()
+  await expect(page.locator(".oracle-report")).not.toBeVisible()
+  await page.goBack()
+  await expect(month).toHaveAttribute("aria-pressed", "true")
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+})
+
 test("keeps a file problem and the save action on screen while importing", async ({ page }, info) => {
   await page.getByRole("navigation", { name: "주 탭" }).getByRole("button", { name: "기록하기", exact: true }).click()
   await page.getByRole("button", { name: "운동 가져오기", exact: true }).click()

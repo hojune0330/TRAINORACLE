@@ -106,6 +106,41 @@ describe("common calendar-month Oracle report", () => {
     expect(screen.getByText("누적 거리").nextElementSibling).toHaveTextContent("20 km")
   })
 
+  it("puts this month beside the same dates last month and its months before the counted evidence", () => {
+    const at = (date: string, distanceKm: string): JournalEntry => ({ id: date, kind: "post-session", date, savedAt: `${date}T08:00:00Z`, syncState: "local",
+      system: "base", title: "", memo: "", distanceKm, durationMin: "", avgPace: "", rpe: 0, fieldProvenance: { distanceKm: { provenance: "EXPLICIT" } } })
+    const show = (entries: readonly JournalEntry[], months: 3 | 6 = 3) => <OracleReport view="summary" selection={{ source: "my", months, metric: "DISTANCE_KM" }}
+      report={buildOracleReport({ source: "my", months, today: "2026-09-15", entries })} onSelectionChange={vi.fn()} readState="ready" hasSavedEntries />
+    const now = () => screen.getByRole("region", { name: "이번 달과 지난달 거리" })
+    const { rerender, container } = render(show([at("2026-09-10", "12"), at("2026-08-15", "8"), at("2026-08-16", "20")]))
+    expect(now()).toHaveTextContent("9월 15일까지 달린 거리12 km8월 15일까지는 8 km, 지금은 4 km 더 달렸어요.")
+    expect(now()).toAppearBefore(screen.getByRole("group", { name: "근거를 볼 월 선택" }))
+    expect(screen.getByRole("group", { name: "근거를 볼 월 선택" })).toAppearBefore(screen.getByLabelText("기간 핵심 수치"))
+    // An unclassified training type is not a problem with the distance shown here.
+    expect(container.querySelector(".oracle-report__partial")).toBeNull()
+    rerender(show([at("2026-09-10", "5"), at("2026-08-15", "8")]))
+    expect(now()).toHaveTextContent("지금은 3 km 적어요.")
+    rerender(show([at("2026-09-10", "8"), at("2026-08-15", "8")]))
+    expect(now()).toHaveTextContent("8월 15일까지와 같은 거리예요.")
+    rerender(show([at("2026-09-10", "8")]))
+    expect(now()).toHaveTextContent("8월 15일까지는 거리 기록이 없어요.")
+    rerender(show([at("2026-08-10", "8")]))
+    expect(now()).toHaveTextContent("아직 없어요8월 15일까지는 8 km였어요.")
+    rerender(show([at("2026-07-10", "8")]))
+    expect(screen.queryByRole("region", { name: "이번 달과 지난달 거리" })).toBeNull()
+  })
+
+  it("offers the longer period directly when only the recent months are empty", () => {
+    const changed = vi.fn()
+    render(<Harness source="my" months={3} entries={[{ ...scenario.entries.find(entry => entry.kind === "post-session")!, date: "2026-05-10" }]} onChange={changed} />)
+    expect(screen.getByRole("heading", { name: "이 기간은 비어 있어요" })).toBeVisible()
+    expect(screen.queryByRole("region", { name: "첫 운동 기록" })).toBeNull()
+    fireEvent.click(screen.getByRole("button", { name: "최근 6개월 보기" }))
+    expect(changed).toHaveBeenLastCalledWith(expect.objectContaining({ source: "my", months: 6 }))
+    expect(screen.queryByRole("heading", { name: "이 기간은 비어 있어요" })).toBeNull()
+    expect(screen.queryByRole("button", { name: "최근 6개월 보기" })).toBeNull()
+  })
+
   it("keeps the selected month and expanded evidence unchanged when reselecting the active source", () => {
     const changed = vi.fn()
     const { container } = render(<Harness selectedMonth="2026-04" evidenceExpanded onChange={changed} />)
