@@ -232,7 +232,10 @@ describe("AppShell journal archive routing", () => {
     expect(screen.getByRole("button", { name: "운동 내용도 기록하기" })).toBeVisible()
     expect(screen.getByRole("button", { name: "일지" })).toBeVisible()
     expect(screen.queryByRole("button", { name: "오늘 방문 확인 +1P" })).not.toBeInTheDocument()
-    const decorate = screen.getByRole("button", { name: "일지 꾸미기" })
+    // An empty app asks one question first; decorating waits in More.
+    expect(screen.queryByRole("button", { name: "일지 꾸미기" })).toBeNull()
+    await user.click(screen.getByRole("button", { name: "더보기" }))
+    const decorate = await screen.findByRole("button", { name: "일지 꾸미기" })
     expect(decorate).toBeVisible()
     expect(decorate.closest("details")).toBeNull()
     expect(screen.queryByLabelText(/오라클 포인트/u)).not.toBeInTheDocument()

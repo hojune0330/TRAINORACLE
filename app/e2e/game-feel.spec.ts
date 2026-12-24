@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test"
+import { firstQuestion } from "./home"
 
 test.use({ serviceWorkers: "block" })
 test.beforeEach(async ({ page, baseURL }) => {
@@ -92,3 +93,20 @@ test("a held answer goes down without moving its neighbours, and stays still whe
   expect(await hold()).toBe(0)
   await expect(choices).toBeVisible()
 })
+
+for (const [width, height] of [[320, 568], [740, 360], [768, 1024], [1440, 900]] as const) {
+  test(`the first question and both answers fit one ${width}x${height} view and arrow keys walk them`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    await page.goto("/?app=1")
+    const answers = firstQuestion(page).getByRole("button")
+    await expect(answers).toHaveCount(2)
+    for (const answer of await answers.all()) await expect(answer).toBeInViewport({ ratio: 1 })
+    const region = page.locator(".app-scroll-region")
+    await expect.poll(() => region.evaluate(el => el.scrollHeight - el.clientHeight)).toBe(0)
+    await answers.first().focus()
+    await page.keyboard.press("ArrowRight")
+    await expect(answers.last()).toBeFocused()
+    await page.keyboard.press("Enter")
+    await expect(page.getByRole("heading", { name: "오늘 운동은 어떻게 됐나요?" })).toBeVisible()
+  })
+}

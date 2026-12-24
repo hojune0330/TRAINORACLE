@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test"
+import { openHomeWithOneRun } from "./home"
 import { advanceTreadmill, nearestHazard, newTreadmillRun, treadmillCommand, treadmillAidStop, TREADMILL_STAGES } from "../src/domain/minigame/treadmill"
 import type { TreadmillStage, TreadmillState } from "../src/domain/minigame/treadmill"
 import { tourCity, tourStages } from "../src/domain/minigame/tour"
@@ -232,7 +233,7 @@ test("gestures release on cancellation and never cross pause or menu boundaries"
 
 test("home launch banner opens the game, returns home and stays acknowledged after reload", async ({ page }, info) => {
   await page.route("**/*", route => new URL(route.request().url()).hostname === "127.0.0.1" ? route.continue() : route.abort())
-  await page.goto("/?app=1")
+  await openHomeWithOneRun(page)
   const banner = page.getByRole("complementary", { name: "새 소식" })
   await expect(banner).toBeVisible()
   const primaryMemo = await page.getByRole("textbox", { name: "오늘의 메모", exact: true }).boundingBox()
@@ -262,7 +263,7 @@ test("home launch banner opens the game, returns home and stays acknowledged aft
 
 test("closing the launch banner preserves the journal action and stays closed", async ({ page }) => {
   await page.route("**/*", route => new URL(route.request().url()).hostname === "127.0.0.1" ? route.continue() : route.abort())
-  await page.goto("/?app=1")
+  await openHomeWithOneRun(page)
   await page.getByRole("button", { name: "게임 라운지 안내 닫기" }).click()
   await expect(page.getByRole("textbox", { name: "오늘의 메모", exact: true })).toBeVisible()
   await page.reload()

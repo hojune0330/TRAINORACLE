@@ -1,5 +1,5 @@
 import { CheckCircle2, ChevronDown, ChevronRight, LayoutGrid, PenLine } from "lucide-react"
-import { useId, useRef, type ReactNode } from "react"
+import { useId, useRef, useState, type ReactNode } from "react"
 import { TrackStart } from "../../components/TrackStart"
 import { ContextualIllustration } from "../../components/ContextualIllustration"
 import { CategoryCard } from "../../components/CategoryCard"
@@ -53,6 +53,10 @@ type TrainingHomeProps = {
   readonly recentJournal?: ReactNode
   readonly installSuggestion?: ReactNode
   readonly inlineMemo?: ReactNode
+  /** An unfinished or just saved memo stays on screen even when the app is otherwise empty. */
+  readonly memoInUse?: boolean
+  /** Account facts and connection problems are never hidden behind the first question. */
+  readonly keepRecordStart?: boolean
   readonly planReadiness?: AccountPlanStatus | "ERROR" | "EVIDENCE_REQUIRED"
   readonly journalReadiness?: CalendarReadiness
   readonly introductionAllowed?: boolean
@@ -62,7 +66,7 @@ type TrainingHomeProps = {
 export function TrainingHome({
   model, onWriteLog, onOpenArchive, onOpenToday, onOpenPlan,
   onOpenOracle, onOpenMore, onOpenContent, onOpenRewards, onOpenTrainingSession, onWriteTrainingSession, sessionRecords, onOpenSessionRecord,
-  safetyNotice, announcement, accountEntry, recentJournal, installSuggestion, inlineMemo, recordStart, planReadiness = "READY",
+  safetyNotice, announcement, accountEntry, recentJournal, installSuggestion, inlineMemo, memoInUse = false, keepRecordStart = false, recordStart, planReadiness = "READY",
   journalReadiness = "READY",
 }: TrainingHomeProps) {
   // The model requests the first-record example only when no dated journal is visible.
@@ -70,6 +74,9 @@ export function TrainingHome({
   const welcome = model.homeMode === "WELCOME"
   const title = useRef<HTMLHeadingElement>(null)
   const start = welcome && !model.hasPlan && (planReadiness === "READY" || planReadiness === "EMPTY") && journalReadiness === "READY" && !safetyNotice && onOpenPlan
+  // Once touched, the memo never disappears under the person writing it.
+  const [memoTouched, setMemoTouched] = useState(false)
+  const memoHidden = Boolean(start) && !memoInUse && !memoTouched
   const compactTitle = model.hasPlan
   const homeTitle = <AppHeading ref={title} tabIndex={-1} id="home-hub-title" variant="hero" accent className="sr-only">훈련과 기록</AppHeading>
   const analysisEntry = onOpenOracle && <button type="button" className="category-shortcut" data-category="oracle" aria-label="경기 기록 비교" onClick={() => onOpenOracle("level")}>
@@ -97,7 +104,7 @@ export function TrainingHome({
       </header>
       {safetyNotice}
 
-      {start ? <TrackStart label="훈련 계획" onStart={start}>오늘은 어떻게<br/>달려볼까요?</TrackStart>
+      {start ? <TrackStart onStart={start} onRecord={onWriteLog && (() => onWriteLog("quick-session"))}>오늘은 뭐부터 할까요?</TrackStart>
         : !compactTitle && <section className="home-hub__intro" aria-labelledby="home-hub-title">{homeTitle}</section>}
 
       {!start && <DatedTraining model={model} readiness={planReadiness} onOpenPlan={onOpenPlan} onOpenSession={onOpenTrainingSession}
@@ -107,16 +114,16 @@ export function TrainingHome({
           {journalReadiness === "READY" && model.todayRecordCount > 0 && <button type="button" onClick={onOpenToday}>남긴 기록 {model.todayRecordCount}개<ChevronRight aria-hidden="true" size={16} /></button>}
         </div>
         {journalReadiness === "READY" && model.briefing !== "" && <p className="home-hub__briefing" aria-label="오늘 기록 요약">{model.briefing}</p>}
-        <div className="home-hub__record-options">
-          {onWriteLog && <button type="button" className="home-hub__workout-entry track-control" data-category="record"
+        {(!start || keepRecordStart) && <div className="home-hub__record-options">
+          {!start && onWriteLog && <button type="button" className="home-hub__workout-entry track-control" data-category="record"
             aria-label="운동 내용도 기록하기" onClick={() => onWriteLog("quick-session")}>
             <ContextualIllustration image="record-stopwatch" />
             <span>운동 기록하기</span>
             <ChevronRight size={16} aria-hidden="true" />
           </button>}
           {recordStart}
-        </div>
-        {inlineMemo}
+        </div>}
+        <div hidden={memoHidden} onFocusCapture={() => setMemoTouched(true)}>{inlineMemo}</div>
       </section>
 
       {model.homeMode !== "WELCOME" && hasJournalHistory && <section className="home-hub__summary">
@@ -128,12 +135,12 @@ export function TrainingHome({
         {!recentJournal && <CategoryCard variant="row" category="journal" title="최근 기록" description={model.journalSummary} onClick={onOpenArchive} />}
       </section>}
 
-      {(analysisEntry || shortcuts.length > 0) && <div className="track-shortcuts">
+      {!start && (analysisEntry || shortcuts.length > 0) && <div className="track-shortcuts">
         {analysisEntry}
         <CategoryShortcuts className="home-hub__shortcuts" label="홈 바로가기" items={shortcuts} />
       </div>}
 
-      {(announcement || installSuggestion) && <aside className="home-hub__announcements" aria-label="소식과 설치 안내">{announcement}{installSuggestion}</aside>}
+      {!start && (announcement || installSuggestion) && <aside className="home-hub__announcements" aria-label="소식과 설치 안내">{announcement}{installSuggestion}</aside>}
 
     </div>
   )

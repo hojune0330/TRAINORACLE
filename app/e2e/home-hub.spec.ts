@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test"
+import { openHomeWithOneRun } from "./home"
 
 test.use({ serviceWorkers: "block", contextOptions: { reducedMotion: "reduce" } })
 
@@ -62,9 +63,19 @@ test("groups a busy day into one compact destination alongside oracle exploratio
 
 test("keeps optional destinations discoverable and returns to home without clipping enlarged text", async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 375, height: 667 })
-  await page.goto("/?app=1&uitest=1")
+  await openHomeWithOneRun(page)
   await page.evaluate(() => document.fonts.ready)
-  await expect(page.getByRole("textbox", { name: "오늘의 메모", exact: true })).toBeInViewport({ ratio: 1 })
+  const memo = page.getByRole("textbox", { name: "오늘의 메모", exact: true })
+  await expect(memo).toBeInViewport({ ratio: 1 })
+  // Keyboard order follows the screen: the plan, both ways to record, then the memo.
+  await page.getByRole("button", { name: "훈련 계획", exact: true }).focus()
+  for (const name of ["운동 내용도 기록하기", "운동 가져오기"]) {
+    await page.keyboard.press("Tab")
+    await expect(page.getByRole("button", { name, exact: true })).toBeFocused()
+  }
+  await page.keyboard.press("Tab")
+  await expect(memo).toBeFocused()
+  expect(await memo.evaluate(el => el.matches(":focus-visible") && parseFloat(getComputedStyle(el).outlineWidth) > 0)).toBe(true)
   for (const name of ["운동 내용도 기록하기", "훈련 계획"]) {
     const button = page.getByRole("button", { name, exact: true })
     await button.scrollIntoViewIfNeeded()

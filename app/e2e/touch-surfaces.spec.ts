@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test"
 import { openFold } from "./fold"
+import { firstQuestion } from "./home"
 import {
   TOUCH_PROJECTS,
   auditTouchTargets,
@@ -17,18 +18,12 @@ function requireTouchProject(projectName: string) {
 test("audits empty home and chooser touch actions", async ({ page }, testInfo) => {
   requireTouchProject(testInfo.project.name)
   await page.goto("/")
-  await expect(page.getByRole("navigation", { name: "홈 바로가기" })).toBeVisible()
-  const services = page.getByRole("navigation", { name: "홈 바로가기" })
   await auditTouchTargets(page, [
-    { name: "empty-home.primary-memo", locator: page.getByRole("textbox", { name: "오늘의 메모", exact: true }), heightOnly: true },
-    { name: "empty-home.create-plan", locator: page.getByRole("button", { name: "훈련 계획" }), heightOnly: true },
-    { name: "empty-home.learn", locator: services.getByRole("button", { name: "훈련법 읽기" }), heightOnly: true },
-    { name: "empty-home.decorate", locator: services.getByRole("button", { name: "일지 꾸미기" }), heightOnly: true },
+    { name: "empty-home.answers", locator: firstQuestion(page).getByRole("button"), count: 2 },
     { name: "empty-home.more", locator: page.getByRole("button", { name: "더보기", exact: true }) },
   ])
   await expect(page.getByRole("navigation", { name: "주 탭" })).toBeVisible()
   await expectNoHorizontalOverflow(page)
-  // The structured workout entry remains directly reachable below the primary memo.
   await page.getByRole("button", { name: "운동 내용도 기록하기" }).click()
   await auditTouchTargets(page, [
     { name: "quick.back", locator: page.getByRole("button", { name: "← 뒤로" }) },
@@ -66,6 +61,9 @@ test("audits populated home, detail, and trends actions", async ({ page, baseURL
     { name: "populated-home.open-today", locator: page.getByRole("button", { name: "남긴 기록 2개", exact: true }), heightOnly: true },
     { name: "populated-home.add", locator: page.getByRole("navigation", { name: "주 탭" }).getByRole("button", { name: "기록하기", exact: true }), heightOnly: true },
     { name: "populated-home.entries", locator: entries, count: 1, heightOnly: true },
+    { name: "populated-home.memo", locator: page.getByRole("textbox", { name: "오늘의 메모", exact: true }), heightOnly: true },
+    { name: "populated-home.learn", locator: page.getByRole("button", { name: "훈련법 읽기" }), heightOnly: true },
+    { name: "populated-home.decorate", locator: page.getByRole("button", { name: "일지 꾸미기", exact: true }), heightOnly: true },
     { name: "populated-home.tabs", locator: page.getByRole("navigation", { name: "주 탭" }).getByRole("button"), count: 5 },
   ])
   await page.getByRole("button", { name: "더보기", exact: true }).click()

@@ -380,15 +380,15 @@ function EveningCheckinEditor({ onBack, onExit, onDone, targetDate, initialEntry
       <FormFinalizationRecovery recovery={finalization} onBack={draft.back(onBack)} />
       {homeInline && <div className="memo-quick" data-expanded={showMemo}
         onFocusCapture={event => { if (event.target instanceof HTMLTextAreaElement) setMemoOpen(true) }}>
+        <PurposeScopedMemoField controller={note} fieldId="home-evening-note" label="오늘의 메모" textFirst compactLabel
+          placeholder={showMemo ? "오늘 몸은 어땠나요?" : "오늘의 메모 쓰기"} rows={showMemo ? 2 : 1} autoGrowMaxRows={8}
+          optionalTools={step === "choose" ? <details className="home-hub__condition-options evening-checkin__home-condition"><summary>컨디션 추가<ChevronDown size={16} aria-hidden="true" /></summary>{conditionChoices}</details> : undefined}
+          onComposingChange={value => { composing.current = value }} />
         {!memoRequired && <button type="button" className="memo-quick__toggle track-control"
           aria-expanded={showMemo} aria-label={showMemo ? "메모 접기" : "메모와 컨디션 열기"}
           onClick={() => setMemoOpen(open => !open)}>
           {showMemo ? <ChevronDown aria-hidden="true" /> : <Plus aria-hidden="true" />}
         </button>}
-        <PurposeScopedMemoField controller={note} fieldId="home-evening-note" label="오늘의 메모" textFirst compactLabel
-          placeholder={showMemo ? "오늘 몸은 어땠나요?" : "오늘의 메모 쓰기"} rows={showMemo ? 2 : 1} autoGrowMaxRows={8}
-          optionalTools={step === "choose" ? <details className="home-hub__condition-options evening-checkin__home-condition"><summary>컨디션 추가<ChevronDown size={16} aria-hidden="true" /></summary>{conditionChoices}</details> : undefined}
-          onComposingChange={value => { composing.current = value }} />
       </div>}
       {!homeInline && <p className="evening-checkin__body-date">
         <time dateTime={entryDate}>{entryDate === todayISO() ? "오늘" : koreanDay(entryDate)}</time>

@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test"
 import { openFold } from "./fold"
+import { firstQuestion, openHomeWithOneRun } from "./home"
 
 test.use({ serviceWorkers: "block" })
 
@@ -46,6 +47,37 @@ test("keeps the welcome home clear and usable on narrow phones", async ({ page }
     })).toBeVisible()
     await expect(page.getByText("모든 데이터는 이 기기에만 저장돼요.")).toHaveCount(0)
     await expect(page.getByRole("navigation", { name: "주 탭" })).toBeVisible()
+    // One question, two answers, all on the first view. The rest waits in the tabs and More.
+    const answers = firstQuestion(page).getByRole("button")
+    await expect(answers).toHaveText(["훈련 계획", "운동 기록하기"])
+    for (const answer of await answers.all()) {
+      await expect(answer).toBeInViewport({ ratio: 1 })
+      expect((await answer.boundingBox())!.height).toBeGreaterThanOrEqual(52)
+    }
+    const region = page.locator(".app-scroll-region")
+    await expect(region.locator("button:visible, a[href]:visible, summary:visible, textarea:visible")).toHaveCount(3)
+    expect(await region.evaluate(el => el.scrollHeight <= el.clientHeight)).toBe(true)
+    await expect(page.getByRole("region", { name: "오라클 · 예시 결과", exact: true })).toHaveCount(0)
+    await expect(page.getByRole("button", { name: "일지 예시 보기", exact: true })).toHaveCount(0)
+    await expect(page.getByRole("region", { name: "더 살펴보기", exact: true })).toHaveCount(0)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+    await page.screenshot({
+      path: testInfo.outputPath(`first-screen-${viewport.width}x${viewport.height}.png`),
+      fullPage: true,
+    })
+  }
+
+  await page.getByRole("button", { name: "운동 내용도 기록하기", exact: true }).click()
+  await expect(page.getByRole("heading", { name: "오늘 운동은 어떻게 됐나요?" })).toBeVisible()
+  await expect(page.getByRole("button", { name: "← 뒤로" })).toBeInViewport()
+  await page.getByRole("button", { name: "← 뒤로", exact: true }).click()
+  await expect(firstQuestion(page)).toBeVisible()
+})
+
+test("keeps the working home clear and usable on narrow phones once a run exists", async ({ page }, testInfo) => {
+  for (const viewport of [{ width: 320, height: 568 }, { width: 375, height: 667 }]) {
+    await page.setViewportSize(viewport)
+    await openHomeWithOneRun(page)
     const homeMemo = page.getByRole("textbox", { name: "오늘의 메모", exact: true })
     await expect(homeMemo).toHaveAttribute("placeholder", "오늘의 메모 쓰기")
     await expect(page.getByRole("radio", { name: "나만의 메모" })).toBeHidden()
@@ -68,7 +100,7 @@ test("keeps the welcome home clear and usable on narrow phones", async ({ page }
     }
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
     await page.screenshot({
-      path: testInfo.outputPath(`first-screen-${viewport.width}x${viewport.height}.png`),
+      path: testInfo.outputPath(`working-home-${viewport.width}x${viewport.height}.png`),
       fullPage: true,
     })
   }

@@ -153,9 +153,10 @@ test("routes the home decoration card into the real journal editor with points",
   expect(consoleErrors).toEqual([])
 })
 
-test("returns to the sample on draft back, but to home after decorating the first saved entry", async ({ page }) => {
+test("returns to the sample on draft back, but to where the studio was opened after decorating the first saved entry", async ({ page }) => {
   await page.goto("/?app=1")
   const button = (name: string | RegExp) => page.getByRole("button", { name, exact: typeof name === "string" })
+  await button("더보기").click()
   await button("일지 꾸미기").click()
   // The papers stay folded until asked for, and stay open after coming back.
   await page.getByText("종이", { exact: true }).click()
@@ -178,8 +179,26 @@ test("returns to the sample on draft back, but to home after decorating the firs
   await button("꾸미기 완료").click()
   await expect(button("일지 꾸미기 열기")).toBeVisible()
   await button(/나가기/).click()
-  await expect(page.getByRole("heading", { name: "훈련과 기록", exact: true })).toBeVisible()
+  await expect(page.getByRole("heading", { name: "더보기", level: 1 })).toBeVisible()
+  await button("홈으로 돌아가기").click()
+  // The first entry has replaced the first question with the working home.
+  await expect(page.getByRole("region", { name: "최근 하루 기록" })).toBeVisible()
   await button("일지 꾸미기").click()
   await expect(page.getByTestId("journal-decoration-item-0")).toBeVisible()
   await expect(page.getByText("예시 일지", { exact: true })).toHaveCount(0)
+})
+
+test("steps back one screen at a time: the log, the studio, 더보기, then home", async ({ page }) => {
+  await page.goto("/?app=1")
+  const button = (name: string) => page.getByRole("button", { name, exact: true })
+  await button("더보기").click()
+  await button("일지 꾸미기").click()
+  await button("오늘 일지 쓰기").click()
+  await expect(button("운동을 마쳤어요")).toBeVisible()
+  await page.goBack()
+  await expect(button("오늘 일지 쓰기")).toBeVisible()
+  await page.goBack()
+  await expect(page.getByRole("heading", { name: "더보기", level: 1 })).toBeVisible()
+  await page.goBack()
+  await expect(page.getByRole("group", { name: "오늘은 뭐부터 할까요?" })).toBeVisible()
 })

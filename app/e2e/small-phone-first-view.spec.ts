@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test"
+import { firstQuestion } from "./home"
 import { completeQuickPlan, enterPlanWithoutRecord } from "./plan-flow"
 
 // The smallest supported phone. Primary actions must be reachable before any scrolling.
@@ -384,7 +385,7 @@ for (const route of ["더보기", "훈련"] as const) {
   test(`the phone's Back returns Home from ${route} instead of leaving the app`, async ({ page }) => {
     await page.goto("/?app=1")
     await markDocument(page)
-    const home = page.getByRole("heading", { name: "오늘의 기록", exact: true })
+    const home = firstQuestion(page)
     await expect(home).toBeVisible()
     if (route === "더보기") {
       await page.getByRole("button", { name: "더보기", exact: true }).click()
@@ -441,7 +442,7 @@ for (const leave of ["screen", "phone"] as const) {
     await page.waitForTimeout(450)
     await expect(question).toBeVisible()
     await page.goBack()
-    await expect(page.getByRole("heading", { name: "오늘의 기록", exact: true })).toBeVisible()
+    await expect(firstQuestion(page)).toBeVisible()
     expect(await sameDocument(page)).toBe(true)
   })
 }

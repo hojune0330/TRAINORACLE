@@ -1,0 +1,121 @@
+/* First screen of an empty app: a scene, one question in a speech bubble, two large picture keys. */
+@media screen {
+  .app-shell .training-home-screen:has(> .home-hub[data-start]) { padding-bottom: 0; }
+  .app-shell .home-hub[data-start] {
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-auto-rows: auto;
+    min-height: calc(100dvh - var(--app-shell-tab-bar-height, 0px) - env(safe-area-inset-bottom, 0px));
+    gap: 0;
+    padding-bottom: 0;
+  }
+  .home-hub .track-start {
+    display: grid;
+    align-self: stretch;
+    grid-template-rows: minmax(150px, 1fr) auto;
+    margin-inline: calc(-1 * var(--track-gutter));
+  }
+  .track-start__view { position: relative; overflow: hidden; background: var(--track-sky); }
+  .track-start__scene {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    /* Keeps the otter in the middle however narrow the scene gets. */
+    object-position: 95% center;
+    transform-origin: 74% 80%;
+    user-select: none;
+    pointer-events: none;
+  }
+  .track-start__talk {
+    position: relative;
+    display: grid;
+    gap: 18px;
+    padding: 0 var(--track-gutter) 20px;
+  }
+  .home-hub .track-start__bubble {
+    position: relative;
+    margin: -30px 0 0;
+    padding: 16px 18px;
+    border: 2px solid var(--ink);
+    border-radius: 22px;
+    background: var(--surface);
+    color: var(--ink);
+    font: 860 24px/1.25 var(--sans);
+    text-align: center;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+  }
+  .track-start__bubble::before {
+    content: "";
+    position: absolute;
+    inset-block-start: -11px;
+    inset-inline-start: calc(50% - 9px);
+    width: 16px;
+    height: 16px;
+    border: solid var(--ink);
+    border-width: 2px 0 0 2px;
+    border-start-start-radius: 4px;
+    background: var(--surface);
+    rotate: 45deg;
+  }
+  .track-start__answers { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 6.4em), 1fr)); gap: 12px; }
+  .app-shell .track-start__answers button {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-width: 0;
+    min-height: 132px;
+    padding: 12px 8px;
+    border: 0;
+    border-radius: var(--r-task-surface);
+    background: var(--category-wash);
+    color: var(--ink);
+    font: 780 17px/1.3 var(--sans);
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+  }
+  .app-shell .track-start__answers .contextual-illustration { width: 72px; height: 72px; object-fit: contain; }
+  .home-hub[data-start] > .home-hub__work-area { padding-block-end: 20px; }
+  .home-hub[data-start] > .home-hub__work-area:not(:has(> :not([hidden], .home-hub__section-heading))) { display: none; }
+}
+@media screen and (max-height: 600px) {
+  .app-shell .track-start__answers button { min-height: 108px; }
+  .app-shell .track-start__answers .contextual-illustration { width: 56px; height: 56px; }
+}
+/* Wide or lying down: the otter on one side, its question and the answers on the other. */
+@media screen and (min-width: 900px), screen and (min-width: 600px) and (max-height: 480px) {
+  .home-hub .track-start { grid-template: minmax(0, 1fr) / minmax(0, 11fr) minmax(0, 9fr); }
+  .track-start__talk { align-content: center; gap: 24px; padding-inline: clamp(20px, 4vw, 56px); }
+  .home-hub .track-start__bubble { margin: 0; padding: clamp(14px, 3vh, 28px) 20px; font-size: clamp(24px, 2.4vw, 32px); }
+  .track-start__bubble::before {
+    inset-block-start: calc(50% - 9px);
+    inset-inline-start: -11px;
+    border-width: 0 0 2px 2px;
+    border-radius: 0 0 0 4px;
+  }
+}
+@media screen and (min-width: 900px) {
+  .app-shell .home-hub[data-start] { grid-template-columns: minmax(0, 1fr); }
+  .app-shell .home-hub[data-start] > * { grid-column: 1; grid-row: auto; }
+  .app-shell .track-start__answers button { min-height: 200px; font-size: 19px; }
+  .app-shell .track-start__answers .contextual-illustration { width: 104px; height: 104px; }
+}
+@media screen and (min-width: 600px) and (max-height: 480px) {
+  .app-shell .track-start__answers button { min-height: 112px; font-size: 17px; }
+  .app-shell .track-start__answers .contextual-illustration { width: 60px; height: 60px; }
+}
+
+/* The otter answers back: the bubble pops up, and it leans in while an answer is held. */
+@media screen and (prefers-reduced-motion: no-preference) {
+  .app-shell:not([data-reduced-motion="true"]) {
+    .track-start__bubble { animation: track-start-say 220ms var(--track-spring) backwards; }
+    .track-start__scene { transition: scale 200ms var(--track-spring); }
+    .track-start:has(.track-start__answers button:active) .track-start__scene { scale: 1.05; }
+  }
+}
+@keyframes track-start-say {
+  from { opacity: 0; scale: .86; }
+}

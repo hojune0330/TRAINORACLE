@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test"
 import { enterPlanWithoutRecord } from "./plan-flow"
 import { openPlanEntryTools } from "./plan-entry-options"
+import { firstQuestion, openHomeWithOneRun } from "./home"
 
 test.use({ serviceWorkers: "block" })
 
@@ -19,11 +20,11 @@ for (const width of [320, 375]) {
   test(`shows the primary action and plan entry without requiring a fixed first viewport at ${width}px`, async ({ page }, testInfo) => {
     await page.setViewportSize({ width, height: width === 320 ? 568 : 667 })
     await page.evaluate(() => document.fonts.ready)
-    // The first recording action is the inline memo; structured exercise entry follows it.
-    await expect(page.getByRole("textbox", { name: "오늘의 메모", exact: true })).toBeInViewport({ ratio: 1 })
+    // Both answers are on the first view without scrolling, and nothing competes with them.
+    await expect(firstQuestion(page).getByRole("button")).toHaveCount(2)
+    await expect(page.getByRole("textbox", { name: "오늘의 메모", exact: true })).toBeHidden()
     for (const name of ["운동 내용도 기록하기", "훈련 계획"]) {
       const button = page.getByRole("button", { name, exact: true })
-      await button.scrollIntoViewIfNeeded()
       await expect(button).toBeInViewport({ ratio: 1 })
       expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44)
     }
@@ -131,7 +132,7 @@ test("keeps saved results visible and does not turn missing RPE into a value", a
 
 test("keeps learning content and its application limits available without a developer introduction", async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 375, height: 667 })
-  await expect(page.getByRole("navigation", { name: "홈 바로가기" })).toBeVisible()
+  await page.getByRole("button", { name: "더보기", exact: true }).click()
   await page.getByRole("button", { name: "훈련법 읽기", exact: true }).click()
   await expect(page.getByRole("heading", { name: "어떤 훈련이 궁금한가요?" })).toBeVisible()
   await page.screenshot({ path: testInfo.outputPath("learning.png") })
@@ -143,8 +144,9 @@ test("keeps learning content and its application limits available without a deve
   await expect(page.getByRole("link", { name: /VDOT Threshold/u })).toBeVisible()
 })
 
-test("wraps text at double size without horizontal clipping and respects reduced motion", async ({ page }, testInfo) => {
+for (const home of ["empty", "one run"] as const) test(`wraps text at double size without horizontal clipping and respects reduced motion on a home with ${home}`, async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 375, height: 667 })
+  if (home === "one run") await openHomeWithOneRun(page)
   await page.emulateMedia({ reducedMotion: "reduce" })
   await page.evaluate(() => {
     const nodes = [...document.querySelectorAll<HTMLElement>("body *")]
@@ -153,8 +155,7 @@ test("wraps text at double size without horizontal clipping and respects reduced
     nodes.forEach((el, i) => el.style.setProperty("font-size", `${sizes[i]! * 2}px`, "important"))
   })
   expect(await page.locator(".app-scroll-region").evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true)
-  await expect(page.getByRole("navigation", { name: "홈 바로가기" })).toBeVisible()
-  for (const label of ["훈련 계획", "훈련법 읽기", "일지 꾸미기"]) {
+  for (const label of home === "empty" ? ["훈련 계획", "운동 내용도 기록하기"] : ["훈련 계획", "훈련법 읽기", "일지 꾸미기"]) {
     const button = page.getByRole("button", { name: label, exact: true })
     expect(await button.evaluate(el => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight)).toBe(true)
   }

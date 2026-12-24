@@ -19,7 +19,7 @@ import { LatestJournalDay } from "./home/LatestJournalDay"
 import { LOCAL_JOURNALS_CHANGED } from "../domain/journal-change-events"
 import type { LogEntryType } from "./log-entry/shared"
 import type { OracleTopicId } from "../domain/oracle-exploration"
-import { localJournalScopeGeneration, onLocalJournalScopeChange } from "../domain/account/local-journal-ownership"
+import { activeLocalAccount, localJournalScopeGeneration, onLocalJournalScopeChange } from "../domain/account/local-journal-ownership"
 import { EveningCheckin } from "./log-entry/EveningCheckin"
 import { todayISO, type JournalEntry } from "../domain/journal-store"
 import { homeMemoReceiptStorageStatus, type HomeMemoReceipt } from "../domain/home-memo-receipt"
@@ -66,6 +66,7 @@ export function Home({
   introductionAllowed = true, onJournalSaved, memoReceipt, memoNotice, onMemoSaved, onOpenMemoRecord, onDecorateMemo,
 }: HomeProps) {
   const [, setRevision] = React.useState(0)
+  const [memoDraft, setMemoDraft] = React.useState(false)
   const journalSnapshot = useCalendarSnapshot()
   const athleteRecords = useAthleteRecordsSnapshot()
   React.useEffect(() => {
@@ -174,7 +175,9 @@ export function Home({
         planReadiness={accountCurrent?.kind === "evidence_required" ? "EVIDENCE_REQUIRED"
           : planRead.kind === "invalid" || planRead.kind === "storage_error" ? "ERROR"
           : accountPlansEnabled() ? accountPlanSnapshot?.status ?? "FAILED" : "READY"}
-        inlineMemo={<HomeInlineMemo key={localJournalScopeGeneration()} today={today} onJournalSaved={onJournalSaved} onOpenDay={onOpenDay}
+        memoInUse={memoDraft || Boolean(memoReceipt) || Boolean(memoNotice)}
+        keepRecordStart={activeLocalAccount() !== null}
+        inlineMemo={<HomeInlineMemo onDraftChange={setMemoDraft} key={localJournalScopeGeneration()} today={today} onJournalSaved={onJournalSaved} onOpenDay={onOpenDay}
           receipt={memoReceipt} notice={memoNotice} onOpenJournal={onOpenArchive} onMemoSaved={onMemoSaved} onOpenMemoRecord={onOpenMemoRecord} onDecorateMemo={onDecorateMemo} />}
         introductionAllowed={introductionAllowed}
         introductionReady={journalSnapshot.status === "READY" && athleteRecords.status === "READY"
@@ -212,8 +215,8 @@ export function Home({
   )
 }
 
-function HomeInlineMemo({ today, onJournalSaved, onOpenDay, receipt, notice, onOpenJournal, onMemoSaved, onOpenMemoRecord, onDecorateMemo }: {
-  today: string; onJournalSaved?: ((entry: JournalEntry) => void) | undefined; onOpenDay?: ((date: string, entryId?: string) => void) | undefined
+function HomeInlineMemo({ today, onDraftChange, onJournalSaved, onOpenDay, receipt, notice, onOpenJournal, onMemoSaved, onOpenMemoRecord, onDecorateMemo }: {
+  today: string; onDraftChange: (draft: boolean) => void; onJournalSaved?: ((entry: JournalEntry) => void) | undefined; onOpenDay?: ((date: string, entryId?: string) => void) | undefined
   receipt?: HomeMemoReceipt | null | undefined; onMemoSaved?: HomeProps["onMemoSaved"]
   notice?: string | null | undefined
   onOpenJournal?: (() => void) | undefined
@@ -224,6 +227,7 @@ function HomeInlineMemo({ today, onJournalSaved, onOpenDay, receipt, notice, onO
   const [date, setDate] = React.useState(today)
   const [version, setVersion] = React.useState(0)
   const [restored, setRestored] = React.useState(false)
+  React.useEffect(() => onDraftChange(restored), [onDraftChange, restored])
   const [localReceipt, setLocalReceipt] = React.useState<HomeMemoReceipt | null>(null)
   const [saveCharacterEvent, setSaveCharacterEvent] = React.useState<string | null>(null)
   const recent = receipt === undefined ? localReceipt : receipt

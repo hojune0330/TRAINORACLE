@@ -1407,7 +1407,9 @@ export function AppShell({ multiPlanRuntime, systemStatus }: {
     if (v.tab === "log" && entryType === "choose" && v.entryType === "choose") return
     runViewTransition(tabMotion(v.tab, "log"), () => {
       // The log adds its own Back entry, so the open day must not consume it.
-      releasePageBack()
+      // The decoration studio opened from 더보기 keeps its entry: Back must find the studio there again.
+      const studioBelow = insideMore && utilityView === "rewards" && window.history.state?.journalDecorationEditor !== undefined
+      if (!studioBelow) releasePageBack()
       if (v.tab !== "log") {
         const origin = captureRecordingOrigin(entryType !== "choose")
         // Only the plan reader reopens on a session; a log started from Home returns to Home.
@@ -1418,7 +1420,9 @@ export function AppShell({ multiPlanRuntime, systemStatus }: {
       }
       dismissOracle()
       if (recordingOrigin.current && window.history.state?.recordingDraft !== recordingOrigin.current.token) {
-        openBrowserEntry({ ...window.history.state, recordingDraft: recordingOrigin.current.token })
+        const { [BROWSER_BACK_LAYER_HISTORY_KEY]: pageLayer, ...state } = window.history.state ?? {}
+        openBrowserEntry({ ...state, ...(studioBelow || pageLayer === undefined ? {} : { [BROWSER_BACK_LAYER_HISTORY_KEY]: pageLayer }),
+          recordingDraft: recordingOrigin.current.token })
       }
       setUtilityView(null)
       setAthleteRecordsOpen(false)

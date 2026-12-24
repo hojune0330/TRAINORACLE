@@ -24,6 +24,7 @@
 import { expect, test } from "@playwright/test"
 import type { Page } from "@playwright/test"
 import { TOUCH_PROJECTS, openEntry, openEveningStage } from "./touch-audit"
+import { firstQuestion } from "./home"
 
 const SCROLL_REGION = "main.app-scroll-region"
 
@@ -125,7 +126,8 @@ test("WELCOME은 빈 꾸미기·성취 점수판을 숨기고 유용한 기록 �
   expect(height).toBeLessThanOrEqual(HOME_LIMIT[project])
   expect(height).toBeLessThan(HOME_BEFORE[project])
 
-  await expect(page.getByRole("navigation", { name: "홈 바로가기" })).toBeVisible()
+  await expect(firstQuestion(page).getByRole("button")).toHaveCount(2)
+  await page.getByRole("button", { name: "더보기", exact: true }).click()
   await page.getByRole("button", { name: "일지 꾸미기" }).click()
   const editor = page.getByRole("dialog", { name: "일지 꾸미기", exact: true })
   await expect(editor).toBeVisible()
@@ -163,9 +165,9 @@ test("WELCOME keeps its height and readable actions with a reserved scrollbar gu
   expect(await page.evaluate(() => innerWidth)).toBe(320)
   const region = page.locator(SCROLL_REGION)
   expect(await region.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true)
-  // Keyboard order follows the plan and both recording actions before the memo.
+  // Keyboard order follows the two answers.
   const first = page.getByRole("button", { name: "훈련 계획", exact: true })
-  const second = page.getByRole("textbox", { name: "오늘의 메모", exact: true })
+  const second = page.getByRole("button", { name: "운동 내용도 기록하기", exact: true })
   await expect(first).toBeVisible()
   await expect(second).toBeVisible()
   const firstBox = await first.boundingBox()
@@ -176,17 +178,13 @@ test("WELCOME keeps its height and readable actions with a reserved scrollbar gu
   expect(secondBox!.height).toBeGreaterThanOrEqual(44)
   expect(firstBox!.width).toBeGreaterThanOrEqual(44)
   expect(secondBox!.width).toBeGreaterThanOrEqual(44)
-  expect(secondBox!.y).toBeGreaterThanOrEqual(firstBox!.y + firstBox!.height)
-  const tabToMemo = async () => {
+  expect(secondBox!.x).toBeGreaterThanOrEqual(firstBox!.x + firstBox!.width)
+  const tabToSecond = async () => {
     await first.focus()
-    for (const name of ["운동 가져오기", "운동 내용도 기록하기"]) {
-      await page.keyboard.press("Tab")
-      await expect(page.getByRole("button", { name, exact: true })).toBeFocused()
-    }
     await page.keyboard.press("Tab")
     await expect(second).toBeFocused()
   }
-  await tabToMemo()
+  await tabToSecond()
   expect(await second.evaluate(el => el.matches(":focus-visible"))).toBe(true)
   expect(await second.evaluate(el => parseFloat(getComputedStyle(el).outlineWidth))).toBeGreaterThan(0)
   await expect(second).toBeInViewport({ ratio: 1 })
@@ -194,7 +192,7 @@ test("WELCOME keeps its height and readable actions with a reserved scrollbar gu
 
   const actions = page.locator(".home-hub button:visible, .home-hub summary:visible")
   const labels = await actions.allTextContents()
-  expect(labels.length).toBeGreaterThanOrEqual(5)
+  expect(labels).toEqual(["", "훈련 계획", "운동 기록하기"])
   // Icon-only close controls have a real accessible name, not visible text.
   for (const action of await actions.all()) await expect(action).toHaveAccessibleName(/\S/u)
   const firstSize = await first.evaluate(el => parseFloat(getComputedStyle(el).fontSize))
@@ -206,7 +204,7 @@ test("WELCOME keeps its height and readable actions with a reserved scrollbar gu
   expect(await first.evaluate(el => parseFloat(getComputedStyle(el).fontSize))).toBe(firstSize * 2)
   expect(await actions.allTextContents()).toEqual(labels)
   expect(await region.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true)
-  await tabToMemo()
+  await tabToSecond()
   expect(await second.evaluate(el => el.matches(":focus-visible"))).toBe(true)
   expect(await second.evaluate(el => parseFloat(getComputedStyle(el).outlineWidth))).toBeGreaterThan(0)
   // At 200% text, vertical scrolling is allowed; every action remains readable.
