@@ -184,6 +184,7 @@ describe("active plan persistence retry", () => {
 
     const active = localStorage.getItem("trainoracle.plan-beta.v1")
     await user.click(await screen.findByRole("button", { name: "다음 계획안 만들기" }))
+    await user.click(screen.getByRole("button", { name: "비슷한 양으로 계속 뛰었어요" }))
     expect(screen.queryByRole("alert")).toBeNull()
     expect(localStorage.getItem("trainoracle.plan-beta.v1")).toBe(active)
     await user.click(screen.getByRole("button", { name: /통증은 없고 몸 상태는 평소와 같아요/u }))

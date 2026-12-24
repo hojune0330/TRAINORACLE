@@ -13,10 +13,14 @@ import { AdjustedPrescriptionV3 } from "../plan-beta/AdjustedPrescriptionV3"
 import { MultiPlanEvidenceContext } from "../../components/MultiPlanEvidenceContext"
 import { collectExecutionReviews } from "../../domain/plan-execution-review"
 import { todayISO } from "../../domain/journal-store"
+import { readArchivedOriginalPlans } from "../../domain/plan-beta-store"
+import { useCoachingRead } from "../../hooks/useCoachingRead"
+import { captureCoachScope } from "../../domain/coach-scope"
 import { ExecutionReviewContent } from "../plan-review/ExecutionReview"
 
 export function JournalOriginalPlan({ entry }: { readonly entry: PostSessionEntry }) {
   const readMultiEvidence = React.useContext(MultiPlanEvidenceContext)
+  const canRead = useCoachingRead()
   const [lookup, setLookup] = React.useState<ReturnType<typeof readJournalOriginalPlan> | null>(null)
   const details = React.useRef<HTMLDetailsElement>(null)
   const pending = React.useRef(0)
@@ -25,7 +29,7 @@ export function JournalOriginalPlan({ entry }: { readonly entry: PostSessionEntr
     pending.current++; setLoading(false)
     setLookup(null)
     if (details.current) details.current.open = false
-  }, [entry.id, entry.date, entry.activitySlot, entry.plannedSessionLink, readMultiEvidence])
+  }, [entry.id, entry.date, entry.activitySlot, entry.plannedSessionLink, readMultiEvidence, canRead])
   React.useEffect(() => {
     const clear = () => { pending.current++; setLoading(false); setLookup(null); if (details.current) details.current.open = false }
     const unsubscribe = onLocalJournalScopeChange(clear)
@@ -33,15 +37,17 @@ export function JournalOriginalPlan({ entry }: { readonly entry: PostSessionEntr
     return () => { pending.current++; unsubscribe(); window.removeEventListener("storage", clear) }
   }, [])
   React.useEffect(() => {
-    const refresh = () => { if (details.current?.open) setLookup(readJournalOriginalPlan(entry, undefined, undefined, readMultiEvidence)) }
+    const refresh = () => { if (details.current?.open && captureCoachScope()) setLookup(readJournalOriginalPlan(entry, undefined, undefined, readMultiEvidence)) }
     window.addEventListener(ACCOUNT_PLAN_EVENT, refresh)
     return () => window.removeEventListener(ACCOUNT_PLAN_EVENT, refresh)
   }, [entry, readMultiEvidence])
   if (entry.plannedSessionLink === undefined) return null
+  if (!canRead) return <p role="status">기록과 계획을 확인한 뒤 비교할 수 있어요.</p>
   const matched = lookup?.kind === "matched" ? lookup : null
   const source = lookup ? loadEntriesForPlanSafety() : null
   const review = lookup && source ? collectExecutionReviews(source, candidate => candidate.id === entry.id
-    ? lookup : readJournalOriginalPlan(candidate, undefined, undefined, readMultiEvidence), todayISO(), { journalId: entry.id }).find(item => item.id === entry.id) : undefined
+    ? lookup : readJournalOriginalPlan(candidate, undefined, undefined, readMultiEvidence), todayISO(),
+    { journalId: entry.id, coachHistory: readArchivedOriginalPlans() }).find(item => item.id === entry.id) : undefined
   const originalMethod = lookup && "session" in lookup && !loading ? <section className="journal-original-plan__method"><h3>당시 계획한 훈련 방법</h3>{matched !== null ? <>
     <p>{matched.source === "ARCHIVED" ? "그때 보관한 계획의 훈련이에요." : "이 일지와 연결된 현재 계획의 훈련이에요."}</p>
     <SessionExplanationEntry session={matched.session} date={entry.plannedSessionLink.plannedDate} memoState="HISTORICAL" returnLabel="일지로 돌아가기" context={{
@@ -49,6 +55,7 @@ export function JournalOriginalPlan({ entry }: { readonly entry: PostSessionEntr
       receipt: matched.state.version === 3 ? matched.state.explanationReceipt : undefined,
       frameOrdinal: matched.state.version === 3 ? matched.state.periodization?.frameOrdinal : undefined,
     }} loadEvidence={session => {
+      if (!captureCoachScope()) return null
       const journal = loadEntriesForPlanSafety()
       return journal.status === "complete"
         ? collectSessionExplanationEvidence(journal.entries, matched.state, session) : null
@@ -59,6 +66,7 @@ export function JournalOriginalPlan({ entry }: { readonly entry: PostSessionEntr
   return <details className="journal-original-plan" ref={details} onToggle={event => {
     if (event.target !== event.currentTarget) return
     if (!event.currentTarget.open) { pending.current++; setLoading(false); setLookup(null); return }
+    if (!captureCoachScope()) { setLookup(null); event.currentTarget.open = false; return }
     try {
       const result = readJournalOriginalPlan(entry, undefined, undefined, readMultiEvidence)
       setLookup(result)
@@ -66,7 +74,7 @@ export function JournalOriginalPlan({ entry }: { readonly entry: PostSessionEntr
         const request = ++pending.current
         setLoading(true)
         void ensureAccountPlanHistory().then(ready => {
-          if (request !== pending.current || !details.current?.open) return
+          if (request !== pending.current || !details.current?.open || !captureCoachScope()) return
           setLookup(ready ? readJournalOriginalPlan(entry, undefined, undefined, readMultiEvidence) : { kind: "unavailable" })
         }).catch(() => {
           if (request === pending.current && details.current?.open) setLookup({ kind: "unavailable" })

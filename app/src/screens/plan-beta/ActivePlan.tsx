@@ -38,6 +38,7 @@ import type { StoredPaceTargetPrescription } from "../../domain/plan-session-sch
 import { PlanAdaptationFlow } from "./PlanAdaptationFlow"
 import { loadEntries, loadEntriesForPlanSafety, type PostSessionEntry } from "../../domain/journal-store"
 import { collectSessionExplanationEvidence } from "../../domain/session-explanation-evidence"
+import { captureCoachScope } from "../../domain/coach-scope"
 import { isValidIsoDate, isoShift, isoToDate } from "../../domain/dates"
 import { isPlanFrameCompletionEligible } from "../../domain/plan-successor-activation"
 import { PERIODIZATION_PHASE_LABELS } from "../../domain/periodization-lineage"
@@ -142,8 +143,9 @@ export function ActivePlan({
     frameOrdinal: state.version === 3 ? state.periodization?.frameOrdinal : undefined,
   }
   const loadSessionEvidence = (session: PlanSession) => {
+    if (!captureCoachScope()) return null
     const journal = loadEntriesForPlanSafety()
-    return journal.status === "complete" ? collectSessionExplanationEvidence(journal.entries, state, session, readArchivedOriginalPlans()) : null
+    return journal.status === "complete" ? collectSessionExplanationEvidence(journal.entries, state, session, readArchivedOriginalPlans(), today) : null
   }
   const recorded = new Map(
     state.progress.map((progress) => [

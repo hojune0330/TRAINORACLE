@@ -15,12 +15,17 @@ export const COMPARISON_LABELS: Record<PlanJournalComparison, string> = {
 export function PlanCycleEvidence({ response }: { readonly response: PlanCycleResponse }) {
   return (
     <div className="plan-adaptation__evidence">
-      <strong>{response.historyReadIncomplete && response.linkedResultCount === 0
+      <strong>{response.painReview ? response.headline
+        : response.historyReadIncomplete && response.linkedResultCount === 0
         ? "이전 계획의 기록 연결을 확인하지 못했어요"
         : response.signal === "NO_LINKED_RESULTS"
         ? "현재 계획과 연결해 비교할 일지가 없어요"
-        : response.headline}</strong>
-      {response.evidence.map((item) => <p key={item}>{item}</p>)}
+        : response.decision?.observation ?? response.headline}</strong>
+      {response.decision && <p>{response.decision.nextQuestion ?? response.decision.next}</p>}
+      {response.decision?.previousChange && <p>{response.decision.previousChange}</p>}
+      {response.decision?.comparison && <p>{response.decision.comparison.note}</p>}
+      {response.decision?.timing ? <p>목표 {response.decision.timing.targetSeconds}초, 앞 {response.decision.timing.half}회 평균 {response.decision.timing.first}초, 뒤 {response.decision.timing.half}회 평균 {response.decision.timing.last}초</p>
+        : response.evidence.map((item) => <p key={item}>{item}</p>)}
       {response.rows.length > 0 && (
         <details>
           <summary>훈련별 비교 근거 {response.rows.length}건</summary>
@@ -33,7 +38,7 @@ export function PlanCycleEvidence({ response }: { readonly response: PlanCycleRe
                   {row.plannedRpe === null ? "계획의 힘든 정도 없음" : `계획의 힘든 정도 ${row.plannedRpe.minimum}–${row.plannedRpe.maximum}/10`}
                   {" · "}{row.actualRpe === null ? "힘든 정도 미기록" : `실제 힘든 정도 ${row.actualRpe}/10 · 직접 입력`}
                 </p>
-                <p>{COMPARISON_LABELS[row.comparison]}</p>
+                <p>{row.durationConflict ? "기록한 총시간이 본운동보다 짧아 비교하지 않았어요." : COMPARISON_LABELS[row.comparison]}</p>
                 {row.executionComparison && <details>
                   <summary>거리·구간·회복 기록</summary>
                   {row.executionComparison.facts.map((fact, index) => <p key={`fact-${index}`}>{fact}</p>)}
@@ -45,7 +50,7 @@ export function PlanCycleEvidence({ response }: { readonly response: PlanCycleRe
           </ul>
         </details>
       )}
-      <small>일지 원문·비밀 메모·통증 문장은 읽지 않으며, 이 결과만으로 훈련량을 늘리지 않아요.</small>
+      <small>비밀 메모는 읽지 않아요. 이 결과만으로 훈련량을 늘리지 않아요.</small>
     </div>
   )
 }

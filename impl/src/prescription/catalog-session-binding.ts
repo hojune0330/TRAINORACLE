@@ -1,8 +1,9 @@
-import { ALL_WORKOUT_CATALOG, calculateCatalogWorkout, catalogMethodIdentity } from "./all-workout-calculator"
+import { ALL_WORKOUT_CATALOG, BINDABLE_WORKOUT_CATALOG, calculateCatalogWorkout, catalogMethodIdentity } from "./all-workout-calculator"
 import type { CalculatedWorkout, WorkoutCalculationInputs } from "./all-workout-calculator"
 import type { PlanSession, RpeTimeRange } from "../plan-generator/session-types"
 import type { ExperienceBand, PlannedEnergyIntent } from "../plan-generator/types"
 import { preferredCatalogEntries } from "./catalog-delivery"
+import { canonicalJsonFingerprint } from "../plan-generator/candidate-identity"
 
 export type CatalogSessionBinding = {
   readonly version: 1
@@ -50,7 +51,7 @@ export function isValidCatalogSession(session: PlanSession): boolean {
   const binding = session.prescription.catalogWorkout
   const result = resolveCatalogBinding(binding)
   if (!result?.totals.seconds) return false
-  const entry = ALL_WORKOUT_CATALOG.find(e => e.id === result.catalogId)!
+  const entry = BINDABLE_WORKOUT_CATALOG.find(e => e.id === result.catalogId)!
   const rpe = catalogRpe(result)
   const ceiling = { NEW_TO_RUNNING: { QUALITY: 30, EASY: 35 }, DEVELOPING: { QUALITY: 40, EASY: 45 }, EXPERIENCED: { QUALITY: 50, EASY: 60 } }[binding.inputs.experience]
   return entry.family === family[session.plannedEnergyIntent]
@@ -61,6 +62,18 @@ export function isValidCatalogSession(session: PlanSession): boolean {
     && session.prescription.durationMinutes.maximum === result.totals.seconds.maximum / 60
     && session.prescription.rpe.minimum === rpe.minimum && session.prescription.rpe.maximum === rpe.maximum
 }
+function doseTargets(inputs: WorkoutCalculationInputs) {
+  const byId = <T extends { segmentId: string }>(rows?: readonly T[]) =>
+    [...(rows ?? [])].sort((a,b) => a.segmentId.localeCompare(b.segmentId))
+  const record = inputs.fiveK
+  return canonicalJsonFingerprint("catalog-dose-targets-v1", {
+    experience: inputs.experience, event: inputs.eventDistanceM,
+    fiveK: record && { recordId: record.recordId, seconds: record.seconds, achievedAt: record.achievedAt },
+    references: byId(inputs.paceReferences), paces: byId(inputs.segmentPaces),
+    seconds: byId(inputs.segmentSeconds), recovery: byId(inputs.recoverySeconds),
+  })
+}
+
 export function bindCatalogSession(session: PlanSession, id: string, inputs: WorkoutCalculationInputs, acceptLongerDuration = false): PlanSession | null {
   if (session.role === "REST" || session.prescription.kind !== "RPE_TIME_RANGE") return null
   const originalEnvelope = session.prescription.catalogWorkout?.originalEnvelope
@@ -70,6 +83,18 @@ export function bindCatalogSession(session: PlanSession, id: string, inputs: Wor
     ? preview.totals.seconds.maximum : undefined
   const result = calculateCatalogWorkout(id, { ...inputs, availableSeconds: acceptedDurationSeconds ?? originalEnvelope.durationMinutes.maximum * 60 })
   if (!result || result.unavailable.length || !result.totals.seconds || result.totals.seconds.minimum <= 0) return null
+  // A first transition to an adaptation-only dose is not a free catalog swap.
+  // Later edits to that exact binding retain their own pace and time review gates.
+  if (id.endsWith("-LOWER")) {
+    const previous = session.prescription.catalogWorkout
+    const prior = previous && resolveCatalogBinding(previous)
+    if (!prior?.totals.seconds) return null
+    if (prior.catalogId !== id) {
+      const child = BINDABLE_WORKOUT_CATALOG.find(e => e.id === id)
+      if (child?.sourceFingerprint !== prior.catalogFingerprint || doseTargets(prior.inputs) !== doseTargets(result.inputs)
+        || result.totals.seconds.maximum >= prior.totals.seconds.maximum) return null
+    }
+  }
   const bound: PlanSession = { ...session, prescription: { kind: "RPE_TIME_RANGE", rpe: catalogRpe(result),
     durationMinutes: { minimum: result.totals.seconds.minimum / 60, maximum: result.totals.seconds.maximum / 60 },
     catalogWorkout: { version: 1, catalogId: id, catalogFingerprint: result.catalogFingerprint,
@@ -102,9 +127,55 @@ export function initialCatalogMainOptions(session: PlanSession, eventDistanceM: 
     (option.prescription as RpeTimeRange).durationMinutes.maximum === shortest)
 }
 
+// Use the whole catalog workout, not the nominal time of its main set.
+function timedMain(session: PlanSession) {
+  if (session.role !== "QUALITY" || session.prescription.kind !== "RPE_TIME_RANGE") return null
+  const binding = session.prescription.catalogWorkout
+  const workout = binding && resolveCatalogBinding(binding)
+  if (!workout?.totals.seconds || workout.unresolved.length || workout.unavailable.length) return null
+  const work = workout.steps.filter(step => step.phase === "main" && step.kind === "WORK")
+  if (!work.length || work.some(step => !step.seconds || step.distanceM !== null || step.paceSecondsPerKm !== null)) return null
+  const modes = new Set(work.map(step => JSON.stringify([step.intent, step.modality, step.terrain, step.targetModel])))
+  if (modes.size !== 1) return null
+  const rests = workout.steps.filter(step => step.phase === "main" && step.kind === "RECOVERY")
+  if (rests.some(step => !step.seconds) || workout.steps.some(step =>
+    step.phase === "main" && step.kind !== "WORK" && step.kind !== "RECOVERY")) return null
+  return {
+    seconds: workout.totals.seconds.maximum,
+    mode: modes.values().next().value,
+    work: work.reduce((sum, step) => sum + step.seconds!.maximum, 0),
+    longest: Math.max(...work.map(step => step.seconds!.maximum)),
+    rests: rests.map(step => ({ minimum: step.seconds!.minimum, maximum: step.seconds!.maximum, mode: step.modality })),
+    surroundings: workout.steps.filter(step => step.phase !== "main").map(step =>
+      [step.phase, step.kind, step.seconds, step.distanceM, step.modality, step.targetModel, step.instruction]),
+    effort: session.prescription.rpe,
+  }
+}
+
+function fitInitialMain(preferred: readonly PlanSession[], position: number, seconds: number | undefined): PlanSession {
+  const original = preferred[position]!
+  if (seconds === undefined || !Number.isFinite(seconds) || seconds <= 0 || preferred.length < 2) return original
+  const prior = timedMain(original)
+  if (!prior || prior.seconds <= seconds) return original
+  // Keep the same approved rotation. Never create a new dose to fill a time slot.
+  for (let offset = 1; offset < preferred.length; offset++) {
+    const alternative = preferred[(position + offset) % preferred.length]!
+    const next = timedMain(alternative)
+    if (!next || next.mode !== prior.mode || next.seconds > seconds || next.work > prior.work || next.longest > prior.longest
+      || next.effort.minimum > prior.effort.minimum || next.effort.maximum > prior.effort.maximum
+      || JSON.stringify(next.surroundings) !== JSON.stringify(prior.surroundings)
+      || prior.rests.some((rest, i) => {
+        const retained = next.rests[i]
+        return !retained || retained.mode !== rest.mode || retained.minimum < rest.minimum || retained.maximum < rest.maximum
+      })) continue
+    return alternative
+  }
+  return original
+}
+
 /** Only new plans. Existing saved plans are never upgraded or rewritten on read. */
 export function bindDefaultCatalogSessions(sessions: readonly PlanSession[], eventDistanceM: number, experience: ExperienceBand,
-  seed: number): readonly PlanSession[] {
+  seed: number, firstDayLimits?: ReadonlyMap<number, number>): readonly PlanSession[] {
   const hasDetailedMain = sessions.some(session => session.role === "QUALITY" && session.prescription.kind === "PACE_TARGET")
   let remainingMainOrdinal = 0
   return sessions.map(session => {
@@ -118,7 +189,11 @@ export function bindDefaultCatalogSessions(sessions: readonly PlanSession[], eve
         && option.prescription.catalogWorkout && preferredIds.has(option.prescription.catalogWorkout.catalogId))
       // Moving the single legacy pace target must not also redraw its companion MAINs.
       const position = hasDetailedMain ? remainingMainOrdinal++ : session.day + (session.slot === "PM" ? 1 : 0)
-      return preferred.length ? preferred[((seed + position) % preferred.length + preferred.length) % preferred.length]! : session
+      if (!preferred.length) return session
+      const index = ((seed + position) % preferred.length + preferred.length) % preferred.length
+      const budget = hasDetailedMain ? undefined : firstDayLimits?.get(session.day)
+      return budget && sessions.every(s => s === session || s.day !== session.day || s.role === "REST")
+        ? fitInitialMain(preferred, index, budget) : preferred[index]!
     }
     if (hasDetailedMain) return session
     const originalRpeMaximum = session.prescription.rpe.maximum

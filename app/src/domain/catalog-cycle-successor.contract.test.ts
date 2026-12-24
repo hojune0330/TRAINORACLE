@@ -17,6 +17,8 @@ import { planBetaStateV3Schema, type PlanBetaStateV3 } from "./plan-beta-schema"
 import { loadPreviousContinuity, savePlanBetaState } from "./plan-beta-store"
 import { derivePlanCycleResponse } from "./plan-cycle-response"
 import { createPlannedSessionLogDraft } from "./planned-session-link"
+import { nextFrameWindow } from "./plan-schedule"
+import { todayISO } from "./journal-store"
 
 // These integration cases replay both complete, signed cycle snapshots.
 vi.setConfig({ testTimeout: 20000 })
@@ -79,6 +81,54 @@ beforeEach(async () => { localStorage.clear(); sessionStorage.clear()
   await initializeCanonicalJournalFixture() })
 
 describe("bounded catalog cycle successor", () => {
+  it.each([
+    ["P-LT-C", "LT_INTENT", 1, 1080],
+    ["P-LT-B-480", "LT_INTENT", 2, 420],
+    ["P-VO2-2-4", "VO2_INTENT", 3, 120],
+  ] as const)("changes the actual work nodes once for two verified difficult sessions of %s", (id, focus, repeats, seconds) => {
+    const f = fixture(id, focus)
+    const logs = [entry(f.predecessor, 0, 9), entry(f.predecessor, 1, 9)]
+    const next = result(f, logs)
+    expect(next.summary.reducedCount).toBe(2)
+    for (const candidate of next.generated.candidates) {
+      for (const session of main(candidate.sessions)) {
+        if (session.prescription.kind !== "RPE_TIME_RANGE") throw Error("Expected detailed session")
+        const calc = resolveCatalogBinding(session.prescription.catalogWorkout!)!
+        const work = calc.steps.filter(s => s.phase === "main" && s.kind === "WORK")
+        const rest = calc.steps.filter(s => s.phase === "main" && s.kind === "RECOVERY")
+        expect(work.map(s => s.seconds?.maximum)).toEqual(Array(repeats).fill(seconds))
+        expect(rest.map(s => s.seconds?.minimum)).toEqual(Array(repeats - 1).fill(60))
+      }
+    }
+    const corrected = result(f, [logs[0]!, { ...logs[1]!, rpe: 6 }])
+    expect(corrected.summary.reducedCount).toBe(0)
+    expect(main(corrected.generated.candidates[0].sessions).map(idOf)).toEqual([id, id])
+  })
+
+  it("does not prescribe a reduction from an explicit recovery label combined with MAIN completion", () => {
+    const f = fixture()
+    const second = entry(f.predecessor, 1, 9)
+    const next = result(f, [entry(f.predecessor, 0, 9), { ...second, system: "rest",
+      fieldProvenance: { ...second.fieldProvenance, system: { provenance: "EXPLICIT" } } }])
+    expect(next.summary.reducedCount).toBe(0)
+    expect(next.summary.rows[0]?.repeatedAboveCount).toBe(1)
+    expect(next.summary.headline).toContain("회복 운동")
+  })
+
+  it("uses the actual training days and evening slots of a four-day runner", () => {
+    const startDate = "2027-01-04"
+    const input = { ...base, startDate, availableDayCount: 4 as const, requestedFrameLength: 7 as const,
+      trainingFocus: "VO2_INTENT" as const, trainingTimePreference: "EVENING" as const,
+      experienceBand: "DEVELOPING" as const, personalSchedule: { startDate,
+        days: ["04", "06", "07", "09"].map(day => ({ date: "2027-01-" + day, slot: "PM" as const, maxMinutes: 60 })) } }
+    const plan = generatePlanFromDraft(input, "NO_KNOWN_RISK")
+    expect(plan.kind).toBe("generated")
+    if (plan.kind !== "generated") throw Error(plan.kind)
+    for (const c of plan.generated.candidates) {
+      expect(c.sessions.filter(s => s.role !== "REST").map(s => [s.day, s.slot])).toEqual([[1, "PM"], [3, "PM"], [4, "PM"], [6, "PM"]])
+      expect(main(c.sessions).map(s => s.day)).toEqual([3, 6])
+    }
+  })
   it.each(["pain", "pain-parts", "slot", "outcome", "provenance"] as const)("does not reduce from repeated high RPE with %s uncertainty", reason => {
     const f = fixture()
     const journals = [entry(f.predecessor, 0, 10), entry(f.predecessor, 1, 10)].map(item => {
@@ -123,13 +173,13 @@ describe("bounded catalog cycle successor", () => {
     const entries = mode === "missing" ? [] : mode === "single" ? [first] : mode === "duplicates" ? [first, first]
       : [first, entry(f.predecessor, 1, mode === "below" ? 1 : 6)]
     const next = result(f, entries)
-    expect(next.summary).toMatchObject({ reducedCount: 0, maintainedCount: 2, reviewCount: 0 })
+    const needsRecord = mode === "missing" || mode === "single" || mode === "duplicates"
+    expect(next.summary).toMatchObject({ reducedCount: 0, maintainedCount: 2, reviewCount: needsRecord ? 2 : 0 })
     expect(main(next.generated.candidates[0].sessions).map(idOf)).toEqual(["P-LT-B", "P-LT-B"])
     if (mode === "missing") expect(next.summary.rows.every(r => r.sourceActualRpe === null && r.sourceComparison === "NO_LINKED_RESULT")).toBe(true)
     expect(next.summary.responseStatus).toBe(mode === "missing" ? "NO_LINKED_RESULTS"
       : ["single", "duplicates"].includes(mode) ? "SINGLE_SIGNAL" : "COMPLETE_RESPONSE")
-    expect(next.summary.headline).toContain(mode === "missing" ? "연결된 수행 기록이 없어"
-      : ["single", "duplicates"].includes(mode) ? "한 번뿐이라" : "계획 범위 안이거나 낮아")
+    expect(next.summary.headline).toContain(needsRecord ? "본운동에 연결된 일지가 없어요" : "계획 범위 안이거나 낮아")
   })
 
   it("explicitly reports a missing response while preserving the prior detail", () => {
@@ -172,11 +222,16 @@ describe("bounded catalog cycle successor", () => {
   })
 
   it("reports review and keeps an exact MAIN if no safe same-method lower configuration exists", () => {
-    const f = fixture("P-LT-C")
+    const first = fixture("P-LT-C")
+    const reduced = result(first, [entry(first.predecessor, 0, 9), entry(first.predecessor, 1, 9)])
+    const selected = selectPlanForActivation(reduced.generated.candidates[0].candidateId, reduced.generated, first.original.gate,
+      { ...first.original.intake, startDate: "2026-09-11" }, first.original.athleteEvidence, new Date("2026-09-11T03:00:00Z"))
+    if (selected.kind !== "selected") throw Error(selected.code)
+    const f = { ...first, generated: reduced.generated, predecessor: planBetaStateV3Schema.parse(selected.state) }
     const next = result(f, [entry(f.predecessor, 0, 10), entry(f.predecessor, 1, 10)])
     expect(next.summary).toMatchObject({ status: "REVIEW_REQUIRED", reducedCount: 0, maintainedCount: 2, reviewCount: 2 })
     expect(next.summary.rows.every(r => r.reason === "NO_REVIEWED_LOWER_CONFIGURATION")).toBe(true)
-    expect(main(next.generated.candidates[0].sessions).map(idOf)).toEqual(["P-LT-C", "P-LT-C"])
+    expect(main(next.generated.candidates[0].sessions).map(idOf)).toEqual(["P-LT-C-LOWER", "P-LT-C-LOWER"])
     expect(next.summary.rows[0]!.explanation).toContain("같은 방식")
     expect(next.summary.appliedCount).toBe(next.summary.maintainedCount + next.summary.reducedCount)
     expect(next.summary.rows.every(r => r.applied && r.status === "REVIEW_REQUIRED")).toBe(true)
@@ -187,7 +242,7 @@ describe("bounded catalog cycle successor", () => {
     const next = result(f)
     expect(next.summary).toMatchObject({ status: "NOT_APPLICABLE", reason: "NO_MAIN_SESSIONS",
       appliedCount: 0, maintainedCount: 0, reducedCount: 0, reviewCount: 0, rows: [] })
-    expect(next.summary.headline).toBe("이번 목적에는 MAIN 훈련이 없어 상세 MAIN 조정은 하지 않았어요.")
+    expect(next.summary.headline).toBe("이번 계획은 가벼운 운동으로 구성했어요. 운동 후 힘든 정도를 남겨 주세요.")
     expect(next.generated).toEqual(draft(focus).generated)
   })
 
@@ -407,7 +462,11 @@ describe("bounded catalog cycle successor", () => {
       .map(s => ({ sessionDay: s.day, sessionSlot: s.slot, state: "COMPLETED" })) })
     expect(savePlanBetaState(predecessor)).toEqual({ ok: true })
     expect(loadPreviousContinuity(predecessor)).toMatchObject({ previousCandidateKind: "BALANCED" })
-    const next = generatePlanFromDraft(base, "NO_KNOWN_RISK", undefined, undefined, undefined, predecessor)
+    const review = nextFrameWindow(predecessor, todayISO())
+    expect(review.continuedKey).not.toBeNull()
+    expect(generatePlanFromDraft(base, "NO_KNOWN_RISK", undefined, undefined, undefined, predecessor))
+      .toEqual({ kind: "rejected", code: "CYCLE_GAP_REVIEW" })
+    const next = generatePlanFromDraft(base, "NO_KNOWN_RISK", undefined, undefined, undefined, predecessor, review.continuedKey)
     if (next.kind !== "generated") throw Error(next.kind === "rejected" ? next.code : next.kind)
     expect(next.generated.candidates[0].continuityContext).toMatchObject({ kind: "PREVIOUS_FRAME_CONTEXT_RETAINED" })
     const linked = resolveCatalogCycleSuccessor({ generated: next.generated, predecessor,

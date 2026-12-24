@@ -1,5 +1,9 @@
 import React from "react"
 import { JournalWritingDecorationPreview } from "../journal/JournalDecorationPreview"
+import { QuickPlanChoice, useQuickPlanChoice } from "./QuickPlanChoice"
+import { captureCoachScope } from "../../domain/coach-scope"
+import { useCoachingRead } from "../../hooks/useCoachingRead"
+import { SavedPlanFeedback } from "./SavedPlanFeedback"
 import { FormInputDraftBoundary, useFormInputDraft, useRecoveredFormInput } from "./useFormInputDraft"
 import { InfoDisclosure } from "../../components/InfoDisclosure"
 import { accountJournalRecordsEnabled } from "../../domain/account/account-journal-record-service"
@@ -135,12 +139,17 @@ function restoreQuickPresentation(input: QuickFormInput | undefined): QuickPrese
   return { step: input.step, activityQuestion: "outcome", effortQuestion: "rpe" }
 }
 
-export function QuickSessionForm(props: React.ComponentProps<typeof QuickSessionFormEditor>) {
+export function QuickSessionForm(props: Omit<React.ComponentProps<typeof QuickSessionFormEditor>, "onChoosePlan" | "choiceCurrent">) {
   const date = props.initialEntry?.date ?? props.targetDate ?? todayISO()
+  const { choice, choose, current } = useQuickPlanChoice()
+  const canChoose = props.initialEntry === undefined && props.plannedSessionLink === undefined
+  const selected = canChoose && choice?.plannedDate === date ? choice : undefined
+  const link = selected ?? props.plannedSessionLink
   return <JournalWritingDecorationPreview date={date}><FormInputDraftBoundary kind="quick" date={date} onExit={props.onExit ?? props.onBack}
-    hasInitialContext={props.initialEntry !== undefined || props.plannedSessionLink !== undefined}
-    identity={JSON.stringify([props.initialEntry?.id, props.initialEntry?.savedAt, props.plannedSessionLink])}>
-    <QuickSessionFormEditor {...props} />
+    hasInitialContext={props.initialEntry !== undefined || link !== undefined}
+    identity={JSON.stringify([props.initialEntry?.id, props.initialEntry?.savedAt, selected?.plannedSessionId ?? link])}>
+    <QuickSessionFormEditor {...props} plannedSessionLink={link} onChoosePlan={canChoose ? choose : undefined}
+      choiceCurrent={selected ? current : undefined} />
   </FormInputDraftBoundary></JournalWritingDecorationPreview>
 }
 
@@ -153,6 +162,8 @@ function QuickSessionFormEditor({
   targetDate,
   initialEntry,
   plannedSessionLink,
+  onChoosePlan,
+  choiceCurrent,
 }: {
   readonly onBack?: () => void
   readonly onExit?: (() => void) | undefined
@@ -163,13 +174,21 @@ function QuickSessionFormEditor({
   readonly targetDate?: string
   readonly initialEntry?: PostSessionEntry
   readonly plannedSessionLink?: PlannedSessionLink
+  readonly onChoosePlan?: ((value?: PlannedSessionLink) => void) | undefined
+  readonly choiceCurrent?: (() => boolean) | undefined
 }) {
   const recovered = useRecoveredFormInput("quick")
   const input = recovered?.input
   const presentation = restoreQuickPresentation(input)
   const initial = initialEntry?.kind === "post-session" ? initialEntry : undefined
   const date = initial?.date ?? targetDate ?? todayISO()
-  const planLink = initial?.plannedSessionLink ?? plannedSessionLink
+  const [savedEntry, setSavedEntry] = React.useState<PostSessionEntry | null>(initial ?? null)
+  const [linkMode, setLinkMode] = React.useState<"selected" | "blocked" | "separate">("selected")
+  const readable = useCoachingRead()
+  const pendingLink = !savedEntry && linkMode !== "separate" ? plannedSessionLink : undefined
+  const linkCurrent = () => choiceCurrent ? choiceCurrent() : captureCoachScope() !== null
+  const blocked = !!pendingLink && (linkMode === "blocked" || !readable || !linkCurrent())
+  const planLink = readable && !blocked ? savedEntry?.plannedSessionLink ?? pendingLink : undefined
   const outcomes = planLink === undefined ? GENERIC_OUTCOMES : PLANNED_OUTCOMES
   const [step, setStep] = React.useState<QuickStep>(presentation.step)
   const reviewingEdit = React.useRef(false)
@@ -185,7 +204,6 @@ function QuickSessionFormEditor({
   const [painParts, setPainParts] = React.useState<Record<string, number>>(() => ({ ...(input?.painParts ?? initial?.painParts ?? {}) }))
   const [bodyPartMetadata, setBodyPartMetadata] = React.useState<BodyPartMetadataV1 | undefined>(() => input?.bodyPartMetadata ?? initial?.bodyPartMetadata)
   const painSignals = journalPainPartsForSafety({ painParts, bodyPartMetadata })
-  const [savedEntry, setSavedEntry] = React.useState<PostSessionEntry | null>(initial ?? null)
   const [saveError, setSaveError] = React.useState<string | null>(null)
   const [saving, setSaving] = React.useState(false)
   const persistInFlight = React.useRef(false)
@@ -203,7 +221,7 @@ function QuickSessionFormEditor({
   const resultHost = useInlineJournalSaveResult(step === "saved" ? savedEntry?.date : undefined)
   const [requestedProgress, setRequestedProgress] = React.useState<string | null>(null)
   const [progressResult, setProgressResult] = React.useState<{ ok: boolean; message: string } | null>(null)
-  const currentPlan = loadVersionedPlanBetaState()
+  const currentPlan = planLink ? loadVersionedPlanBetaState() : null
   const proposedProgress = currentPlan && outcome !== null ? journalProgressAction(currentPlan, {
     date, plannedSessionLink: planLink, activityOutcome: outcome,
     activitySlot: performed(outcome) ? slot ?? undefined : undefined,
@@ -244,6 +262,10 @@ function QuickSessionFormEditor({
     readonly answerTapCount: number
   }, exitAfterSave = false) => {
     if (persistInFlight.current || !draft.current()) return
+    if (pendingLink && (!planLink || !linkCurrent())) {
+      setLinkMode("blocked")
+      return
+    }
     if (plannedInputs.invalidKeys.length > 0) { setSaveError("구간 기록에 고칠 숫자가 있어요. 수정하거나 입력한 구간 기록을 지운 뒤 저장해 주세요."); setStep("review"); plannedInputs.revealFirstInvalid(); return }
     if (exerciseEditor) { setSaveError("작성하던 운동 내용을 반영하거나 지운 뒤 저장해 주세요."); setStep("exercise"); return }
     const base = savedEntry ?? initial
@@ -270,7 +292,9 @@ function QuickSessionFormEditor({
     const objectiveDataState = didPerform
       ? base?.objectiveDataState === "CONFIRMED" ? "CONFIRMED" : "WAITING"
       : "NONE"
-    const relation = derivePlanExecutionRelation(next.outcome, next.slot ?? undefined, planLink)
+    // An existing journal can be corrected without rereading its prescription.
+    const storedLink = base?.plannedSessionLink ?? planLink
+    const relation = derivePlanExecutionRelation(next.outcome, next.slot ?? undefined, storedLink)
     const {
       rpeBand: _legacyRpeBand,
       activitySlot: _previousSlot,
@@ -291,7 +315,7 @@ function QuickSessionFormEditor({
       syncState: "local",
       captureDepth: "QUICK",
       activityOutcome: next.outcome,
-      ...(next.outcome === "PARTIAL" && planLink && planExecutionChange ? { planExecutionChange } : {}),
+      ...(next.outcome === "PARTIAL" && storedLink && planExecutionChange ? { planExecutionChange } : {}),
       ...(didPerform && next.slot !== null ? { activitySlot: next.slot } : {}),
       objectiveDataState,
       planExecutionRelation: relation,
@@ -310,15 +334,15 @@ function QuickSessionFormEditor({
       ...(didPerform && base?.intensityAssessment !== undefined
         ? { intensityAssessment: base.intensityAssessment }
         : {}),
-      ...(planLink === undefined ? {} : { plannedSessionLink: planLink }),
+      ...(storedLink === undefined ? {} : { plannedSessionLink: storedLink }),
       ...(base?.fileObservation === undefined ? {} : { fileObservation: base.fileObservation }),
       ...(base?.comparisonRelations === undefined ? {} : { comparisonRelations: base.comparisonRelations }),
       fieldProvenance: {
         ...previousProvenance,
         activityOutcome: explicitOrMissing(true),
-        ...(next.outcome === "PARTIAL" && planLink && planExecutionChange ? { planExecutionChange: explicitOrMissing(true) } : {}),
+        ...(next.outcome === "PARTIAL" && storedLink && planExecutionChange ? { planExecutionChange: explicitOrMissing(true) } : {}),
         ...(didPerform ? { activitySlot: explicitOrMissing(next.slot !== null) } : {}),
-        plannedSessionLink: explicitOrMissing(planLink !== undefined),
+        plannedSessionLink: explicitOrMissing(storedLink !== undefined),
         planExecutionRelation: derivedProvenance(
           ["activityOutcome", "activitySlot", "plannedSessionLink"],
           "QUICK_PLAN_EXECUTION_RELATION_V2",
@@ -388,7 +412,7 @@ function QuickSessionFormEditor({
       const reviewMessage = memoPreparation.reviewMessage ?? (painLevelsRequireReview(journalPainPartsForSafety(entry)) ? "불편한 곳을 기록했어요. 몸 상태를 확인해 주세요." : undefined)
       setSavedReviewMessage(reviewMessage)
       setProgressResult(null)
-      if (applyProgressAfterSave) {
+      if (applyProgressAfterSave && captureCoachScope()) {
         // A confirmed journal stays saved even if the separate plan write fails.
         let reflected: { ok: boolean; message: string }
         try { reflected = await reflectSavedJournalProgress(entry) }
@@ -540,7 +564,7 @@ function QuickSessionFormEditor({
             : "기록을 남겼어요."
 
   const taskFlowActions = step === "review" && outcome !== null ? (
-    <button type="button" className="quick-log__primary" onClick={() => saveReview()}>
+    <button type="button" className="quick-log__primary" disabled={blocked} onClick={() => saveReview()}>
       {inheritedMemo.text.trim() !== "" && inheritedMemo.needsPrivateSetup ? "비밀 메모 보관 준비" : includeProgress ? `저장하고 계획에 ${progressLabel} 표시` : "이대로 저장"}
     </button>
   ) : step === "effort" && effortQuestion === "pain" && painStatus === "SIGNAL_REPORTED" ? (
@@ -571,14 +595,17 @@ function QuickSessionFormEditor({
         onOpenTrends={resultHost?.onOpenTrends} onRetryReward={resultHost?.onRetryReward}
         summary={recordSummary}
         additionalActions={<InfoDisclosure title="내용 추가·수정" purpose="actions">
-          {progressResult === null && <JournalPlanProgressAction entry={savedEntry} />}
+          {planLink && progressResult === null && <JournalPlanProgressAction entry={savedEntry} />}
           <button className="quick-log__secondary" type="button" onClick={() => editAnswered(() => onContinueDetailed?.(savedEntry))}><FilePenLine aria-hidden="true" /><span>일지 더 쓰기</span></button>
           <button className="quick-log__secondary" type="button" onClick={() => editAnswered(() => { setTaps(0); editOutcome() })}><RotateCcw aria-hidden="true" /><span>방금 기록 수정</span></button>
         </InfoDisclosure>}>
+        {planLink && result.storageStatus === "CONFIRMED" && savedEntry.plannedSessionLink
+          && savedEntry.plannedSessionLink.plannedRole !== "REST"
+          && <SavedPlanFeedback entry={savedEntry} />}
         <ExerciseLogSummary log={savedEntry.exerciseLog} />
-        {savedEntry.planExecutionChange && <p>{PLAN_EXECUTION_CHANGE_LABELS[savedEntry.planExecutionChange]}</p>}
+        {planLink && savedEntry.planExecutionChange && <p>{PLAN_EXECUTION_CHANGE_LABELS[savedEntry.planExecutionChange]}</p>}
         {performed(savedEntry.activityOutcome ?? null) && painLevelsRequireReview(journalPainPartsForSafety(savedEntry)) && <PainReviewBanner />}
-        {progressResult !== null && <JournalPlanProgressAction entry={savedEntry} initialResult={progressResult} />}
+        {planLink && progressResult !== null && <JournalPlanProgressAction entry={savedEntry} initialResult={progressResult} />}
       </JournalSaveResult>
     </div>
   }
@@ -597,6 +624,21 @@ function QuickSessionFormEditor({
       <TopBar onBack={goBack} onExit={navigation.exit}>빠르게 기록</TopBar>
       {navigation.dialog}
       <FormFinalizationRecovery recovery={finalization} onBack={draft.back(onBack)} />
+      {blocked && <div role="alert">
+        <p>훈련 연결을 확인할 수 없어요. 따로 기록하면 계획에 연결된 구간과 반복 기록은 제외돼요.</p>
+        <button className="plan-text-action" type="button" onClick={() => {
+          const { plannedRepetitions: _reps, plannedSegments: _segments, ...rest } = exerciseLog
+          setExerciseLog(rest)
+          plannedInputs.clear()
+          setPlanExecutionChange(null)
+          setRequestedProgress(null)
+          setLinkMode("separate")
+        }}>계획과 따로 기록하기</button>
+      </div>}
+      {!blocked && linkMode !== "separate" && onChoosePlan && firstQuestion && !savedEntry && !recovered && !outcome && !exerciseEditor
+        && !hasExerciseLog(exerciseLog) && !inheritedMemo.text && (planLink
+          ? <button className="plan-text-action" type="button" onClick={() => { if (!draft.hasChanges()) onChoosePlan() }}>계획과 따로 기록하기</button>
+          : <QuickPlanChoice date={date} onPick={value => { if (draft.current() && !draft.hasChanges()) onChoosePlan(value) }} />)}
       {saving && <p role="status">저장 중이에요.</p>}
       {progress}
       <TaskFlowStep stepKey={activeQuestion} title={taskTitle} className={progress ? "quick-log__course" : undefined} summary={outcomeLabel === undefined ? undefined : recordSummary}

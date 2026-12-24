@@ -7,12 +7,12 @@ import {
   projectPlanCandidate,
   rebindCandidatePairIdentity,
 } from "./candidate-identity"
-import { makeCandidateSessions } from "./session-builder"
+import { makeCandidateSessions, type CandidateSessionBuildInput } from "./session-builder"
+import { plannedQualityDays } from "./quality-days"
 import type {
   CanonicalPlanGenerationRequest,
   PlanBetaCode,
   PlanCandidate,
-  PlanCandidateKind,
   SupportedPlanEventDistanceM,
 } from "./types"
 import type { CompiledExposureLedger } from "./exposure-ledger"
@@ -31,11 +31,8 @@ export type SelectableExposureLedger = Extract<
   readonly mainExposureCount: 2 | 3
 }
 
-type CandidateBuildInput = {
-  readonly request: CanonicalPlanGenerationRequest
+type CandidateBuildInput = CandidateSessionBuildInput & {
   readonly ledger: SelectableExposureLedger
-  readonly kind: PlanCandidateKind
-  readonly qualityDays: readonly number[]
 }
 
 function sourceCodes(request: CanonicalPlanGenerationRequest): readonly PlanBetaCode[] {
@@ -94,6 +91,7 @@ function candidateId(input: CandidateBuildInput): string {
     input.request.journalSource.kind.toLowerCase(),
     continuityIdentity(input.request),
     `template-${templateIdentity(input.request)}`,
+    ...(input.request.profile.firstQualityOnly === true ? ["first-quality-only"] : []),
   ].join(":")
 }
 
@@ -308,50 +306,29 @@ function supportedEventDistance(value: number): SupportedPlanEventDistanceM | nu
     : null
 }
 
-function balancedQualityDays(request: CanonicalPlanGenerationRequest): readonly number[] {
-  if (
-    request.selectedEnergyIntent === "RECOVERY_INTENT"
-    || request.selectedEnergyIntent === "BASE_INTENT"
-  ) {
-    return Object.freeze([])
-  }
-  const availableDays = request.profile.availableTrainingDays
-  const firstQualityDay = availableDays[Math.min(1, availableDays.length - 1)]
-  if (firstQualityDay === undefined) {
-    return Object.freeze([])
-  }
-
-  if (
-    request.profile.experienceBand === "NEW_TO_RUNNING"
-    || availableDays.length < 4
-  ) {
-    return Object.freeze([firstQualityDay])
-  }
-
-  for (let index = availableDays.length - 1; index >= 0; index -= 1) {
-    const candidate = availableDays[index]
-    if (candidate !== undefined && candidate - firstQualityDay >= 3) {
-      return Object.freeze([firstQualityDay, candidate])
-    }
-  }
-  return Object.freeze([firstQualityDay])
+function balancedQualityDays(request: CanonicalPlanGenerationRequest): Pick<CandidateSessionBuildInput, "qualityDays" | "convertedEasyDay"> {
+  const { availableTrainingDays, experienceBand, firstQualityOnly } = request.profile
+  const days = plannedQualityDays(availableTrainingDays, experienceBand, request.selectedEnergyIntent)
+  if (firstQualityOnly !== true || days[1] === undefined) return { qualityDays: days }
+  return { qualityDays: Object.freeze(days.slice(0, 1)), convertedEasyDay: days[1] }
 }
 
 export function createDeterministicCandidates(
   request: CanonicalPlanGenerationRequest,
   ledger: SelectableExposureLedger,
 ): readonly [PlanCandidate, PlanCandidate] {
+  const placement = balancedQualityDays(request)
   const balanced = buildCandidate({
     request,
     ledger,
     kind: "BALANCED",
-    qualityDays: balancedQualityDays(request),
+    ...placement,
   })
   const conservative = buildCandidate({
     request,
     ledger,
     kind: "CONSERVATIVE",
-    qualityDays: balancedQualityDays(request),
+    ...placement,
   })
   return rebindCandidatePairIdentity([balanced, conservative])
 }

@@ -8,6 +8,7 @@ import {
   parseSelectionAuthority,
 } from "./input-values"
 import { parseContinuityInput } from "./continuity"
+import { hasTrainingSlot } from "./available-training-slot"
 import { parseFormation } from "./formation-parser"
 import type {
   CanonicalPlanGenerationRequest,
@@ -53,28 +54,20 @@ function review(code: PlanReviewReasonCode): ParsedPlanRequest {
 
 function profileDayError(
   profile: PlanProfile,
-  frameLength: 7 | 9 | 10,
+  frameLength: 7 | 9 | 9.5 | 10,
+  formation?: CanonicalPlanGenerationRequest["formation"],
 ): ParseRejectionCode | undefined {
   if (profile.availableTrainingDays.length < 2) {
     return "INSUFFICIENT_AVAILABLE_DAYS"
   }
 
-  for (const day of profile.availableTrainingDays) {
-    if (day < 1 || day > frameLength) {
+  for (const [index, day] of profile.availableTrainingDays.entries()) {
+    if (day < 1 || day > Math.ceil(frameLength)) {
       return "INVALID_AVAILABLE_DAY"
     }
-  }
-  return undefined
-}
-
-function canonicalProfileDayError(profile: PlanProfile): ParseRejectionCode | undefined {
-  if (profile.availableTrainingDays.length < 2) {
-    return "INSUFFICIENT_AVAILABLE_DAYS"
-  }
-
-  for (const day of profile.availableTrainingDays) {
-    if (day < 1 || day > 10) {
-      return "INVALID_AVAILABLE_DAY"
+    const slot = profile.availableTrainingSlots?.[index]
+    if (formation && slot && slot !== "ANY") {
+      if (!hasTrainingSlot(formation, day, slot)) return "INVALID_AVAILABLE_DAY"
     }
   }
   return undefined
@@ -189,7 +182,9 @@ export function parsePlanGenerationRequest(input: unknown): ParsedPlanRequest {
     return reject("MALFORMED_INPUT")
   }
 
-  const dayError = canonicalProfileDayError(profile)
+  // Legacy profiles describe the full formation even for a shorter display projection.
+  const availabilityLength = profile.availableTrainingSlots === undefined ? 10 : requestedFrameLength
+  const dayError = profileDayError(profile, availabilityLength, formation)
   if (dayError !== undefined) {
     return reject(dayError)
   }

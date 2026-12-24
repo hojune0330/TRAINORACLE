@@ -90,9 +90,11 @@ describe("active plan edit storage", () => {
 
   it("blocks a current PAIN_CHECKIN even when the selected new plan has cleared progress", async () => {
     const fixture = seeded()
+    const after = replacementDraft(fixture.state)
     const before = { ...fixture.state, progress: [{ sessionDay: 1, sessionSlot: "AM" as const, state: "PAIN_CHECKIN" as const }] }
     localStorage.setItem(activePlanBetaStorageKey(), JSON.stringify(before))
-    const after = replacementDraft(before)
+    expect(generateReplacementPlanFromDraft({ ...before.intake, startDate: "2026-09-30" }, "NO_KNOWN_RISK"))
+      .toEqual({ kind: "blocked", code: "RECENT_JOURNAL_REQUIRES_REVIEW" })
     expect(after.progress).toEqual([])
     const key = activePlanBetaStorageKey()
     const original = localStorage.getItem(key)

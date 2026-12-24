@@ -3,6 +3,7 @@ import { decodeAccountStoredJson, fileDetailBaseFits, jsonBytes, FILE_DOCUMENT_M
 import { createAccountJournalRepository, validateAccountJournalDocument, accountPlanStateNeedsJournalGuard, verifyAccountPaceRecordEdit, verifyAccountPlanPaceRecordSources } from './account-journal-handler.mjs';
 import { validateAccountPlanCollectionIndex, validateAccountPlanCollectionPart,
   joinAccountPlanCollection, validateAccountPlanCollectionUpdate,
+  accountLowerDoseSelection, accountRetainedLimit, projectLowerDoseJournal, validateLowerDoseJournalFacts, validateReducedLimitJournalFacts,
   accountPlanCollectionPartHash, accountPlanFingerprint, projectCatalogReplacementJournal, projectExecutionReplanJournal,
   activePlanEditClockIsCurrent, projectActivePlanEditJournal, validateActivePlanEditJournalFacts,
   validateCatalogReplacementJournalFacts, catalogReplacementClockIsCurrent,
@@ -218,6 +219,7 @@ export function createAccountPlanCollectionHandler({ authenticate, getMaterial, 
         const prior = await readReceipt(r.operationId);
         return await finish(prior === null ? { kind: 'conflict' } : replay(prior));
       }
+      let previousDocument = null;
       const loadParts = async index => {
         const snapshots = [], progress = [];
         for (const ref of index.plans) {
@@ -227,7 +229,9 @@ export function createAccountPlanCollectionHandler({ authenticate, getMaterial, 
           snapshots.push(snapshot); progress.push(mutable);
         }
         const parts = { index, snapshots, progress };
-        if (!joinAccountPlanCollection(parts)) fail(422, 'INVALID_DOCUMENT');
+        const document = joinAccountPlanCollection(parts);
+        if (!document) fail(422, 'INVALID_DOCUMENT');
+        if (index === current?.index) previousDocument = document;
         return parts;
       };
       const next = await loadParts(r.index);
@@ -240,6 +244,12 @@ export function createAccountPlanCollectionHandler({ authenticate, getMaterial, 
       const paceEdit = replan && selected?.activePlanEdit?.action === 'PACE_REFERENCE';
       if (r.paceRecordGuard !== undefined && (!selectionChanged || r.legacy || paceEdit)) fail(422, 'INVALID_PACE_RECORD_GUARD_SCOPE');
       const previousState = previous?.snapshots.find(part => part.planId === previous.index.currentPlanId)?.snapshot.state;
+      // A first commit has no collection update to validate. Only an exact, owner-bound
+      // legacy transfer (checked below) can bring in an already selected lower dose.
+      const dose = selectionChanged && !r.legacy ? accountLowerDoseSelection(previousState, selected) : null;
+      if (dose?.kind === 'invalid') fail(422, 'INVALID_DOCUMENT_UPDATE');
+      const retained = dose?.kind === 'ordinary' && !replan ? accountRetainedLimit(previousDocument, selected) : undefined;
+      const doseReview = dose?.kind === 'reduction' || dose?.kind === 'limit-review' || !!retained;
       let paceRecordGuard = null;
       if (selectionChanged && paceEdit) {
         if (r.legacy || typeof repo.readAthleteRecords !== 'function'
@@ -257,7 +267,7 @@ export function createAccountPlanCollectionHandler({ authenticate, getMaterial, 
       }
       // The stored snapshot omits candidate.continuityContext; its validated
       // candidate identity retains the exact continuity segment, including legacy frames.
-      const successor = selectionChanged && !r.legacy && accountPlanStateNeedsJournalGuard(selected);
+      const successor = doseReview || selectionChanged && !r.legacy && accountPlanStateNeedsJournalGuard(selected);
       // Existing replan receipts already carry their exact atomic guard. A new
       // ordinary successor cannot omit the transport guard to use the plain CAS.
       if (successor && r.journalGuard === undefined && !replan) fail(422, 'JOURNAL_GUARD_REQUIRED');
@@ -270,12 +280,13 @@ export function createAccountPlanCollectionHandler({ authenticate, getMaterial, 
       const journalGuard = r.journalGuard ?? replan?.journalGuard;
       if ((paceRecordGuard || !replan && journalGuard !== undefined) && typeof repo.commitReplan !== 'function') fail(503, 'UNAVAILABLE');
       if (replan && (!previous || !Array.isArray(replan.journalGuard) || typeof repo.commitReplan !== 'function')) fail(422, selected.activePlanEdit ? 'ACTIVE_PLAN_EDIT_SOURCE_REQUIRED' : 'REPLAN_SOURCE_REQUIRED');
-      if (replan && (selected.catalogReplacement || selected.executionReplan || selected.activePlanEdit)) {
+      if (doseReview || replan && (selected.catalogReplacement || selected.executionReplan || selected.activePlanEdit)) {
         if (selected.activePlanEdit && !activePlanEditClockIsCurrent(replan, now())) fail(409, 'PLAN_DATE_CHANGED');
         if (selected.catalogReplacement && !catalogReplacementClockIsCurrent(replan, now())) fail(409, 'PLAN_DATE_CHANGED');
         if (typeof repo.readJournals !== 'function') fail(503, 'UNAVAILABLE');
-        const facts = [], guard = replan.journalGuard;
-        const sourceContext = selected.executionReplan ? executionReplanSourceContext(joinAccountPlanCollection(previous)) : null;
+        const facts = [], guard = journalGuard;
+        const source = doseReview || selected.executionReplan ? previousDocument : null;
+        const sourceContext = selected.executionReplan ? executionReplanSourceContext(source) : null;
         // Bounded batches use existing owner-scoped reads. The atomic commit guard
         // below rejects omitted, edited, added or deleted journals after this read.
         for (let offset = 0; offset < guard.length; offset += 25) {
@@ -287,6 +298,12 @@ export function createAccountPlanCollectionHandler({ authenticate, getMaterial, 
             const expected = batch.find(item => item.documentId === row?.document_id);
             if (!expected || row.user_id !== ownerId || row.deleted_at != null || row.revision !== expected.revision) fail(409, 'JOURNALS_CHANGED');
             const journal = await decode(row.encrypted_payload, row.document_id, true);
+            if (doseReview) {
+              const fact = projectLowerDoseJournal(journal);
+              if (!fact) fail(503, 'INVALID_STORED_DATA');
+              if (fact.entry) facts.push(fact);
+              continue;
+            }
             const fact = selected.activePlanEdit ? projectActivePlanEditJournal(journal, replan)
               : selected.catalogReplacement ? projectCatalogReplacementJournal(journal, replan)
               : projectExecutionReplanJournal(journal, replan, sourceContext);
@@ -295,7 +312,11 @@ export function createAccountPlanCollectionHandler({ authenticate, getMaterial, 
             facts.push(fact);
           }
         }
-        if (selected.activePlanEdit
+        if (dose?.kind === 'limit-review' || retained) {
+          if (!validateReducedLimitJournalFacts(source, facts, now(), retained)) fail(422, 'INVALID_DOCUMENT_UPDATE');
+        } else if (dose?.kind === 'reduction') {
+          if (!validateLowerDoseJournalFacts(source, selected, dose.purposes, facts, now())) fail(422, 'REPLAN_SOURCE_REQUIRED');
+        } else if (selected.activePlanEdit
           ? !validateActivePlanEditJournalFacts(replan, facts)
           : !validateCatalogReplacementJournalFacts(replan, facts)) fail(409, 'JOURNALS_CHANGED');
         if (selected.executionReplan && !validateExecutionReplanJournalFacts(replan, facts, sourceContext)) fail(422, 'REPLAN_SOURCE_REQUIRED');

@@ -1,14 +1,20 @@
 import { z } from "zod"
 import { canonicalJsonFingerprint } from "@impl/plan-generator/candidate-identity"
 import { hasCanonicalJsonTree, progressSchema } from "../plan-beta-schema"
+import { advancePeriodizationContext } from "../periodization-lineage"
+import { unprotectedTrainingDate } from "../plan-schedule"
+import { accountLowerDoseSelection } from "./account-plan-lower-dose"
 import {
   ACCOUNT_PLAN_MAX_BYTES, accountPlanDocumentSchema,
-  accountPlanFingerprint, validateAccountPlanPacket, validateExecutionReplanTransition, validateActivePlanEditTransition,
+  accountPlanFingerprint, materializeAccountPlan, validateAccountPlanPacket, validateExecutionReplanTransition, validateActivePlanEditTransition,
   type AccountPlanDocument, type AccountPlanPacket, type AccountPlanEntry,
 } from "./account-plan-document-schema"
 
 export { activePlanEditClockIsCurrent, projectActivePlanEditJournal, validateActivePlanEditJournalFacts }
   from "./active-plan-edit-journal-guard"
+export { accountLowerDoseSelection }
+export { accountRetainedLimit, projectLowerDoseJournal, validateLowerDoseJournalFacts,
+  validateReducedLimitJournalFacts } from "./account-plan-lower-dose"
 
 const fingerprint = z.string().regex(/^sha256:[a-f0-9]{64}$/u)
 const snapshotSchema = z.object({
@@ -98,10 +104,37 @@ export function validateAccountPlanCollectionEntry(indexValue: unknown, snapshot
   return accountPlanDocumentSchema.safeParse(subset).success ? clone(entry) : null
 }
 
+function retainsRolloverDates(before: AccountPlanDocument["data"], after: AccountPlanDocument["data"]): boolean {
+  // No inferred lineage for a new program, old snapshots, or an existing plan re-opened.
+  if (!before.currentPlanId || !after.currentPlanId || before.plans.some(p => p.planId === after.currentPlanId)) return true
+  const prior = before.plans.find(p => p.planId === before.currentPlanId)?.snapshot.state
+  const next = after.plans.find(p => p.planId === after.currentPlanId)?.snapshot.state
+  if (prior?.version !== 3 || !prior.intake.personalSchedule?.otherTrainingDates || !prior.periodization
+    || next?.version !== 3 || next.periodization?.source !== "ROLLED_FORWARD"
+    || next.periodization.programLineageId !== prior.periodization.programLineageId
+    || next.executionReplan || next.catalogReplacement || next.activePlanEdit) return true
+  const expected = advancePeriodizationContext(prior.periodization, next.periodization.frameStartedAt)
+  if (!expected || accountPlanFingerprint(expected) !== accountPlanFingerprint(next.periodization)) return true
+  return !!next.intake.startDate && !unprotectedTrainingDate(prior.intake.personalSchedule,
+    next.intake.startDate, next.intake.personalSchedule)
+}
+
 export function validateAccountPlanCollectionUpdate(previous: unknown, next: unknown): boolean {
   const before = joinAccountPlanCollection(previous), after = joinAccountPlanCollection(next)
   if (!before || !after || !validateExecutionReplanTransition(before, after)
-    || !validateActivePlanEditTransition(before, after)) return false
+    || !validateActivePlanEditTransition(before, after)
+    || !retainsRolloverDates(before.data, after.data)) return false
+  if (before.data.currentPlanId !== after.data.currentPlanId) {
+    const prior = before.data.plans.find(p => p.planId === before.data.currentPlanId)
+    const selected = after.data.plans.find(p => p.planId === after.data.currentPlanId)
+    const dose = accountLowerDoseSelection(prior ? materializeAccountPlan(prior).state : undefined, selected?.snapshot.state)
+    if (dose.kind === "invalid") return false
+    if (dose.kind === "reduction") {
+      const archived = after.data.plans.find(p => p.planId === prior?.planId)
+      if (!prior || !archived?.archivedAt
+        || accountPlanFingerprint({ ...archived, archivedAt: null }) !== accountPlanFingerprint(prior)) return false
+    }
+  }
   if (!before.data.plans.every(old => {
     const newer = after.data.plans.find(p => p.planId === old.planId)
     return !!newer && accountPlanFingerprint(newer.snapshot) === accountPlanFingerprint(old.snapshot)

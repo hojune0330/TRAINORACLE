@@ -5,12 +5,14 @@ import type { PlanBetaIntake } from "../../domain/plan-beta-store"
 import type { InstantPlanEntry } from "../../domain/instant-plan-contract"
 import { formatRecordTime } from "../../domain/athlete-record-display"
 import { isValidIsoDate } from "../../domain/dates"
+import { confirmedAvailability, scheduleDayNumbers, scheduleIntakeProblem, type PersonalSchedule } from "../../domain/plan-schedule"
 import { todayISO } from "../../domain/journal-store"
 import { useTaskFlowBack } from "../../hooks/useTaskFlowBack"
 import { useAutoAdvanceActivation } from "../../hooks/useAutoAdvanceActivation"
 import { EXPERIENCE_LABELS, ENERGY_INTENT_LABELS } from "./labels"
 import { trainingTimeLabel } from "./plan-intake-meta"
 import { PlanIntake } from "./PlanIntake"
+import { PersonalScheduleEditor } from "./PersonalScheduleEditor"
 import type { IntakeStep } from "./PlanIntake"
 import { QUICK_INTAKE_DEFAULTS } from "./plan-intake-navigation"
 import {
@@ -48,6 +50,9 @@ export type PrecisionPlanIntakeProps = {
   readonly draft: Partial<PlanBetaIntake>
   readonly instantEntry?: InstantPlanEntry
   readonly origins: PrecisionPlanOrigins
+  readonly scheduleOnly?: boolean
+  readonly suggestedSchedule?: PersonalSchedule | undefined
+  readonly earliestStart?: string | undefined
   readonly startDate: string
   readonly onStartDateChange: (value: string) => void
   readonly targetRaceDate: string
@@ -63,14 +68,40 @@ export type PrecisionPlanIntakeProps = {
   readonly answerActivation?: Pick<React.HTMLAttributes<HTMLElement>, "onClickCapture" | "onKeyDownCapture">
 }
 
+function scheduleLabel(schedule: PersonalSchedule, twice: boolean) {
+  const numbers = scheduleDayNumbers(schedule)
+  return schedule.days.map(({ date, slot, maxMinutes, amMaxMinutes, pmMaxMinutes }, index) => [
+    date.slice(5).replace("-", "/"),
+    slot === "AM" || numbers[index] === 10 ? "오전" : slot === "PM" ? "오후" : twice ? "오전과 오후" : "한 번, 시간 자유",
+    maxMinutes && `최대 ${maxMinutes}분`, amMaxMinutes && `오전 최대 ${amMaxMinutes}분`, pmMaxMinutes && `오후 최대 ${pmMaxMinutes}분`,
+  ].filter(Boolean).join(" ")).join(", ")
+}
+
+function externalDates(schedule: PersonalSchedule) {
+  return schedule.otherTrainingDates?.map(date => date.slice(5).replace("-", "/")).join(", ")
+}
+
 export function PrecisionPlanIntake(props: PrecisionPlanIntakeProps) {
   const { draft, origins, disabled = false, active = true } = props
-  const [screen, setScreen] = React.useState<Screen>({ kind: "question", chapter: "records", question: "experience" })
+  const schedule = draft.personalSchedule
+  const [screen, setScreen] = React.useState<Screen>(() => schedule && schedule.startDate !== props.startDate
+    ? { kind: "question", chapter: "schedule", question: "start-date" }
+    : { kind: "question", chapter: "records", question: "experience" })
+  const [scheduleAction, setScheduleAction] = React.useState<"edit" | "clear" | null>(props.scheduleOnly ? "edit" : null)
+  const hasLimits = schedule?.days.some(day =>
+    day.maxMinutes !== undefined || day.amMaxMinutes !== undefined || day.pmMaxMinutes !== undefined)
+  const flexible = schedule?.days.some(day => day.slot === "ANY")
+  const validSchedule = !schedule || (schedule.startDate === props.startDate && draft.requestedFrameLength !== undefined
+    && scheduleIntakeProblem(draft) === null)
+  // With exact dates the editor owns frequency. Re-asking it would reinterpret every ANY slot.
+  const chapters = schedule ? CHAPTERS.map(item => item.id !== "schedule" ? item : {
+    ...item, questions: item.questions.filter(q => q === "start-date" || (flexible && q === "training-time")),
+  }) : CHAPTERS
   const today = todayISO()
   React.useEffect(() => {
     if (screen.kind !== "question" || !active) return
     document.getElementById("plan-intake-title")?.focus({ preventScroll: true })
-  }, [screen, active])
+  }, [screen, active, scheduleAction])
   const questionKey = screen.kind === "question" ? `${screen.chapter}:${screen.question}` : screen.kind
   const localAnswerActivation = useAutoAdvanceActivation(questionKey)
   const answerActivation = React.useMemo(() => ({
@@ -85,7 +116,7 @@ export function PrecisionPlanIntake(props: PrecisionPlanIntakeProps) {
   }), [props.answerActivation, localAnswerActivation])
 
   const jumpToChapter = (chapter: ChapterId) => {
-    const first = CHAPTERS.find(item => item.id === chapter)?.questions[0]
+    const first = chapters.find(item => item.id === chapter)?.questions[0]
     if (first) setScreen({ kind: "question", chapter, question: first })
   }
   const jumpToField = (field: PrecisionPlanField) => {
@@ -95,28 +126,34 @@ export function PrecisionPlanIntake(props: PrecisionPlanIntakeProps) {
     }
     const questionByField: Partial<Record<PrecisionPlanField, PrecisionQuestion>> = {
       experienceBand: "experience", targetRaceDate: "race-date", startDate: "start-date",
-      requestedFrameLength: "frame-length", availableDayCount: "days", trainingTimePreference: "training-time",
+      personalSchedule: "start-date", requestedFrameLength: schedule ? "start-date" : "frame-length",
+      availableDayCount: schedule ? "start-date" : "days", trainingTimePreference: "training-time",
       secondSessionMode: "two-a-day", trainingFocus: "focus", selectedDetailedTemplateRef: "template",
     }
     const question = questionByField[field]
     if (!question) return
-    const chapter = CHAPTERS.find(item => item.questions.includes(question))
+    const chapter = chapters.find(item => item.questions.includes(question))
     if (chapter) setScreen({ kind: "question", chapter: chapter.id, question })
   }
   const nextInChapter = (chapter: ChapterId, question: PrecisionQuestion) => {
-    const chapterIndex = CHAPTERS.findIndex(item => item.id === chapter)
-    const questions = CHAPTERS[chapterIndex]?.questions ?? []
+    const chapterIndex = chapters.findIndex(item => item.id === chapter)
+    const questions = chapters[chapterIndex]?.questions ?? []
     const index = questions.indexOf(question)
     const next = questions[index + 1]
     if (next !== undefined) {
       setScreen({ kind: "question", chapter, question: next })
       return
     }
-    const nextChapter = CHAPTERS[chapterIndex + 1]
+    const nextChapter = chapters[chapterIndex + 1]
     const first = nextChapter?.questions[0]
     setScreen(nextChapter && first ? { kind: "question", chapter: nextChapter.id, question: first } : { kind: "review" })
   }
   const previous = () => {
+    if (props.scheduleOnly) return props.onCancel()
+    if (scheduleAction) {
+      setScheduleAction(null)
+      return
+    }
     if (screen.kind === "review") {
       const last = CHAPTERS.at(-1)
       const finalQuestion = last?.questions.at(-1)
@@ -127,14 +164,14 @@ export function PrecisionPlanIntake(props: PrecisionPlanIntakeProps) {
       props.onCancel()
       return
     }
-    const chapterIndex = CHAPTERS.findIndex(item => item.id === screen.chapter)
-    const questions = CHAPTERS[chapterIndex]?.questions ?? []
+    const chapterIndex = chapters.findIndex(item => item.id === screen.chapter)
+    const questions = chapters[chapterIndex]?.questions ?? []
     const index = questions.indexOf(screen.question)
     if (index > 0) {
       setScreen({ kind: "question", chapter: screen.chapter, question: questions[index - 1]! })
       return
     }
-    const previousChapter = CHAPTERS[chapterIndex - 1]
+    const previousChapter = chapters[chapterIndex - 1]
     const finalQuestion = previousChapter?.questions.at(-1)
     if (previousChapter && finalQuestion) setScreen({ kind: "question", chapter: previousChapter.id, question: finalQuestion })
     else props.onCancel()
@@ -235,6 +272,7 @@ export function PrecisionPlanIntake(props: PrecisionPlanIntakeProps) {
       <AppHeading as="h1" variant="screen" id="precision-review-title">계획 기준 확인</AppHeading>
       <p className="precision-intake__review-note">이 항목을 확인한 다음 몸 상태를 확인해요. 아직 계획은 만들거나 저장하지 않았어요.</p>
       {!validStartDate && <p role="alert" className="precision-intake__error">시작 날짜를 오늘 또는 이후로 확인해 주세요.</p>}
+      {!validSchedule && <p role="alert" className="precision-intake__error">직접 고른 일정과 시작 날짜, 기간을 다시 확인해 주세요.</p>}
       {!validRaceDate && <p role="alert" className="precision-intake__error">대회 날짜를 오늘보다 뒤의 실제 날짜로 확인해 주세요.</p>}
       <PrecisionPlanSummary draft={draft} instantEntry={props.instantEntry} origins={origins} startDate={props.startDate} targetRaceDate={props.targetRaceDate}
         onJump={jumpToField} />
@@ -242,7 +280,7 @@ export function PrecisionPlanIntake(props: PrecisionPlanIntakeProps) {
         <button type="button" className="app-choice-control" disabled={disabled} onClick={props.onCancel}>취소</button>
         <button type="button" className="app-choice-control app-choice-control--primary" disabled={disabled
           || draft.eventDistanceM === undefined || draft.experienceBand === undefined || draft.availableDayCount === undefined
-          || !validStartDate || !validRaceDate}
+          || !validStartDate || !validRaceDate || !validSchedule}
           onClick={() => props.onComplete(draft, origins)}>
           몸 상태 확인으로 <ArrowRight aria-hidden="true" size={17} />
         </button>
@@ -260,6 +298,59 @@ export function PrecisionPlanIntake(props: PrecisionPlanIntakeProps) {
     : question === "race-date" ? true : existingValue !== undefined
   const chapterName = CHAPTERS.find(item => item.id === chapter)?.title ?? "직접 설정"
 
+  if (scheduleAction === "edit") {
+    return <PersonalScheduleEditor initial={schedule ?? props.suggestedSchedule} startDate={props.startDate}
+      minStartDate={props.earliestStart && props.earliestStart > today ? props.earliestStart : today}
+      frameLength={draft.requestedFrameLength ?? QUICK_INTAKE_DEFAULTS.requestedFrameLength}
+      doubleAllowed={draft.secondSessionMode === "RECOVERY_PM_ALLOWED"} disabled={disabled}
+      onCancel={() => props.scheduleOnly ? props.onCancel() : setScheduleAction(null)}
+      onApply={(value, requestedFrameLength, twice) => {
+        const next = { ...draft, ...confirmedAvailability(value, requestedFrameLength, twice) }
+        const updatedOrigins: PrecisionPlanOrigins = {
+          ...origins, startDate: "USER", requestedFrameLength: "USER", availableDayCount: "USER",
+          personalSchedule: "USER", secondSessionMode: "USER",
+        }
+        props.onStartDateChange(value.startDate)
+        if (props.scheduleOnly) return props.onComplete(next, updatedOrigins)
+        props.onDraftChange(next, updatedOrigins)
+        setScheduleAction(null)
+        if (value.days.some(day => day.slot === "ANY")) setScreen({ kind: "question", chapter: "schedule", question: "training-time" })
+        else jumpToChapter("workout")
+      }} />
+  }
+  const editSchedule = <button type="button" className="app-choice-control" disabled={disabled}
+    onClick={() => setScheduleAction("edit")}><CalendarDays aria-hidden="true" size={17} />날짜와 시간 직접 고르기</button>
+
+  function switchToAutomaticPlacement() {
+    const next = { ...draft }
+    const nextOrigins = { ...origins }
+    delete next.personalSchedule
+    delete nextOrigins.personalSchedule
+    // A pair on a specific date is not consent to two sessions on every automatic day.
+    delete next.secondSessionMode
+    delete nextOrigins.secondSessionMode
+    delete next.startDate
+    setScheduleAction(null)
+    props.onDraftChange(next, nextOrigins)
+  }
+
+  if (scheduleAction === "clear" && schedule) {
+    return <section className="precision-intake" aria-labelledby="plan-intake-title">
+      <AppHeading as="h1" variant="screen" id="plan-intake-title" tabIndex={-1}>자동 배치로 바꿀까요?</AppHeading>
+      <p role="alert" className="precision-intake__error">
+        직접 고른 날짜와 시간대가 해제돼요.
+        {schedule.otherTrainingDates && ` 외부 훈련일(${externalDates(schedule)})에도 앱 훈련이 잡힐 수 있어요.`}
+        {hasLimits && " 입력한 시간 한도도 사라져요."}
+      </p>
+      <div className="precision-intake__footer">
+        <button type="button" className="app-choice-control" disabled={disabled}
+          onClick={() => setScheduleAction(null)}>직접 일정 유지</button>
+        <button type="button" className="app-choice-control" disabled={disabled}
+          onClick={switchToAutomaticPlacement}>직접 일정 해제하고 자동 배치</button>
+      </div>
+    </section>
+  }
+
   if (question === "start-date") {
     const valid = isValidIsoDate(props.startDate) && props.startDate >= today
     return <section className="precision-intake" aria-labelledby="precision-question-title">
@@ -271,7 +362,27 @@ export function PrecisionPlanIntake(props: PrecisionPlanIntakeProps) {
         </button>)}
         <button type="button" className="plan-text-action" disabled={disabled} onClick={() => setScreen({ kind: "review" })}>선택한 조건</button>
       </nav>
-      <p className="precision-intake__eyebrow">{chapterName} · 시작 날짜</p>
+      {schedule ? <>
+        <AppHeading as="h1" variant="screen" id="precision-question-title">직접 고른 일정</AppHeading>
+        <p className="precision-intake__review-note">{schedule.startDate}부터 {draft.requestedFrameLength}일</p>
+        <p className="precision-intake__review-note">{scheduleLabel(schedule, draft.secondSessionMode === "RECOVERY_PM_ALLOWED")}</p>
+        {schedule.otherTrainingDates && <p className="precision-intake__review-note">외부 훈련일: {externalDates(schedule)}</p>}
+        {(!valid || !validSchedule) && <p role="alert" className="precision-intake__error">
+          {schedule.startDate !== props.startDate && valid
+            ? `시작 날짜가 ${props.startDate}로 바뀌었어요. 기존 날짜와 시간대를 다시 확인해 주세요.`
+            : "시작 날짜와 시간대, 시간 한도를 다시 확인해 주세요."}
+        </p>}
+        {editSchedule}
+        <button type="button" className="plan-text-action" disabled={disabled}
+          onClick={() => schedule.otherTrainingDates || hasLimits ? setScheduleAction("clear") : switchToAutomaticPlacement()}>
+          자동 배치로 전환
+        </button>
+        <div className="precision-intake__footer">
+          <button type="button" className="app-choice-control app-choice-control--primary" disabled={disabled || !valid || !validSchedule}
+            onClick={() => nextInChapter(chapter, question)}>이 일정으로 계속</button>
+        </div>
+      </> : <>
+      <p className="precision-intake__eyebrow">{chapterName}</p>
       <AppHeading as="h1" variant="screen" id="precision-question-title">언제부터 계획을 시작할까요?</AppHeading>
       <label className="precision-intake__date-field" htmlFor="precision-start-date">
         <span><CalendarDays aria-hidden="true" size={17} /> 계획 시작 날짜</span>
@@ -284,11 +395,13 @@ export function PrecisionPlanIntake(props: PrecisionPlanIntakeProps) {
         <button type="button" className="app-choice-control app-choice-control--primary" disabled={disabled || !valid}
           onClick={() => keepCurrentAndContinue(chapter, question)}>이 날짜로 계속</button>
       </div>
+      {editSchedule}
+      </>}
     </section>
   }
 
   const isOptional = OPTIONAL_QUESTIONS.has(question)
-  const chapterQuestions = CHAPTERS.find(item => item.id === chapter)?.questions ?? []
+  const chapterQuestions = chapters.find(item => item.id === chapter)?.questions ?? []
   const chapterPosition = chapterQuestions.indexOf(question) + 1
   return <section className="precision-intake" aria-labelledby="plan-intake-title">
     <div className="precision-intake__question-nav">
@@ -302,6 +415,7 @@ export function PrecisionPlanIntake(props: PrecisionPlanIntakeProps) {
       </button>)}
       <button type="button" className="plan-text-action" disabled={disabled} onClick={() => setScreen({ kind: "review" })}>선택한 조건</button>
     </nav>
+    {chapter === "schedule" && editSchedule}
     <PlanIntake
       key={`${chapter}:${question}`}
       step={question as IntakeStep}
@@ -356,6 +470,7 @@ export function PrecisionPlanSummary({ draft, instantEntry, origins, startDate, 
   readonly targetRaceDate?: string
   readonly onJump?: (field: PrecisionPlanField) => void
 }) {
+  const schedule = draft.personalSchedule
   const rows = [
     { chapter: "records" as const, label: "기록 기준", value: recordBasisLabel(instantEntry) },
     { chapter: "records" as const, label: "목표 종목", value: draft.eventDistanceM === undefined ? "종목 미선택" : `${draft.eventDistanceM}m`, field: "eventDistanceM" as const },
@@ -364,8 +479,16 @@ export function PrecisionPlanSummary({ draft, instantEntry, origins, startDate, 
     { chapter: "schedule" as const, label: "시작 날짜", value: startDate || "오늘부터", field: "startDate" as const },
     { chapter: "schedule" as const, label: "달력 길이", value: draft.requestedFrameLength === undefined ? defaultLabel("requestedFrameLength") : `${draft.requestedFrameLength}일`, field: "requestedFrameLength" as const },
     { chapter: "schedule" as const, label: "훈련하는 날", value: draft.availableDayCount === undefined ? "선택 필요" : draft.availableDayCount === "EVERY_DAY" ? "매일" : `${draft.availableDayCount}일`, field: "availableDayCount" as const },
-    { chapter: "schedule" as const, label: "주 운동 시간", value: draft.trainingTimePreference ? trainingTimeLabel(draft.trainingTimePreference).title : defaultLabel("trainingTimePreference"), field: "trainingTimePreference" as const },
-    { chapter: "schedule" as const, label: "하루 두 번", value: draft.secondSessionMode ? draft.secondSessionMode === "SINGLE_SESSION_ONLY" ? "하루 한 번" : "하루 두 번 가능" : defaultLabel("secondSessionMode"), field: "secondSessionMode" as const },
+    ...(schedule ? [{ chapter: "schedule" as const, label: "직접 고른 일정", value: scheduleLabel(schedule, draft.secondSessionMode === "RECOVERY_PM_ALLOWED"), field: "personalSchedule" as const }] : []),
+    ...(schedule?.otherTrainingDates ? [
+      { chapter: "schedule" as const, label: "외부 훈련일", value: externalDates(schedule), field: "personalSchedule" as const },
+    ] : []),
+    ...(!schedule || schedule.days.some(day => day.slot === "ANY") ? [
+      { chapter: "schedule" as const, label: "주 운동 시간", value: draft.trainingTimePreference ? trainingTimeLabel(draft.trainingTimePreference).title : defaultLabel("trainingTimePreference"), field: "trainingTimePreference" as const },
+    ] : []),
+    ...(!schedule ? [
+      { chapter: "schedule" as const, label: "하루 두 번", value: draft.secondSessionMode ? draft.secondSessionMode === "SINGLE_SESSION_ONLY" ? "하루 한 번" : "하루 두 번 가능" : defaultLabel("secondSessionMode"), field: "secondSessionMode" as const },
+    ] : []),
     { chapter: "workout" as const, label: "훈련 목적", value: draft.trainingFocus ? ENERGY_INTENT_LABELS[draft.trainingFocus].title.split(" · ")[0] ?? "" : defaultLabel("trainingFocus"), field: "trainingFocus" as const },
     { chapter: "workout" as const, label: "훈련 구성·페이스", value: draft.selectedDetailedTemplateRef === undefined ? defaultLabel("selectedDetailedTemplateRef") : draft.selectedDetailedTemplateRef === null ? "직접 고르지 않음" : "선택한 상세 훈련표", field: "selectedDetailedTemplateRef" as const },
   ]

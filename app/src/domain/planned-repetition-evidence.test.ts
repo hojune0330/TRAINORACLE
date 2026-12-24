@@ -36,7 +36,8 @@ describe("original prescription to explicit repetition evidence", () => {
       { set: 1, repetition: 1, distanceM: 1000, seconds: 222, recoverySeconds: 0, recoveryMode: "STAND" },
       { set: 1, repetition: 2, distanceM: 1000, seconds: 225, recoverySeconds: 300, recoveryMode: "WALK" },
     ] }, f.link, f.session)
-    expect(report.facts.join(" ")).toContain("실제 0초 서서 쉬기")
+    expect(report.facts.join(" ")).toContain("쉬지 않고 이어서 달렸어요")
+    expect(report.changedRecovery?.actual).toBe(0)
     expect(report.facts.join(" ")).not.toContain("실제 300초")
     expect(report.unknowns.join(" ")).toContain("다음 반복의 거리 기록이 없어")
     expect(report.changed).toBe(true)
@@ -53,7 +54,8 @@ describe("original prescription to explicit repetition evidence", () => {
     const report = comparePlannedRepetitions({ ...f.evidence, results: [220, 222, 224, 228, 232].map((seconds, i) => ({
       set: 1, repetition: i + 1, distanceM: 1000, seconds,
     })) }, f.link, f.session)
-    expect(report.facts.join(" ")).toContain("앞 2회 평균 221초 · 뒤 2회 평균 230초")
+    expect(report.facts.join(" ")).toContain("앞 2회 평균 221초, 뒤 2회 평균 230초")
+    expect(report.facts.join(" ")).toContain("뒤 구간은 9초 길어졌어요")
     expect(report.interpretation).toContain("다음 훈련을 늘리지는 않아요")
     expect(report.interpretation).toContain("앞 구간은 목표보다 빨랐고")
     expect(report.interpretation).toContain("회복 기록이 일부 없어")

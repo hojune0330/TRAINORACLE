@@ -11,9 +11,13 @@ import { accountPlanEntry, emptyAccountPlanDocument } from "../../domain/account
 import { replacedReplanFixture } from "../../domain/execution-replan-lineage.test-fixture"
 import { setActiveLocalAccount } from "../../domain/account/local-journal-ownership"
 import type { JournalEntry } from "../../domain/journal-schema"
-import { resetAccountJournalProjection, setAccountJournalProjectionStatus } from "../../domain/account/account-journal-projection"
+import { markAccountJournalFullListConfirmed, resetAccountJournalProjection, setAccountJournalProjectionStatus } from "../../domain/account/account-journal-projection"
+import { rememberStorageConsentRevision } from "../../domain/account/storage-consent-revision"
 
 const runtime = vi.hoisted(() => ({ service: null as ReturnType<typeof createAccountPlanCollectionService> | null, entries: [] as JournalEntry[] }))
+vi.mock("../../domain/account/config", async original => ({
+  ...await original<typeof import("../../domain/account/config")>(), accountFeatureEnabled: () => true,
+}))
 vi.mock("../../domain/account/account-plan-service", async original => ({
   ...await original<typeof import("../../domain/account/account-plan-service")>(),
   accountPlansEnabled: () => true, accountPlanService: () => runtime.service,
@@ -29,6 +33,8 @@ vi.mock("../../domain/account/supabase-client", () => ({ supabase: async () => n
 beforeEach(async () => {
   localStorage.clear(); sessionStorage.clear(); await initializeCanonicalJournalFixture(); setActiveLocalAccount(COLLECTION_OWNER)
   resetAccountJournalProjection(COLLECTION_OWNER); setAccountJournalProjectionStatus(COLLECTION_OWNER, "READY")
+  rememberStorageConsentRevision(COLLECTION_OWNER, 1)
+  markAccountJournalFullListConfirmed(COLLECTION_OWNER)
   vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(new Date("2026-10-10T03:00:00Z"))
   vi.stubGlobal("fetch", vi.fn(() => { throw Error("Synthetic test forbids network") }))
 })

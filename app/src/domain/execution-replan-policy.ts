@@ -2,6 +2,7 @@ import { z } from "zod"
 import { canonicalJsonFingerprint } from "@impl/plan-generator/candidate-identity"
 import { planSessionSchema, type VersionedStoredPlanSession as Session } from "./plan-session-schema"
 import { isoShift, isValidIsoDate } from "./dates"
+import { catalogReplacementLocalDate } from "./catalog-replacement-policy"
 
 export const EXECUTION_REPLAN_POLICY = "execution-remainder-v1" as const
 export const replanActionSchema = z.enum(["REDUCE", "REPLACE", "MOVE_LATER"])
@@ -13,10 +14,11 @@ export const executionReplanReceiptSchema = z.object({
   action: replanActionSchema, source: address, target: address.nullable(),
   baseStateFingerprint: hash, baseCandidateId: z.string().min(1), baseSessions: z.array(planSessionSchema).min(1).max(38),
   protectedSlots: z.array(address).max(38), startDate: z.string().refine(isValidIsoDate), today: z.string().refine(isValidIsoDate),
+  timeZone: z.string().min(1).max(100).optional(),
   sourceJournalId: z.string().min(1).max(100), evidenceFingerprint: hash,
   journalGuard: z.array(z.object({ documentId: z.uuid(), revision: z.number().int().positive().safe() }).strict()).max(5000).nullable(),
   noFixedFutureCommitments: z.boolean(), acceptedAt: z.string().datetime(),
-}).strict()
+}).strict().refine(r => r.timeZone === undefined || catalogReplacementLocalDate(new Date(r.acceptedAt), r.timeZone) === r.today)
 export type ExecutionReplanReceipt = z.infer<typeof executionReplanReceiptSchema>
 export const replanKey = (s: { day: number; slot: string }) => `${s.day}:${s.slot}`
 const equal = (a: unknown, b: unknown) => canonicalJsonFingerprint("replan-equality", a) === canonicalJsonFingerprint("replan-equality", b)

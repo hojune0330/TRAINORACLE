@@ -48,6 +48,7 @@ import { createSavedFactReceipt } from "./domain/save-receipt"
 import { homeMemoReceiptStorageStatus, resolveHomeMemoReceipt, type HomeMemoReceipt } from "./domain/home-memo-receipt"
 import { analysisNavigationForReceipt, type AnalysisNavigation, type AnalysisSection } from "./domain/analysis-navigation"
 import { buildOraclePersonalResult } from "./domain/oracle-personal-result"
+import { captureCoachScope } from "./domain/coach-scope"
 import { loadPlanBetaState, readPlanBetaStateFromStorage } from "./domain/plan-beta-store"
 import { usePlanEvidenceHistory } from "./hooks/usePlanEvidenceHistory"
 import { PlanEvidenceHistoryNotice } from "./components/PlanEvidenceHistoryNotice"
@@ -1054,7 +1055,18 @@ export function AppShell({ multiPlanRuntime, systemStatus }: {
   })
   const openOraclePersonal = (action: "records" | "journal" | "trends" | "plan" | "log", section?: AnalysisSection, metric?: "DISTANCE_KM" | "RPE") => {
     runViewTransition("push", () => {
-      if (action === "journal") { enterDomain("journal"); return }
+      if (action === "journal") {
+        const review = oracleResult?.reviewDay
+        if (!review) { enterDomain("journal"); return }
+        if (oracleReadScope !== localJournalScopeGeneration() || !captureCoachScope()
+          || calendarSnapshot.status !== "READY" || review.date > todayISO()) return
+        const matches = calendarSnapshot.entries.filter(e => e.kind === "post-session" && e.date === review.date
+          && e.plannedSessionLink?.plannedDate === review.date && e.plannedSessionLink.sessionSlot === review.slot)
+        coachingDayOrigin.current = captureRecordingOrigin(false)
+        enterDomain("journal")
+        setV({ ...viewForTab("journal"), detailDate: review.date, detailEntryId: matches.length === 1 ? matches[0]?.id : undefined })
+        return
+      }
       oraclePlanForwardRef.current = null
       const topic = overlayRef.current?.kind === "oracle" ? overlayRef.current.topic : null
       oracleInputRef.current = topic && (action === "records" || action === "log" || action === "plan")
@@ -1092,18 +1104,21 @@ export function AppShell({ multiPlanRuntime, systemStatus }: {
   })
   const oracleUsesPlan = overlay?.kind === "oracle" && (overlay.topic === "focus" || overlay.topic === "priority")
   const oracleHistory = usePlanEvidenceHistory((oracleUsesPlan && overlay?.mode !== "example") || v.tab === "home")
+  const coachingReady = oracleHistory.canRead
   const athleteRecords = useAthleteRecordsSnapshot()
   const oracleReadScope = localJournalScopeGeneration()
-  const oracleReadStatus = overlay?.kind === "oracle" && overlay.topic === "level"
+  const oracleReadStatus = oracleUsesPlan && !coachingReady
+    ? oracleHistory.status === "loading" || calendarSnapshot.status === "LOADING" ? "loading" : "unavailable"
+    : overlay?.kind === "oracle" && overlay.topic === "level"
     ? athleteRecords.status === "LOADING" ? "loading" : athleteRecords.status === "READY" ? "ready" : "unavailable"
     : calendarSnapshot.status === "LOADING"
       || calendarSnapshot.status === "STALE" && accountJournalProjectionStatus() === "LOADING" ? "loading"
       : calendarSnapshot.status === "READY" && oracleHistory.journalReadComplete ? "ready" : "unavailable"
-  const oracleResult = overlay?.kind === "oracle" ? buildOraclePersonalResult({
-    topicId: overlay.topic, entries: loadEntries(), planState: loadPlanBetaState(),
+  const oracleResult = overlay?.kind === "oracle" && (!oracleUsesPlan || coachingReady) ? buildOraclePersonalResult({
+    topicId: overlay.topic, entries: overlay.topic === "level" ? [] : loadEntries(), planState: oracleUsesPlan ? loadPlanBetaState() : null,
     athleteRecords: athleteRecords.records, today: todayISO(), planHistory: oracleHistory.history,
   }) : undefined
-  const homePlanRead = v.tab === "home" ? (() => {
+  const homePlanRead = v.tab === "home" && coachingReady ? (() => {
     // The compact home summary supports ordinary saved plans only. Keep the
     // supplied multi-plan evidence reader lazy until the actual plan view opens.
     try { return readPlanBetaStateFromStorage() }
@@ -1112,6 +1127,7 @@ export function AppShell({ multiPlanRuntime, systemStatus }: {
   const homePlanState = homePlanRead?.kind === "loaded" ? homePlanRead.state : null
   const homePlanReadUnavailable = homePlanRead !== null && homePlanRead.kind !== "loaded" && homePlanRead.kind !== "missing"
   const homeCandidates = v.tab === "home" ? (["focus", "level", "mix"] as const).flatMap(topic => {
+    if (topic === "focus" && !coachingReady) return []
     if (topic === "level" && athleteRecords.status !== "READY") return []
     if (topic !== "level" && (calendarSnapshot.status !== "READY" || !oracleHistory.journalReadComplete)) return []
     const result = buildOraclePersonalResult({ topicId: topic, entries: calendarSnapshot.entries,
@@ -2087,7 +2103,7 @@ export function AppShell({ multiPlanRuntime, systemStatus }: {
               topicId={overlay.topic}
               personalResult={oracleResult}
               personalResultUnavailable={overlay.topic === "level" ? athleteRecords.status !== "READY"
-                : calendarSnapshot.status !== "READY" || !oracleHistory.journalReadComplete}
+                : (oracleUsesPlan && !coachingReady) || calendarSnapshot.status !== "READY" || !oracleHistory.journalReadComplete}
               personalReadStatus={oracleReadStatus}
               onRetryPersonalResult={overlay.topic === "level" ? undefined : () => {
                 if (oracleReadScope !== localJournalScopeGeneration() || oracleReadStatus === "loading") return

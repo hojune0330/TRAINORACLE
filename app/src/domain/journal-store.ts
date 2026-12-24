@@ -1,5 +1,8 @@
 import { parseJournalEntryForWrite, parseJournalEntryList } from "./journal-schema"
 import type { JournalEntry } from "./journal-schema"
+import { readPlanBetaStateFromStorage, readArchivedOriginalPlans } from "./plan-beta-store"
+import { hasCompleteCycleHistory } from "./plan-current-cycle-context"
+import { cycleChange, resolveExecutionReplanSource } from "./execution-replan-source"
 import { hasValueExcludedFromAnalysis, toAnalysisJournalEntry, toExportJournalEntry } from "./safe-export"
 import type { AnalysisJournalEntry, SafeJournalEntry } from "./safe-export"
 import { hasImportedField } from "./field-provenance"
@@ -37,7 +40,7 @@ import {
   rollbackJournalOwnership,
   unboundJournalIds,
 } from "./account/local-journal-ownership"
-import { samePlannedSessionLink } from "./planned-session-link"
+import { samePlannedSessionLink, type PlannedSessionLink } from "./planned-session-link"
 import { readAccountJournalProjection, readCurrentConfirmedAccountJournalProjection, readAccountJournalPrivateEntry, accountJournalProjectionStatus, accountJournalBackupReady, isAccountJournalLocalCopyShadowed } from "./account/account-journal-projection"
 import { accountJournalPreviewEnabled } from "./account/account-journal-api"
 import { buildFileAnalysisReport } from "./import/file-analysis"
@@ -223,9 +226,28 @@ function hasDuplicatePlannedSessionLink(
   candidate: JournalEntry,
 ): boolean {
   if (candidate.kind !== "post-session" || candidate.plannedSessionLink === undefined) return false
-  return entries.some((entry) => entry.kind === "post-session"
-    && isJournalVisible(entry.id)
-    && entry.plannedSessionLink?.plannedSessionId === candidate.plannedSessionLink?.plannedSessionId)
+  return plannedSessionAlreadyLogged(entries, candidate.plannedSessionLink)
+}
+
+export function plannedSessionAlreadyLogged(entries: readonly JournalEntry[], link: PlannedSessionLink): boolean {
+  const generation = localJournalScopeGeneration()
+  const links = entries.flatMap(entry => entry.kind === "post-session" && entry.plannedSessionLink
+    && isJournalVisible(entry.id) ? [entry.plannedSessionLink] : [])
+  if (links.some(other => other.plannedSessionId === link.plannedSessionId)) return true
+  const peers = links.filter(other => other.plannedDate === link.plannedDate && other.sessionDay === link.sessionDay
+    && other.sessionSlot === link.sessionSlot && other.sessionContentFingerprint === link.sessionContentFingerprint)
+  if (!peers.length) return false
+  const read = readPlanBetaStateFromStorage()
+  if (generation !== localJournalScopeGeneration()) return true
+  if (read.kind !== "loaded") return read.kind === "storage_error" || read.kind === "invalid"
+  const state = read.state
+  if (state.version !== 3 || !cycleChange(state)) return false
+  const history = readArchivedOriginalPlans()
+  if (generation !== localJournalScopeGeneration() || history.kind !== "loaded"
+    || !hasCompleteCycleHistory(state, history)) return true
+  // A corrected actual date does not release the original planned occurrence.
+  return !!resolveExecutionReplanSource(state, link, history.plans)
+    && peers.some(other => resolveExecutionReplanSource(state, other, history.plans))
 }
 
 export async function updatePrivateEntry(

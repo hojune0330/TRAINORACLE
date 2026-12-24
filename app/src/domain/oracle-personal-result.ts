@@ -6,7 +6,7 @@ import { ENERGY_SYSTEM_META } from "./energy-system-taxonomy"
 import { projectStructuredJournalObservations } from "./journal-observation"
 import type { JournalEntry } from "./journal-schema"
 import type { PlanBetaState } from "./plan-beta-schema"
-import { derivePlanCycleResponse } from "./plan-cycle-response"
+import { planComparisonScope, readPlanCycleFeedback } from "./plan-cycle-response"
 import type { PlanJournalHistory } from "./plan-journal-evidence"
 import { bucketByMonth, type TrendBucket, type TrendMetric } from "./trend-analysis"
 import type { OracleTopicId } from "./oracle-exploration"
@@ -28,6 +28,7 @@ export type OraclePersonalResult = {
   readonly detail: string
   readonly action: "records" | "journal" | "trends" | "plan" | "log"
   readonly actionLabel: string
+  readonly reviewDay?: { readonly date: string; readonly slot: "AM" | "PM" }
   readonly requiredInput?: string
   readonly notice?: string
   readonly metric?: "DISTANCE_KM" | "RPE"
@@ -229,6 +230,7 @@ function planResult(
   topicId: "focus" | "priority",
   entries: readonly JournalEntry[],
   planState: PlanBetaState | null,
+  today: string,
   planHistory?: PlanJournalHistory,
 ): OraclePersonalResult {
   if (planState === null) {
@@ -242,27 +244,58 @@ function planResult(
       "현재 계획 1개",
     )
   }
-  const response = derivePlanCycleResponse(entries, planState, planHistory)
-  const rows = response.rows
-    .filter((row) => row.actualRpe !== null)
+  const { response, mainHeadline } = readPlanCycleFeedback(entries, planState, planHistory, today)
+  const decision = response.decision
+  if (decision?.timing && decision.observedOn && decision.observedSlot) {
+    const { first, last, targetSeconds, half, repetitions, distanceM } = decision.timing
+    const reviewDay = { date: decision.observedOn, slot: decision.observedSlot }
+    const row = (label: string, value: number) => ({ label, value, valueLabel: value + "초" })
+    return {
+      status: "ready", headline: decision.observation, summary: decision.next,
+      source: reviewDay.date + " " + (reviewDay.slot === "AM" ? "오전" : "오후") + ", 직접 기록한 " + distanceM + "m " + repetitions + "회",
+      rows: [row("목표", targetSeconds), row("앞 " + half + "회 평균", first), row("뒤 " + half + "회 평균", last)],
+      unit: "초", detail: (repetitions % 2 ? "가운데 한 번은 앞뒤 평균에서 뺐어요. " : "")
+        + "회복 시간과 방법이 계획과 같았어요. 한 번의 기록으로 다음 훈련의 속도나 양은 바꾸지 않아요.",
+      action: "journal", actionLabel: reviewDay.date.slice(5).replace("-", "/") + " 일지 확인", reviewDay,
+      fingerprint: fingerprint({ period: "current-plan", reviewDay, timing: decision.timing,
+        revision: response.rows.find(r => r.date === reviewDay.date && r.slot === reviewDay.slot)?.executionFingerprint }),
+    }
+  }
+  // Only classified efforts contribute to the signal. Keep unconfirmed scores visible.
+  const compared = response.withinRangeCount + response.higherThanRangeCount + response.lowerThanRangeCount
+  const scored = response.rows.filter(row => row.actualRpe !== null)
+  const detail = [
+    `직접 입력한 점수 ${scored.length}건 중 ${compared}건을 계획과 비교했어요.`,
+    `목표 범위 안 ${response.withinRangeCount}건, 높음 ${response.higherThanRangeCount}건, 낮음 ${response.lowerThanRangeCount}건.`,
+    ...(response.archivedResultCount ? [`변경 전 계획에서 연결한 기록 ${response.archivedResultCount}건 포함.`] : []),
+    ...(response.duplicateCount ? [`중복 기록 ${response.duplicateCount}건 제외.`] : []),
+  ].join(" ")
+  const pain = response.painReview === true
+  const { include } = planComparisonScope(planState)
+  const rows = scored
     .slice(0, 8)
     .map((row) => ({
       label: `${row.date} · ${row.slot}`,
       value: row.actualRpe!,
-      valueLabel: row.plannedRpe === null
-        ? `실제 RPE ${row.actualRpe}/10`
+      valueLabel: pain || !include(row) || row.plannedRpe === null
+        ? `내 점수 ${row.actualRpe}/10`
         : `실제 ${row.actualRpe}/10 · 계획 ${row.plannedRpe.minimum}~${row.plannedRpe.maximum}`,
     }))
-  const missingComparison = response.signal === "NO_LINKED_RESULTS" || response.signal === "NO_COMPARABLE_RESULTS"
-  const status = response.historyReadIncomplete ? "partial"
-    : response.signal === "NO_LINKED_RESULTS" ? "missing" : response.comparableRpeCount < 2 ? "partial" : "ready"
-  const action = response.signal === "NO_LINKED_RESULTS" ? "plan" : topicId === "priority" ? "plan" : "journal"
+  const status = pain || response.historyReadIncomplete || decision?.action === "HOLD" || decision?.action === "CHECK" ? "partial"
+    : response.signal === "NO_LINKED_RESULTS" ? "missing"
+    : compared < 2 || compared < response.linkedResultCount ? "partial" : "ready"
+  const reviewDay = !pain && decision?.nextQuestion && decision.observedOn && decision.observedSlot
+    ? { date: decision.observedOn, slot: decision.observedSlot } : undefined
+  const action = reviewDay ? "journal"
+    : decision?.action === "REVIEW_LOWER" || decision?.reason === "FIRST_EFFORT" || decision?.reason === "MISSING_SESSION" ? "plan"
+    : pain || response.signal === "NO_LINKED_RESULTS" || topicId === "priority" ? "plan" : "journal"
   const conciseHeadline: Record<typeof response.signal, string> = {
     NO_LINKED_RESULTS: "이번 계획의 훈련 기록이 아직 없어요",
     NO_COMPARABLE_RESULTS: "계획 강도 비교 불가",
     ONE_SIGNAL: "계획과 실제 느낌을 1건 비교했어요",
     REPEATED_MATCH: "계획과 실제 느낌이 반복해서 맞았어요",
-    REPEATED_HIGHER_EFFORT: "계획보다 높게 느낀 기록이 반복됐어요",
+    SEPARATE_MATCHES: "각 훈련의 힘든 정도가 목표에 맞았어요",
+    REPEATED_HIGHER_EFFORT: "목표보다 힘든 훈련이 여러 번 있었어요",
     MIXED_SIGNAL: "계획과 실제 느낌이 섞여 있어요",
   }
   const summary = topicId === "priority"
@@ -274,27 +307,30 @@ function planResult(
           ? "차이가 난 훈련을 보고 다음 계획을 검토해요."
           : "기록을 더 살펴보고 다음 훈련을 정해요."
     : response.signal === "NO_COMPARABLE_RESULTS"
-      ? "연결된 일지는 있지만 계획 강도 비교 불가예요."
+      ? "일지는 있지만 목표와 비교할 점수는 아직 없어요."
       : response.signal === "REPEATED_HIGHER_EFFORT"
-        ? "계획보다 높게 느낀 기록이 반복됐어요."
+        ? "같은 목적의 훈련에서 목표보다 높은 점수를 두 번 이상 남겼어요."
         : response.signal === "REPEATED_MATCH"
           ? "계획과 실제 느낌이 반복해서 맞았어요."
           : "계획과 실제 느낌을 연결된 일지에서 확인했어요."
   return {
     status,
-    headline: response.historyReadIncomplete && response.linkedResultCount === 0
-      ? "이전 계획의 기록 연결을 확인하지 못했어요" : conciseHeadline[response.signal],
-    summary: response.historyReadIncomplete && response.linkedResultCount === 0
-      ? "일지가 없는지 아직 판단할 수 없어요. 현재 계획에서 기록 연결을 다시 확인해요." : summary,
-    source: `현재 계획 · 연결 ${response.linkedResultCount}건 · 비교 ${response.comparableRpeCount}건`,
+    headline: pain ? response.headline : response.historyReadIncomplete && response.linkedResultCount === 0
+      ? "이전 계획의 기록 연결을 확인하지 못했어요" : decision?.observation ?? mainHeadline ?? conciseHeadline[response.signal],
+    summary: !pain && response.historyReadIncomplete && response.linkedResultCount === 0
+      ? "일지가 없는지 아직 판단할 수 없어요. 현재 계획에서 기록 연결을 다시 확인해요."
+      : decision ? [decision.previousChange ?? decision.comparison?.note, decision.nextQuestion ?? decision.next].filter(Boolean).join(" ") : response.coachingNote ?? summary,
+    source: `현재 계획 · 연결 ${response.linkedResultCount}건 · 비교 ${compared}건`,
     rows,
     unit: "RPE",
-    detail: `${response.evidence.join(" / ")} 계획과 실제의 비교 설명만 제공하며, 같은 조건·향상 원인·자동 처방은 주장하지 않습니다.`,
+    detail,
     action,
-    actionLabel: response.historyReadIncomplete && response.linkedResultCount === 0 ? "현재 계획 확인"
+    ...(reviewDay && { reviewDay }),
+    actionLabel: reviewDay ? reviewDay.date.slice(5).replace("-", "/") + " 일지 확인"
+      : pain || response.historyReadIncomplete && response.linkedResultCount === 0 ? "현재 계획 확인"
       : response.signal === "NO_LINKED_RESULTS"
       ? "계획에서 훈련 기록하기"
-      : action === "plan" ? "현재 계획 검토" : missingComparison ? "훈련 일지 보기" : "훈련 일지 보기",
+      : action === "plan" ? "현재 계획 검토" : "훈련 일지 보기",
     ...(response.historyReadIncomplete
       ? { notice: "변경 전 계획을 불러오지 못해 일부 기록은 비교하지 못했어요." }
       : response.unknownCount > 0 || response.rejectedLinkCount > 0 || response.conflictCount > 0
@@ -306,9 +342,8 @@ function planResult(
     section: "summary",
     fingerprint: status === "missing" || response.historyReadIncomplete ? null : fingerprint({
       period: "current-plan",
-      sourceCount: response.comparableRpeCount,
-      rows: response.rows
-        .filter((row) => row.actualRpe !== null)
+      sourceCount: compared,
+      rows: scored
         .slice(0, 8)
         .map((row) => ({
           label: `${row.date} · ${row.slot}`,
@@ -317,6 +352,9 @@ function planResult(
           comparison: row.comparison,
         })),
       counts: [response.withinRangeCount, response.higherThanRangeCount, response.lowerThanRangeCount],
+      efforts: response.efforts, recommendation: response.recommendation, pain,
+      ...(decision && { responseReason: decision.reason, previousChange: decision.previousChange ?? null,
+        questionDay: reviewDay ?? null, prior: decision.comparison ?? null }),
     }),
   }
 }
@@ -393,8 +431,8 @@ export function buildOraclePersonalResult(input: OraclePersonalResultInput): Ora
   if (!isValidIsoDate(input.today)) return invalidDateResult()
   switch (input.topicId) {
     case "level": return levelResult(input.athleteRecords, input.today)
-    case "focus": return planResult("focus", input.entries, input.planState, input.planHistory)
-    case "priority": return planResult("priority", input.entries, input.planState, input.planHistory)
+    case "focus":
+    case "priority": return planResult(input.topicId, input.entries, input.planState, input.today, input.planHistory)
     case "mix": return mixResult(input.entries, input.today)
     case "compare": return trendResult("compare", input.entries, input.today, input.metric)
     case "change": return trendResult("change", input.entries, input.today, input.metric)

@@ -1,5 +1,5 @@
 import type { PlanSession } from "@impl/plan-generator/types"
-import { ALL_WORKOUT_CATALOG, calculateCatalogWorkout } from "@impl/prescription/all-workout-calculator"
+import { BINDABLE_WORKOUT_CATALOG, calculateCatalogWorkout } from "@impl/prescription/all-workout-calculator"
 import type { CalculatedWorkout } from "@impl/prescription/all-workout-calculator"
 import { resolveCatalogBinding } from "@impl/prescription/catalog-session-binding"
 import { catalogRequirementLabels } from "./catalog-schedule-conditions"
@@ -75,7 +75,7 @@ export function planPrescriptionSupply(sessions: readonly PlanSession[], options
       || calculated.fingerprint !== binding.calculationFingerprint) {
       return { ...base, templateVerification: "not_applicable" as const, flags: ["check_failed"] as const, title: "계산 확인 필요", detail: "저장된 연결과 현재 계산 결과가 일치하지 않아요." }
     }
-    const entry = ALL_WORKOUT_CATALOG.find(row => row.id === binding.catalogId)
+    const entry = BINDABLE_WORKOUT_CATALOG.find(row => row.id === binding.catalogId)
     const conditionCodes = new Set([...(entry?.requirements ?? []), ...(entry?.hold ? [entry.hold] : []), "EVENT_SCOPE", "EXPERIENCE_SCOPE"])
     const conditions = unique(calculated.unavailable.filter(code => conditionCodes.has(code)))
     const inputs = unique([...calculated.unavailable, ...calculated.unresolved].filter(code => inputLabels[code]))
@@ -84,7 +84,7 @@ export function planPrescriptionSupply(sessions: readonly PlanSession[], options
     if (inputs.length) flags.push("input_needed")
     if (!resolved) {
       if (!flags.length) flags.push("check_failed")
-      return { ...base, templateVerification: "not_applicable" as const, flags, title: ALL_WORKOUT_CATALOG.find(row => row.id === binding.catalogId)?.name ?? "상세 훈련 구성",
+      return { ...base, templateVerification: "not_applicable" as const, flags, title: BINDABLE_WORKOUT_CATALOG.find(row => row.id === binding.catalogId)?.name ?? "상세 훈련 구성",
         detail: [...conditions.map(code => conditionLabels[code] ?? `조건 확인 필요 (${code})`), ...inputs.map(code => inputLabels[code]!),
           ...(flags.includes("check_failed") ? ["계산 결과를 검증할 수 없어요."] : [])].join(" · ") }
     }

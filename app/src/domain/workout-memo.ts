@@ -1,4 +1,4 @@
-import { ALL_WORKOUT_CATALOG, calculatedWorkoutSequence } from "@impl/prescription/all-workout-calculator"
+import { BINDABLE_WORKOUT_CATALOG, calculatedWorkoutSequence } from "@impl/prescription/all-workout-calculator"
 import { resolveCatalogBinding } from "@impl/prescription/catalog-session-binding"
 import { formatPaceSeconds, roundedPaceSeconds } from "@impl/prescription/record-pace"
 import { matchesPacePrescriptionSequence } from "@impl/prescription/pace-sequence"
@@ -187,7 +187,7 @@ function memoExplanation(session: WorkoutMemoSession, context: WorkoutMemoContex
   const template = p.kind === "PACE_TARGET" ? templateExplanation(p) : null
   const binding = p.kind === "RPE_TIME_RANGE" ? p.catalogWorkout : undefined
   const catalog = binding && resolveCatalogBinding(binding)
-    ? ALL_WORKOUT_CATALOG.find(row => row.id === binding.catalogId && row.fingerprint === binding.catalogFingerprint) : undefined
+    ? BINDABLE_WORKOUT_CATALOG.find(row => row.id === binding.catalogId && row.fingerprint === binding.catalogFingerprint) : undefined
   const content = catalog?.explanation
   if (binding && !catalog) return unavailable
   return {

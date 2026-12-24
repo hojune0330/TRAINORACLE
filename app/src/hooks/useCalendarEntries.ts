@@ -17,7 +17,7 @@ interface CalendarSnapshot {
 }
 
 /** Read the existing owner-scoped projection, never the raw storage or memo vault. */
-export function useCalendarSnapshot(): CalendarSnapshot {
+export function useCalendarSnapshot(enabled = true): CalendarSnapshot {
   const [revision, refresh] = useReducer(value => value + 1, 0)
   useEffect(() => {
     const unsubscribe = onLocalJournalScopeChange(refresh)
@@ -36,6 +36,8 @@ export function useCalendarSnapshot(): CalendarSnapshot {
     }
   }, [])
   const snapshot = useMemo(() => {
+    if (!enabled) return { entries: [], owner: null, status: "LOADING" as const, revision,
+      generation: localJournalScopeGeneration(), canRetry: false }
     const entries = loadEntries()
     const owner = activeLocalAccount()
     const localComplete = loadJournalEntriesSnapshot().readStatus === "complete"
@@ -43,7 +45,7 @@ export function useCalendarSnapshot(): CalendarSnapshot {
     const status = calendarReadiness({ owner, entryCount: entries.length, accountEnabled: accountFeatureEnabled(),
       auth: accountAuthState(), online: accountJournalProjectionStatus(), localComplete })
     return { entries, owner, status, revision, generation: localJournalScopeGeneration(), canRetry: !localComplete || retryAccount }
-  }, [revision])
+  }, [revision, enabled])
   const retry = useCallback(() => {
     // A stale button cannot start a request for a different account. Network
     // retries use the existing guarded recovery, never reset or clear drafts.

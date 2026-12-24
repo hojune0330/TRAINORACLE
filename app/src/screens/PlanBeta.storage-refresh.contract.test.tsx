@@ -119,6 +119,7 @@ it("preserves an unfinished next-frame draft when its predecessor is removed in 
   expect(savePlanBetaState(original)).toEqual({ ok: true })
   render(<PlanBeta />)
   await userEvent.setup().click(await screen.findByRole("button", { name: "다음 계획안 만들기" }))
+  await userEvent.setup().click(screen.getByRole("button", { name: "비슷한 양으로 계속 뛰었어요" }))
   const check = screen.getByRole("button", { name: /통증은 없고 몸 상태는 평소와 같아요/u })
   expect(check).toBeVisible()
   localStorage.removeItem(activePlanBetaStorageKey())

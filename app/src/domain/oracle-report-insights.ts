@@ -75,12 +75,15 @@ export function buildOracleReportInsights(input: Input): { readonly insights: Or
   const refs = (items: readonly OracleReportEvidence[]) => [...new Set(items.map(item => item.id))]
   const limitation = "기록의 차이는 훈련 효과나 원인, 현재 능력의 판정이 아니에요."
   if (input.planState && input.planReadState !== "error") {
-    const response = derivePlanCycleResponse(input.entries.filter(entry => entry.date >= input.period.startDate && entry.date <= input.period.endDate), input.planState, input.planHistory)
-    if (!response.historyReadIncomplete && (response.signal === "REPEATED_HIGHER_EFFORT" || response.signal === "REPEATED_MATCH")) {
+    const response = derivePlanCycleResponse(input.entries.filter(entry => entry.date >= input.period.startDate && entry.date <= input.period.endDate),
+      input.planState, input.planHistory, input.period.endDate)
+    if (!response.historyReadIncomplete && !response.painReview && !response.rejectedLinkCount && !response.conflictCount
+      && response.decision?.action !== "CHECK" && response.decision?.action !== "HOLD" && !response.decision?.timing
+      && (response.signal === "REPEATED_HIGHER_EFFORT" || response.signal === "REPEATED_MATCH")) {
       const higher = response.signal === "REPEATED_HIGHER_EFFORT"
       candidates.push({ ruleId: higher ? "PLAN_REPEATED_HIGHER_EFFORT" : "PLAN_REPEATED_MATCH", kind: higher ? "attention" : "strength",
         headline: higher ? "계획보다 높게 느낀 기록이 반복됐어요" : "계획과 실제 느낌이 반복해서 맞았어요",
-        observation: `연결된 실제 RPE ${response.comparableRpeCount}건 중 계획 범위보다 높음 ${response.higherThanRangeCount}건, 범위 안 ${response.withinRangeCount}건이에요.`,
+        observation: `연결된 실제 RPE ${response.higherThanRangeCount + response.withinRangeCount + response.lowerThanRangeCount}건 중 계획 범위보다 높음 ${response.higherThanRangeCount}건, 범위 안 ${response.withinRangeCount}건이에요.`,
         evidenceRefs: refs(input.evidence.filter(item => input.entries.some(entry => entry.kind === "post-session" && entry.id === item.id && entry.plannedSessionLink && response.rows.some(row => row.plannedSessionId === entry.plannedSessionLink!.plannedSessionId && row.actualRpe !== null)))),
         coverage: `현재 계획 연결 ${response.linkedResultCount}건 · RPE 비교 ${response.comparableRpeCount}건`, limitations: ["연결이 확인된 계획과 수행만 비교했어요.", "같은 강도의 이어가기나 감량 여부는 현재 계획에서 직접 검토해요."], action: "plan" })
     }

@@ -7,6 +7,7 @@ import { GLOSSARY } from "../../domain/glossary"
 import { EXPLANATION_SOURCES } from "../../domain/training-explanation-profiles"
 import { explainSession, explanationProfile, type SessionExplanationContext } from "../../domain/session-explanation"
 import type { SessionExplanationEvidence } from "../../domain/session-explanation-evidence"
+import { canRequestCoachHistory } from "../../hooks/useCoachingRead"
 import { COMPARISON_LABELS } from "./PlanCycleEvidence"
 import { prescriptionLabel, sessionLabel, sessionExecution, sessionExecutionSteps, sessionGuidance } from "./labels"
 import { PlanMethodObservationDetails } from "./PlanMethodObservationDetails"
@@ -74,11 +75,13 @@ export function SessionExplanationEntry(props: Props) {
 function SessionExplanationReader({ session, context, loadEvidence, initialTab = "방법", returnLabel = "훈련 일정으로 돌아가기", date, memoState, allowMemoExport = true, onClose }: Props & { readonly onClose: () => void }) {
   const [tab, setTab] = React.useState<Tab>(initialTab)
   const [evidenceRevision, refreshEvidence] = React.useReducer(value => value + 1, 0)
-  const journals = useCalendarSnapshot()
   const history = usePlanEvidenceHistory(context?.kind === "SAVED" && tab === "주기·기록")
+  const canReadCoach = history.canRead
+  const journals = useCalendarSnapshot(history.mayLoad && context?.kind === "SAVED")
   const evidenceRead = React.useMemo(() => {
+    if (!canReadCoach) return { evidence: null, failed: false }
     try { return { evidence: loadEvidence?.(session) ?? null, failed: false } } catch { return { evidence: null, failed: true } }
-  }, [loadEvidence, session, context?.plan.candidateId, context?.generatedAt, history.history, history.revision, history.scope, journals.revision, evidenceRevision])
+  }, [canReadCoach, loadEvidence, session, context?.plan.candidateId, context?.generatedAt, history.history, history.revision, history.scope, journals.revision, evidenceRevision])
   const evidence = evidenceRead.evidence
   const dialog = React.useRef<HTMLDialogElement>(null)
   const close = useReaderDialog(dialog, onClose)
@@ -97,6 +100,7 @@ function SessionExplanationReader({ session, context, loadEvidence, initialTab =
   const occurrence = evidence?.methodObservation?.occurrence
   // A loader can retain another session from the same plan generation.
   const evidenceMatches = evidence !== null && context?.kind === "SAVED" && explanation.contextMatchesSession
+    && (!evidence.mainChange || evidence.mainChange.fingerprint === canonicalJsonFingerprint("trainoracle.planned-session-content.v1", session))
     && evidence.candidateId === context.plan.candidateId && evidence.generatedAt === context.generatedAt
     && evidence.rows.every(row => row.currentPlannedSessionId === evidence.sessionId
       && row.day === session.day && row.slot === session.slot && row.role === session.role
@@ -113,7 +117,7 @@ function SessionExplanationReader({ session, context, loadEvidence, initialTab =
   const currentEvidence = evidenceMatches && history.journalReadComplete && !archiveReadIncomplete ? evidence : null
   // Keep an already verified read through transient failure, never through a
   // successful empty/mismatched response or a different account/session.
-  const retainedEvidence = (evidenceRead.failed || !history.journalReadComplete || archiveReadIncomplete)
+  const retainedEvidence = canReadCoach && (evidenceRead.failed || !history.journalReadComplete || archiveReadIncomplete)
     && explanation.contextMatchesSession && context?.kind === "SAVED"
     && verified.current?.key === evidenceKey && verified.current.scope === history.scope ? verified.current.evidence : null
   const displayedEvidence = currentEvidence ?? retainedEvidence ?? (evidenceMatches && history.journalReadComplete ? evidence : null)
@@ -121,13 +125,14 @@ function SessionExplanationReader({ session, context, loadEvidence, initialTab =
   const methodObservation = displayedEvidence?.methodObservation ?? null
   React.useEffect(() => {
     if (currentEvidence) verified.current = { key: evidenceKey, scope: history.scope, evidence: currentEvidence }
-    else if (verified.current?.key !== evidenceKey || verified.current.scope !== history.scope
+    else if (!canReadCoach || verified.current?.key !== evidenceKey || verified.current.scope !== history.scope
       || history.journalReadComplete && !evidenceRead.failed && !archiveReadIncomplete) verified.current = null
-  }, [currentEvidence, evidenceKey, history.scope, history.journalReadComplete, evidenceRead.failed, archiveReadIncomplete])
-  const canReadRecords = context?.kind === "SAVED" && loadEvidence !== undefined
+  }, [canReadCoach, currentEvidence, evidenceKey, history.scope, history.journalReadComplete, evidenceRead.failed, archiveReadIncomplete])
+  const canReadRecords = history.mayLoad && context?.kind === "SAVED" && loadEvidence !== undefined
   const journalLoading = !history.journalReadComplete && journals.status === "LOADING"
   const recordReadFailed = !history.journalReadComplete && !journalLoading || evidenceRead.failed
   const retryRecords = () => {
+    if (!canRequestCoachHistory()) return
     journals.retry?.()
     history.retry()
     refreshEvidence()
@@ -247,7 +252,9 @@ function SessionExplanationReader({ session, context, loadEvidence, initialTab =
         <div className="session-explanation__tab-content" hidden={tab !== "주기·기록"}>
             <section><h3>주기 안의 위치</h3><ol>{explanation.cycle.map((line) => <li key={line}>{line}</li>)}</ol></section>
             {explanation.currentFrameLabel !== null && <section><h3>현재 장기 계획 연결</h3><p>{explanation.currentFrameLabel}</p></section>}
-            <section><h3>계획한 자극</h3><p>{explanation.profile.purpose}</p><p>{prescriptionLabel(session)}</p></section>
+            <section><h3>계획한 자극</h3><p>{explanation.profile.purpose}</p><p>{prescriptionLabel(session)}</p>
+              {currentEvidence?.mainChange && !rows.length && <p>{currentEvidence.mainChange.reason}</p>}
+            </section>
             <section ref={actualRecords}><h3>실제 기록</h3>
               {!canReadRecords ? <p>저장한 계획에서 연결된 일지를 확인할 수 있어요.</p> : <>
               {(history.status !== "ready" || evidence?.historyReadIncomplete || displayedEvidence?.historyReadIncomplete) && <PlanEvidenceHistoryNotice

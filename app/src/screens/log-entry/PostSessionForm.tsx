@@ -16,6 +16,7 @@ import { IndexCard } from "../../components/JournalPrimitives"
 import { compactDate, dowOf, nowClock } from "../../domain/dates"
 import { derivedProvenance, explicitOrMissing, isImportedField } from "../../domain/field-provenance"
 import { IMPORTED_OBJECTIVE_FIELDS } from "../../domain/journal-edit-policy"
+import { PLAN_EXECUTION_CHANGES, PLAN_EXECUTION_CHANGE_LABELS } from "../../domain/journal-schema"
 import {
   newEntryId,
   nextJournalSavedAt,
@@ -42,6 +43,7 @@ import { TaskFlowStep } from "../../components/TaskFlowStep"
 import { JournalNumberScale } from "./JournalNumberScale"
 import { useJournalFormNavigation } from "./useJournalFormNavigation"
 import "./post-session-measurements.css"
+import "./QuickSessionChanges.css"
 
 const DETAILED_OUTCOMES = [
   ["COMPLETED", "완료"],
@@ -64,7 +66,6 @@ const OUTCOME_TITLES = {
   RESTED: "휴식",
   SKIPPED: "건너뜀",
 } as const
-const GENERATED_OUTCOME_TITLES = new Set<string>(Object.values(OUTCOME_TITLES))
 
 type DetailedOutcome = (typeof DETAILED_OUTCOMES)[number][0]
 type PostSessionTask = "outcome" | "slot" | "content" | "measurements" | "effort" | "body" | "memo" | "review"
@@ -107,6 +108,8 @@ function PostSessionFormEditor({ onBack, onExit, onDone, targetDate, initialEntr
   const planLink = initial?.plannedSessionLink ?? plannedSessionLink
   const [rpe, setRpe] = React.useState(() => input?.rpe ?? initial?.rpe ?? 0)
   const [activityOutcome, setActivityOutcome] = React.useState(() => input ? input.activityOutcome ?? undefined : initial?.activityOutcome)
+  const canDescribeChange = !!initial?.plannedSessionLink && activityOutcome === "PARTIAL"
+  const [planExecutionChange, setPlanExecutionChange] = React.useState(() => canDescribeChange ? initial?.planExecutionChange : undefined)
   const [activitySlot, setActivitySlot] = React.useState<"UNSPECIFIED" | "AM" | "PM" | undefined>(() => {
     if (input) return input.activitySlot ?? undefined
     if (initial?.activitySlot === "AM" || initial?.activitySlot === "PM") return initial.activitySlot
@@ -123,6 +126,14 @@ function PostSessionFormEditor({ onBack, onExit, onDone, targetDate, initialEntr
     input?.system ?? (initial?.fieldProvenance?.system?.provenance === "EXPLICIT" ? initial.system : "")
   ))
   const [title, setTitle] = React.useState(() => input?.title ?? initial?.title ?? "")
+  // Detailed titles and recovered drafts can be user-written, even when they match a default.
+  const [automaticTitle, setAutomaticTitle] = React.useState(() =>
+    input === undefined && initial?.captureDepth === "QUICK" && initial.activityOutcome !== undefined
+    && initial.fieldProvenance?.activityOutcome?.provenance === "EXPLICIT"
+    && (initial.plannedSessionLink === undefined
+      ? initial.title === OUTCOME_TITLES[initial.activityOutcome]
+      : initial.fieldProvenance.plannedSessionLink?.provenance === "EXPLICIT"
+        && initial.activityOutcome === "COMPLETED" && initial.title === "계획대로 완료"))
   const [distanceKm, setDistanceKm] = React.useState(() => input?.distanceKm ?? initial?.distanceKm ?? "")
   const [durationMin, setDurationMin] = React.useState(() => input?.durationMin ?? initial?.durationMin ?? "")
   const [avgPace, setAvgPace] = React.useState(() => input?.avgPace ?? initial?.avgPace ?? "")
@@ -138,7 +149,9 @@ function PostSessionFormEditor({ onBack, onExit, onDone, targetDate, initialEntr
   const draft = useFormInputDraft({ kind: "post-session", rpe, activityOutcome: activityOutcome ?? null,
     activitySlot: activitySlot ?? null, painCheckStatus, painParts, ...(bodyPartMetadata ? { bodyPartMetadata } : {}), system, title, distanceKm, durationMin,
     avgPace, plannedRpe: intensity.plannedRpe, objectiveComponents: [...intensity.objectiveComponents],
-    objectiveEditor, exerciseLog, exerciseEditor, plannedInputs: plannedInputs.values, memo: memo.text, purpose: memo.purpose ?? null }, entryId, true, lastSavedAt.current)
+    objectiveEditor, exerciseLog, exerciseEditor, plannedInputs: plannedInputs.values, memo: memo.text, purpose: memo.purpose ?? null },
+    // Detailed drafts do not carry this optional answer. Guard it until the journal is saved.
+    entryId, true, lastSavedAt.current, canDescribeChange && planExecutionChange !== initial?.planExecutionChange)
   const didNotPerform = isNonPerformedOutcome(activityOutcome)
   const recordsPerformance = !didNotPerform
   const importedObjective = IMPORTED_OBJECTIVE_FIELDS.some((field) => isImportedField(field, initial?.fieldProvenance))
@@ -149,7 +162,8 @@ function PostSessionFormEditor({ onBack, onExit, onDone, targetDate, initialEntr
   const answerActivation = useAutoAdvanceActivation(`${entryId}:${task}`)
   const chooseOutcome = (value: DetailedOutcome) => {
     setActivityOutcome(value)
-    setTitle((current) => GENERATED_OUTCOME_TITLES.has(current) ? OUTCOME_TITLES[value] : current)
+    if (value !== "PARTIAL") setPlanExecutionChange(undefined)
+    if (automaticTitle && value !== activityOutcome) setTitle(OUTCOME_TITLES[value])
     setSaveError(false)
     if (returnsToReview) returnToReview()
     else setTask(isPerformedOutcome(value) ? "slot" : "memo")
@@ -202,7 +216,7 @@ function PostSessionFormEditor({ onBack, onExit, onDone, targetDate, initialEntr
     durationMin.trim() ? `${durationMin.trim()}분` : null,
     avgPace.trim() ? `${avgPace.trim()} /km` : null,
   ].filter((value): value is string => value !== null)
-  const hasExplicitSessionTitle = title.trim() !== "" && !GENERATED_OUTCOME_TITLES.has(title.trim())
+  const hasExplicitSessionTitle = title.trim() !== "" && !automaticTitle
   const hasExerciseContent = hasExplicitSessionTitle || system !== "" || hasExerciseLog(exerciseLog)
     || Object.values(plannedInputs.values).some(value => value.trim() !== "")
   const hasMeasurements = distanceKm.trim() !== "" || durationMin.trim() !== "" || avgPace.trim() !== ""
@@ -308,8 +322,7 @@ function PostSessionFormEditor({ onBack, onExit, onDone, targetDate, initialEntr
       savedAt: nextJournalSavedAt(lastSavedAt.current), syncState: "local",
       captureDepth: "DETAILED",
       ...(activityOutcome === undefined ? {} : { activityOutcome }),
-      ...(activityOutcome === "PARTIAL" && planLink && initial?.planExecutionChange
-        ? { planExecutionChange: initial.planExecutionChange } : {}),
+      ...(canDescribeChange && planExecutionChange ? { planExecutionChange } : {}),
       ...(didPerform && activitySlot !== undefined ? { activitySlot } : {}),
       ...(recordsPerformance && persistedRpe === 0 && initial?.rpeBand !== undefined
         ? { rpeBand: initial.rpeBand }
@@ -335,8 +348,7 @@ function PostSessionFormEditor({ onBack, onExit, onDone, targetDate, initialEntr
       ...(initial?.comparisonRelations === undefined ? {} : { comparisonRelations: initial.comparisonRelations }),
       fieldProvenance: {
         ...(activityOutcome === undefined ? {} : { activityOutcome: explicitOrMissing(true) }),
-        ...(activityOutcome === "PARTIAL" && planLink && initial?.planExecutionChange
-          ? { planExecutionChange: explicitOrMissing(true) } : {}),
+        ...(canDescribeChange && planExecutionChange ? { planExecutionChange: explicitOrMissing(true) } : {}),
         ...(didPerform && activitySlot !== undefined ? { activitySlot: explicitOrMissing(true) } : {}),
         plannedSessionLink: explicitOrMissing(planLink !== undefined),
         ...(planExecutionRelation === undefined ? {} : {
@@ -469,6 +481,19 @@ function PostSessionFormEditor({ onBack, onExit, onDone, targetDate, initialEntr
             </div>
           ))}
         </dl>}
+        {canDescribeChange && <fieldset>
+          <legend>무엇이 달랐나요? (선택)</legend>
+          <div className="quick-log__choices quick-log__change-choices app-choice-group">
+            {PLAN_EXECUTION_CHANGES.map(value => (
+              <button key={value} type="button" className="app-choice-control" aria-pressed={planExecutionChange === value}
+                onClick={() => setPlanExecutionChange(current => current === value ? undefined : value)}>
+                {PLAN_EXECUTION_CHANGE_LABELS[value]}
+              </button>
+            ))}
+            <button type="button" className="app-choice-control" aria-pressed={planExecutionChange === undefined}
+              onClick={() => setPlanExecutionChange(undefined)}>간단히만 남길게요</button>
+          </div>
+        </fieldset>}
         {addableReviewItems.length > 0 && <section className="post-session-review__additions" aria-labelledby="post-session-review-additions-title">
           <h3 id="post-session-review-additions-title">추가할 항목</h3>
           <div className="post-session-review__additions-grid" role="group" aria-label="추가할 항목">
@@ -521,7 +546,10 @@ function PostSessionFormEditor({ onBack, onExit, onDone, targetDate, initialEntr
 
       {task === "content" && recordsPerformance && <FormSec compact lb="세션 제목">
         <div className="exercise-editor__entry">
-          <input aria-label="세션 제목" type="text" value={title} onChange={(event) => setTitle(event.target.value)} style={inputStyle()} />
+          <input aria-label="세션 제목" type="text" value={title} onChange={(event) => {
+            setAutomaticTitle(false)
+            setTitle(event.target.value)
+          }} style={inputStyle()} />
           <button type="button" aria-label="운동 내용 추가·수정" title="실제로 한 운동 추가·수정"
             aria-expanded={exerciseOpen} aria-controls={exercisePanelId} onClick={() => setExerciseOpen(open => !open)}>
             {exerciseOpen ? <ChevronUp size={18} aria-hidden="true" /> : <Plus size={18} aria-hidden="true" />}

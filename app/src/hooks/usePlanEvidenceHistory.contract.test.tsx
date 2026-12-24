@@ -13,10 +13,15 @@ import { collectSessionExplanationEvidence } from "../domain/session-explanation
 import { PlanAdaptationFlow } from "../screens/plan-beta/PlanAdaptationFlow"
 import { SessionExplanationEntry } from "../screens/plan-beta/SessionExplanation"
 import { PlanEvidenceHistoryNotice } from "../components/PlanEvidenceHistoryNotice"
-import { resetAccountJournalProjection, setAccountJournalProjectionStatus } from "../domain/account/account-journal-projection"
+import { markAccountJournalFullListConfirmed, resetAccountJournalProjection, setAccountJournalProjectionStatus } from "../domain/account/account-journal-projection"
+import { rememberStorageConsentRevision } from "../domain/account/storage-consent-revision"
+import { subscribeCoachAccess } from "../domain/account/coach-access"
 import { planHistorySnapshotContent } from "../domain/plan-history-snapshot-content"
 
 const runtime = vi.hoisted(() => ({ enabled: true, service: null as AccountPlanService | null }))
+vi.mock("../domain/account/config", async original => ({
+  ...await original<typeof import("../domain/account/config")>(), accountFeatureEnabled: () => runtime.enabled,
+}))
 vi.mock("../domain/account/account-plan-service", async original => ({
   ...await original<typeof import("../domain/account/account-plan-service")>(),
   accountPlansEnabled: () => runtime.enabled, accountPlanService: () => runtime.service,
@@ -30,15 +35,25 @@ function expectExplicitEffort(panel: HTMLElement, value: number): void {
 }
 const savedDialog = Object.getOwnPropertyDescriptor(HTMLDialogElement.prototype, "showModal")
 const savedScroll = Object.getOwnPropertyDescriptor(Element.prototype, "scrollTo")
+let unsubscribe: () => void
+function confirmSyntheticOwner(owner: string) {
+  rememberStorageConsentRevision(owner, 1)
+  setActiveLocalAccount(owner)
+  resetAccountJournalProjection(owner)
+  setAccountJournalProjectionStatus(owner, "READY")
+  markAccountJournalFullListConfirmed(owner)
+}
 beforeEach(async () => {
-  runtime.enabled = true; localStorage.clear(); sessionStorage.clear(); await initializeCanonicalJournalFixture(); setActiveLocalAccount("synthetic-a")
-  resetAccountJournalProjection("synthetic-a"); setAccountJournalProjectionStatus("synthetic-a", "READY")
+  runtime.enabled = true; localStorage.clear(); sessionStorage.clear(); await initializeCanonicalJournalFixture()
+  confirmSyntheticOwner("synthetic-a")
+  await new Promise<void>(resolve => { unsubscribe = subscribeCoachAccess(resolve) })
   vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(new Date("2026-10-01T03:00:00Z"))
   Object.defineProperty(HTMLDialogElement.prototype, "showModal", { configurable: true, value: function (this: HTMLDialogElement) { this.setAttribute("open", "") } })
   Object.defineProperty(Element.prototype, "scrollTo", { configurable: true, value: vi.fn(function (this: Element, o: ScrollToOptions) { this.scrollTop = o.top ?? this.scrollTop }) })
   vi.stubGlobal("fetch", vi.fn(() => { throw Error("Synthetic test forbids network") }))
 })
 afterEach(() => {
+  unsubscribe?.()
   cleanup(); runtime.service = null; setActiveLocalAccount(null); resetAccountJournalProjection(null); vi.useRealTimers(); vi.unstubAllGlobals(); vi.restoreAllMocks()
   for (const [p, k, d] of [[HTMLDialogElement.prototype, "showModal", savedDialog], [Element.prototype, "scrollTo", savedScroll]] as const) {
     if (d) Object.defineProperty(p, k, d); else Reflect.deleteProperty(p, k)
@@ -53,7 +68,7 @@ function fixture() {
   const projection = { ...document, data: { ...document.data, plans: [current] } }
   const view = { status: "READY", confirmedDocument: projection as typeof document | null,
     currentPlan: { kind: "read_only", planId: current.planId, packet: materializeAccountPlan(current) },
-    historyLoaded: false, historyStatus: "IDLE", totalPlans: document.data.plans.length }
+    fingerprint: "synthetic-plan", browserSupported: true, historyLoaded: false, historyStatus: "IDLE", totalPlans: document.data.plans.length }
   let finish!: (ready: boolean) => void
   const loadHistory = vi.fn(() => {
     view.historyStatus = "LOADING"; announce()
@@ -62,7 +77,7 @@ function fixture() {
       view.historyStatus = ready ? "READY" : "FAILED"; announce(); resolve(ready)
     } })
   })
-  const service = { snapshot: () => structuredClone(view), loadHistory } as unknown as AccountPlanService
+  const service = { snapshot: () => structuredClone(view), loadHistory, mutate: vi.fn(() => { throw Error("Unexpected write") }) } as unknown as AccountPlanService
   runtime.service = service
   const entries = [{ ...f.entries[0]!, rpe: 3, activityOutcome: "COMPLETED" as const, planExecutionRelation: "AS_PLANNED" as const,
     fieldProvenance: { rpe: { provenance: "EXPLICIT" as const } } }]
@@ -122,7 +137,7 @@ it("does not restart a cancelled shared request automatically", async () => {
 it.each([false, true])("discards a late response after service replacement (account also changed: %s)", async changeAccount => {
   const a = fixture(), { result } = renderHook(() => usePlanEvidenceHistory(true))
   const b = fixture()
-  await act(async () => { if (changeAccount) setActiveLocalAccount("synthetic-b"); announce() })
+  await act(async () => { if (changeAccount) confirmSyntheticOwner("synthetic-b"); announce() })
   await waitFor(() => expect(b.loadHistory).toHaveBeenCalledOnce())
   await act(async () => a.complete())
   expect(result.current.history.kind).toBe("unavailable")
@@ -219,6 +234,8 @@ it("late account journals update the open cycle without a second click and never
   expect(screen.getByText("일지를 아직 모두 불러오지 못했어요. 조회가 끝나면 비교가 나타나요.")).toBeVisible()
   expect(screen.queryByText("현재 계획과 연결해 비교할 일지가 없어요")).toBeNull()
   await act(async () => { entries = f.entries; setAccountJournalProjectionStatus("synthetic-a", "READY") })
+  expect(screen.queryByText("현재 계획에 연결된 훈련 1건")).toBeNull()
+  await act(async () => { markAccountJournalFullListConfirmed("synthetic-a"); announce() })
   expect(screen.getByText("현재 계획에 연결된 훈련 1건")).toBeVisible()
   expect(f.loadHistory).toHaveBeenCalledOnce()
 })
