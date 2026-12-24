@@ -104,7 +104,7 @@ export function TrainingHome({
       </header>
       {safetyNotice}
 
-      {start ? <TrackStart onStart={start} onRecord={onWriteLog && (() => onWriteLog("quick-session"))}>오늘은 뭐부터 할까요?</TrackStart>
+      {start ? <TrackStart onStart={start} onRecord={onWriteLog && (() => onWriteLog("quick-session"))} onDecorate={onOpenRewards}>어디로 갈까요?</TrackStart>
         : !compactTitle && <section className="home-hub__intro" aria-labelledby="home-hub-title">{homeTitle}</section>}
 
       {!start && <DatedTraining model={model} readiness={planReadiness} onOpenPlan={onOpenPlan} onOpenSession={onOpenTrainingSession}

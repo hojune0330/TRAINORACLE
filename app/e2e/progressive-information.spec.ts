@@ -20,10 +20,10 @@ for (const width of [320, 375]) {
   test(`shows the primary action and plan entry without requiring a fixed first viewport at ${width}px`, async ({ page }, testInfo) => {
     await page.setViewportSize({ width, height: width === 320 ? 568 : 667 })
     await page.evaluate(() => document.fonts.ready)
-    // Both answers are on the first view without scrolling, and nothing competes with them.
-    await expect(firstQuestion(page).getByRole("button")).toHaveCount(2)
+    // Every answer is on the first view without scrolling, and nothing competes with them.
+    await expect(firstQuestion(page).getByRole("button")).toHaveCount(3)
     await expect(page.getByRole("textbox", { name: "오늘의 메모", exact: true })).toBeHidden()
-    for (const name of ["운동 내용도 기록하기", "훈련 계획"]) {
+    for (const name of ["운동 내용도 기록하기", "훈련 계획", "일지 꾸미기"]) {
       const button = page.getByRole("button", { name, exact: true })
       await expect(button).toBeInViewport({ ratio: 1 })
       expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44)
@@ -155,7 +155,7 @@ for (const home of ["empty", "one run"] as const) test(`wraps text at double siz
     nodes.forEach((el, i) => el.style.setProperty("font-size", `${sizes[i]! * 2}px`, "important"))
   })
   expect(await page.locator(".app-scroll-region").evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true)
-  for (const label of home === "empty" ? ["훈련 계획", "운동 내용도 기록하기"] : ["훈련 계획", "훈련법 읽기", "일지 꾸미기"]) {
+  for (const label of home === "empty" ? ["훈련 계획", "운동 내용도 기록하기", "일지 꾸미기"] : ["훈련 계획", "훈련법 읽기", "일지 꾸미기"]) {
     const button = page.getByRole("button", { name: label, exact: true })
     expect(await button.evaluate(el => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight)).toBe(true)
   }

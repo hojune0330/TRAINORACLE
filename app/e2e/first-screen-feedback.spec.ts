@@ -47,15 +47,15 @@ test("keeps the welcome home clear and usable on narrow phones", async ({ page }
     })).toBeVisible()
     await expect(page.getByText("모든 데이터는 이 기기에만 저장돼요.")).toHaveCount(0)
     await expect(page.getByRole("navigation", { name: "주 탭" })).toBeVisible()
-    // One question, two answers, all on the first view. The rest waits in the tabs and More.
+    // One question, three answers, all on the first view. The rest waits in the tabs and More.
     const answers = firstQuestion(page).getByRole("button")
-    await expect(answers).toHaveText(["훈련 계획", "운동 기록하기"])
+    await expect(answers).toHaveText(["훈련 계획", "운동 기록하기", "일지 꾸미기"])
     for (const answer of await answers.all()) {
       await expect(answer).toBeInViewport({ ratio: 1 })
       expect((await answer.boundingBox())!.height).toBeGreaterThanOrEqual(52)
     }
     const region = page.locator(".app-scroll-region")
-    await expect(region.locator("button:visible, a[href]:visible, summary:visible, textarea:visible")).toHaveCount(3)
+    await expect(region.locator("button:visible, a[href]:visible, summary:visible, textarea:visible")).toHaveCount(4)
     expect(await region.evaluate(el => el.scrollHeight <= el.clientHeight)).toBe(true)
     await expect(page.getByRole("region", { name: "오라클 · 예시 결과", exact: true })).toHaveCount(0)
     await expect(page.getByRole("button", { name: "일지 예시 보기", exact: true })).toHaveCount(0)

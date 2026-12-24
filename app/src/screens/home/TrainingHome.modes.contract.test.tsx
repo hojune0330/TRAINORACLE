@@ -66,24 +66,25 @@ it("keeps safety before work and history after work without exposing unsupported
   expect(screen.getByText("보관된 기록")).toBeVisible()
 })
 
-it("asks an empty app one question with two answers and keeps everything else out of the way", () => {
-  const plan = vi.fn(), write = vi.fn()
-  render(<TrainingHome model={BASE} onOpenPlan={plan} onWriteLog={write} onOpenOracle={vi.fn()} onOpenContent={vi.fn()} onOpenRewards={vi.fn()}
+it("asks an empty app one question with three answers and keeps everything else out of the way", () => {
+  const plan = vi.fn(), write = vi.fn(), decorate = vi.fn()
+  render(<TrainingHome model={BASE} onOpenPlan={plan} onWriteLog={write} onOpenOracle={vi.fn()} onOpenContent={vi.fn()} onOpenRewards={decorate}
     recordStart={<button>운동 가져오기</button>} inlineMemo={<textarea aria-label="오늘의 메모" />} announcement={<button>소식</button>} />)
-  const answers = within(screen.getByRole("group", { name: "오늘은 뭐부터 할까요?" })).getAllByRole("button")
-  expect(answers.map(answer => answer.textContent)).toEqual(["훈련 계획", "운동 기록하기"])
-  // The two answers and 더보기 are everything there is to press.
-  expect(screen.getAllByRole("button")).toHaveLength(3)
+  const answers = within(screen.getByRole("group", { name: "어디로 갈까요?" })).getAllByRole("button")
+  expect(answers.map(answer => answer.textContent)).toEqual(["훈련 계획", "운동 기록하기", "일지 꾸미기"])
+  // The three answers and 더보기 are everything there is to press.
+  expect(screen.getAllByRole("button")).toHaveLength(4)
   expect(screen.queryByRole("textbox", { name: "오늘의 메모" })).toBeNull()
   answers.forEach(answer => fireEvent.click(answer))
   expect(plan).toHaveBeenCalledOnce()
   expect(write).toHaveBeenCalledExactlyOnceWith("quick-session")
+  expect(decorate).toHaveBeenCalledOnce()
 })
 
 it("never hides an unfinished memo or connection facts behind the first question", () => {
   const memo = <textarea aria-label="오늘의 메모" />
   const view = render(<TrainingHome model={BASE} onOpenPlan={vi.fn()} inlineMemo={memo} memoInUse keepRecordStart recordStart={<p>연결 확인 필요</p>} />)
-  expect(screen.getByRole("group", { name: "오늘은 뭐부터 할까요?" })).toBeVisible()
+  expect(screen.getByRole("group", { name: "어디로 갈까요?" })).toBeVisible()
   expect(screen.getByRole("textbox", { name: "오늘의 메모" })).toBeVisible()
   expect(screen.getByText("연결 확인 필요")).toBeVisible()
   view.unmount()
@@ -101,7 +102,7 @@ it("never hides an unfinished memo or connection facts behind the first question
 
 it("starts only where a plan may start", () => {
   render(<TrainingHome model={BASE} onOpenPlan={vi.fn()} onWriteLog={vi.fn()} safetyNotice={<p>안전 안내</p>} inlineMemo={<textarea aria-label="오늘의 메모" />} />)
-  expect(screen.queryByRole("group", { name: "오늘은 뭐부터 할까요?" })).toBeNull()
+  expect(screen.queryByRole("group", { name: "어디로 갈까요?" })).toBeNull()
   expect(screen.getByRole("textbox", { name: "오늘의 메모" })).toBeVisible()
   expect(screen.getByRole("button", { name: "운동 내용도 기록하기" })).toBeVisible()
 })

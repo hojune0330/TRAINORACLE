@@ -193,7 +193,6 @@
   .app-shell .home-hub .track-shortcuts .category-shortcut__label { font-size: 16px; }
 }
 @media screen and (hover: hover) and (pointer: fine) {
-  .home-hub .track-start__answers button:hover,
   .home-hub .track-shortcuts button:hover,
   .home-hub .home-hub__record-options :is(.home-hub__workout-entry, .automatic-connection-entry):hover {
     outline: 2px solid var(--category-ink);

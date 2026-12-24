@@ -1,8 +1,8 @@
 import { expect, type Locator, type Page } from "@playwright/test"
 
-/** The first question an empty app asks: 훈련 계획 or 운동 기록하기. */
+/** The first question an empty app asks: 훈련 계획, 운동 기록하기 or 일지 꾸미기. */
 export function firstQuestion(page: Page): Locator {
-  return page.getByRole("group", { name: "오늘은 뭐부터 할까요?", exact: true })
+  return page.getByRole("group", { name: "어디로 갈까요?", exact: true })
 }
 
 /** One old run turns the first question into the working home with its memo and shortcuts. */

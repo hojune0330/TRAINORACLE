@@ -6,6 +6,8 @@ import { nearestInDirection, useArrowChoices } from "./useArrowChoices"
 const box = (left: number, top: number) => ({ left, top, right: left + 100, bottom: top + 60 })
 /** Two rows of three, as the answers sit on a wide window. */
 const grid = [box(0, 0), box(110, 0), box(220, 0), box(0, 70), box(110, 70), box(220, 70)]
+/** Three stops winding upwards: the third stands straight above the first. */
+const winding = [box(0, 400), box(200, 250), box(0, 100)]
 
 describe("nearestInDirection", () => {
   it("walks a grid the way it looks", () => {
@@ -27,6 +29,7 @@ function Screen({ onPick }: { readonly onPick: () => void }) {
   return <main ref={region}>
     <div className="app-choice-group"><button data-at="0">가</button><button data-at="1" disabled>나</button><button data-at="2" onClick={onPick}>다</button></div>
     <div className="app-choice-group" role="tablist"><button data-at="3">탭1</button><button data-at="4">탭2</button></div>
+    <div className="app-choice-group" data-arrow-path><button data-at="6">첫째</button><button data-at="7">둘째</button><button data-at="8">셋째</button></div>
     <input aria-label="메모" />
   </main>
 }
@@ -36,7 +39,7 @@ afterEach(() => { cleanup(); vi.restoreAllMocks() })
 describe("useArrowChoices", () => {
   const setup = () => {
     vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
-      return grid[Number(this.dataset.at ?? 0)] as DOMRect
+      return [...grid, ...winding][Number(this.dataset.at ?? 0)] as DOMRect
     })
     vi.spyOn(HTMLElement.prototype, "getClientRects").mockReturnValue([{}] as unknown as DOMRectList)
     const onPick = vi.fn()
@@ -49,6 +52,14 @@ describe("useArrowChoices", () => {
     expect(fireEvent.keyDown(document.activeElement!, { key: "ArrowRight" })).toBe(false)
     expect(screen.getByText("다")).toHaveFocus()
     expect(onPick).not.toHaveBeenCalled()
+  })
+  it("walks a winding path stop by stop without skipping the one off to the side", () => {
+    setup()
+    screen.getByText("첫째").focus()
+    for (const [key, stop] of [["ArrowUp", "둘째"], ["ArrowUp", "셋째"], ["ArrowDown", "둘째"], ["ArrowDown", "첫째"], ["ArrowRight", "둘째"]] as const) {
+      fireEvent.keyDown(document.activeElement!, { key })
+      expect(screen.getByText(stop)).toHaveFocus()
+    }
   })
   it("leaves the key alone at the edge, in text, with a modifier and in tab lists", () => {
     setup()
