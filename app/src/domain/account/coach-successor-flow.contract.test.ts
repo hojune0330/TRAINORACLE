@@ -219,7 +219,7 @@ async function reopen() {
   return currentPlan()
 }
 
-async function firstWeek() {
+async function firstWeek(withSignal = false) {
   const first = await choose(generate())
   if (first.kind !== "saved") throw Error("First week: " + first.code)
   expect(server.revision()).toBe(1)
@@ -234,6 +234,8 @@ async function firstWeek() {
   expect(completed.progress).toHaveLength(4)
   const entries = observations(completed)
   expect(entries).toHaveLength(2)
+  if (withSignal) entries[0] = { ...entries[0]!, painCheckStatus: "SIGNAL_REPORTED", painParts: { rKnee: 2 },
+    fieldProvenance: { ...entries[0]!.fieldProvenance, painParts: { provenance: FIELD_PROVENANCE.explicit } } }
   for (const entry of entries) expect(await persistAccountJournalRecord(entry)).toEqual({ ok: true, storage: "ACCOUNT" })
   vi.setSystemTime(new Date("2027-01-11T03:00:00Z"))
   const predecessor = await reopen()
@@ -241,6 +243,47 @@ async function firstWeek() {
   expect(currentConfirmedAccountJournalVersions()).toHaveLength(2)
   return predecessor
 }
+
+it("keeps review-only planning after archiving the linked plan and reopening the account", async () => {
+  await firstWeek(true)
+  expect(await ensureAccountPlanHistory()).toBe(true)
+  const view = collection().snapshot()
+  expect(await collection().mutate({ kind: "ARCHIVE", planId: view.currentPlan!.planId }, view.fingerprint!)).toBe("ACCOUNT")
+  const revision = server.revision()
+  disposeAccountPlans()
+  disposeAccountJournalRecords()
+  expect(await hydrateAccountJournalRecords()).toBe(true)
+  const { PlanBeta } = await import("../../screens/PlanBeta")
+  const hydrate = vi.spyOn(collection(), "hydrate")
+  const user = userEvent.setup()
+  render(React.createElement(PlanBeta, {}))
+  cleanup.unshift(cleanupViews)
+  await act(async () => { expect(await hydrate.mock.results[0]?.value).toBe(true) })
+  await act(async () => { expect(await ensureAccountPlanHistory()).toBe(true) })
+  expect(collection().snapshot().currentPlan).toBeFalsy()
+  expect(readArchivedOriginalPlans()).toMatchObject({ kind: "loaded", retainedPlans: 1 })
+  expect(screen.getByRole("heading", { name: "지금 몸은 어때요?" })).toBeVisible()
+  const archive = vi.spyOn(await import("../plan-beta-store"), "readArchivedOriginalPlans")
+  archive.mockReturnValue({ kind: "unavailable" })
+  await user.click(screen.getByRole("button", { name: /통증은 없고 몸 상태는 평소와 같아요/u }))
+  expect(screen.getByRole("alert")).toHaveTextContent("수행 기록을 아직 확인하지 못했어요")
+  expect(screen.queryByRole("checkbox", { name: /계획안은 미리보기/u })).toBeNull()
+  expect(server.revision()).toBe(revision)
+  archive.mockRestore()
+  await user.click(screen.getByRole("button", { name: /통증은 없고 몸 상태는 평소와 같아요/u }))
+  const confirm = await screen.findByRole("checkbox", { name: /계획안은 미리보기/u })
+  expect(confirm).not.toBeChecked()
+  const preview = screen.getByRole("button", { name: "계획안 만들기" })
+  expect(preview).toBeDisabled()
+  await user.click(confirm)
+  await user.click(preview)
+  expect(await screen.findByRole("heading", { name: "계획안을 만들었어요" })).toBeVisible()
+  expect(screen.getByText(/01\/11 ~ 01\/17/u)).toBeVisible()
+  expect(screen.queryByText(/01\/04 ~ 01\/10/u)).toBeNull()
+  expect(screen.queryByRole("button", { name: "이 일정으로 시작" })).toBeNull()
+  expect(collection().snapshot().currentPlan).toBeFalsy()
+  expect(server.revision()).toBe(revision)
+}, 45000)
 
 it("selects an account successor after loading history and reopens it from the confirmed parts", async () => {
   const predecessor = await firstWeek()

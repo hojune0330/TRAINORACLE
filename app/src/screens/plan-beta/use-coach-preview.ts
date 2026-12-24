@@ -36,7 +36,9 @@ export function useCoachPreview(review: Review) {
       // PENDING suspends the confirmed snapshot, never the consent check.
       if (writing) return
       if (!plan && !racePreview) return
-      if (evaluatePlanSafety("NO_KNOWN_RISK").kind !== "passed") return invalidate("RECENT_JOURNAL_REQUIRES_REVIEW")
+      const safety = evaluatePlanSafety("NO_KNOWN_RISK")
+      if (safety.kind === "blocked") return invalidate(safety.code === "CYCLE_EVIDENCE_UNAVAILABLE"
+        ? safety.code : "RECENT_JOURNAL_REQUIRES_REVIEW")
       if (intake && intake.trainingFocus !== predecessor?.intake.trainingFocus) {
         const reason = archivedFocusReview(intake)
         if (reason) return invalidate(reason)

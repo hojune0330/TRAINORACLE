@@ -70,7 +70,7 @@ import { prepareAccountInstantPlanEntry } from "../domain/account/instant-plan-r
 import { prepareInstantIntake, refreshNoRecordFocus } from "./plan-beta/instant-plan-intake"
 import { nextFrameWindow, nextScheduleDraft, previousSlotsForReview } from "../domain/plan-schedule"
 import { NextFrameTime } from "./plan-beta/NextFrameTime"
-import { sameStoredContent } from "../domain/plan-beta-schema"
+import { planIntakeSchema, sameStoredContent } from "../domain/plan-beta-schema"
 import type { CandidatePrescriptionBinding } from "../domain/plan-candidate-prescription"
 import { samePlanSessionTarget, type PlanSessionTarget, type CandidateSessionTargets } from "../domain/plan-session-target"
 import {
@@ -494,7 +494,15 @@ function LegacyPlanBeta({
     planCloudBackupEnabled() ? "CHECKING" : "DEVICE_ONLY",
   )
   const cloudBackupAttempt = React.useRef(0)
-  const previousIntake = React.useState(() => loadPreviousIntake())[0]
+  const previousIntake = React.useState(() => {
+    const saved = loadPreviousIntake()
+    const prior = planIntakeSchema.safeParse(saved)
+    const today = todayISO()
+    if (stored || !prior.success || !prior.data.personalSchedule || prior.data.personalSchedule.startDate >= today) return saved
+    // A new draft can reuse availability, never the archived workout dates.
+    const personalSchedule = nextScheduleDraft(prior.data.personalSchedule, prior.data.requestedFrameLength, today)
+    return { ...prior.data, personalSchedule, startDate: personalSchedule.startDate }
+  })[0]
   const [instantEntryOpen, setInstantEntryOpen] = React.useState(previousIntake === null && stored === null)
   const [instantEntry, setInstantEntry] = React.useState<InstantPlanEntry | undefined>()
   const [instantEntryDirty, setInstantEntryDirty] = React.useState(false)
@@ -934,6 +942,7 @@ function LegacyPlanBeta({
         || (generatedIntake?.selectedDetailedTemplateRef != null && prescriptionBinding.kind !== "bound")) return
     const revision = draftRevision.current
     const safety = currentCheck === null ? null : evaluatePlanSafety(currentCheck)
+    if (safety?.kind === "blocked" && safety.code === "CYCLE_EVIDENCE_UNAVAILABLE") return discardCycle(safety.code)
     if (safety === null || safety.kind === "blocked") {
       setGenerated(null)
       setGate(null)
@@ -1034,6 +1043,7 @@ function LegacyPlanBeta({
           || readPlanBetaStateFromStorage().kind !== "missing") return
         const safety = evaluatePlanSafety(latest.currentCheck)
         if (safety.kind === "blocked") {
+          if (safety.code === "CYCLE_EVIDENCE_UNAVAILABLE") return discardCycle(safety.code)
           draftRevision.current += 1
           setGenerated(null); setGate(null); setCurrentCheck(null); setBlocked(true); setRetrySelection(null)
           return
@@ -1591,6 +1601,7 @@ function LegacyPlanBeta({
         onSafety={(nextCurrentCheck) => {
           const safety = evaluatePlanSafety(nextCurrentCheck)
           if (safety.kind === "blocked") {
+            if (safety.code === "CYCLE_EVIDENCE_UNAVAILABLE") return discardCycle(safety.code)
             invalidateGenerationRetry()
             setErrorCode(null)
             setCurrentCheck(null)

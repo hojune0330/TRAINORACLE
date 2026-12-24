@@ -9,6 +9,7 @@ import { plannedRepeatRecovery } from "./planned-repetition-evidence"
 import { planBetaStateV3Schema, type PlanBetaStateV3, type PlanBetaIntake } from "./plan-beta-schema"
 import { archiveAndClearActivePlan, savePlanBetaState, readPlanBetaStateFromStorage, readArchivedOriginalPlans } from "./plan-beta-store"
 import { derivePlanCycleResponse } from "./plan-cycle-response"
+import { recentReviewSignal } from "./recent-pain-review"
 import { feedbackForLoggedSession } from "./coach-decision"
 import { reviewPlanFit } from "./coach-plan-fit"
 import { linkedEvidence } from "./coach-observation.test-fixture"
@@ -314,6 +315,33 @@ it("does not let a new start ignore a linked signal not copied to plan progress"
   expect(generateReplacementPlanFromDraft(week("2027-01-11"), "NO_KNOWN_RISK")).toMatchObject({
     kind: "blocked", code: "RECENT_JOURNAL_REQUIRES_REVIEW",
   })
+  expect(archiveAndClearActivePlan(state).ok).toBe(true)
+  const start = () => generatePlanFromDraft(week("2027-01-11"), "NO_KNOWN_RISK")
+  expect(start()).toMatchObject({ kind: "blocked", code: "RECENT_JOURNAL_REQUIRES_REVIEW" })
+  expect(generatePlanFromDraft({ ...week("2027-01-11"), trainingFocus: "BASE_INTENT" }, "NO_KNOWN_RISK").kind).toBe("blocked")
+  const archived = () => ({ plans: [state] })
+  expect(flagged.date).toBe("2027-01-06")
+  expect(recentReviewSignal([flagged], "2027-01-19", archived)).toMatchObject({ kind: "journal", date: flagged.date })
+  expect(recentReviewSignal([flagged], "2027-01-20", archived)).toBeNull()
+  expect(recentReviewSignal([flagged], "2027-01-11", () => null)).toEqual({ kind: "uncertain" })
+  expect(recentReviewSignal([flagged], "2027-01-11", () => ({ plans: [] }))).toBeNull()
+  expect(recentReviewSignal([flagged], "2027-01-11", () => ({ plans: [], missingOriginals: 1 }))).toEqual({ kind: "uncertain" })
+  const unrelated = { ...flagged, plannedSessionLink: { ...flagged.plannedSessionLink!, plannedSessionId: "other" } }
+  expect(recentReviewSignal([unrelated], "2027-01-11", archived)).toBeNull()
+  const noLookup = () => { throw new Error("no original should be requested") }
+  expect(recentReviewSignal([{ ...flagged, fieldProvenance: {} }], "2027-01-11", noLookup)).toBeNull()
+  expect(recentReviewSignal(entries, "2027-01-11", noLookup)).toBeNull()
+
+  localStorage.setItem(JOURNAL_STORAGE_KEY, JSON.stringify(entries))
+  const ready = start()
+  if (ready.kind !== "generated") throw Error(ready.kind)
+  localStorage.setItem(JOURNAL_STORAGE_KEY, JSON.stringify([flagged, entries[1]]))
+  expect(await save(ready)).toMatchObject({ kind: "rejected", code: "RECENT_JOURNAL_REQUIRES_REVIEW" })
+  expect(readPlanBetaStateFromStorage().kind).toBe("missing")
+  localStorage.setItem(JOURNAL_STORAGE_KEY, JSON.stringify(entries))
+  const corrected = start()
+  if (corrected.kind !== "generated") throw Error(corrected.kind)
+  expect((await save(corrected)).kind).toBe("saved")
 })
 
 it("separates difficult easy runs from on-target main work and points to the affected day", async () => {
@@ -377,6 +405,15 @@ it.each([7, 9])("learns from the accepted smaller sessions at RPE %i without rec
   expect(afterBoth.decision?.followUp).toMatchObject({ previousAbove: 2, currentAbove: rpe === 9 ? 2 : 0, sessions: 2 })
   expect(afterBoth.higherThanRangeCount).toBe(rpe === 9 ? 2 : 0)
   expect(afterBoth.decision?.previousChange).toContain("4회에서 3회")
+  const withEarlierSignal = [{ ...entries[0]!, painCheckStatus: "SIGNAL_REPORTED" as const, painParts: { rKnee: 2 } }, ...now]
+  const matched = derivePlanCycleResponse(withEarlierSignal, active, history, "2027-01-18")
+  expect(matched.painReview).toBe(true)
+  expect(matched.decision?.reason).toBe("PAIN")
+  const unavailable = derivePlanCycleResponse(withEarlierSignal, active, { kind: "unavailable" }, "2027-01-18")
+  expect(unavailable.painReview).not.toBe(true)
+  expect(unavailable.historyReadIncomplete).toBe(true)
+  expect(unavailable.decision?.reason).toBe("SOURCE")
+  expect(unavailable.decision?.proposed).toBeUndefined()
   const corrected = derivePlanCycleResponse([{ ...entries[0]!, rpe: 7, savedAt: "2027-01-16T13:00:00Z" }, entries[1]!, ...now], active, history)
   expect(corrected.decision?.previousChange).toBeUndefined()
   expect(corrected.decision?.followUp).toBeUndefined()

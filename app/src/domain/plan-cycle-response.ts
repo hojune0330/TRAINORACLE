@@ -108,8 +108,10 @@ export function readPlanCycleFeedback(
   const unknownCount = evidence.rows.length - comparableRpeCount
   const groups = groupCycleEffort(state.activePlan.sessions, evidence.rows, include)
   const efforts = groups.map(g => g.effort)
-  const pain = needsCyclePainReview(state.progress, evidence.rows) || !!asOf && recentReviewSignal(available, asOf) !== null
-  const unreliable = evidence.historyReadIncomplete || evidence.rejectedLinkCount > 0
+  const recent = asOf ? recentReviewSignal(available, asOf, () => history?.kind === "loaded" ? history : null) : null
+  const pain = needsCyclePainReview(state.progress, evidence.rows) || recent?.kind === "journal"
+  const historyReadIncomplete = evidence.historyReadIncomplete || recent?.kind === "uncertain"
+  const unreliable = historyReadIncomplete || evidence.rejectedLinkCount > 0
   const repeated = efforts.filter(e => e.above >= 2)
   const main = repeated.find(canReviewLowerMain)
   // Legacy, user-requested plan comparison is not an automatic catalogue
@@ -196,12 +198,12 @@ export function readPlanCycleFeedback(
     duplicateCount: evidence.duplicateCount,
     conflictCount: evidence.conflictCount,
     archivedResultCount: evidence.archivedResultCount,
-    historyReadIncomplete: evidence.historyReadIncomplete,
+    historyReadIncomplete,
     evidence: [
       `현재 계획에 연결된 훈련 ${evidence.rows.length}건`,
       `직접 입력 RPE 비교 ${comparableRpeCount}건`,
       ...(evidence.archivedResultCount > 0 ? [`같은 주기의 변경 전 계획에서 확인한 훈련 ${evidence.archivedResultCount}건 포함`] : []),
-      ...(evidence.historyReadIncomplete ? ["변경 전 계획을 불러오지 못해 일부 일지의 연결을 확인하지 못했어요."] : []),
+      ...(historyReadIncomplete ? ["변경 전 계획을 불러오지 못해 일부 일지의 연결을 확인하지 못했어요."] : []),
       `${detailedRows.length ? "상세 훈련 수행 확인 " + confirmedCount + "건, " : ""}계획 범위 안 ${withinRangeCount}건, 높음 ${higherThanRangeCount}건, 낮음 ${lowerThanRangeCount}건`,
       `점수 비교 불가 ${unknownCount}건`,
       ...(evidence.rejectedLinkCount > 0 ? [`현재 계획·날짜와 연결이 맞지 않아 제외 ${evidence.rejectedLinkCount}건`] : []),

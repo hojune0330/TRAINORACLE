@@ -1,6 +1,7 @@
 import React from "react"
 import { readMatchingPendingSuccessor } from "../../domain/plan-adaptation-store"
 import { planErrorMessage } from "./plan-feedback"
+import { safetyUnavailableReason } from "./instant-plan-today-context"
 import {
   readPlanBetaStateFromStorage,
   savePlanProgressWithLock,
@@ -342,9 +343,10 @@ export function PlanActiveState({
     const safety = evaluatePlanSafety(currentCheck, evaluatedAt)
     if (safety.kind === "blocked") {
       setExecutionBlocked(true)
-      setExecutionUnavailableReason(safety.code === "CURRENT_CHECK_REQUIRES_REVIEW" ? "CURRENT_BODY_REVIEW"
-        : loadEntriesForPlanSafety().status === "complete" ? "JOURNAL_REVIEW" : "JOURNAL_UNREADABLE")
-      setExecutionMessage("지금은 상세 세션을 시작하지 않아요. 몸 상태를 먼저 직접 확인해 주세요.")
+      const reason = safetyUnavailableReason(safety)
+      setExecutionUnavailableReason(reason)
+      setExecutionMessage(reason === "JOURNAL_UNREADABLE" ? planErrorMessage("CYCLE_EVIDENCE_UNAVAILABLE")
+        : "지금은 상세 세션을 시작하지 않아요. 몸 상태를 먼저 직접 확인해 주세요.")
       return
     }
     const authority = recheckStoredDetailedPrescriptionAuthority({

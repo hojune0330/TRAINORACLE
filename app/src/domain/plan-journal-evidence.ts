@@ -14,7 +14,7 @@ import { journalHasPainSignal, journalNeedsCyclePainReview } from "./body-part-m
 import { ENERGY_SYSTEM_META } from "./energy-system-taxonomy"
 
 export type PlanJournalHistory =
-  | { readonly kind: "loaded"; readonly plans: readonly unknown[] }
+  | { readonly kind: "loaded"; readonly plans: readonly unknown[]; readonly missingOriginals?: number }
   | { readonly kind: "unavailable" }
 
 export type PlanJournalComparison =

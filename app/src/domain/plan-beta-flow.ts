@@ -98,7 +98,7 @@ export type PlanSafetyEvaluation =
     }
   | {
       readonly kind: "blocked"
-      readonly code: "RECENT_JOURNAL_REQUIRES_REVIEW" | "CURRENT_CHECK_REQUIRES_REVIEW"
+      readonly code: "RECENT_JOURNAL_REQUIRES_REVIEW" | "CURRENT_CHECK_REQUIRES_REVIEW" | "CYCLE_EVIDENCE_UNAVAILABLE"
     }
 
 const CURRENT_CHECK_TEXT: Readonly<Record<PlanCurrentCheck, string>> = {
@@ -529,7 +529,8 @@ function generatePlanDraftWithContinuity(
     return { kind: "rejected", code: "MINIMUM_PROFILE_INCOMPLETE" }
   }
   const safety = evaluatePlanSafety(currentCheck, evaluatedAt)
-  if (safety.kind === "blocked") return safety
+  if (safety.kind === "blocked") return safety.code === "CYCLE_EVIDENCE_UNAVAILABLE"
+    ? { kind: "rejected", code: safety.code } : { kind: "blocked", code: safety.code }
   const safetyGate = safety.gate
   const authority = resolveDetailedPrescriptionRuntimeAuthority({
     selectedTemplateRef: intake.selectedDetailedTemplateRef,
@@ -670,6 +671,7 @@ export function readPlanReviewHint(
   const journal = loadEntriesForPlanSafety()
   if (journal.status === "uncertain") return { kind: "uncertain" }
   const hint = recentJournalReview(journal.entries, evaluatedAt)
+  if (hint?.kind === "uncertain") return hint
   if (hint) return isValidIsoDate(hint.date) ? hint : { kind: "uncertain" }
   return currentCheck !== null && currentCheckGate(currentCheck).kind === "blocked"
     ? { kind: "current" } : null
@@ -687,10 +689,9 @@ export function evaluatePlanSafety(
     return { kind: "blocked", code: "CURRENT_CHECK_REQUIRES_REVIEW" }
   }
   const journal = loadEntriesForPlanSafety()
-  if (
-    journal.status === "uncertain"
-    || recentJournalReview(journal.entries, evaluatedAt) !== null
-  ) {
+  const review = journal.status === "complete" ? recentJournalReview(journal.entries, evaluatedAt) : null
+  if (review?.kind === "uncertain") return { kind: "blocked", code: "CYCLE_EVIDENCE_UNAVAILABLE" }
+  if (journal.status === "uncertain" || review !== null) {
     return { kind: "blocked", code: "RECENT_JOURNAL_REQUIRES_REVIEW" }
   }
 
@@ -880,8 +881,13 @@ function currentCheckGate(currentCheck: PlanCurrentCheck): SafetyGateDecision {
 export function recentJournalReview(
   entries: readonly JournalEntry[],
   evaluatedAt: Date,
-): Extract<PlanReviewHint, { kind: "journal" }> | null {
-  return recentReviewSignal(entries, todayISO(evaluatedAt))
+): Extract<PlanReviewHint, { kind: "journal" | "uncertain" }> | null {
+  return recentReviewSignal(entries, todayISO(evaluatedAt), () => {
+    const scope = captureCoachScope()
+    if (!scope) return null
+    const archive = readArchivedOriginalPlans()
+    return archive.kind === "loaded" && coachScopeCurrent(scope) ? archive : null
+  })
 }
 
 function structuredJournalSource(

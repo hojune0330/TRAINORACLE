@@ -31,7 +31,7 @@ export function collectSessionExplanationEvidence(entries: readonly JournalEntry
   if (today && target.date === today && state.version === 3 && session.role === "QUALITY"
     && state.periodization?.source === "ROLLED_FORWARD" && history?.kind === "loaded"
     && !evidence.historyReadIncomplete && !evidence.conflictCount && !evidence.rejectedLinkCount
-    && !needsCyclePainReview(state.progress, evidence.rows) && !recentReviewSignal(entries, today)
+    && !needsCyclePainReview(state.progress, evidence.rows) && !recentReviewSignal(entries, today, () => history)
     && !state.progress.some(p => p.sessionDay === session.day && p.sessionSlot === session.slot)
     && !entries.some(e => e.kind === "post-session" && e.date === today &&
       (e.activitySlot === session.slot || e.plannedSessionLink?.sessionSlot === session.slot))) {
