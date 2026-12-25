@@ -282,6 +282,7 @@ describe("catalog picker actionable and truthful review", () => {
       athleteRecords={[]} selectedRecordId={null} comparisonRecordId={null} prescriptionBinding={source.prescriptionBinding}
       recordConfirmationPending={false} onSelectRecord={vi.fn()} onCompareRecord={vi.fn()} onConfirmRecord={vi.fn()}
       onBack={vi.fn()} onSelect={onSelect} onCatalogChange={vi.fn()} startDateValue="2026-09-30" />)
+    fireEvent.click(screen.getByText("일정 보고 바꾸기"))
     fireEvent.click(screen.getByRole("button", { name: "훈련 조절" }))
     expect(screen.getByRole("region", { name: "다른 훈련으로 바꾸기" })).toBeVisible()
     fireEvent.change(screen.getByRole("combobox", { name: "훈련 구성" }), { target: { value: "X-LT-01" } })

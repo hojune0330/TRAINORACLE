@@ -22,7 +22,7 @@ test("links one explicitly selected plan session to its journal without copying 
   await openSessionRecords(morning)
   await morning.getByRole("button", { name: "이 훈련 일지 쓰기" }).click()
 
-  await expect(page.getByText("계획 1일차 · 오전")).toBeVisible()
+  await expect(page.getByText("오전 계획", { exact: true })).toBeVisible()
   await page.getByRole("button", { name: "계획대로 마쳤어요" }).click()
   await page.getByRole("button", { name: "오전" }).click()
   await page.getByRole("button", { name: /힘든 정도 6\/10,/u }).click()
@@ -54,8 +54,8 @@ test("links one explicitly selected plan session to its journal without copying 
   )?.progress)).toEqual([{ sessionDay: 1, sessionSlot: "AM", state: "COMPLETED" }])
   await page.getByRole("dialog").getByRole("button", { name: /^(?:달력|하루씩)으로 돌아가기$/u }).click()
   const beforeReview = await page.evaluate(() => window.localStorage.getItem("trainoracle.plan-beta.v1"))
-  // The elapsed frame's review now lives inside the next-plan disclosure.
-  await page.getByRole("button", { name: "다음 계획 시작하기", exact: true }).click()
+  // The elapsed frame's review lives inside the next-plan disclosure, which opens by itself.
+  await expect(page.getByRole("button", { name: "다음 계획 시작하기", exact: true })).toHaveAttribute("aria-expanded", "true")
   await expect(page.getByRole("button", { name: "기록 확인·다음 계획 조정", exact: true })).toHaveCount(0)
   await page.getByRole("button", { name: "이번 주기 기록 확인", exact: true }).click()
   await expect(page.getByRole("heading", { name: "이번 주기 기록 요약", exact: true })).toBeVisible()

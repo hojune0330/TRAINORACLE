@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test"
+import { openFold } from "./fold"
 
 const JOURNAL_KEY = "to-local-journal.journal.v2"
 
@@ -70,10 +71,10 @@ test("keeps each newly opened choice reachable on a 375x667 phone", async ({ pag
   const slot = page.getByRole("button", { name: "오전" })
   await expect(slot).toBeInViewport()
   await slot.click()
-  await expect(page.getByRole("heading", { name: "몸에는 어느 정도로 느껴졌나요?" })).toBeFocused()
+  await expect(page.getByRole("heading", { name: "얼마나 힘들었나요?" })).toBeFocused()
   await page.getByRole("button", { name: /힘든 정도 7\/10,/u }).click()
 
-  const safety = page.getByRole("heading", { name: "운동 후 불편하거나 아픈 곳이 있나요?" })
+  const safety = page.getByRole("heading", { name: "불편하거나 아픈 곳이 있나요?" })
   await expect(safety).toBeInViewport()
   await expect(safety).toBeFocused()
 })
@@ -87,6 +88,7 @@ test("confirms mixed exercises before saving and preserves them when deepening t
   await page.getByRole("button", { name: "없어요", exact: true }).click()
   await expect(page.getByRole("heading", { name: "이 내용으로 남길까요?" })).toBeFocused()
   expect(await page.evaluate(key => JSON.parse(localStorage.getItem(key) ?? "[]"), JOURNAL_KEY)).toHaveLength(0)
+  await openFold(page, "더 적기")
   await page.getByRole("button", { name: "운동 추가·수정" }).click()
   await page.getByRole("button", { name: "운동 추가", exact: true }).click()
   await page.getByRole("button", { name: "반복 달리기", exact: true }).click()
@@ -137,8 +139,9 @@ test("keeps optional exercise controls usable with doubled text and reduced moti
   await page.getByRole("button", { name: "운동 내용도 기록하기" }).click()
   await page.getByRole("button", { name: "운동을 마쳤어요" }).click()
   await page.getByRole("button", { name: "시간 미지정", exact: true }).press("Enter")
-  await page.getByRole("button", { name: "모르겠어요 · 비워 둘게요", exact: true }).click()
+  await page.getByRole("button", { name: "모르겠어요", exact: true }).click()
   await page.getByRole("button", { name: "없어요", exact: true }).click()
+  await openFold(page, "더 적기")
   await page.getByRole("button", { name: "운동 추가·수정" }).click()
   await page.getByRole("button", { name: "운동 추가", exact: true }).click()
   await page.getByRole("button", { name: "근력 운동", exact: true }).click()

@@ -3,7 +3,7 @@ import { localAccountScopeSnapshot } from "../../domain/account/local-account-sc
 import { registerUnsavedDraftGuard } from "../../domain/unsaved-draft-navigation"
 
 export function usePlanDraftNavigationGuard(hasDraft: boolean,
-  discardMessage = "아직 저장하지 않은 계획이 있어요. 계획 만들기를 그만두고 이동할까요?\n계속 만들려면 취소를 눌러 주세요.", saving = false) {
+  discardMessage = "계획을 저장하지 않고 나갈까요?", saving = false) {
   const owner = useRef(localAccountScopeSnapshot())
   const dirty = useRef(hasDraft)
   const options = useRef({ discardMessage, saving })
@@ -14,7 +14,7 @@ export function usePlanDraftNavigationGuard(hasDraft: boolean,
       isUnsafe: unsafe,
       canPreserveMountedDraft: () => !options.current.saving,
       onBlocked: () => {},
-      confirmDiscard: () => !options.current.saving && window.confirm(options.current.discardMessage),
+      discardQuestion: () => options.current.saving ? null : options.current.discardMessage,
       discard: () => { dirty.current = false },
     })
     const beforeUnload = (event: BeforeUnloadEvent) => {

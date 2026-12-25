@@ -8,7 +8,7 @@ import * as templateOptions from "./plan-template-options"
 import { defaultInstantCandidate } from "./instant-plan-projection"
 import { projectInstantExecutionSteps } from "./instant-plan-today"
 import { isoShift } from "../../domain/dates"
-import { formatTrainingSeconds, prescriptionLabel, sessionExecutionSteps, sessionLabel, sessionSlotLabel } from "./labels"
+import { EXECUTION_STOP_CUE, formatTrainingSeconds, prescriptionLabel, sessionExecutionSteps, sessionLabel, sessionSlotLabel } from "./labels"
 import { resolveCatalogBinding } from "@impl/prescription/catalog-session-binding"
 import { loadAthleteRecords } from "../../domain/athlete-records"
 import { listDetailedSessionTargets } from "../../domain/plan-session-target"
@@ -70,6 +70,9 @@ describe("candidate-owned optional recommendation preference", () => {
     const startDate = "2026-09-05"
     const displayProps = { ...props, generated, intake: { ...props.intake, selectedDetailedTemplateRef: null }, startDateValue: startDate }
     const view = render(<PlanCandidates {...displayProps} />)
+    fireEvent.click(screen.getByText("훈련 자세히"))
+    expect(screen.getByRole("region", { name: "선택한 계획 요약" })).not.toBeVisible()
+    fireEvent.click(screen.getByRole("button", { name: "날짜별 훈련" }))
     const first = screen.getByRole("region", { name: "선택한 계획 요약" })
     const firstSession = sessions[0]!
     const calculation = firstSession.prescription.kind === "RPE_TIME_RANGE" && firstSession.prescription.catalogWorkout
@@ -77,20 +80,27 @@ describe("candidate-owned optional recommendation preference", () => {
     const steps = calculation ? sessionExecutionSteps(firstSession, true).map(step => ({ role: step.role, label: step.title, instruction: step.detail }))
       : projectInstantExecutionSteps(firstSession)
     const qualityRow = within(first).getByRole("heading", {
-      name: `${startDate} · ${sessionSlotLabel(sessions[0]!.slot)} · ${sessionLabel(sessions[0]!)}`,
-    }).closest("li")!
+      name: `9월 5일 토요일 ${sessionSlotLabel(sessions[0]!.slot)} ${sessionLabel(sessions[0]!)}`,
+    }).closest<HTMLElement>('[data-role="main"]')!
     expect(qualityRow).toBeVisible()
-    fireEvent.click(within(qualityRow).getByText("준비·정리 방법"))
+    // The dated view keeps the stop cue outside the individual workout steps.
+    expect(steps.some(step => step.instruction.endsWith(EXECUTION_STOP_CUE))).toBe(true)
+    const stopCue = [...qualityRow.querySelectorAll("*")].filter(node => node.children.length === 0 && node.textContent?.includes(EXECUTION_STOP_CUE))
+    expect(stopCue).toHaveLength(1)
+    expect(stopCue[0]).toBeVisible()
+    expect(stopCue[0]!.closest("details")?.open).toBe(true)
+    fireEvent.click(within(qualityRow).getByText("훈련 방법"))
     for (const step of steps) {
       const label = within(qualityRow).getByText(step.label)
       expect(label).toBeVisible()
       expect(label.nextElementSibling).toBeVisible()
       const total = calculation?.totals.seconds
       const expected = step.role === "TOTAL_DURATION" && total
-        ? `전체 구간 합계 ${formatTrainingSeconds(total.minimum)}${total.minimum === total.maximum ? "" : `~${formatTrainingSeconds(total.maximum)}`}`
-        : step.instruction
+        ? `${formatTrainingSeconds(total.minimum)}${total.minimum === total.maximum ? "" : `~${formatTrainingSeconds(total.maximum)}`}`
+        : step.instruction.replace(EXECUTION_STOP_CUE, "").trimEnd()
       expect(label.nextElementSibling?.textContent).toBe(expected)
     }
+    fireEvent.click(screen.getByText("일정 보고 바꾸기"))
     const calendar = screen.getByRole("region", { name: "이번 일정" })
     expect(within(calendar).getAllByRole("grid")).toHaveLength(1)
     for (const session of sessions) {
@@ -111,11 +121,12 @@ describe("candidate-owned optional recommendation preference", () => {
       saveError="기기에 저장하지 못했어요. 결과와 입력은 그대로 두었어요." onRetrySave={onRetrySave} />)
     expect(screen.getByRole("alert")).toHaveTextContent("결과와 입력은 그대로")
     expect(screen.getByRole("button", { name: "이 일정으로 시작" })).toBeDisabled()
+    fireEvent.click(screen.getByText("훈련 자세히"))
     const rerenderedOverview = within(screen.getByRole("region", { name: "선택한 계획 요약" }))
     const rerenderedQualityRow = rerenderedOverview.getByRole("heading", {
-      name: `${startDate} · ${sessionSlotLabel(sessions[0]!.slot)} · ${sessionLabel(sessions[0]!)}`,
-    }).closest("li")!
-    const preparationDisclosure = within(rerenderedQualityRow).getByText("준비·정리 방법")
+      name: `9월 5일 토요일 ${sessionSlotLabel(sessions[0]!.slot)} ${sessionLabel(sessions[0]!)}`,
+    }).closest<HTMLElement>('[data-role="main"]')!
+    const preparationDisclosure = within(rerenderedQualityRow).getByText("훈련 방법")
     if (!preparationDisclosure.closest("details")?.open) fireEvent.click(preparationDisclosure)
     expect(within(rerenderedQualityRow).getByText("준비")).toBeVisible()
     expect(within(rerenderedQualityRow).getByText("정리")).toBeVisible()
@@ -145,6 +156,10 @@ describe("candidate-owned optional recommendation preference", () => {
     const alternate = props.generated.candidates.find(candidate => candidate.kind !== "BALANCED")!
     fireEvent.click(screen.getByRole("button", { name: "B안 선택" }))
     expect(screen.getByRole("button", { name: "B안 선택됨" })).toHaveAttribute("aria-pressed", "true")
+    expect(screen.getByRole("region", { name: "이번 훈련" })).toBeVisible()
+    fireEvent.click(screen.getByText("훈련 자세히"))
+    expect(screen.getByRole("region", { name: "선택한 계획 요약" })).not.toBeVisible()
+    fireEvent.click(screen.getByRole("button", { name: "날짜별 훈련" }))
     expect(screen.getByRole("region", { name: "선택한 계획 요약" })).toBeVisible()
     expect(props.onSelect).not.toHaveBeenCalled()
     expect(localStorage.getItem("trainoracle.plan-beta.v1")).toBeNull()

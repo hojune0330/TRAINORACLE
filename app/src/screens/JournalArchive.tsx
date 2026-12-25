@@ -36,6 +36,7 @@ import { BodyHistory } from "./BodyHistory"
 import { localJournalScopeGeneration } from "../domain/account/local-journal-ownership"
 import { filterOwnerBodyEntries } from "../domain/account/body-record-scope"
 import { useTaskFlowBack } from "../hooks/useTaskFlowBack"
+import "./journal/archive-empty.css"
 
 export type JournalArchiveProps = {
   readonly entries: readonly JournalEntry[]
@@ -155,6 +156,8 @@ export function JournalArchive({
     metrics: { distanceKm: null, durationMin: null, moodAverage: null, painMax: null },
     excludedRecordCount: 0, weeks: [],
   }
+  // "Nothing this month" is not "no journal at all", and neither may be said before a complete read.
+  const emptyMonth = readiness === "READY" && entries.length > 0 && calendarMonth.entryCount === 0
   const selectedWeek = selectedMonth?.weeks.find(
     (week) => week.weekStart === selection.selectedWeekStart,
   ) ?? null
@@ -274,7 +277,19 @@ export function JournalArchive({
         <>
           {exampleVisible ? <CalendarEmptyExample today={today} expanded={emptyView === "example"} onExpand={() => setEmptyView("example")}
             onCalendar={() => setEmptyView("calendar")} onWrite={onWriteLog} hasRealRecords={entries.length > 0} illustrationAllowed={readiness === "READY"} /> : <>
-          {(showLatest || showNearest || futureRecordsOnly) && <div className="calendar-guidance-actions">
+          {entries.length === 0 && readiness === "READY" && <div className="journal-empty-switch">
+            <p>아직 남긴 일지가 없어요.</p>
+            <button type="button" className="journal-archive__empty-actions track-control"
+              aria-label="일지가 쌓인 예시 보기" onClick={() => setEmptyView("example")}>
+              {!emptyIllustrationFailed && <img className="journal-archive__empty-illustration"
+                src={`${import.meta.env.BASE_URL}illustrations/journal-empty-v1.png`} alt="" width={64} height={64}
+                onError={() => setEmptyIllustrationFailed(true)} />}
+              <span><strong>꾸민 일지 예시</strong></span>
+              <ChevronRight size={18} aria-hidden="true" />
+            </button>
+          </div>}
+          {(emptyMonth || showLatest || showNearest || futureRecordsOnly) && <div className="calendar-guidance-actions">
+            {emptyMonth && <p>{displayedMonth.slice(0, 4) === today.slice(0, 4) ? "" : `${displayedMonth.slice(0, 4)}년 `}{Number(displayedMonth.slice(5))}월에 남긴 일지가 없어요.</p>}
             {showLatest && <button type="button" aria-label={`최근 기록 날짜 ${dayLabel(latest)}로 이동`} onClick={() => moveToDate(latest)}>최근 날짜 · {latest.slice(5).replace("-", "/")}</button>}
             {showNearest && <button type="button" aria-label={`가까운 기록 날짜 ${dayLabel(nearest)}로 이동`} onClick={() => moveToDate(nearest)}>가까운 날짜</button>}
             {futureRecordsOnly && <span>미래 날짜의 기록이 있어요.</span>}
@@ -287,14 +302,6 @@ export function JournalArchive({
                 calendarReturn={calendarReturn} onCalendarReturnConsumed={onCalendarReturnConsumed}
                 selectedDate={nav.date} onSelectedDateChange={nav.selectDate} onMonthChange={nav.selectMonth} />
             </CalendarDecorationFrame>}
-          {entries.length === 0 && readiness === "READY" && <button type="button" className="journal-archive__empty-actions track-control"
-            aria-label="일지가 쌓인 예시 보기" onClick={() => setEmptyView("example")}>
-            {!emptyIllustrationFailed && <img className="journal-archive__empty-illustration"
-              src={`${import.meta.env.BASE_URL}illustrations/journal-empty-v1.png`} alt="" width={64} height={64}
-              loading="lazy" onError={() => setEmptyIllustrationFailed(true)} />}
-            <span><strong>일지 예시</strong><small>운동 기록이 쌓인 달력 보기</small></span>
-            <ChevronRight size={19} aria-hidden="true"/>
-          </button>}
           </>}
           {archive.months.length > 0 && !exampleVisible && (
             <InfoDisclosure title="다른 달 찾기" purpose="actions">

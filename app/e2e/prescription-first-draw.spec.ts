@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test"
+import { openPlanChanges } from "./plan-flow"
 
 test.use({ serviceWorkers: "block" })
 
@@ -62,6 +63,7 @@ test("current plans use catalog while the historical LT pilot keeps bounded alte
   await page.getByRole("navigation", { name: "주 탭" }).getByRole("button", { name: "훈련", exact: true }).click()
   await page.getByRole("button", { name: /통증은 없고 몸 상태는 평소와 같아요/u }).click()
   await expect(page.getByRole("button", { name: "처방 훈련 확인", exact: true })).toHaveCount(0)
+  await openPlanChanges(page)
   await page.getByRole("group", { name: "계획 확인·변경" })
     .getByRole("button", { name: "훈련 조절", exact: true }).click()
   await expect(page.getByRole("combobox", { name: "바꿀 일정", exact: true })).toHaveValue("5:AM")

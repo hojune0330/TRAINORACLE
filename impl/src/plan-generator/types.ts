@@ -190,10 +190,12 @@ export type PlanCandidate = {
 }
 
 export type PlanProfile = {
+  readonly firstQualityOnly?: true
   readonly eventGroup: PlanEventGroup
   readonly eventDistanceM: SupportedPlanEventDistanceM
   readonly experienceBand: ExperienceBand
   readonly availableTrainingDays: readonly number[]
+  readonly availableTrainingSlots?: readonly ("AM" | "PM" | "ANY")[]
   readonly secondSessionMode: SecondSessionMode
   readonly trainingTimePreference: TrainingTimePreference
 }

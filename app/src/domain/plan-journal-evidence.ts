@@ -1,17 +1,20 @@
 import type { PlanSession } from "@impl/plan-generator/types"
 import { canonicalJsonFingerprint } from "@impl/plan-generator/candidate-identity"
-import { FIELD_PROVENANCE } from "./field-provenance"
-import type { JournalEntry, PostSessionEntry } from "./journal-schema"
-import type { PlanBetaState } from "./plan-beta-schema"
-import { createPlannedSessionLogDraft, resolveCurrentPlannedSession } from "./planned-session-link"
-import { resolveExecutionReplanSource } from "./execution-replan-source"
-import { comparePlannedSegments, plannedSegmentEvidenceSchema } from "./planned-segment-evidence"
+import { FIELD_PROVENANCE, fieldProvenanceWriteSchema, hasImportedField, isValidEntryFieldProvenance } from "./field-provenance"
+import { PLAN_EXECUTION_CHANGES, type JournalEntry, type PlanExecutionChange, type PostSessionEntry } from "./journal-schema"
+import { planBetaStateV3Schema, type PlanBetaState } from "./plan-beta-schema"
+import { isoShift } from "./dates"
+import { parseDurationMin } from "./numeric-input"
+import { createPlannedSessionLogDraft, plannedSessionLinkSchema, resolveCurrentPlannedSession } from "./planned-session-link"
+import { linkedAfterActivation, resolveExecutionReplanSource } from "./execution-replan-source"
+import { hasCompleteCycleHistory } from "./plan-current-cycle-context"
+import { comparePlannedSegments, linkedCatalogWorkout, plannedSegmentEvidenceSchema } from "./planned-segment-evidence"
 import { comparePlannedRepetitions, plannedRepetitionEvidenceSchema, type RepetitionComparison } from "./planned-repetition-evidence"
-import { painLevelsRequireReview } from "../safety/memo-safety"
-import { journalBodyMetadataNeedsReview, journalPainPartsForSafety } from "./body-part-metadata"
+import { journalHasPainSignal, journalNeedsCyclePainReview } from "./body-part-metadata"
+import { ENERGY_SYSTEM_META } from "./energy-system-taxonomy"
 
 export type PlanJournalHistory =
-  | { readonly kind: "loaded"; readonly plans: readonly unknown[] }
+  | { readonly kind: "loaded"; readonly plans: readonly unknown[]; readonly missingOriginals?: number }
   | { readonly kind: "unavailable" }
 
 export type PlanJournalComparison =
@@ -30,7 +33,14 @@ export type PlanJournalEvidenceRow = {
   readonly actualRpe: number | null
   readonly plannedRpe: { readonly minimum: number; readonly maximum: number } | null
   readonly comparison: PlanJournalComparison
+  // Display only. A slot mismatch alone is not a runner's report of changed work.
+  readonly reportedChange?: true
+  readonly reportedKind?: PlanExecutionChange | "LIGHT_ACTIVITY"
+  // The athlete selected recovery, but did not say it replaced the main workout.
+  readonly mainRecoveryConflict?: true
+  readonly durationConflict?: true
   readonly adaptationEligibility?: "CONFIRMED" | "PAIN_SIGNAL" | "UNCONFIRMED"
+  readonly incompleteDose?: true
   readonly executionComparison?: RepetitionComparison
   readonly executionFingerprint?: string
 }
@@ -51,6 +61,36 @@ function explicitRpe(entry: PostSessionEntry): number | null {
     ? entry.rpe : null
 }
 
+export function needsMainRecoveryReview(
+  role: PlanSession["role"] | undefined,
+  outcome: PostSessionEntry["activityOutcome"],
+  selectedSystem: string | undefined,
+): boolean {
+  return role === "QUALITY" && outcome === "COMPLETED" && selectedSystem === ENERGY_SYSTEM_META.RECOVERY.journalValue
+}
+
+function mainRecoveryConflict(entry: PostSessionEntry): boolean {
+  return entry.fieldProvenance?.system?.provenance === FIELD_PROVENANCE.explicit
+    && entry.planExecutionRelation !== "MODIFIED" && entry.planExecutionRelation !== "NOT_APPLICABLE"
+    && needsMainRecoveryReview(entry.plannedSessionLink?.plannedRole, entry.activityOutcome, entry.system)
+}
+
+function hasDurationConflict(entry: PostSessionEntry, session: PlanSession): boolean {
+  if (session.role !== "QUALITY" || entry.activityOutcome !== "COMPLETED" || !entry.plannedSessionLink
+    || entry.planExecutionRelation === "MODIFIED" || entry.planExecutionRelation === "NOT_APPLICABLE"
+    || entry.fieldProvenance?.durationMin?.provenance !== FIELD_PROVENANCE.explicit) return false
+  const minutes = parseDurationMin(entry.durationMin)
+  if (minutes === null) return false
+  const workout = linkedCatalogWorkout(entry.plannedSessionLink, session)
+  if (!workout) return false
+  // A reported total cannot confirm completion. Count only mandatory timed
+  // steps in the main set, including its recovery, never a predicted pace.
+  const requiredSeconds = workout.steps.reduce((total, step) =>
+    step.phase === "main" && (step.kind === "WORK" || step.kind === "RECOVERY") && step.distanceM === null && step.seconds
+      ? total + step.seconds.minimum : total, 0)
+  return Math.round(minutes * 60) < Math.round(requiredSeconds)
+}
+
 // Deliberately excludes free text, including memo existence, from deduplication.
 function resultSignature(entry: PostSessionEntry): string {
   return JSON.stringify({
@@ -58,10 +98,16 @@ function resultSignature(entry: PostSessionEntry): string {
     date: entry.date,
     plannedSessionId: entry.plannedSessionLink?.plannedSessionId ?? null,
     rpe: explicitRpe(entry),
+    distanceKm: entry.distanceKm,
+    durationMin: entry.durationMin,
+    avgPace: entry.avgPace,
     outcome: entry.activityOutcome ?? null,
+    change: entry.planExecutionChange ?? null,
+    changeSource: entry.fieldProvenance?.planExecutionChange?.provenance ?? null,
+    mainRecoveryConflict: mainRecoveryConflict(entry),
     relation: entry.planExecutionRelation ?? null,
     slot: entry.activitySlot ?? null,
-    painSignal: entry.painCheckStatus === "SIGNAL_REPORTED" || journalBodyMetadataNeedsReview(entry) || painLevelsRequireReview(journalPainPartsForSafety(entry)),
+    painSignal: journalNeedsCyclePainReview(entry),
     performanceProvenance: [entry.fieldProvenance?.activityOutcome?.provenance ?? null,
       entry.fieldProvenance?.activitySlot?.provenance ?? null, entry.fieldProvenance?.painCheckStatus?.provenance ?? null],
     painCheckStatus: entry.painCheckStatus ?? null,
@@ -102,7 +148,7 @@ function comparisonFor(entry: PostSessionEntry, session: PlanSession, execution?
   if (session.role === "REST" || entry.activityOutcome === "RESTED" || entry.activityOutcome === "SKIPPED") {
     return "NOT_PERFORMED"
   }
-  if (entry.activityOutcome === "PARTIAL" || entry.activityOutcome === "LIGHT_ACTIVITY"
+  if (mainRecoveryConflict(entry) || entry.activityOutcome === "PARTIAL" || entry.activityOutcome === "LIGHT_ACTIVITY"
     || entry.planExecutionRelation === "MODIFIED" || entry.planExecutionRelation === "NOT_APPLICABLE"
     || (entry.activitySlot === "AM" || entry.activitySlot === "PM") && entry.activitySlot !== session.slot
     || execution?.changed || execution?.kind === "unavailable") {
@@ -116,13 +162,46 @@ function comparisonFor(entry: PostSessionEntry, session: PlanSession, execution?
   return "WITHIN_RANGE"
 }
 
-function adaptationEligibility(entry: PostSessionEntry, session: PlanSession): NonNullable<PlanJournalEvidenceRow["adaptationEligibility"]> {
-  if (entry.painCheckStatus === "SIGNAL_REPORTED" || journalBodyMetadataNeedsReview(entry) || painLevelsRequireReview(journalPainPartsForSafety(entry))) return "PAIN_SIGNAL"
+function adaptationEligibility(entry: PostSessionEntry, session: PlanSession, durationConflict = false): NonNullable<PlanJournalEvidenceRow["adaptationEligibility"]> {
+  if (journalNeedsCyclePainReview(entry)) return "PAIN_SIGNAL"
+  if (durationConflict || mainRecoveryConflict(entry)) return "UNCONFIRMED"
   return entry.activityOutcome === "COMPLETED" && entry.activitySlot === session.slot
     && entry.painCheckStatus === "NO_SIGNAL_REPORTED"
     && entry.fieldProvenance?.activityOutcome?.provenance === "EXPLICIT"
     && entry.fieldProvenance?.activitySlot?.provenance === "EXPLICIT"
     && entry.fieldProvenance?.painCheckStatus?.provenance === "EXPLICIT" ? "CONFIRMED" : "UNCONFIRMED"
+}
+
+function directChange(entry: PostSessionEntry, session: PlanSession): PlanJournalEvidenceRow["reportedKind"] {
+  if (entry.activitySlot !== session.slot || entry.planExecutionRelation !== "MODIFIED"
+    || entry.painCheckStatus !== "NO_SIGNAL_REPORTED" || journalHasPainSignal(entry)
+    || entry.fileObservation !== undefined || (entry.exerciseLog && entry.exerciseLog.source !== "SELF_REPORTED")) return
+  const parsed = fieldProvenanceWriteSchema.safeParse(entry.fieldProvenance)
+  if (!parsed.success || !isValidEntryFieldProvenance(entry.kind, parsed.data) || hasImportedField(parsed.data)) return
+  const fields = parsed.data
+  const inputs = ["activityOutcome", "activitySlot", "plannedSessionLink"]
+  const relation = fields.planExecutionRelation
+  if (![...inputs, "painCheckStatus"].every(key => fields[key]?.provenance === FIELD_PROVENANCE.explicit)
+    || relation?.provenance !== FIELD_PROVENANCE.derived || relation.derivationRuleId !== "QUICK_PLAN_EXECUTION_RELATION_V2"
+    || relation.derivedFrom.length !== inputs.length || !inputs.every(key => relation.derivedFrom.includes(key))) return
+  if (entry.activityOutcome === "LIGHT_ACTIVITY" && entry.planExecutionChange === undefined) return "LIGHT_ACTIVITY"
+  if (entry.activityOutcome === "PARTIAL" && fields.planExecutionChange?.provenance === FIELD_PROVENANCE.explicit)
+    return PLAN_EXECUTION_CHANGES.find(kind => kind === entry.planExecutionChange)
+}
+
+// An independent, finished frame can explain a link, never supply current evidence.
+function previousFrames(history: PlanJournalHistory, start: string) {
+  if (history.kind !== "loaded") return []
+  return history.plans.flatMap(value => {
+    const parsed = planBetaStateV3Schema.safeParse(value)
+    if (!parsed.success) return []
+    const prior = parsed.data
+    const frame = prior.activePlan.frame
+    const length = "projectionLengthDays" in frame ? frame.projectionLengthDays ?? frame.lengthDays : frame.lengthDays
+    const from = prior.intake.startDate ?? prior.generatedAt.slice(0, 10)
+    return isoShift(from, Math.ceil(length) - 1) < start && hasCompleteCycleHistory(prior, history)
+      ? [prior] : []
+  })
 }
 
 export function collectPlanJournalEvidence(
@@ -131,11 +210,13 @@ export function collectPlanJournalEvidence(
   history: PlanJournalHistory = { kind: "unavailable" },
 ): PlanJournalEvidence {
   const originals = history.kind === "loaded" ? history.plans : []
-  const historyReadIncomplete = history.kind === "unavailable" && state.version === 3
-    && (state.catalogReplacement !== undefined || state.executionReplan !== undefined)
+  const historyReadIncomplete = state.version === 3 && !hasCompleteCycleHistory(state, history)
   const postSessions = entries.filter((entry): entry is PostSessionEntry => entry.kind === "post-session")
   const signaturesById = new Map<string, Set<string>>()
+  // 같은 기록을 한 번으로 집계해도 세부 선택은 단일 진술에서만 읽는다.
+  const repeatedIds = new Set<string>()
   for (const entry of postSessions) {
+    if (signaturesById.has(entry.id)) repeatedIds.add(entry.id)
     const signatures = signaturesById.get(entry.id) ?? new Set<string>()
     signatures.add(resultSignature(entry))
     signaturesById.set(entry.id, signatures)
@@ -144,8 +225,35 @@ export function collectPlanJournalEvidence(
   let rejectedLinkCount = 0
   let duplicateCount = 0
   let conflictCount = 0
+  // A successor reads the whole journal. Older frames are neither observations
+  // nor failed links for this frame. Keep malformed dates and ID conflicts visible.
+  const start = state.intake.startDate ?? state.generatedAt.slice(0, 10)
+  const first = state.activePlan.sessions.find(session => session.role !== "REST") ?? state.activePlan.sessions[0]
+  const currentVersion = first && state.version === 3 && state.periodization?.source === "ROLLED_FORWARD"
+    ? createPlannedSessionLogDraft(state, first, state.generatedAt)?.link.planVersionId : undefined
+  let previous: ReturnType<typeof previousFrames> | undefined
   for (const entry of postSessions) {
     if (entry.plannedSessionLink === undefined) continue
+    if (currentVersion && entry.date < start && entry.date === entry.plannedSessionLink.plannedDate
+      && entry.plannedSessionLink.planVersionId !== currentVersion && signaturesById.get(entry.id)?.size === 1
+      && plannedSessionLinkSchema.safeParse(entry.plannedSessionLink).success) continue
+    const link = entry.plannedSessionLink
+    if (state.version === 3 && !currentVersion && !historyReadIncomplete && history.kind === "loaded"
+      && entry.date < start && entry.date === link.plannedDate && Date.parse(link.linkedAt) < Date.parse(state.generatedAt)
+      && !repeatedIds.has(entry.id) && entry.objectiveDataState !== "CONFLICT" && entry.objectiveDataState !== "REVIEW_REQUIRED"
+      && entry.fieldProvenance?.plannedSessionLink?.provenance === FIELD_PROVENANCE.explicit
+      && entry.fieldProvenance?.painCheckStatus?.provenance === FIELD_PROVENANCE.explicit
+      && entry.painCheckStatus === "NO_SIGNAL_REPORTED" && !journalHasPainSignal(entry)
+      && !postSessions.some(other => other !== entry && other.plannedSessionLink?.plannedDate === entry.date
+        && other.plannedSessionLink.sessionSlot === link.sessionSlot)) {
+      previous ??= previousFrames(history, start)
+      const matches = previous.filter(plan => linkedAfterActivation(plan, link.linkedAt)
+        && resolveCurrentPlannedSession(plan, link))
+      const prior = matches[0]
+      if (matches.length === 1 && prior && !prior.progress.some(p => p.state === "PAIN_CHECKIN"
+        || (p.sessionDay === link.sessionDay && p.sessionSlot === link.sessionSlot
+          && (p.state === "RESTED" || p.state === "SKIPPED") && entry.activityOutcome === "COMPLETED"))) continue
+    }
     const resolved = state.version === 3
       ? resolveExecutionReplanSource(state, entry.plannedSessionLink, originals) : null
     const session = state.version === 3 ? resolved?.session ?? null
@@ -165,25 +273,50 @@ export function collectPlanJournalEvidence(
     const first = group[0]
     if (first === undefined) continue
     const { entry, session } = first
-    const conflict = new Set(group.map(item => item.entry.id)).size > 1
+    const progress = state.progress.find(p => p.sessionDay === session.day && p.sessionSlot === session.slot)?.state
+    const progressConflict = (progress === "RESTED" || progress === "SKIPPED")
+      && group.some(item => item.entry.activityOutcome === "COMPLETED")
+    const durationConflict = hasDurationConflict(entry, session)
+    const ambiguousResult = new Set(group.map(item => item.entry.id)).size > 1
+      || progressConflict
       || group.some(item => (signaturesById.get(item.entry.id)?.size ?? 0) > 1)
+      || group.some(item => item !== first && hasDurationConflict(item.entry, item.session) !== durationConflict)
+    // A pending source blocks comparison, but does not erase an unambiguous self-report.
+    const conflict = ambiguousResult || group.some(({ entry }) =>
+      entry.objectiveDataState === "CONFLICT" || entry.objectiveDataState === "REVIEW_REQUIRED")
     if (conflict) conflictCount += 1
     else duplicateCount += group.length - 1
     const execution = conflict ? undefined : executionFor(entry, session)
-    const comparison = conflict ? "CONFLICTING_RESULT" : comparisonFor(entry, session, execution)
+    const reported = ambiguousResult ? "CONFLICTING_RESULT" : comparisonFor(entry, session, execution)
+    const comparison = conflict ? "CONFLICTING_RESULT" : durationConflict ? "CHANGED_SESSION" : reported
+    const currentLink = createPlannedSessionLogDraft(state, session, state.generatedAt)
+    if (!currentLink) { rejectedLinkCount += group.length; continue }
+    const reportedChange = comparison === "CHANGED_SESSION" && entry.fieldProvenance?.activityOutcome?.provenance === FIELD_PROVENANCE.explicit
+      && (entry.activityOutcome === "PARTIAL" || entry.activityOutcome === "LIGHT_ACTIVITY")
+    const reportedKind = reportedChange && state.activePlan.selectionActor === "SELF"
+      && group.length === 1 && !repeatedIds.has(entry.id) && !historyReadIncomplete
+      && progress !== "PAIN_CHECKIN" && progress !== "RESTED" && progress !== "SKIPPED"
+      && execution?.kind !== "unavailable" ? directChange(entry, session) : undefined
     rows.push({
       plannedSessionId: entry.plannedSessionLink!.plannedSessionId,
-      currentPlannedSessionId: createPlannedSessionLogDraft(state, session, state.generatedAt)!.link.plannedSessionId,
+      currentPlannedSessionId: currentLink.link.plannedSessionId,
       source: group.some(item => item.source === "ARCHIVED") ? "ARCHIVED" : "ACTIVE",
       date: entry.date,
       day: session.day,
       slot: session.slot,
       role: session.role,
-      actualRpe: conflict || comparison === "NOT_PERFORMED" ? null : explicitRpe(entry),
+      actualRpe: ambiguousResult || reported === "NOT_PERFORMED" ? null : explicitRpe(entry),
       plannedRpe: session.prescription.kind === "RPE_TIME_RANGE"
         ? { ...session.prescription.rpe } : null,
       comparison,
-      adaptationEligibility: conflict ? "UNCONFIRMED" : adaptationEligibility(entry, session),
+      ...(comparison === "CHANGED_SESSION" && mainRecoveryConflict(entry) ? { mainRecoveryConflict: true } : {}),
+      ...(comparison === "CHANGED_SESSION" && durationConflict ? { durationConflict: true } : {}),
+      ...(reportedChange ? { reportedChange: true } : {}),
+      ...(reportedKind ? { reportedKind } : {}),
+      ...(execution?.incompleteDose ? { incompleteDose: true } : {}),
+      adaptationEligibility: progress === "PAIN_CHECKIN" ? "PAIN_SIGNAL" : conflict
+        ? (group.some(item => adaptationEligibility(item.entry, item.session) === "PAIN_SIGNAL") ? "PAIN_SIGNAL" : "UNCONFIRMED")
+        : adaptationEligibility(entry, session, durationConflict),
       ...(execution ? { executionComparison: execution,
         executionFingerprint: canonicalJsonFingerprint("plan-actual-execution-v1", {
           segments: structuredSegments(entry), repetitions: structuredRepetitions(entry),

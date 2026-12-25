@@ -59,6 +59,23 @@ describe("native reader with a confirmation above it", () => {
     wrapper.remove(); opener.remove()
   })
 
+  it.each(["same page", "hidden page", "removed page"])("after closing over the %s, never scrolls a newly opened page to the old position", kind => {
+    const region = document.createElement("main")
+    region.className = "app-scroll-region"
+    const page = document.createElement("div")
+    const opener = document.createElement("button")
+    page.append(opener); region.append(page); document.body.append(region)
+    region.scrollTop = 160
+    opener.focus()
+    const view = render(<Reader close={vi.fn()} confirmationClose={vi.fn()} />)
+    region.scrollTop = 0
+    if (kind === "hidden page") page.hidden = true
+    if (kind === "removed page") page.remove()
+    view.unmount()
+    expect(region.scrollTop).toBe(kind === "same page" ? 160 : 0)
+    region.remove()
+  })
+
   it("does not open a disabled reader, then waits for a queued result Back before its first opening", () => {
     const close = vi.fn(), show = vi.spyOn(HTMLDialogElement.prototype, "showModal")
     const view = render(<Reader close={close} confirmationClose={vi.fn()} enabled={false} />)

@@ -88,6 +88,8 @@
 .trends-hub__notice span { flex: 1; }
 .trends-hub__notice button { flex-shrink: 0; }
 .trends-hub__explore { padding: 16px 20px 0; }
+.trends-hub__later { margin: 8px 20px 0; }
+.trends-hub__later :is(.trends-hub__explore, .trends-hub__recovery, .trends-hub__tools, .trends-hub__drilldowns) { margin-inline: 0; padding-inline: 0; }
 .trends-hub__coaching { padding: 16px 20px 0; }
 .trends-hub__result-layout { min-width: 0; }
 .trends-hub__result, .trends-hub__coaching { min-width: 0; }

@@ -19,7 +19,12 @@
 .import-review__rows { display: grid; gap: var(--space-2); }
 .import-review__row .import-record-facts > .record-metrics { margin: 0; }
 .import-review__row .record-metrics > .metric-summary { grid-template-columns: repeat(auto-fit, minmax(min(100%, 6.5em), 1fr)); }
-.import-review__save { display: grid; gap: var(--space-2); padding-block: var(--space-3); border-top: 1px solid var(--line); }
+.import-pick { display: flex; flex-direction: column; gap: 14px; margin-top: var(--space-4); }
+.import-pick > .record-action:first-of-type, .import-review__save > .record-action { min-height: 52px; }
+.import-review__preview { min-height: 44px; padding: 8px 0; border: 0; background: none; color: var(--brand); font: 700 var(--fs-body) / 1.5 var(--sans); cursor: pointer; }
+.import-review__preview:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; border-radius: var(--r-action); }
+/* Save stays reachable while a long list of workouts scrolls behind it. */
+.import-review__save { position: sticky; bottom: 0; z-index: 1; display: grid; gap: var(--space-2); padding-block: var(--space-3) calc(var(--space-3) + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--line); background: var(--bg); }
 .import-review__save > button { width: 100%; }
 .import-result__counts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); gap: var(--space-4); list-style: none; padding: 0; margin: 0; }
 .import-result__counts li { display: grid; gap: var(--space-2); padding-block: var(--space-3); border-bottom: 1px solid var(--line); color: var(--ink-2); font-size: var(--fs-body-sm); }

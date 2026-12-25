@@ -2,7 +2,7 @@ import type { PlanSession, PlannedEnergyIntent } from "@impl/plan-generator/type
 import type { PrescriptionSequence, PrescriptionSequenceNode, SequenceRecovery, SequenceTarget } from "@impl/prescription/sequence"
 import type { PrescriptionSequenceV3, SequenceNodeV3, RecoveryStepV3 } from "@impl/prescription/sequence-v3"
 import type { AdjustedSegmentTarget } from "./adjusted-method-resolution"
-import { ALL_WORKOUT_CATALOG, calculatedWorkoutSequence, calculateCatalogWorkout } from "../../../impl/src/prescription/all-workout-calculator"
+import { BINDABLE_WORKOUT_CATALOG, calculatedWorkoutSequence, calculateCatalogWorkout } from "../../../impl/src/prescription/all-workout-calculator"
 import { roundedPaceSeconds } from "@impl/prescription/record-pace"
 import { catalogDeliveryProfile } from "@impl/prescription/catalog-delivery"
 
@@ -196,12 +196,25 @@ export function rpePrescriptionNotation(p: RpePrescription, style: WorkoutNotati
     ? `전체 ${range(p.durationMinutes.minimum, p.durationMinutes.maximum)}분 · 힘든 정도 ${range(p.rpe.minimum, p.rpe.maximum)}/10`
     : `전체 ${range(p.durationMinutes.minimum, p.durationMinutes.maximum)}min @ RPE ${range(p.rpe.minimum, p.rpe.maximum)}`
 }
+export function sessionCatalogProfile(session: WorkoutDisplaySession) {
+  const p = session.prescription
+  if (p?.kind !== "RPE_TIME_RANGE" || !p.catalogWorkout) return
+  const binding = p.catalogWorkout
+  const catalog = BINDABLE_WORKOUT_CATALOG.find(e => e.id === binding.catalogId && e.fingerprint === binding.catalogFingerprint)
+  if (catalog) return { original: catalog.name, ...catalogDeliveryProfile(catalog) }
+}
+
+/** Omit only a translated subtitle, never a second movement such as walking. */
+export function compactWorkoutName(title: string): string {
+  return title.replace(/\s+\u00b7\s+[A-Za-z][A-Za-z\d\s/₂-]*$/u, "")
+}
+
 export function sessionWorkoutName(session: WorkoutDisplaySession, original = false): string {
   const p = session.prescription
   if (session.role === "REST") return "휴식 · Rest"
   if (p?.kind === "RPE_TIME_RANGE" && p.catalogWorkout) {
-    const catalog = ALL_WORKOUT_CATALOG.find(e => e.id === p.catalogWorkout!.catalogId && e.fingerprint === p.catalogWorkout!.catalogFingerprint)
-    if (catalog) return original ? catalog.name : catalogDeliveryProfile(catalog).name
+    const profile = sessionCatalogProfile(session)
+    if (profile) return original ? profile.original : profile.name
   }
   if (p?.kind === "ADJUSTED_METHOD_V3") return sequenceWorkoutName(p.projection.sequence, session.plannedEnergyIntent)
   if (p?.kind === "ADJUSTED_METHOD") return sequenceWorkoutName(p.snapshot.projection.sequence, session.plannedEnergyIntent)

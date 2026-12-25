@@ -2,6 +2,7 @@
 .workout-memo-tool[data-mode="reader"] { border: 0; margin-block: 8px 16px; }
 .workout-memo-tool[data-mode="reader"] .workout-memo-tool__body { padding-top: 0; }
 .workout-memo-tool[data-mode="reader"] .workout-memo-paper { border-radius: 8px; }
+.workout-memo-tool[data-mode="reader"] .visual-guide > details:not([open]) .visual-guide__context { display: none; }
 .workout-memo-tool[data-mode="reader"] .workout-memo-paper header { border: 0; padding-bottom: 0; }
 .workout-memo-tool[data-mode="reader"] .workout-memo-paper__basis { border: 0; padding-top: 0; }
 .workout-memo-tool__reading-options { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; max-width: 480px; margin-bottom: 12px; }

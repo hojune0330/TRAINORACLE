@@ -1,5 +1,5 @@
 /* LEGACY_11STEP_FLOW: 2026-09 4질문 빠른 흐름 도입으로 옛 인테이크 클릭 순서를 전제한 테스트. 다듬기 경로로 재작성 예정(PR #341 본문). */
-import { cleanup, render, screen, within } from "@testing-library/react"
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { DETAILED_PRESCRIPTION_APPROVALS } from "../../domain/detailed-prescription-approvals"
@@ -22,6 +22,8 @@ describe("question-first plan preparation", () => {
     const { container } = render(<PlanIntake step="days" draft={{ ...stateFixture().intake, requestedFrameLength: 7 }}
       {...callbacks} onJump={onJump} />)
     const heading = screen.getByRole("heading", { name: "이번 7일 중 며칠 훈련할까요?" })
+    expect(screen.getByRole("group", { name: "앞서 선택한 답 수정" }).closest("details")).not.toHaveAttribute("open")
+    fireEvent.click(screen.getByText("고른 답"))
     const answers = screen.getByRole("group", { name: "앞서 선택한 답 수정" })
     expect(container.querySelector(".plan-progress")).not.toBeInTheDocument()
     expect(screen.queryByText(/훈련 조건 질문 \d+\/\d+/u)).not.toBeInTheDocument()
@@ -50,6 +52,8 @@ describe("question-first plan preparation", () => {
   it("keeps the quick-flow answer shortcuts to the three prior answers", () => {
     const onJump = vi.fn()
     render(<PlanIntake step="safety" draft={stateFixture().intake} {...callbacks} onJump={onJump} />)
+    expect(screen.getByRole("group", { name: "앞서 선택한 답 수정" }).closest("details")).not.toHaveAttribute("open")
+    fireEvent.click(screen.getByText("고른 답"))
     const answers = within(screen.getByRole("group", { name: "앞서 선택한 답 수정" }))
     expect(answers.getAllByRole("button")).toHaveLength(3)
     expect(answers.getByRole("button", { name: "목표 5000m 답 바꾸기" })).toBeVisible()
@@ -81,14 +85,14 @@ describe("question-first plan preparation", () => {
   it("shows progress for only the three quick questions after the event is known", () => {
     const { rerender } = render(<PlanIntake step="experience" draft={{ eventDistanceM: 5000 }} {...callbacks} />)
     expect(screen.getByText("질문 1/3")).toBeVisible()
-    expect(screen.getByText("달려 본 경험에 맞는 훈련을 골라요.")).toBeVisible()
+    expect(document.querySelector(".plan-copy")).toBeNull()
 
     rerender(<PlanIntake step="days" draft={{ eventDistanceM: 5000, experienceBand: "NEW_TO_RUNNING" }} {...callbacks} />)
     expect(screen.getByText("질문 2/3")).toBeVisible()
 
     rerender(<PlanIntake step="safety" draft={stateFixture().intake} {...callbacks} />)
     expect(screen.getByText("질문 3/3")).toBeVisible()
-    expect(screen.getByText("이 질문은 진단이나 의료 허가가 아니에요.")).toBeVisible()
+    expect(screen.getByText("의료 판단이 아니에요.")).toBeVisible()
 
     rerender(<PlanIntake step="experience" draft={{ eventDistanceM: 5000 }} refining {...callbacks} />)
     expect(screen.queryByText(/질문 \d\/3/u)).not.toBeInTheDocument()

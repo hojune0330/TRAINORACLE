@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react"
-import { CategoryCard } from "../../components/CategoryCard"
 import { AutomaticConnectionEntry } from "../../components/AutomaticConnectionEntry"
 import { AppHeading } from "../../components/AppHeading"
 import { ConnectedWeeklyFacts } from "./ConnectedWeeklyFacts"
@@ -58,11 +57,9 @@ function ConnectedDataSession({ entries, today, onOpenImport, onOpenDay }: Props
     status?.connection.state === "ACTIVE" && !status.connection.lastSyncAt)
   const health = entries.filter((entry): entry is Extract<JournalEntry, { kind: "evening" }> => entry.kind === "evening" && (entry.date === today || entry.date === isoShift(today, -1)))
     .sort((a,b) => b.date.localeCompare(a.date) || b.savedAt.localeCompare(a.savedAt))[0]
-  const latest = entries.filter((entry): entry is Extract<JournalEntry, { kind: "post-session" }> => entry.kind === "post-session" && entry.date <= today).sort((a,b) => b.date.localeCompare(a.date) || b.savedAt.localeCompare(a.savedAt))[0]
-  const latestFacts = latest && [latest.date, latest.distanceKm.trim() && latest.distanceKm.trim() + " km", latest.durationMin.trim() && latest.durationMin.trim() + "분"].filter(Boolean)
   const connected = status?.connection.state === "ACTIVE"
   return <section className="home-hub__connected" aria-label="연결된 운동과 몸 상태">
-    {onOpenImport && <AutomaticConnectionEntry illustrated onOpen={onOpenImport}
+    {onOpenImport && <AutomaticConnectionEntry onOpen={onOpenImport}
       label={failed ? "연결 확인 필요" : connected ? "Garmin 연결됨" : enabled && !status ? "연결 확인 중" : undefined}
       description={failed ? "연결 상태를 확인하지 못했어요. 눌러서 다시 확인해 주세요."
         : connected ? !status.capability.enabled ? "지금은 운동 수신을 사용할 수 없어요."
@@ -71,7 +68,6 @@ function ConnectedDataSession({ entries, today, onOpenImport, onOpenDay }: Props
           : status.connection.lastSyncAt ? "마지막 수신 " + new Date(status.connection.lastSyncAt).toLocaleString("ko-KR", { month: "long", day: "numeric", hour: "numeric", minute: "2-digit" })
           : "아직 받은 운동이 없어요. 이전 운동 가져오기"
         : enabled && !status ? "연결 정보를 불러오고 있어요." : undefined} />}
-    {latest && latestFacts && onOpenDay && <CategoryCard variant="row" category="journal" title="최근 운동 일지" description={latestFacts.length > 1 ? latestFacts.join("  /  ") : latest.date + " 운동 수치와 메모 보기"} onClick={() => onOpenDay(latest.date, latest.id)} />}
     <ConnectedWeeklyFacts entries={entries} today={today} onOpenDay={onOpenDay}
       garminConnection={enabled && !failed && connected && status?.capability.enabled && status.connection.epoch
         ? [status.connection.epoch, status.connection.lastSyncAt, status.experience?.lastSavedAt].join(":") : null} />

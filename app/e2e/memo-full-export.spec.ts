@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test"
+import { openFold } from "./fold"
 import { readFile } from "node:fs/promises"
 import { createRecoveryCode, encryptPrivateNote } from "../src/domain/account/private-note-crypto"
 
@@ -49,6 +50,7 @@ test("makes a memo-inclusive backup only after confirmation without sending the 
   page.on("download", (download) => downloads.push(download.suggestedFilename()))
 
   await page.getByRole("button", { name: "더보기", exact: true }).click()
+  await openFold(page, "관리")
   await page.getByRole("button", { name: "백업·복원·휴지통" }).click()
   await page.getByRole("button", { name: "메모까지 백업", exact: true }).click()
   await expect(page.getByRole("dialog")).toBeVisible()

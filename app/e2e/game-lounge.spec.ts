@@ -36,7 +36,7 @@ test('catalog finds real games, preserves choice and returns keyboard focus', as
   await expect(gameCard(page, '타워 디펜스')).toHaveCount(0)
   await gameCard(page, '장애물 생존').click()
   await expect(page.getByRole('radio', { name: /친구와 하기/ })).toBeChecked()
-  await expect(page.getByText(/두 명이 각자 겨루는 개인전/)).toBeVisible()
+  await expect(page.getByRole('button', { name: '친구 초대 준비하기', exact: true })).toBeVisible()
   await page.getByRole('radio', { name: /혼자 하기/ }).check()
   await page.screenshot({ path: info.outputPath('game-detail.png') })
   await page.getByRole('button', { name: '게임 목록으로', exact: true }).click()

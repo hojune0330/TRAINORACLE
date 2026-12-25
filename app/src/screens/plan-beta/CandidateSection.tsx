@@ -88,6 +88,7 @@ export function CandidateSection({
           <div id={scheduleId} hidden={!expanded}>
             <PlanSchedulePreview
               detailsId={`${scheduleId}-cards`}
+              allowMemoExport={false}
               detailsExpanded={expanded}
               showRpeGuide={false}
               startDate={startDate}

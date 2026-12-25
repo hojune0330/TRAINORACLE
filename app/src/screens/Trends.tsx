@@ -130,7 +130,9 @@ export function Trends({ onBack, onWriteLog, onOpenImport, onOpenRecords, onWrit
   const planState = planRead.kind === "loaded" ? planRead.state : null
   const planHistory = React.useMemo(() => readArchivedOriginalPlans(), [entryRevision])
   const isEmpty = observations.length === 0
-  const readComplete = journalReadComplete !== false && loadEntriesForPlanSafety().status === "complete"
+  const readComplete = journalReadComplete !== false && (!journalReadState || journalReadState === "ready")
+    && loadEntriesForPlanSafety().status === "complete"
+  const hasSavedEntries = entries.length > 0 || accountEntries.length > 0
   const demo = React.useMemo(() => buildOracleDemoScenario(reportScenario), [reportScenario])
   const report = React.useMemo(() => buildOracleReport({ source: reportSource, months: reportMonths, today,
     entries: reportSource === "example" ? demo.entries : entries,
@@ -140,7 +142,7 @@ export function Trends({ onBack, onWriteLog, onOpenImport, onOpenRecords, onWrit
     planState: reportSource === "example" ? demo.planState : planState,
     planHistory: reportSource === "example" ? demo.planHistory : planHistory,
     planReadState: reportSource === "example" || planRead.kind === "loaded" ? "loaded" : planRead.kind === "missing" ? "missing" : "error",
-  }), [reportSource, reportMonths, today, demo, entries, accountEntries, raceRecords.records, planState])
+  }), [reportSource, reportMonths, today, demo, entries, accountEntries, raceRecords.records, raceRecords.status, planState, planRead.kind, planHistory])
   const metric = selectedMetric ?? TREND_METRIC_OPTIONS.find(option => report.monthly.some(month => month.metrics[option.metric].kind === "DATA"))?.metric ?? "DISTANCE_KM"
   const reportSelection: OracleReportSelection = { source: reportSource, months: reportMonths, metric, selectedMonth, selectedDay, evidenceExpanded, scenario: reportScenario }
   const reportContext = (patch: Partial<AnalysisNavigation> = {}): AnalysisNavigation => ({ ...initialContext, section: detail,
@@ -175,6 +177,38 @@ export function Trends({ onBack, onWriteLog, onOpenImport, onOpenRecords, onWrit
     }
   }, [isEmpty, observations.length])
 
+  const firstVisitEligible = !savedRace && raceRecords.status === "READY" && pendingFileCount === 0
+  const startWithRecord = section === "training" && detail === "summary" && reportSource === "my"
+    && readComplete && !hasSavedEntries && report.status === "missing" && firstVisitEligible
+  // Recovery stays in view. The other tools also live in More, so they wait behind one line here.
+  const foldTools = section === "training" && detail === "summary" && reportSource === "my"
+  const analysisChoices = section === "training" && <div className="trends-hub__drilldowns" role="group" aria-label="훈련 분석 자세히 보기">
+    {ANALYSIS_SECTIONS.filter(item => item.id !== "files").map(item => <button key={item.id} type="button" aria-pressed={detail === item.id}
+      aria-label={item.label} aria-describedby={`trends-choice-${item.id}`}
+      onClick={() => { setDetail(item.id); onContextChange?.(reportContext({ section: item.id })) }}>
+      <span>{item.id === "summary" ? "요약" : item.id === "mix" ? "구성" : item.id === "monthly" ? "월별" : item.label}</span>
+      <small id={`trends-choice-${item.id}`}>{item.description}</small>
+    </button>)}
+  </div>
+
+  // The first visit asks for one thing. Everything else waits behind one line.
+  const topicGrid = section === "training" && topicsOpen && onOpenOracle && <div className="trends-hub__explore">
+    <OracleTopicGrid onSelectTopic={topic => onOpenOracle(topic, reportSource === "example" ? "example" : "personal")} title="경기·계획·훈련 비교하기" compact />
+  </div>
+  const recordStart = section === "training" && detail === "summary" && onOpenRecords && <div className="trends-hub__explore"><RecordStartActions onRecords={onOpenRecords} /></div>
+  const recovery = section === "training" && detail === "summary" && reportSource === "my" && <div className="trends-hub__recovery">
+    <CategoryCard category="body" title="몸 상태·회복 기록" aria-expanded={recoveryOpen} aria-controls="trends-recovery" onClick={() => setRecoveryOpen(open => !open)} />
+    <div id="trends-recovery">{recoveryOpen && <RecoveryRecordPanel today={today} entries={entries} observations={observations}
+      onWriteRecovery={onWriteRecovery} onOpenDay={onOpenCoachingDay} experimentalFatigue={productFeatures().experimentalFatigue} />}</div>
+  </div>
+  const analysisTools = section === "training" && <div className="trends-hub__tools">
+    {tools.length > 1 ? <CategoryShortcuts label="분석 도구" items={tools} /> : tools.map(tool =>
+      <CategoryCard key={tool.id} category={tool.category} variant="row" icon={tool.icon} title={tool.label} onClick={tool.onClick} />)}
+    {fileAnalysisEnabled && <CategoryCard category="oracle" variant="row" icon={FileChartColumn} title="파일 분석" onClick={() => {
+      setDetail("files"); onContextChange?.({ ...initialContext, section: "files" })
+    }} />}
+  </div>
+
   return (
     <div className="trends-hub">
       <OracleSectionNavigation current={section} onBack={onBack} heading onSelect={target => {
@@ -183,22 +217,18 @@ export function Trends({ onBack, onWriteLog, onOpenImport, onOpenRecords, onWrit
         setSection(target); onOracleSectionChange?.(target)
       }} />
       <div className="trends-motion-stage">
-        <TaskGuide className="trends-hub__guide" title={guideTitle} />
-        {section === "training" && <div className="trends-hub__drilldowns" role="group" aria-label="훈련 분석 자세히 보기">
-          {ANALYSIS_SECTIONS.filter(item => item.id !== "files").map(item => <button key={item.id} type="button" aria-pressed={detail === item.id}
-            aria-label={item.label} aria-describedby={`trends-choice-${item.id}`}
-            onClick={() => { setDetail(item.id); onContextChange?.(reportContext({ section: item.id })) }}>
-            <span>{item.id === "summary" ? "요약" : item.id === "mix" ? "구성" : item.id === "monthly" ? "월별" : item.label}</span>
-            <small id={`trends-choice-${item.id}`}>{item.description}</small>
-          </button>)}
-        </div>}
+        {!startWithRecord && <TaskGuide className="trends-hub__guide" title={guideTitle} />}
+        {!startWithRecord && analysisChoices}
         {section === "training" && detail !== "files" && <OracleReport report={report} view={detail} selection={reportSelection}
           accountScopeKey={raceRecords.ownerId ?? "device"}
-          readState={readComplete ? "ready" : journalReadState === "loading" ? "loading" : "error"} hasSavedEntries={report.scopedEntryCount > 0}
+          readState={readComplete ? "ready" : journalReadState === "loading" ? "loading" : "error"}
+          hasSavedEntries={hasSavedEntries}
+          firstVisitEligible={firstVisitEligible}
+          onOpenPreferences={onOpenRunningProfile}
           onSelectionChange={changeReportSelection} onRetry={() => { onRetryJournalRead?.(); setEntryRevision(value => value + 1) }}
           onOpenDay={onOpenCoachingDay} onWriteLog={onWriteLog} onWriteRecovery={onWriteRecovery} onOpenImport={onOpenImport}
           onOpenRecords={onOpenRecords}
-          onOpenPlan={planState || planRead.kind !== "missing" ? onOpenPlan : undefined} onOpenTopics={onOpenOracle ? () => setTopicsOpen(open => !open) : undefined} />}
+          onOpenPlan={planState || planRead.kind !== "missing" ? onOpenPlan : undefined} onOpenTopics={onOpenOracle && !startWithRecord ? () => setTopicsOpen(open => !open) : undefined} />}
         {section === "training" && detail === "summary" && reportSource === "my" && readComplete && <ImportedRecordPreview entries={entries} today={today} onOpenDay={onOpenCoachingDay} />}
         {section === "training" && detail === "summary" && reportSource === "my" && readComplete
           && entries.some(entry => entry.kind === "post-session" && entry.plannedSessionLink && entry.date <= today)
@@ -244,25 +274,21 @@ export function Trends({ onBack, onWriteLog, onOpenImport, onOpenRecords, onWrit
           <OracleTopicGrid onSelectTopic={topic => onOpenOracle(topic, "example")} title="오라클 예시 보기" compact />
           <InfoDisclosure purpose="actions" title="내 관심 주제·기록할 요일"><OracleResume onOpenTopic={onOpenOracle} /></InfoDisclosure>
         </div>}
-        {section === "training" && topicsOpen && onOpenOracle && <div className="trends-hub__explore">
-          <OracleTopicGrid onSelectTopic={topic => onOpenOracle(topic, reportSource === "example" ? "example" : "personal")} title="경기·계획·훈련 비교하기" compact />
-        </div>}
-        {section === "training" && detail === "summary" && onOpenRecords && <div className="trends-hub__explore"><RecordStartActions onRecords={onOpenRecords} /></div>}
+        {!startWithRecord && topicGrid}
+        {!startWithRecord && !foldTools && recordStart}
         {section === "training" && detail === "summary" && reportSource === "my" && onOpenCoachingDay && onOpenPlan && (
           <SelfHostedCoachingPanel ownerId={activeLocalAccount()} onReviewJournal={source => onOpenCoachingDay(source.date, source.journalEntryId)} onReviewPlan={onOpenPlan} />
         )}
-        {section === "training" && detail === "summary" && reportSource === "my" && <div className="trends-hub__recovery">
-          <CategoryCard category="body" title="몸 상태·회복 기록" aria-expanded={recoveryOpen} aria-controls="trends-recovery" onClick={() => setRecoveryOpen(open => !open)} />
-          <div id="trends-recovery">{recoveryOpen && <RecoveryRecordPanel today={today} entries={entries} observations={observations}
-            onWriteRecovery={onWriteRecovery} onOpenDay={onOpenCoachingDay} experimentalFatigue={productFeatures().experimentalFatigue} />}</div>
-        </div>}
-        {section === "training" && <div className="trends-hub__tools">
-          {tools.length > 1 ? <CategoryShortcuts label="분석 도구" items={tools} /> : tools.map(tool =>
-            <CategoryCard key={tool.id} category={tool.category} variant="row" icon={tool.icon} title={tool.label} onClick={tool.onClick} />)}
-          {fileAnalysisEnabled && <CategoryCard category="oracle" variant="row" icon={FileChartColumn} title="파일 분석" onClick={() => {
-            setDetail("files"); onContextChange?.({ ...initialContext, section: "files" })
-          }} />}
-        </div>}
+        {startWithRecord ? <InfoDisclosure purpose="actions" title="다른 분석 보기" className="trends-hub__later">
+          {analysisChoices}
+          {onOpenOracle && <CategoryCard category="oracle" variant="row" icon={Layers} title="경기·계획·훈련 비교하기" aria-expanded={topicsOpen} onClick={() => setTopicsOpen(open => !open)} />}
+          {topicGrid}
+          {recordStart}
+          {recovery}
+          {analysisTools}
+        </InfoDisclosure> : foldTools ? <>{recovery}
+          <InfoDisclosure purpose="actions" title="다른 분석 보기" className="trends-hub__later">{recordStart}{analysisTools}</InfoDisclosure>
+        </> : <>{recovery}{analysisTools}</>}
       </div>
     </div>
   )

@@ -1,11 +1,10 @@
 import { expect, test } from "@playwright/test"
 import type { Page } from "@playwright/test"
+import { openPlanEntryTools } from "./plan-entry-options"
 
 async function enterAthleteRecordsFromPlan(page: Page): Promise<void> {
-  const recordsButton = page.getByRole("button", { name: "내 경기 기록", exact: true })
-  if (!await recordsButton.isVisible()) {
-  }
-  await recordsButton.click()
+  const tools = await openPlanEntryTools(page)
+  await tools.getByRole("button", { name: "내 경기 기록", exact: true }).click()
 }
 
 async function openAthleteRecords(page: Page): Promise<void> {

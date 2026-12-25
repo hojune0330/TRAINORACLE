@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { afterEach, beforeEach, expect, it, vi } from "vitest"
 import type { HomeProps } from "./screens/Home"
 import type { LogEntryProps } from "./screens/LogEntry"
@@ -30,23 +30,30 @@ vi.mock("./screens/LogEntry", () => ({ LogEntry: ({ onDone }: LogEntryProps) => 
   onDone?.("evening", next, "수정 후 몸 상태 확인 필요", "합성 확정 저장")
 }}>save reviewed edit</button> }))
 import { AppShell } from "./AppShell"
+import { hasPendingBrowserBackLayer } from "./navigation/browserNavigation"
 
 beforeEach(async () => {
   localStorage.clear(); sessionStorage.clear(); setActiveLocalAccount(null); await initializeCanonicalJournalFixture()
   state.review = undefined; state.props = null
   window.history.replaceState(null, "", "/?app=1")
 })
-afterEach(() => { cleanup(); setActiveLocalAccount(null); vi.restoreAllMocks() })
+afterEach(async () => {
+  cleanup(); setActiveLocalAccount(null); vi.restoreAllMocks()
+  // An unmounted day gives its history entry back asynchronously; never into the next test.
+  await Promise.resolve()
+  await waitFor(() => expect(hasPendingBrowserBackLayer()).toBe(false))
+})
 
-it("keeps metadata across exact record view and home return without retaining private plaintext", () => {
+it("keeps metadata across exact record view and home return without retaining private plaintext", async () => {
   render(<AppShell />)
   fireEvent.click(screen.getByText("save memo"))
   expect(screen.getByLabelText("recent receipt")).not.toHaveTextContent("synthetic private plaintext")
   fireEvent.click(screen.getByText("recent view"))
   expect(screen.getByLabelText("reader id")).toHaveTextContent(state.entry.id)
   expect(screen.getByLabelText("reader date")).toHaveTextContent(state.entry.date)
+  // The reader's own button takes the same native Back step as the phone.
   fireEvent.click(screen.getByText("reader back"))
-  expect(screen.getByLabelText("recent receipt")).toHaveTextContent(state.entry.id)
+  expect(await screen.findByLabelText("recent receipt")).toHaveTextContent(state.entry.id)
 })
 
 it.each(["deleted", "modified"])("refuses a %s target even when another entry exists on the same date", change => {
@@ -195,11 +202,16 @@ it("preserves a dirty draft when resolving the exact target throws", () => {
   } finally { unregister() }
 })
 
-it("updates an exact existing edit with its version and review together", () => {
+it("updates an exact existing edit with its version and review together", async () => {
   render(<AppShell />); fireEvent.click(screen.getByText("save memo"))
   fireEvent.click(screen.getByText("recent view")); fireEvent.click(screen.getByText("reader edit"))
   fireEvent.click(screen.getByText("save reviewed edit"))
+  // The save result covers the reader; it closes first, then the reader's Back leads Home.
+  fireEvent.click(screen.getByRole("button", { name: "닫기" }))
+  await waitFor(() => expect(screen.queryByRole("button", { name: "닫기" })).toBeNull())
+  await waitFor(() => expect(hasPendingBrowserBackLayer()).toBe(false))
   fireEvent.click(screen.getByText("reader back"))
+  await waitFor(() => expect(screen.queryByText("reader back")).toBeNull())
   expect(state.props!.memoReceipt).toMatchObject({ id: state.entry.id, savedAt: "2026-10-25T09:00:00Z", review: "수정 후 몸 상태 확인 필요", storage: "합성 확정 저장", storageStatus: "LOCAL" })
 })
 

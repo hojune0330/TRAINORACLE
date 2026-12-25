@@ -10,6 +10,22 @@ export function planErrorMessage(errorCode: string): string {
     return "계정의 현재 계획이 달라졌거나 저장을 확인하지 못했어요. 현재 계획을 다시 확인해 주세요."
   }
   switch (errorCode) {
+    case "CYCLE_GAP_REVIEW":
+      return "지난 계획 이후의 훈련을 확인해야 해요. 현재 계획에서 다음 계획 만들기를 다시 눌러 주세요."
+    case "CYCLE_START_OVERLAP":
+      return "지난 계획의 마지막 휴식일까지 남겨 둘게요. 그다음 날부터 시작해 주세요."
+    case "COACH_ACCESS_REQUIRED":
+      return "계정과 기록을 확인하지 못했어요. 로그인과 기록 동기화를 확인해 주세요."
+    case "PERSONAL_SCHEDULE_CONFLICT":
+      return "선택한 날짜나 시간에 맞지 않아요. 운동할 수 있는 날을 다시 골라 주세요."
+    case "CYCLE_TIME_LIMIT_REVIEW":
+      return "지난번에 직접 줄인 시간을 지킬 수 없어요. 운동할 시간을 다시 확인해 주세요."
+    case "CYCLE_FREQUENCY_REVIEW":
+      return "운동할 날이 늘었어요. 지난번 횟수 안에서 다시 골라 주세요."
+    case "CYCLE_SCHEDULE_REVIEW":
+      return "새 일정에는 지난 본운동을 그대로 이어갈 수 없어요. 운동할 날과 시간대를 다시 골라 주세요."
+    case "CYCLE_MAIN_REVIEW":
+      return "양을 줄인 뒤에도 본운동이 계속 힘들었어요. 최근 훈련에서 언제부터 힘들었나요? 일지를 먼저 확인해 주세요."
     case "MAIN_CONFIGURATION_REQUIRED":
       return "아직 구성이 정해지지 않은 주요 훈련이 있어요. 훈련 조절에서 확인한 뒤 시작해 주세요."
     case "CYCLE_EVIDENCE_CHANGED":

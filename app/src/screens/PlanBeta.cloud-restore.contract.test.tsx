@@ -20,6 +20,7 @@ function deferred<T>() {
   return { promise, resolve }
 }
 function expectGoalEntryAfter(content: HTMLElement) {
+  screen.queryByText(/^(다른 계획|다른 방법)$/u)?.click()
   const entry = screen.getByRole("button", { name: "10km 한 달 훈련표" })
   expect(screen.getAllByRole("button", { name: "10km 한 달 훈련표" })).toHaveLength(1)
   expect(content.compareDocumentPosition(entry) & Node.DOCUMENT_POSITION_FOLLOWING)

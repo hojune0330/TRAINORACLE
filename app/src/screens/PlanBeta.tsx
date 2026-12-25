@@ -1,6 +1,6 @@
 import React from "react"
 import "../components/next-action.css"
-import { BookOpen, ChevronRight, FileUp, Flag, SlidersHorizontal, Trophy } from "lucide-react"
+import { BookOpen, ChevronDown, ChevronRight, FileUp, Flag, FolderOpen, SlidersHorizontal, Trophy } from "lucide-react"
 import { ErrorBoundary } from "../components/ErrorBoundary"
 import { ACCOUNT_PLAN_EVENT, accountPlanService, accountPlansEnabled } from "../domain/account/account-plan-service"
 import { ensureAccountPlanHistory } from "../domain/account/account-plan-domain"
@@ -16,9 +16,14 @@ import type {
 } from "@impl/plan-generator/types"
 import type { SafetyGateDecision } from "@impl/safety-gate/gate"
 import {
+  confirmCycleEdit,
   evaluatePlanSafety,
+  forgetCyclePreview,
   generatePlanFromDraft,
 } from "../domain/plan-beta-flow"
+import { useCoachPreview } from "./plan-beta/use-coach-preview"
+import { coachMethods, previewCoachMethod, type CoachMethod, type CoachMethodPreview } from "../domain/coach-method"
+import { CoachMethodReview } from "./plan-beta/CoachMethodChoice"
 import type {
   PlanAthleteEvidence,
   PlanCurrentCheck,
@@ -50,6 +55,7 @@ import { PrecisionPlanIntake, PrecisionPlanSummary } from "./plan-beta/Precision
 import { completePrecisionOrigins, restoredPrecisionOrigins } from "./plan-beta/precision-plan-intake"
 import type { PrecisionPlanOrigins, PrecisionPlanField } from "./plan-beta/precision-plan-intake"
 import { PlanIntakeMode } from "./plan-beta/PlanIntakeMode"
+import "./plan-beta/PlanEntryOptions.css"
 import type { IntakeStep } from "./plan-beta/PlanIntake"
 import { NotationReader } from "./plan-beta/NotationReader"
 import { RaceDatePreview } from "./plan-beta/RaceDatePreview"
@@ -64,7 +70,11 @@ import { ACCOUNT_ATHLETE_RECORD_EVENT, readAccountAthleteRecordsState } from "..
 import { InstantPlanEntryForm } from "../components/instant-plan/InstantPlanEntryForm"
 import type { InstantPlanEntry } from "../domain/instant-plan-contract"
 import { prepareAccountInstantPlanEntry } from "../domain/account/instant-plan-record-save"
-import { prepareInstantIntake } from "./plan-beta/instant-plan-intake"
+import { prepareInstantIntake, refreshNoRecordFocus } from "./plan-beta/instant-plan-intake"
+import { confirmedAvailability, nextFrameWindow, nextScheduleDraft, previousSlotsForReview } from "../domain/plan-schedule"
+import { PersonalScheduleEditor } from "./plan-beta/PersonalScheduleEditor"
+import { NextFrameTime } from "./plan-beta/NextFrameTime"
+import { planIntakeSchema, sameStoredContent } from "../domain/plan-beta-schema"
 import type { CandidatePrescriptionBinding } from "../domain/plan-candidate-prescription"
 import { samePlanSessionTarget, type PlanSessionTarget, type CandidateSessionTargets } from "../domain/plan-session-target"
 import {
@@ -181,7 +191,12 @@ export function PlanBeta(props: Omit<React.ComponentProps<typeof PlanBetaContent
   React.useEffect(() => onLocalJournalScopeChange(() => setGoalSession(null)), [])
   const closeGoalProgram = () => {
     setGoalSession(null)
-    requestAnimationFrame(() => goalEntryButton.current?.focus())
+    requestAnimationFrame(() => {
+      const button = goalEntryButton.current
+      const options = button?.closest("details")
+      if (options) options.open = true
+      button?.focus()
+    })
   }
   const [error, setError] = React.useState<string | null>(null)
   const [archiveReview, setArchiveReview] = React.useState<{ fingerprint: string; planId: string } | null>(null)
@@ -420,11 +435,12 @@ function PlanBetaContent(props: Omit<React.ComponentProps<typeof LegacyPlanBeta>
   if (!keepLegacy) return storageError
   return <>{storageError}<div hidden={storageUnavailable}>
     <LegacyPlanBeta key={revision} {...props} storageRead={read} goalProgramEntry={legacyOwnsEntry ? props.goalProgramEntry : undefined}
-      onAdjustedStored={() => setRead(readCurrent())} planTools={<>
+      onAdjustedStored={() => setRead(readCurrent())}
+      planImportEntry={<div className="plan-program-entry"><button className="plan-entry-link plan-entry-link--secondary" type="button" onClick={() => setImportOpen(true)}><FileUp size={18} aria-hidden="true" /><span>개인 계획 파일 불러오기</span><ChevronRight size={18} aria-hidden="true" /></button></div>}
+      planTools={<>
     <LegacyPlanArchiveDownloads revision={read} />
     {read.kind === "missing" && <MultiPlanCloudControlsV3 fingerprint={null} readEvidence={readMultiV3Evidence}
-      readRestoreReview={props.readMultiRestoreReviewV3 ?? readCurrentMultiRestoreReviewV3} onCurrentRestored={() => setRead(readCurrent())} />}
-    <div className="plan-program-entry"><button className="plan-entry-link plan-entry-link--secondary" type="button" onClick={() => setImportOpen(true)}><FileUp size={18} aria-hidden="true" /><span>개인 계획 파일 불러오기</span><ChevronRight size={18} aria-hidden="true" /></button></div></>} />
+      readRestoreReview={props.readMultiRestoreReviewV3 ?? readCurrentMultiRestoreReviewV3} onCurrentRestored={() => setRead(readCurrent())} />}</>} />
   </div></>
   }
   return <>{renderContent()}{!legacyOwnsEntry && props.goalProgramEntry}</>
@@ -435,12 +451,14 @@ function LegacyPlanBeta({
   onManageRecords,
   onWritePlannedSessionLog,
   returnToSession,
+  startEvent,
   adjustmentResolver,
   adjustmentResolverV3,
   multiAdjustmentResolverV3,
   onAdjustedStored,
   storageRead,
   planTools,
+  planImportEntry,
   goalProgramEntry,
 }: {
   readonly onWriteLog?: (entryType?: JournalEntryType) => void
@@ -450,9 +468,12 @@ function LegacyPlanBeta({
   readonly adjustmentResolver?: PlanAdjustmentResolver
   readonly adjustmentResolverV3?: PlanAdjustmentResolverV3
   readonly multiAdjustmentResolverV3?: PlanMultiAdjustmentResolverV3
+  /** The event chosen on Home; the plan questions then begin with the record. */
+  readonly startEvent?: InstantPlanEntry["eventDistanceM"]
   readonly onAdjustedStored: () => void
   readonly storageRead: ReturnType<typeof readPlanBetaStateFromStorage>
   readonly planTools?: React.ReactNode
+  readonly planImportEntry?: React.ReactNode
   readonly goalProgramEntry?: React.ReactNode
 }) {
   const [adjusting, setAdjusting] = React.useState<{ entry: AdjustmentEntry; revision: number } | null>(null)
@@ -467,6 +488,8 @@ function LegacyPlanBeta({
   const [legacyArchiving, setLegacyArchiving] = React.useState(false)
   const [legacyArchiveError, setLegacyArchiveError] = React.useState<string | null>(null)
   const [nextPredecessor, setNextPredecessor] = React.useState<Extract<PlanBetaState, { version: 3 }> | null>(null)
+  const [confirmedContinuation, setConfirmedContinuation] = React.useState<string | undefined>()
+  const [scheduleOnly, setScheduleOnly] = React.useState(false)
   const [cycleDraft, setCycleDraft] = React.useState<CatalogCycleDraftContext | null>(null)
   const [cycleSummary, setCycleSummary] = React.useState<CatalogCycleSuccessorSummary | null>(null)
   const pendingNextReceipt = React.useRef<Extract<PlanBetaState, { version: 3 }> | null>(null)
@@ -486,7 +509,15 @@ function LegacyPlanBeta({
     planCloudBackupEnabled() ? "CHECKING" : "DEVICE_ONLY",
   )
   const cloudBackupAttempt = React.useRef(0)
-  const previousIntake = React.useState(() => loadPreviousIntake())[0]
+  const previousIntake = React.useState(() => {
+    const saved = loadPreviousIntake()
+    const prior = planIntakeSchema.safeParse(saved)
+    const today = todayISO()
+    if (stored || !prior.success || !prior.data.personalSchedule || prior.data.personalSchedule.startDate >= today) return saved
+    // A new draft can reuse availability, never the archived workout dates.
+    const personalSchedule = nextScheduleDraft(prior.data.personalSchedule, prior.data.requestedFrameLength, today)
+    return { ...prior.data, personalSchedule, startDate: personalSchedule.startDate }
+  })[0]
   const [instantEntryOpen, setInstantEntryOpen] = React.useState(previousIntake === null && stored === null)
   const [instantEntry, setInstantEntry] = React.useState<InstantPlanEntry | undefined>()
   const [instantEntryDirty, setInstantEntryDirty] = React.useState(false)
@@ -540,6 +571,18 @@ function LegacyPlanBeta({
     React.useState<PlanBetaIntake | null>(null)
   const [gate, setGate] = React.useState<SafetyGateDecision | null>(null)
   const [generatedEvidence, setGeneratedEvidence] = React.useState<PlanAthleteEvidence | null>(null)
+  const [methodRequest, setMethodRequest] = React.useState<{
+    original: PlanGenerationSuccess; preview: Exclude<CoachMethodPreview, { kind: "ready" }>
+    displayed?: PlanGenerationSuccess["candidates"][number]
+  } | null>(null)
+  const [chosenMethod, setChosenMethod] = React.useState<{ plan: PlanGenerationSuccess; method: CoachMethod } | null>(null)
+  const [editingSchedule, setEditingSchedule] = React.useState<PlanGenerationSuccess | null>(null)
+  // A preference belongs only to this new draft. No device profile and no
+  // automatic reuse of a previous confirmation when the calendar changes.
+  const draftMethod = React.useRef<CoachMethod | undefined>(undefined)
+  // A week-wide shortcut must not silently replace a manual edit.
+  const uneditedPlan = React.useRef<PlanGenerationSuccess | null>(null)
+  const chooseDraftMethod = (method?: CoachMethod) => { draftMethod.current = method }
   const [targetRaceDate, setTargetRaceDate] = React.useState("")
   const [racePreview, setRacePreview] = React.useState<
     Extract<PlanDraftGeneration, { readonly kind: "preview_only" }> | null
@@ -560,9 +603,9 @@ function LegacyPlanBeta({
   React.useEffect(() => {
     const pendingPredecessor = pendingNextReceipt.current
     if (pendingPredecessor === null || stored === null
-        || JSON.stringify(stored) === JSON.stringify(pendingPredecessor)) return
+        || sameStoredContent(stored, pendingPredecessor)) return
     pendingNextReceipt.current = null
-    if (nextPredecessor === null || JSON.stringify(nextPredecessor) !== JSON.stringify(pendingPredecessor)) return
+    if (nextPredecessor === null || !sameStoredContent(nextPredecessor, pendingPredecessor)) return
     // A recovered server receipt changes the confirmed plan, not the pending draft.
     // Show that confirmed state without claiming this tab created it.
     setNextPredecessor(null)
@@ -605,6 +648,27 @@ function LegacyPlanBeta({
     setErrorCode(previous => previous === "PLAN_GENERATION_FAILED" ? null : previous)
   }
   React.useEffect(() => onLocalJournalScopeChange(invalidateGenerationRetry), [])
+  const discardCycle = (reason: string) => {
+    draftRevision.current += 1
+    generationRetry.current = null
+    refinementReturn.current = null
+    forgetCyclePreview(cycleDraft)
+    setRacePreview(null)
+    setCycleDraft(null); setCycleSummary(null); setGenerated(null); setGate(null)
+    setGeneratedEvidence(null); setGeneratedIntake(null); setRetrySelection(null)
+    setCurrentCheck(null); setRefining(false); setStep("safety")
+    setErrorCode(reason)
+    if (reason === "RECENT_JOURNAL_REQUIRES_REVIEW") setBlocked(true)
+    if (reason === "COACH_ACCESS_REQUIRED" || reason === "STALE_BASE") {
+      chooseDraftMethod()
+      setNextPredecessor(null); setScheduleOnly(false); setStored(null); setDraft({}); setInputOrigins({})
+      setInitialConfirmed(null); setSelectedRecordId(null); setComparisonRecordId(null)
+      setPrecisionOpen(false); setInstantEntry(undefined); setStep("goal")
+    }
+  }
+  useCoachPreview({ predecessor: nextPredecessor, context: cycleDraft, intake: generatedIntake,
+    plan: generated ?? refinementReturn.current?.generated ?? null, racePreview: racePreview !== null,
+    writing: selectionSaving, invalidate: discardCycle })
   const [, refreshInitialRevision] = React.useState(0)
   const [initialApplying, setInitialApplying] = React.useState(false)
   const [initialConfirmed, setInitialConfirmed] = React.useState<InitialMainCandidateReview["confirmed"]>(null)
@@ -618,6 +682,7 @@ function LegacyPlanBeta({
     Omit<CandidatePrescriptionBinding, "generated">
   >({ kind: "fallback", code: "PACE_TARGET_FALLBACK_NO_EXPLICIT_ANCHOR" })
   const intakeQuestionRef = React.useRef<HTMLHeadingElement>(null)
+  const intakeStartRef = React.useRef<HTMLElement>(null)
   const intakeMotion = useOrderedStepMotion(step, INTAKE_MOTION_ORDER)
   // PlanIntake remounts per step; retain the click-series boundary in this owner.
   const answerActivation = useAutoAdvanceActivation(step)
@@ -679,7 +744,7 @@ function LegacyPlanBeta({
   }, [viewKey])
   useActiveContentScroll(
     viewKey.startsWith("intake-") ? viewKey : null,
-    intakeQuestionRef,
+    intakeStartRef,
     intakeQuestionRef,
     true,
   )
@@ -771,6 +836,7 @@ function LegacyPlanBeta({
     setGeneratedEvidence(null)
     setGate(null)
     setRacePreview(null)
+    forgetCyclePreview(cycleDraft)
     setCycleDraft(null)
     setCycleSummary(null)
     generationRetry.current = null
@@ -780,15 +846,23 @@ function LegacyPlanBeta({
     }
     const completed = withQuickDefaults(nextDraft)
     setInputOrigins(previous => completePrecisionOrigins(nextDraft, completed, previous))
+    const method = draftMethod.current
+    const request = method && !nextPredecessor && !raceDate && !completed.selectedDetailedTemplateRef &&
+      !completed.personalSchedule?.otherTrainingDates && !completed.firstQualityOnly && completed.secondSessionMode === "SINGLE_SESSION_ONLY"
+      && completed.trainingFocus === coachMethods[method].focus ? method : undefined
+    setMethodRequest(null); setChosenMethod(null)
     let result: PlanDraftGeneration
     try {
       result = generatePlanFromDraft(
-        raceDate === undefined ? completed : { ...completed, targetRaceDate: raceDate },
+        { ...completed, ...(nextPredecessor ? { startDate: candidateStartDate } : {}),
+          ...(raceDate === undefined ? {} : { targetRaceDate: raceDate }) },
         checkedState,
         recordId === null ? undefined : { selectedRecordId: recordId },
         sessionTarget ?? undefined,
         candidateTargets,
         nextPredecessor ?? undefined,
+        nextPredecessor ? confirmedContinuation : undefined,
+        ...(request ? [request] as const : []),
       )
     } catch {
       result = { kind: "rejected", code: "PLAN_GENERATION_FAILED" }
@@ -818,7 +892,14 @@ function LegacyPlanBeta({
         setRacePreview(null)
         setErrorCode(null)
         setGate(result.gate)
+        uneditedPlan.current = result.generated
         setGenerated(result.generated)
+        if (result.methodPreview?.kind === "ready") {
+          setChosenMethod({ plan: result.generated, method: result.methodPreview.method })
+          setCandidateKindSelection({ pairId: result.generated.pairId, kind: result.generated.candidates[0].kind })
+        } else if (result.methodPreview) {
+          setMethodRequest({ original: result.generated, preview: result.methodPreview })
+        }
         setGeneratedIntake(result.intake)
         setGeneratedEvidence(result.athleteEvidence)
         setCycleDraft(result.cycleDraft ?? null)
@@ -903,6 +984,7 @@ function LegacyPlanBeta({
         || (generatedIntake?.selectedDetailedTemplateRef != null && prescriptionBinding.kind !== "bound")) return
     const revision = draftRevision.current
     const safety = currentCheck === null ? null : evaluatePlanSafety(currentCheck)
+    if (safety?.kind === "blocked" && safety.code === "CYCLE_EVIDENCE_UNAVAILABLE") return discardCycle(safety.code)
     if (safety === null || safety.kind === "blocked") {
       setGenerated(null)
       setGate(null)
@@ -930,6 +1012,10 @@ function LegacyPlanBeta({
     switch (result.kind) {
       case "saved":
         pendingNextReceipt.current = null
+        forgetCyclePreview(cycleDraft)
+        refinementReturn.current = null
+        setCycleDraft(null); setCycleSummary(null); setGenerated(null); setGate(null)
+        setGeneratedEvidence(null); setGeneratedIntake(null)
         setErrorCode(null)
         setRetrySelection(null)
         setCelebrateActivePlan(true)
@@ -937,6 +1023,14 @@ function LegacyPlanBeta({
         setNextPredecessor(null)
         return
       case "rejected":
+        if (nextPredecessor && result.code === "ACCOUNT_PLAN_STALE") {
+          discardCycle("STALE_BASE")
+          return
+        }
+        if (nextPredecessor && (result.code === "CYCLE_EVIDENCE_CHANGED" || result.code === "COACH_ACCESS_REQUIRED")) {
+          discardCycle(result.code)
+          return
+        }
         if (result.code === "ACCOUNT_PLAN_PENDING" && nextPredecessor !== null) {
           pendingNextReceipt.current = nextPredecessor
         }
@@ -991,6 +1085,7 @@ function LegacyPlanBeta({
           || readPlanBetaStateFromStorage().kind !== "missing") return
         const safety = evaluatePlanSafety(latest.currentCheck)
         if (safety.kind === "blocked") {
+          if (safety.code === "CYCLE_EVIDENCE_UNAVAILABLE") return discardCycle(safety.code)
           draftRevision.current += 1
           setGenerated(null); setGate(null); setCurrentCheck(null); setBlocked(true); setRetrySelection(null)
           return
@@ -1025,10 +1120,10 @@ function LegacyPlanBeta({
 
   const withGoalEntry = (content: React.ReactNode) => <>{content}{goalProgramEntry}</>
   const renderContent = () => {
-  if (recordsOpen && !instantEntryOpen && !precisionOpen) return withGoalEntry(recordsView)
+  if (recordsOpen && !instantEntryOpen && !precisionOpen) return recordsView
 
   if (notationReaderOpen && !instantEntryOpen && !precisionOpen) {
-    return withGoalEntry(<NotationReader onBack={() => setNotationReaderOpen(false)} />)
+    return <NotationReader onBack={() => setNotationReaderOpen(false)} />
   }
 
   if (cloudRestorePending && stored === null) {
@@ -1061,7 +1156,7 @@ function LegacyPlanBeta({
           setExecutionFeedback(feedback ?? null)
           setStored(next)
         }}
-        onPrepareNextFrame={(predecessor) => {
+        onPrepareNextFrame={(predecessor, continued) => {
           setExecutionFeedback(null)
           draftRevision.current += 1
           setDetailedSessionTarget(null)
@@ -1072,14 +1167,20 @@ function LegacyPlanBeta({
           setRetrySelection(null)
           setCelebrateActivePlan(false)
           setNextPredecessor(predecessor)
-          setDraft(predecessor.intake)
+          setConfirmedContinuation(continued)
+          const schedule = predecessor.intake.personalSchedule
+          const { earliest } = nextFrameWindow(predecessor, todayISO())
+          const availability = schedule && nextScheduleDraft(schedule, predecessor.intake.requestedFrameLength, earliest)
+          setDraft(availability ? { ...predecessor.intake, startDate: availability.startDate, personalSchedule: availability }
+            : { ...predecessor.intake, startDate: earliest })
           setInputOrigins({ ...restoredPrecisionOrigins(predecessor.intake), startDate: "DEFAULT", targetRaceDate: "DEFAULT" })
-          setIntakeMode("quick"); setPrecisionOpen(false)
+          setIntakeMode(availability ? "precision" : "quick"); setPrecisionOpen(!!availability)
+          setScheduleOnly(!!availability)
           setInstantEntryOpen(false)
           setInstantEntry(undefined)
           setInstantEntryDirty(false)
           setTargetRaceDate("")
-          setCandidateStartDate(todayISO())
+          setCandidateStartDate(availability?.startDate ?? earliest)
           setGenerated(null)
           setGate(null)
           setBlocked(false)
@@ -1103,6 +1204,7 @@ function LegacyPlanBeta({
             const result = await archiveLegacyPlanForNewEntry(stored)
             if (!localAccountScopeIsCurrent(scope) || localJournalScopeGeneration() !== generation) return
             if (result.kind === "archived") {
+              chooseDraftMethod()
               setStored(null); setDraft({}); setInstantEntry(undefined); setInstantEntryDirty(false); setInstantEntryOpen(true)
               setGenerated(null); setGate(null); setRacePreview(null); setCurrentCheck(null)
               onAdjustedStored()
@@ -1115,20 +1217,35 @@ function LegacyPlanBeta({
           <button type="button" onClick={onAdjustedStored}>현재 계획 다시 확인</button>
         </div>}
       </section>}
-      {goalProgramEntry}
-      {!activePlanEditing && planTools}
+      {!activePlanEditing && goalProgramEntry && <details className="plan-entry-options plan-entry-options--wide">
+        <summary>다른 계획</summary>
+        {goalProgramEntry}
+        {planImportEntry}
+      </details>}
+      {!activePlanEditing && <>{planTools}{!goalProgramEntry && planImportEntry}</>}
       </>
     )
   }
 
-  const nextDraftHeader = nextPredecessor === null ? null : <div className="plan-step-header">
-    <button type="button" className="plan-text-action" disabled={selectionSaving} onClick={() => {
+  const closeNextDraft = () => {
+      if (selectionWrite.current) return
       draftRevision.current += 1
-      setNextPredecessor(null); setStored(loadPlanBetaState())
+      forgetCyclePreview(cycleDraft)
+      refinementReturn.current = null
+      generationRetry.current = null
+      setCycleDraft(null); setCycleSummary(null); setGeneratedEvidence(null); setGeneratedIntake(null)
+      setNextPredecessor(null); setScheduleOnly(false); setPrecisionOpen(false); setStored(loadPlanBetaState())
       setGenerated(null); setGate(null); setRacePreview(null); setBlocked(false)
       setRetrySelection(null); setErrorCode(null); setCurrentCheck(null)
-    }}>현재 계획으로 돌아가기</button>
+  }
+  const nextDraftHeader = nextPredecessor === null ? null : <div className="plan-step-header">
+    <button type="button" className="plan-text-action" disabled={selectionSaving}
+      onClick={closeNextDraft}>현재 계획으로 돌아가기</button>
     <p className="plan-caption">새 일정을 시작하기 전까지 현재 계획은 그대로예요.</p>
+    {step === "safety" && !refining && !precisionOpen && !draft.personalSchedule && !blocked && !generated && !racePreview &&
+      <NextFrameTime prior={nextPredecessor} onEdit={() => {
+        invalidateGenerationRetry(); setScheduleOnly(true); setIntakeMode("precision"); setPrecisionOpen(true)
+      }} />}
   </div>
 
   if (blocked) {
@@ -1145,7 +1262,6 @@ function LegacyPlanBeta({
           setStep("safety")
         }}
       />
-      {goalProgramEntry}
       </>
     )
   }
@@ -1165,7 +1281,6 @@ function LegacyPlanBeta({
           generateCandidates(draft)
         }}
       />
-      {goalProgramEntry}
       </>
     )
   }
@@ -1208,6 +1323,79 @@ function LegacyPlanBeta({
     }
     const initialInput: InitialMainInput = { generated, intake: generatedIntake, gate,
       context: { mode: "newplan", startDate: candidateStartDate, accountScope: draftAccountScope, revision: draftRevision.current } }
+    const allowFreshEdit = generated === uneditedPlan.current && !stored && !nextPredecessor && !cycleDraft && !cycleSummary && !targetRaceDate &&
+      currentCheck !== null && !initialConfirmed && !recordConfirmationPending && !generatedIntake.selectedDetailedTemplateRef &&
+      prescriptionBinding.kind === "fallback" && (!selectedRecordId || prescriptionBinding.code === "PACE_TARGET_FALLBACK_NO_EXPLICIT_TEMPLATE") &&
+      !detailedSessionTarget && !Object.keys(candidateSessionTargets).length && !generatedIntake.firstQualityOnly
+    const allowMethod = allowFreshEdit && generatedIntake.secondSessionMode === "SINGLE_SESSION_ONLY"
+      && !generatedIntake.personalSchedule?.otherTrainingDates
+    if (allowFreshEdit && editingSchedule === generated && generatedIntake.personalSchedule) {
+      return <PersonalScheduleEditor initial={generatedIntake.personalSchedule} startDate={candidateStartDate}
+        minStartDate={todayISO()} frameLength={generatedIntake.requestedFrameLength}
+        doubleAllowed={generatedIntake.secondSessionMode === "RECOVERY_PM_ALLOWED"} disabled={selectionSaving}
+        onCancel={() => setEditingSchedule(null)} onApply={(schedule, frame, twice) => {
+          if (selectionWrite.current || initialSource.current.generated !== generated ||
+              !localAccountScopeIsCurrent(draftAccountScope)) return
+          const pending = methodRequest?.original === generated && methodRequest.preview.kind === "time"
+            ? methodRequest.preview.method : undefined
+          if (pending) chooseDraftMethod(pending)
+          const next = { ...generatedIntake, ...(pending && { trainingFocus: coachMethods[pending].focus }),
+            ...confirmedAvailability(schedule, frame, twice) }
+          setEditingSchedule(null); setCandidateStartDate(schedule.startDate); setDraft(next)
+          rememberChoices("startDate", "requestedFrameLength", "availableDayCount", "personalSchedule", "secondSessionMode")
+          generateCandidates(next, selectedRecordId)
+        }} />
+    }
+    function requestMethod(method: CoachMethod, displayed?: PlanGenerationSuccess["candidates"][number], confirmation?: string) {
+      if (!allowMethod || !currentCheck || !generated || !generatedIntake || selectionWrite.current || initialApplying ||
+        draftRevision.current !== initialInput.context.revision || initialSource.current.generated !== generated ||
+        !localAccountScopeIsCurrent(draftAccountScope)) return
+      const next = { ...generatedIntake, trainingFocus: coachMethods[method].focus, selectedDetailedTemplateRef: null }
+      let result: PlanDraftGeneration
+      try {
+        result = generatePlanFromDraft(next, currentCheck, selectedRecordId ? { selectedRecordId } : undefined)
+      } catch {
+        result = { kind: "rejected", code: "PLAN_GENERATION_FAILED" }
+      }
+      // Recompute on acceptance. A confirmation only covers the exact offer
+      // shown to this athlete, never a stale pair, a different day or a hold.
+      if (result.kind === "blocked" || result.kind === "rejected") {
+        setMethodRequest(null); setRetrySelection(null); setGenerated(null); setGate(null)
+        setCurrentCheck(null); setStep("safety")
+        if (result.kind === "blocked") setBlocked(true)
+        else setErrorCode(result.code)
+        return
+      }
+      if (result.kind !== "generated" || result.prescriptionBinding.kind !== "fallback" ||
+          (selectedRecordId && result.prescriptionBinding.code !== "PACE_TARGET_FALLBACK_NO_EXPLICIT_TEMPLATE") ||
+          (displayed && !generated.candidates.some(c => c === displayed))) {
+        setMethodRequest({ original: generated, preview: { kind: "unavailable", method } })
+        return
+      }
+      const preview = previewCoachMethod(result.generated, result.intake, method, confirmation, displayed)
+      if (preview.kind !== "ready") {
+        setMethodRequest({ original: generated, preview, ...(displayed && { displayed }) })
+        return
+      }
+      draftRevision.current += 1
+      setMethodRequest(null); setRetrySelection(null); setInitialConfirmed(null); setErrorCode(null)
+      setChosenMethod({ plan: preview.plan, method })
+      uneditedPlan.current = preview.plan
+      chooseDraftMethod(method)
+      setCandidateKindSelection({ pairId: preview.plan.pairId, kind: preview.plan.candidates[0].kind })
+      rememberChoices("trainingFocus")
+      setDraft(next); setGate(result.gate); setPrescriptionBinding(result.prescriptionBinding)
+      setGeneratedIntake(result.intake); setGeneratedEvidence(result.athleteEvidence); setGenerated(preview.plan)
+    }
+    if (allowMethod && methodRequest?.original === generated) {
+      const preview = methodRequest.preview
+      return <CoachMethodReview preview={preview} startDate={candidateStartDate} onCancel={() => {
+        chooseDraftMethod(chosenMethod?.plan === generated ? chosenMethod.method : undefined)
+        setMethodRequest(null)
+      }}
+        onEditSchedule={generatedIntake.personalSchedule ? () => setEditingSchedule(generated) : undefined}
+        onAccept={key => requestMethod(preview.method, methodRequest.displayed, key)} />
+    }
     const initialMain: InitialMainCandidateReview | undefined = stored === null && nextPredecessor === null && cycleDraft === null
       && cycleSummary === null ? {
         input: initialInput, applying: initialApplying, confirmed: initialConfirmed,
@@ -1230,17 +1418,39 @@ function LegacyPlanBeta({
       } : undefined
     return (
       <>
-        {nextDraftHeader}
         <PlanCandidates
           generated={generated}
+          onCloseDraft={nextPredecessor ? closeNextDraft : undefined}
+          onReviewSchedule={allowFreshEdit && generatedIntake.personalSchedule ? () => setEditingSchedule(generated) : undefined}
+          coachChoice={allowMethod ? {
+            onChoose: requestMethod, ...(chosenMethod?.plan === generated ? { method: chosenMethod.method } : {}),
+          } : undefined}
           selectedCandidateKind={candidateKindSelection?.pairId === generated.pairId
             ? candidateKindSelection.kind : undefined}
-          onSelectedCandidateKindChange={kind => setCandidateKindSelection({ pairId: generated.pairId, kind })}
+          onSelectedCandidateKindChange={kind => {
+            if (retrySelection && !generated.candidates.some(c => c.kind === kind && c.candidateId === retrySelection.candidateId)) {
+              setRetrySelection(null)
+              setErrorCode(code => code === "PLAN_STORAGE_WRITE_FAILED" ? null : code)
+            }
+            setCandidateKindSelection({ pairId: generated.pairId, kind })
+          }}
           safetyGate={gate}
           initialMain={initialMain}
           cycleSummary={cycleSummary}
           onRebuildCycle={() => generateCandidates(generatedIntake)}
-          onCatalogChange={next => { if (selectionWrite.current) return; draftRevision.current += 1; setInitialConfirmed(null); setRetrySelection(null); setErrorCode(null); setCycleSummary(null); setGenerated(next) }}
+          onCatalogChange={next => {
+            if (selectionWrite.current) return
+            chooseDraftMethod()
+            if (cycleDraft) {
+              const edited = confirmCycleEdit(cycleDraft, generated, next, generatedIntake)
+              if (!edited) return discardCycle("CYCLE_EVIDENCE_CHANGED")
+              setCycleDraft(edited)
+            }
+            draftRevision.current += 1
+            if (candidateKindSelection?.pairId === generated.pairId)
+              setCandidateKindSelection({ pairId: next.pairId, kind: candidateKindSelection.kind })
+            setInitialConfirmed(null); setRetrySelection(null); setErrorCode(null); setCycleSummary(null); setGenerated(next)
+          }}
           adjustmentActions={adjustmentActions}
           intake={generatedIntake}
           athleteEvidence={generatedEvidence}
@@ -1260,7 +1470,18 @@ function LegacyPlanBeta({
           onRetrySave={retrySelection === null ? undefined : () => { void saveCandidate(retrySelection, generated) }}
           recordConfirmationPending={recordConfirmationPending}
           startDateValue={candidateStartDate}
-          onStartDateChange={value => { rememberChoices("startDate"); setCandidateStartDate(value) }}
+          onStartDateChange={value => {
+            rememberChoices("startDate")
+            setCandidateStartDate(value)
+            if ((generatedIntake.personalSchedule || nextPredecessor) && value !== candidateStartDate) {
+              forgetCyclePreview(cycleDraft)
+              setCycleDraft(null); setCycleSummary(null); setGenerated(null); setGate(null)
+              // Keep the original dates, time caps and reserved team sessions
+              // until the athlete explicitly reviews the new calendar.
+              setDraft(generatedIntake)
+              setCurrentCheck(null); setIntakeMode("precision"); setPrecisionOpen(true)
+            }
+          }}
           recordReturnCount={recordReturnCount}
           targetRaceDate={targetRaceDate}
           onManageRecords={() => {
@@ -1291,7 +1512,8 @@ function LegacyPlanBeta({
             setInitialConfirmed(null)
             refreshInitialRevision(draftRevision.current)
             setRetrySelection(null)
-            setErrorCode(code => code === "PLAN_START_DATE_PAST" || code === "ACCOUNT_PLAN_REVIEW_REQUIRED" ? null : code)
+            setErrorCode(code => code === "PLAN_START_DATE_PAST" || code === "ACCOUNT_PLAN_REVIEW_REQUIRED"
+              || code === "PLAN_STORAGE_WRITE_FAILED" ? null : code)
           }}
           onConfirmRecord={() => {
             if (selectedRecordId !== null) {
@@ -1312,13 +1534,23 @@ function LegacyPlanBeta({
             setRecordConfirmationPending(false)
             setRefining(false)
             setStep("safety")
+            if (generatedIntake.personalSchedule) {
+              setDraft(generatedIntake)
+              setScheduleOnly(nextPredecessor !== null)
+              setIntakeMode("precision")
+              setPrecisionOpen(true)
+            }
           }}
           onRefine={openRefinement}
           onSelect={(selection) => {
             void saveCandidate(selection, generated)
           }}
+          otherPlans={goalProgramEntry || planImportEntry ? <details className="coach-disclosure plan-result-options">
+            <summary><FolderOpen size={17} aria-hidden="true" />다른 훈련표와 파일<ChevronDown size={17} aria-hidden="true" /></summary>
+            {goalProgramEntry}
+            {planImportEntry}
+          </details> : null}
         />
-        {goalProgramEntry}
         {planTools}
       </>
     )
@@ -1327,8 +1559,7 @@ function LegacyPlanBeta({
   if (instantEntryOpen) return <>
     {/* Keep unsent values and the current question while a supporting tool is open. */}
     <div className="plan-instant-entry" hidden={recordsOpen || notationReaderOpen}>
-    <PlanIntakeMode value={intakeMode} disabled={instantRecordSaving} onChange={setIntakeMode} />
-    <InstantPlanEntryForm today={todayISO()} readToday={todayISO} initialEntry={instantEntry} active={!recordsOpen && !notationReaderOpen} savesRecord
+    <InstantPlanEntryForm today={todayISO()} readToday={todayISO} initialEntry={instantEntry} startEvent={startEvent} active={!recordsOpen && !notationReaderOpen} savesRecord
       disabled={instantRecordSaving} isSubmitting={instantRecordSaving} onDraftChange={setInstantEntryDirty} onSubmit={async value => {
       if (instantRecordSaveLock.current) return
       instantRecordSaveLock.current = true; setInstantRecordSaving(true)
@@ -1350,11 +1581,12 @@ function LegacyPlanBeta({
         const nextDraft: Partial<PlanBetaIntake> = { ...draft, eventDistanceM: prepared.entry.eventDistanceM,
           eventGroup: eventGroupForDistance(prepared.entry.eventDistanceM) }
         delete nextDraft.selectedDetailedTemplateRef
-        if (draft.eventDistanceM !== prepared.entry.eventDistanceM) delete nextDraft.trainingFocus
+        const resetFocus = draft.eventDistanceM !== prepared.entry.eventDistanceM && inputOrigins.trainingFocus !== "USER"
+        if (resetFocus) delete nextDraft.trainingFocus
         setInputOrigins(previous => {
           const next = { ...previous, eventDistanceM: "USER" as const }
           delete next.selectedDetailedTemplateRef
-          if (draft.eventDistanceM !== prepared.entry.eventDistanceM) delete next.trainingFocus
+          if (resetFocus) delete next.trainingFocus
           return next
         })
         setDraft(nextDraft); setStep(firstUnansweredQuickStep(nextDraft)); setCurrentCheck(null)
@@ -1364,16 +1596,22 @@ function LegacyPlanBeta({
       } finally {
         instantRecordSaveLock.current = false; setInstantRecordSaving(false)
       }
-    }} />
-    {instantEntryError && <p role="alert">{instantEntryError}</p>}
-    <div className="plan-support-actions" role="group" aria-label="경기 기록·훈련표 표기">
-      <button type="button" className="plan-text-action" onClick={() => setRecordsOpen(true)}>내 경기 기록</button>
-      <button type="button" className="plan-text-action" onClick={() => setNotationReaderOpen(true)}>훈련표 표기 읽기</button>
-    </div>
+    }} renderSupport={selectingEvent => <>
+      {instantEntryError && <p role="alert">{instantEntryError}</p>}
+      <details className="plan-entry-options" open={Boolean(instantEntryError)}>
+        <summary>다른 방법{intakeMode === "precision" && <> <span>직접 설정</span></>}</summary>
+        <PlanIntakeMode value={intakeMode} disabled={instantRecordSaving} onChange={setIntakeMode} />
+        <div className="plan-support-actions" role="group" aria-label="경기 기록과 훈련표 표기">
+          <button type="button" className="plan-text-action" onClick={() => setRecordsOpen(true)}>내 경기 기록</button>
+          <button type="button" className="plan-text-action" onClick={() => setNotationReaderOpen(true)}>훈련표 표기 읽기</button>
+        </div>
+        {selectingEvent && goalProgramEntry}
+        {planImportEntry}
+      </details>
+    </>} />
     </div>
     {recordsView}
     {notationReaderOpen && <NotationReader onBack={() => setNotationReaderOpen(false)} />}
-    {goalProgramEntry}
     {!recordsOpen && !notationReaderOpen && planTools}
   </>
 
@@ -1381,6 +1619,12 @@ function LegacyPlanBeta({
     {nextDraftHeader}
     <div hidden={recordsOpen || notationReaderOpen}>
       <PrecisionPlanIntake draft={draft} origins={inputOrigins}
+        onMethod={!nextPredecessor && !targetRaceDate && !draft.personalSchedule?.otherTrainingDates &&
+          draft.secondSessionMode !== "RECOVERY_PM_ALLOWED" ? chooseDraftMethod : undefined}
+        scheduleOnly={scheduleOnly && !!nextPredecessor}
+        suggestedSchedule={scheduleOnly && nextPredecessor && !draft.personalSchedule
+          ? previousSlotsForReview(nextPredecessor, candidateStartDate) : undefined}
+        earliestStart={nextPredecessor ? nextFrameWindow(nextPredecessor, todayISO()).earliest : undefined}
         instantEntry={instantEntry}
         active={!recordsOpen && !notationReaderOpen}
         startDate={candidateStartDate} targetRaceDate={targetRaceDate}
@@ -1390,9 +1634,10 @@ function LegacyPlanBeta({
         onEditEntry={() => { setPrecisionOpen(false); setInstantEntryOpen(true) }}
         onManageRecords={() => setRecordsOpen(true)}
         onOpenNotationReader={() => setNotationReaderOpen(true)}
-        onCancel={() => { setPrecisionOpen(false); setIntakeMode("quick"); setStep(firstUnansweredQuickStep(draft)) }}
+        onCancel={() => { setScheduleOnly(false); setPrecisionOpen(false); setIntakeMode("quick"); setStep(nextPredecessor ? "safety" : firstUnansweredQuickStep(draft)) }}
         onComplete={(next, origins) => {
           invalidateGenerationRetry(); setDraft(next); setInputOrigins(origins)
+          setScheduleOnly(false); setErrorCode(null)
           setPrecisionOpen(false); setCurrentCheck(null); setStep("safety")
         }} />
     </div>
@@ -1403,23 +1648,25 @@ function LegacyPlanBeta({
   return (
     <>
       {nextDraftHeader}
-      {!refining && <button type="button" className="plan-text-action plan-precision-entry" onClick={() => {
-        invalidateGenerationRetry(); setIntakeMode("precision")
-        if (draft.eventDistanceM === undefined) setInstantEntryOpen(true)
-        else setPrecisionOpen(true)
-      }}>직접 설정</button>}
       <PlanIntake
         key={step}
         step={step}
         motion={intakeMotion}
         answerActivation={answerActivation}
         questionRef={intakeQuestionRef}
+        startRef={intakeStartRef}
+        navAction={refining ? undefined : <button type="button" className="plan-text-action plan-precision-entry" onClick={() => {
+          invalidateGenerationRetry(); setIntakeMode("precision")
+          if (draft.eventDistanceM === undefined) setInstantEntryOpen(true)
+          else setPrecisionOpen(true)
+        }}>직접 설정</button>}
         draft={draft}
         refining={refining}
         canGoBack={canGoBackInIntake}
         onBack={goBackInIntake}
         onJump={(target) => { invalidateGenerationRetry(); setStep(target) }}
         onGoal={(eventDistanceM) => {
+          if (draft.eventDistanceM !== eventDistanceM) chooseDraftMethod()
           rememberChoices("eventDistanceM")
           const eventGroup = eventGroupForDistance(eventDistanceM)
           setSelectedRecordId(null)
@@ -1436,7 +1683,8 @@ function LegacyPlanBeta({
               : QUICK_INTAKE_DEFAULTS.selectedDetailedTemplateRef,
           }
           if (refining) {
-            continueAfterRefinement(nextDraft)
+            continueAfterRefinement(instantEntry?.kind === "NO_RECORD" && !nextPredecessor
+              ? refreshNoRecordFocus(nextDraft, inputOrigins.trainingFocus) : nextDraft)
             return
           }
           setDraft(nextDraft)
@@ -1444,6 +1692,7 @@ function LegacyPlanBeta({
         }}
         onDivision={(competitionDivision) => { rememberChoices("competitionDivision"); continueAfterRefinement({ ...draft, competitionDivision }) }}
         onExperience={(experienceBand) => {
+          if (draft.experienceBand !== experienceBand) chooseDraftMethod()
           rememberChoices("experienceBand")
           if (experienceBand !== "EXPERIENCED") setInputOrigins(previous => ({ ...previous, selectedDetailedTemplateRef: "DEFAULT" }))
           const nextDraft = {
@@ -1452,12 +1701,15 @@ function LegacyPlanBeta({
             selectedDetailedTemplateRef: experienceBand === "EXPERIENCED" ? draft.selectedDetailedTemplateRef : null,
           }
           if (refining) {
-            continueAfterRefinement(nextDraft)
+            continueAfterRefinement(instantEntry?.kind === "NO_RECORD" && !nextPredecessor
+              ? refreshNoRecordFocus(nextDraft, inputOrigins.trainingFocus) : nextDraft)
             return
           }
           setDraft(nextDraft)
           setStep(firstUnansweredQuickStep(nextDraft))
         }}
+        onMethod={!nextPredecessor && !targetRaceDate && !draft.personalSchedule?.otherTrainingDates &&
+          draft.secondSessionMode !== "RECOVERY_PM_ALLOWED" ? chooseDraftMethod : undefined}
         onFocus={(trainingFocus) => { rememberChoices("trainingFocus"); setInputOrigins(previous => ({ ...previous, selectedDetailedTemplateRef: "DEFAULT" })); continueAfterRefinement({
           ...draft,
           trainingFocus,
@@ -1500,6 +1752,7 @@ function LegacyPlanBeta({
         onSafety={(nextCurrentCheck) => {
           const safety = evaluatePlanSafety(nextCurrentCheck)
           if (safety.kind === "blocked") {
+            if (safety.code === "CYCLE_EVIDENCE_UNAVAILABLE") return discardCycle(safety.code)
             invalidateGenerationRetry()
             setErrorCode(null)
             setCurrentCheck(null)
@@ -1509,7 +1762,8 @@ function LegacyPlanBeta({
           setErrorCode(null)
           setCurrentCheck(nextCurrentCheck)
           // 네 번째 답과 함께 바로 계획을 만든다. 나머지 항목은 기본값, 결과에서 다듬는다.
-          const completed = prepareInstantIntake(draft, instantEntry)
+          const quick = instantEntry?.kind === "NO_RECORD" && intakeMode === "quick" && !nextPredecessor
+          const completed = prepareInstantIntake(quick ? refreshNoRecordFocus(draft, inputOrigins.trainingFocus) : draft, instantEntry)
           setInputOrigins(previous => completePrecisionOrigins(draft, completed, previous))
           setDraft(completed)
           setRetrySelection(null)
@@ -1527,9 +1781,14 @@ function LegacyPlanBeta({
             ? "계획안을 만들지 못했어요. 입력은 그대로예요. 다시 시도해 주세요."
             : planErrorMessage(errorCode)}
           {generationRetry.current !== null && <button type="button" onClick={() => generationRetry.current?.()}>다시 시도</button>}
+          {(errorCode === "CYCLE_FREQUENCY_REVIEW" || errorCode === "CYCLE_SCHEDULE_REVIEW" || errorCode === "CYCLE_TIME_LIMIT_REVIEW" || errorCode === "PERSONAL_SCHEDULE_CONFLICT" || errorCode === "CYCLE_START_OVERLAP") &&
+            <button type="button" onClick={() => {
+              invalidateGenerationRetry()
+              setScheduleOnly(nextPredecessor !== null)
+              setErrorCode(null); setCurrentCheck(null); setIntakeMode("precision"); setPrecisionOpen(true)
+            }}>훈련 일정 다시 고르기</button>}
         </div>
       )}
-      {goalProgramEntry}
     </>
   )
   }

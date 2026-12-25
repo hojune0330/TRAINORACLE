@@ -1,12 +1,12 @@
 import React from "react"
 import type { ReactNode } from "react"
 import { useAthleteRecordsSnapshot } from "../hooks/useAthleteRecordsSnapshot"
-import { ACCOUNT_PLAN_EVENT, accountPlanService, accountPlansEnabled } from "../domain/account/account-plan-service"
+import { ACCOUNT_PLAN_EVENT, accountPlansEnabled } from "../domain/account/account-plan-service"
 import { TermHelp } from "../components/TermHelp"
 import { buildTrainingHomeViewModel, type HomeSession } from "../domain/home-view-model"
 import { useCalendarSnapshot } from "../hooks/useCalendarEntries"
 import { useLocalToday } from "../hooks/useLocalToday"
-import { readPlanBetaStateFromStorage } from "../domain/plan-beta-store"
+import { readHomePlan } from "../domain/home-plan"
 import { toAnalysisJournalEntry, type AnalysisJournalEntry } from "../domain/safe-export"
 import { compactDate, isoShift } from "../domain/dates"
 import { summarizeToDateDistances } from "../domain/cumulative-distance"
@@ -14,11 +14,14 @@ import { projectStructuredJournalObservations } from "../domain/journal-observat
 import { painLevelsRequireReview } from "../safety/memo-safety"
 import { AccountEntryButton, type AccountEntryMode } from "../components/AccountEntryButton"
 import { TrainingHome } from "./home/TrainingHome"
+import { homeSessionRecords } from "../domain/home-session-records"
+import { homeCycle, homeWeek } from "../domain/home-board"
+import type { InstantPlanEntry } from "../domain/instant-plan-contract"
 import { LatestJournalDay } from "./home/LatestJournalDay"
 import { LOCAL_JOURNALS_CHANGED } from "../domain/journal-change-events"
 import type { LogEntryType } from "./log-entry/shared"
 import type { OracleTopicId } from "../domain/oracle-exploration"
-import { localJournalScopeGeneration, onLocalJournalScopeChange } from "../domain/account/local-journal-ownership"
+import { activeLocalAccount, localJournalScopeGeneration, onLocalJournalScopeChange } from "../domain/account/local-journal-ownership"
 import { EveningCheckin } from "./log-entry/EveningCheckin"
 import { todayISO, type JournalEntry } from "../domain/journal-store"
 import { homeMemoReceiptStorageStatus, type HomeMemoReceipt } from "../domain/home-memo-receipt"
@@ -27,7 +30,7 @@ import { accountJournalProjectionStatus, readAccountJournalProjection, readCurre
 import { ConnectedDataHome } from "./home/ConnectedDataHome"
 import { ProductAnnouncement } from "../components/ProductAnnouncement"
 import { MINIGAME_ANNOUNCEMENT } from "../domain/product-announcements"
-import { createPlannedSessionLogDraft, type PlannedSessionLink } from "../domain/planned-session-link"
+import { createPlannedSessionLogDraft, type PlannedSessionLink, type PlannedSessionLogDraft } from "../domain/planned-session-link"
 import { companionMotionPoster } from "../domain/training-companions"
 
 export type HomeProps = {
@@ -42,7 +45,9 @@ export type HomeProps = {
   readonly onOpenArchive?: () => void
   readonly onOpenGuide?: () => void
   readonly onOpenPlan?: () => void
+  readonly onStartPlan?: (eventDistanceM: InstantPlanEntry["eventDistanceM"]) => void
   readonly onOpenNextTraining?: (link: PlannedSessionLink) => void
+  readonly onWritePlannedSessionLog?: (draft: PlannedSessionLogDraft) => void
   readonly onOpenTrends?: () => void
   readonly onOpenImport?: () => void
   readonly onOpenRecords?: () => void
@@ -59,11 +64,12 @@ export type HomeProps = {
 }
 
 export function Home({
-  onWriteLog, onOpenDay, onOpenArchive, onOpenGuide, onOpenPlan,
-  onOpenNextTraining, onOpenTrends, onOpenImport, onOpenRecords, onOpenOracle, oraclePreview, oraclePreviewLabel, onOpenMore, onOpenMinigame, onOpenAccount, onOpenContent, onOpenRewards,
+  onWriteLog, onOpenDay, onOpenArchive, onOpenGuide, onOpenPlan, onStartPlan,
+  onOpenNextTraining, onWritePlannedSessionLog, onOpenTrends, onOpenImport, onOpenRecords, onOpenOracle, oraclePreview, oraclePreviewLabel, onOpenMore, onOpenMinigame, onOpenAccount, onOpenContent, onOpenRewards,
   introductionAllowed = true, onJournalSaved, memoReceipt, memoNotice, onMemoSaved, onOpenMemoRecord, onDecorateMemo,
 }: HomeProps) {
   const [, setRevision] = React.useState(0)
+  const [memoDraft, setMemoDraft] = React.useState(false)
   const journalSnapshot = useCalendarSnapshot()
   const athleteRecords = useAthleteRecordsSnapshot()
   React.useEffect(() => {
@@ -90,17 +96,7 @@ export function Home({
     [entries],
   )
   const today = useLocalToday()
-  const planRead = readPlanBetaStateFromStorage()
-  const planState = planRead.kind === "loaded" ? planRead.state : null
-  const adjustedPlan = planRead.kind === "adjusted_loaded" || planRead.kind === "adjusted_v3_loaded" || planRead.kind === "multi_adjusted_v3_loaded"
-    ? { ...planRead.state.selection, progress: planRead.state.progress } : null
-  const accountPlanSnapshot = accountPlansEnabled() ? accountPlanService()?.snapshot() : null
-  const accountCurrent = accountPlanSnapshot?.currentPlan ?? null
-  const original = accountCurrent?.kind === "evidence_required" ? accountCurrent.packet.state : null
-  const homePlan = original ? original.version === 2 || original.version === 3
-    ? original
-    : { ...original.selection, progress: original.progress }
-    : adjustedPlan ?? planState
+  const { planRead, adjustedPlan, accountPlanSnapshot, accountCurrent, homePlan } = readHomePlan()
   const observations = React.useMemo(() => projectStructuredJournalObservations(entries), [entries])
   const toDateDistance = React.useMemo(() => summarizeToDateDistances(observations, today), [observations, today])
   const baseModel = buildTrainingHomeViewModel(entries, analysisEntries, homePlan, today)
@@ -112,6 +108,11 @@ export function Home({
       ? baseModel.analysisSummary
       : "이번 주 " + toDateDistance.week.totalKm + "km · 직접 입력 " + toDateDistance.week.includedSourceCount + "건",
   }
+  const cycle = homeCycle(homePlan, today)
+  const sessionRecords = homePlan === null || journalSnapshot.status !== "READY" ? undefined
+    : new Map([...new Set([today, ...(cycle ?? []).map(day => day.date).filter(date => date <= today)])]
+      .flatMap(date => [...homeSessionRecords(entries, homePlan, date)]))
+  const week = React.useMemo(() => homeWeek(observations, entries, today), [observations, entries, today])
   const painReviewDates = recentPainReviewDates(analysisEntries, today)
   const needsPainCheck = adjustedPlan?.progress.some(item => item.state === "PAIN_CHECKIN") ?? false
   const storageStatus = accountJournalProjectionStatus()
@@ -167,6 +168,12 @@ export function Home({
     }
     onOpenPlan?.()
   }
+  const writeTrainingSession = (session: HomeSession) => {
+    const draft = homePlan === null ? null : createPlannedSessionLogDraft<HomeSession>(homePlan, session, new Date().toISOString())
+    if (draft !== null) onWritePlannedSessionLog?.(draft)
+    // A plan whose identity cannot be confirmed never receives a linked record.
+    else onOpenPlan?.()
+  }
 
   return (
     <div className="training-home-screen">
@@ -175,7 +182,9 @@ export function Home({
         planReadiness={accountCurrent?.kind === "evidence_required" ? "EVIDENCE_REQUIRED"
           : planRead.kind === "invalid" || planRead.kind === "storage_error" ? "ERROR"
           : accountPlansEnabled() ? accountPlanSnapshot?.status ?? "FAILED" : "READY"}
-        inlineMemo={<HomeInlineMemo key={localJournalScopeGeneration()} today={today} onJournalSaved={onJournalSaved} onOpenDay={onOpenDay}
+        memoInUse={memoDraft || Boolean(memoReceipt) || Boolean(memoNotice)}
+        keepRecordStart={activeLocalAccount() !== null}
+        inlineMemo={<HomeInlineMemo onDraftChange={setMemoDraft} key={localJournalScopeGeneration()} today={today} onJournalSaved={onJournalSaved} onOpenDay={onOpenDay}
           receipt={memoReceipt} notice={memoNotice} onOpenJournal={onOpenArchive} onMemoSaved={onMemoSaved} onOpenMemoRecord={onOpenMemoRecord} onDecorateMemo={onDecorateMemo} />}
         introductionAllowed={introductionAllowed}
         introductionReady={journalSnapshot.status === "READY" && athleteRecords.status === "READY"
@@ -183,7 +192,7 @@ export function Home({
           && (!accountPlansEnabled() || accountPlanSnapshot?.status === "READY" || accountPlanSnapshot?.status === "EMPTY")}
         journalReadiness={journalSnapshot.status}
         safetyNotice={safetyNotice}
-        announcement={onOpenMinigame && <ProductAnnouncement notice={MINIGAME_ANNOUNCEMENT} onOpen={onOpenMinigame} />}
+        announcement={onOpenMinigame && <ProductAnnouncement folded notice={MINIGAME_ANNOUNCEMENT} onOpen={onOpenMinigame} />}
         oraclePreview={oraclePreview}
         oraclePreviewLabel={oraclePreviewLabel}
         recordStart={<ConnectedDataHome entries={journalSnapshot.status === "READY" ? entries : []} today={today} onOpenImport={onOpenImport} onOpenDay={onOpenDay} onOpenTrends={onOpenTrends} />}
@@ -192,8 +201,14 @@ export function Home({
         onOpenToday={onOpenDay === undefined ? onOpenArchive : () => onOpenDay(today)}
         onOpenGuide={onOpenGuide}
         onOpenPlan={onOpenPlan}
+        onStartPlan={onStartPlan}
+        cycle={cycle}
+        week={week}
         onOpenNextTraining={openNextTraining}
         onOpenTrainingSession={openTrainingSession}
+        onWriteTrainingSession={onWritePlannedSessionLog && !needsPlanReview && journalSnapshot.status === "READY" ? writeTrainingSession : undefined}
+        sessionRecords={sessionRecords}
+        onOpenSessionRecord={onOpenDay && (record => onOpenDay(record.date, record.entryId))}
         onOpenOracle={onOpenOracle}
         onOpenTrends={onOpenTrends}
         onOpenMore={onOpenMore}
@@ -210,8 +225,8 @@ export function Home({
   )
 }
 
-function HomeInlineMemo({ today, onJournalSaved, onOpenDay, receipt, notice, onOpenJournal, onMemoSaved, onOpenMemoRecord, onDecorateMemo }: {
-  today: string; onJournalSaved?: ((entry: JournalEntry) => void) | undefined; onOpenDay?: ((date: string, entryId?: string) => void) | undefined
+function HomeInlineMemo({ today, onDraftChange, onJournalSaved, onOpenDay, receipt, notice, onOpenJournal, onMemoSaved, onOpenMemoRecord, onDecorateMemo }: {
+  today: string; onDraftChange: (draft: boolean) => void; onJournalSaved?: ((entry: JournalEntry) => void) | undefined; onOpenDay?: ((date: string, entryId?: string) => void) | undefined
   receipt?: HomeMemoReceipt | null | undefined; onMemoSaved?: HomeProps["onMemoSaved"]
   notice?: string | null | undefined
   onOpenJournal?: (() => void) | undefined
@@ -222,6 +237,7 @@ function HomeInlineMemo({ today, onJournalSaved, onOpenDay, receipt, notice, onO
   const [date, setDate] = React.useState(today)
   const [version, setVersion] = React.useState(0)
   const [restored, setRestored] = React.useState(false)
+  React.useEffect(() => onDraftChange(restored), [onDraftChange, restored])
   const [localReceipt, setLocalReceipt] = React.useState<HomeMemoReceipt | null>(null)
   const [saveCharacterEvent, setSaveCharacterEvent] = React.useState<string | null>(null)
   const recent = receipt === undefined ? localReceipt : receipt

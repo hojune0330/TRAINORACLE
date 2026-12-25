@@ -39,11 +39,13 @@ import "./styles/category-cards.css"
 import "./styles/date-controls.css"
 import "./styles/track-system.css"
 import "./styles/track-home.css"
+import "./styles/home-board.css"
 import "./styles/track-journey.css"
 import "./styles/track-browse.css"
 import "./styles/track-training.css"
 import "./styles/track-journal.css"
 import "./styles/track-tools.css"
+import "./styles/game-feel.css"
 
 const showP3PaceHarness = import.meta.env.DEV
   && new URLSearchParams(window.location.search).get("p3-pace-fixture") === "1"

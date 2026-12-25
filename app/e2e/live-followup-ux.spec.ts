@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test"
-import { completeQuickPlan } from "./plan-flow"
+import { completeQuickPlan, openPlanChanges } from "./plan-flow"
 
 for (const width of [320, 375]) {
   test(`ready plan action follows prescription facts before the full calendar at ${width}px`, async ({ page }, info) => {
@@ -9,6 +9,7 @@ for (const width of [320, 375]) {
     await page.goto("/?app=1")
     await page.getByRole("navigation", { name: "주 탭" }).getByRole("button", { name: "훈련", exact: true }).click()
     await completeQuickPlan(page, { event: "800m" })
+    await openPlanChanges(page)
     const start = page.getByRole("button", { name: "이 일정으로 시작", exact: true })
     const overview = page.getByRole("region", { name: "선택한 계획 요약", exact: true })
     const calendar = page.getByRole("region", { name: "이번 일정", exact: true })

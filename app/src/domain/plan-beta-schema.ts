@@ -8,6 +8,9 @@ import {
   hasValidCandidatePairIdentity,
   pairIdHasBase,
   projectPlanCandidate,
+  CANDIDATE_ID_PATTERN,
+  firstQualityOnlyId,
+  reservedDatesMatch,
 } from "@impl/plan-generator/candidate-identity"
 import {
   ADAPTATION_SUCCESSOR_POLICY_VERSION,
@@ -25,6 +28,8 @@ import {
   sessionSlotSchema,
 } from "./plan-session-schema"
 import { isValidIsoDate } from "./dates"
+import { isReservedDay, personalScheduleSchema, scheduleIntakeProblem, scheduleProblem } from "./plan-schedule"
+import { firstQualityOption, qualityChoiceMatches } from "./plan-quality-choice"
 import { DETAILED_PRESCRIPTION_APPROVALS } from "./detailed-prescription-approvals"
 import { formatElapsedMonths, SEASON_WINDOW_MONTHS } from "./athlete-record-display"
 import { athleteRecordIdSchema } from "./athlete-records"
@@ -118,7 +123,15 @@ export const planIntakeSchema = z.object({
   trainingTimePreference: trainingTimePreferenceSchema,
   selectedDetailedTemplateRef: detailedTemplateRefSchema.nullable(),
   startDate: selectedStartDateSchema.optional(),
+  personalSchedule: personalScheduleSchema.exactOptional(),
+  firstQualityOnly: z.literal(true).exactOptional(),
 }).strict().superRefine((intake, context) => {
+  if (intake.firstQualityOnly && !firstQualityOption(intake)) {
+    addIssue(context, ["firstQualityOnly"], "The first-only choice requires two eligible quality days.")
+  }
+  if (scheduleIntakeProblem(intake)) {
+    addIssue(context, ["personalSchedule"], "Schedule must match the start date, projection and available days.")
+  }
   if (!eventDistanceMatchesGroup(intake.eventDistanceM, intake.eventGroup)) {
     addIssue(context, ["eventDistanceM"], "Target event must match the supported event group.")
   }
@@ -208,7 +221,7 @@ const currentElapsedLabels = new Set(
 const adaptationCandidateIdSchema = z.string().refine((value) => {
   const markerIndex = value.indexOf(":pace-target:")
   const baseId = markerIndex < 0 ? value : value.slice(0, markerIndex)
-  return /^beta:(?:balanced|conservative):(?:middle_distance|five_k|ten_k|general_endurance):event-(?:800|1500|3000|5000|10000|21097|42195):(?:new_to_running|developing|experienced):(?:recovery_intent|base_intent|lt_intent|vo2_intent|gly_intent|atp_pc_intent|mixed_intent):(?:single_session_only|recovery_pm_allowed):(?:morning|evening|varies):projection-(?:7|9|9\.5|10):local-civil-9-5:[a-z0-9-]+:\d+(?:-\d+)*:(?:no_usable_journal|recent_journal_context):(?:no-continuity|(?:balanced|conservative):(?:completed|rested|skipped|pain_checkin)-\d+(?:-(?:completed|rested|skipped|pain_checkin)-\d+)*):template-(?:rpe-only|[a-z0-9-]+\.\d+\.\d+\.\d+\.[a-f0-9]{64}):candidate-sha256-[a-f0-9]{64}$/u.test(baseId)
+  return CANDIDATE_ID_PATTERN.test(baseId)
 })
 
 const adaptationScopeSchema = z.object({
@@ -261,6 +274,32 @@ const planBetaStateV3BaseSchema = z.object({
   periodization: periodizationContextSchema.optional(),
   activePlan: activePlanV3Schema,
 }).strict().superRefine((state, context) => {
+  const firstOnlyCandidate = firstQualityOnlyId(state.activePlan.candidateId)
+  if (!reservedDatesMatch(state.activePlan.candidateId, state.intake.personalSchedule)) {
+    addIssue(context, ["intake", "personalSchedule"], "Other training dates must match the selected plan.")
+  }
+  if (firstOnlyCandidate !== (state.intake.firstQualityOnly === true)) {
+    addIssue(context, ["intake", "firstQualityOnly"], "Quality choice must match the selected candidate.")
+  }
+  if (state.intake.firstQualityOnly) {
+    const receipt = state.activePlanEdit ?? state.executionReplan ?? state.catalogReplacement
+    const { sessions, selectedEnergyIntent } = state.activePlan
+    if (selectedEnergyIntent !== state.intake.trainingFocus
+      || !qualityChoiceMatches(state.intake, receipt?.baseSessions ?? sessions)
+      || (receipt && sessions.filter(session => session.role === "QUALITY").length > 1)) {
+      addIssue(context, ["activePlan", "sessions"], "Sessions must respect the first-only quality choice.")
+    }
+  }
+  if (state.intake.personalSchedule) {
+    const { frame, sessions } = state.activePlan
+    const projection = "projectionLengthDays" in frame ? frame.projectionLengthDays : undefined
+    const adjusted = state.executionReplan || state.activePlanEdit
+    if (state.intake.startDate !== state.intake.personalSchedule.startDate
+      || (projection ?? frame.lengthDays) !== state.intake.requestedFrameLength
+      || scheduleProblem(state.intake, sessions, adjusted ? "adjusted" : "initial")) {
+      addIssue(context, ["activePlan", "sessions"], "Active plan must respect the personal schedule.")
+    }
+  }
   for (const [index, session] of state.activePlan.sessions.entries()) {
     if (session.prescription.kind !== "RPE_TIME_RANGE" || !session.prescription.catalogWorkout) continue
     const inputs = session.prescription.catalogWorkout.inputs
@@ -333,6 +372,14 @@ const planBetaStateV3BaseSchema = z.object({
 type ValidatedPlanBetaState = z.infer<typeof planBetaStateV1BaseSchema>
   | z.infer<typeof planBetaStateV2BaseSchema>
   | z.infer<typeof planBetaStateV3BaseSchema>
+
+// A validated read can reorder object fields. Compare the complete canonical
+// content just as the selection writer does, not the wire serialization order.
+export function sameStoredContent(left: unknown, right: unknown): boolean {
+  return hasCanonicalJsonTree(left) && hasCanonicalJsonTree(right)
+    && canonicalJsonFingerprint("plan-selection-replay-v1", left)
+      === canonicalJsonFingerprint("plan-selection-replay-v1", right)
+}
 
 export function hasCanonicalJsonTree(
   value: unknown,
@@ -433,7 +480,8 @@ function validatePlanBetaState(
   const progressKeys = new Set<string>()
   for (const progress of state.progress) {
     const progressKey = `${progress.sessionDay}:${progress.sessionSlot}`
-    if (progressKeys.has(progressKey) || !sessionKeys.has(progressKey)) {
+    if (progressKeys.has(progressKey) || !sessionKeys.has(progressKey)
+      || ("personalSchedule" in state.intake && isReservedDay(state.intake.personalSchedule, progress.sessionDay))) {
       addIssue(context, ["progress"], "Progress does not match one plan session.")
     }
     progressKeys.add(progressKey)

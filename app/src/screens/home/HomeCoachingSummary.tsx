@@ -7,6 +7,8 @@ import { collectExecutionReviews } from "../../domain/plan-execution-review"
 import { readJournalOriginalPlan } from "../../domain/journal-original-plan"
 import { loadEntriesForPlanSafety } from "../../domain/journal-store"
 import { useLocalToday } from "../../hooks/useLocalToday"
+import { useCoachingRead } from "../../hooks/useCoachingRead"
+import { readArchivedOriginalPlans } from "../../domain/plan-beta-store"
 import { onLocalJournalScopeChange } from "../../domain/account/local-journal-ownership"
 import { COACHING_READING, ExecutionReviewReader } from "../plan-review/ExecutionReview"
 import { OriginalTrainingMethod } from "../plan-review/OriginalTrainingMethod"
@@ -23,10 +25,14 @@ export function HomeCoachingSummary({ revision, onOpenDay, onOpenPlan }: {
   const heading = useRef<HTMLHeadingElement>(null)
   const readerTrigger = useRef<HTMLButtonElement | null>(null)
   const today = useLocalToday()
+  const canRead = useCoachingRead()
+  useEffect(() => {
+    if (!canRead) { setSelected(null); setReplanEntry(null); readerTrigger.current = null }
+  }, [canRead])
   useEffect(() => onLocalJournalScopeChange(() => { setSelected(null); setReplanEntry(null); setVisibleCount(2); readerTrigger.current = null }), [])
   const openReader = (id: string, trigger: HTMLButtonElement) => { readerTrigger.current = trigger; setSelected(id) }
   const { source, reviews, total, readRetained } = useMemo(() => {
-    const source = loadEntriesForPlanSafety()
+    const source = canRead ? loadEntriesForPlanSafety() : { status: "uncertain" as const }
     const total = source.status === "complete" ? source.entries.filter(entry => entry.kind === "post-session" && entry.plannedSessionLink && entry.date <= today).length : 0
     let retainedRead:
       | { readonly kind: "pending" }
@@ -44,8 +50,10 @@ export function HomeCoachingSummary({ revision, onOpenDay, onOpenPlan }: {
         throw error
       }
     } : undefined
-    return { source, total, readRetained, reviews: collectExecutionReviews(source, entry => readJournalOriginalPlan(entry, undefined, undefined, readRetained), today, { limit: visibleCount }) }
-  }, [revision, readMulti, visibleCount, today])
+    const coachHistory = total ? readArchivedOriginalPlans() : undefined
+    return { source, total, readRetained, reviews: collectExecutionReviews(source,
+      entry => readJournalOriginalPlan(entry, undefined, undefined, readRetained), today, { limit: visibleCount, coachHistory }) }
+  }, [revision, readMulti, visibleCount, today, canRead])
   const review = reviews.find(item => `record:${item.id}` === selected)
   const article = COACHING_READING.find(item => `article:${item.id}` === selected)
   const readingFirst = source.status === "complete" && reviews.length === 0
@@ -78,7 +86,7 @@ export function HomeCoachingSummary({ revision, onOpenDay, onOpenPlan }: {
       returnFocusTo={() => readerTrigger.current?.isConnected ? readerTrigger.current : heading.current}
       onReplan={review ? () => setReplanEntry(review.id) : undefined}
       onOpenJournal={review && onOpenDay ? () => onOpenDay(review.date, review.id) : undefined} onOpenPlan={onOpenPlan} onClose={() => setSelected(null)} />}
-    {replanEntry && <ExecutionReplan entryId={replanEntry} onClose={() => setReplanEntry(null)} onOpenPlan={onOpenPlan}
+    {canRead && replanEntry && <ExecutionReplan entryId={replanEntry} onClose={() => setReplanEntry(null)} onOpenPlan={onOpenPlan}
       onOpenJournal={replanReview && onOpenDay ? () => onOpenDay(replanReview.date, replanReview.id) : undefined} returnFocusTo={() => heading.current} />}
   </section>
 }

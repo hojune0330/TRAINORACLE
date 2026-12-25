@@ -168,6 +168,8 @@ describe("plan schedule preview", () => {
     const view = render(<PlanSchedulePreview startDate="2026-08-17" sessions={sessions} presentation="prescription-calendar" />)
     fireEvent.click(screen.getByRole("radio", { name: "하루씩" }))
     const rail = screen.getByRole("group", { name: "훈련 날짜 선택" })
+    expect(rail.querySelector('[aria-current="date"]')).toHaveTextContent("월")
+    expect(rail).not.toHaveTextContent("오늘")
     const scroll = vi.fn()
     Object.defineProperty(rail, "scrollTo", { configurable: true, value: scroll })
     const bounds = vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
@@ -402,6 +404,7 @@ describe("plan schedule preview", () => {
     expect(within(reader).getByRole("article", { name: "훈련 메모 미리보기" })).not.toHaveTextContent("15분")
     const warmup = within(reader).getByRole("article", { name: "훈련 메모 미리보기" })
     expect(warmup).toHaveAttribute("data-view", "core")
+    expect(warmup).not.toHaveTextContent(/통증.*어지럼.*자세 무너짐/)
     expect(warmup).not.toHaveTextContent("15분")
     expect(warmup).not.toHaveTextContent(reading.phases.cooldown)
     expect(reader).not.toHaveTextContent("기준: 체감 강도 기준")
@@ -701,7 +704,7 @@ describe("plan schedule preview", () => {
     const user = userEvent.setup()
     render(<PlanSchedulePreview startDate="2026-08-17" sessions={sessions} />)
 
-    await user.click(screen.getByText("훈련 구분·약어"))
+    await user.click(screen.getByText("약어"))
     await user.click(screen.getByRole("button", { name: "주요 훈련 MAIN 일정표 구분 설명 보기" }))
     expect(screen.getByText(/준비 목표를 가장 직접적으로 다루는 훈련/u)).toBeVisible()
 

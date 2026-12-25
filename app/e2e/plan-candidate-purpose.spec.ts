@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test"
-import { completeDetailedPlan, openPlanOptions } from "./plan-flow"
+import { completeDetailedPlan, openPlanOptions, openPlanChanges } from "./plan-flow"
 
 test.use({ serviceWorkers: "block" })
 
@@ -18,6 +18,7 @@ test("explains the easy-session time difference while keeping the selected purpo
   // Then: both choices preserve the selected purpose and their support choices.
   // Compare the actual easy-session duration, then verify both choices retain
   // the athlete's selected purpose without claiming equal training effects.
+  await openPlanChanges(page)
   await page.getByRole("group", { name: "계획 확인·변경" })
     .getByRole("button", { name: "추천 근거", exact: true }).click()
   const comparison = page.getByRole("region", { name: "두 계획 핵심 비교" })

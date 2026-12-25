@@ -257,6 +257,7 @@ describe("condition review to explicit detail application", () => {
     const review = screen.getByRole("group", { name: "이 날짜에도 운동할 환경이 갖춰져 있나요?" })
     fireEvent.click(within(review).getByRole("checkbox"))
     fireEvent.click(within(review).getByRole("button"))
+    fireEvent.click(screen.getByText("일정 보고 바꾸기"))
     fireEvent.click(screen.getByRole("button", { name: "훈련 조절" }))
     const checkbox = screen.getByRole("checkbox", { name: spaceLabel })
     expect(checkbox).toBeChecked()

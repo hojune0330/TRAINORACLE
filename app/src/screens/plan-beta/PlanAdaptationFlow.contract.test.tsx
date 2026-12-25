@@ -8,6 +8,7 @@ import {
   saveAthleteRecord,
 } from "../../domain/athlete-records"
 import { generatePlanFromDraft } from "../../domain/plan-beta-flow"
+import { nextFrameWindow } from "../../domain/plan-schedule"
 import { generateLegacyDetailedPlanFixture, restoreLegacyDetailedPlanFixture } from "../../domain/legacy-detailed-plan.test-fixture"
 import { DETAILED_PRESCRIPTION_APPROVALS } from "../../domain/detailed-prescription-approvals"
 import {
@@ -29,6 +30,9 @@ import { stateFixture } from "../../domain/plan-beta-store.test-fixture"
 import { planBetaStateV3Schema } from "../../domain/plan-beta-schema"
 import { deriveCandidateId } from "@impl/plan-generator/candidate-identity"
 import { setActiveLocalAccount } from "../../domain/account/local-journal-ownership"
+import * as config from "../../domain/account/config"
+import * as plans from "../../domain/account/account-plan-service"
+import { rememberStorageConsentRevision } from "../../domain/account/storage-consent-revision"
 
 const APPROVAL_5000 = DETAILED_PRESCRIPTION_APPROVALS.find(
   (approval) => approval.targetEventDistanceM === 5000,
@@ -63,6 +67,7 @@ afterEach(() => {
   if (locksDescriptor === undefined) Reflect.deleteProperty(navigator, "locks")
   else Object.defineProperty(navigator, "locks", locksDescriptor)
   cleanup()
+  vi.restoreAllMocks()
   setActiveLocalAccount(null)
   vi.useRealTimers()
 })
@@ -93,12 +98,24 @@ describe("next-frame adaptation flow", () => {
   })
 
   it("reloads pending in the new account even if the current state object stays identical", async () => {
+    vi.spyOn(config, "accountFeatureEnabled").mockReturnValue(true)
+    vi.spyOn(plans, "accountPlansEnabled").mockReturnValue(true)
+    const a = "11111111-1111-4111-8111-111111111111", b = "22222222-2222-4222-8222-222222222222"
+    rememberStorageConsentRevision(a, 1)
+    setActiveLocalAccount(a)
     const state = stateFixture(), user = userEvent.setup()
     let resolve!: (value: null) => void
     const load = vi.fn().mockImplementationOnce(() => new Promise<null>(done => { resolve = done })).mockResolvedValue(null)
     render(<PlanAdaptationFlow state={state} onLoadPending={load} />)
     expect(screen.getByRole("button", { name: "이번 주기 기록 확인" })).toBeDisabled()
-    await act(async () => setActiveLocalAccount("22222222-2222-4222-8222-222222222222"))
+    await waitFor(() => expect(load).toHaveBeenCalledOnce())
+    await act(async () => setActiveLocalAccount(b))
+    expect(load).toHaveBeenCalledOnce()
+    expect(screen.getByRole("button", { name: "이번 주기 기록 확인" })).toBeDisabled()
+    await act(async () => {
+      rememberStorageConsentRevision(b, 1)
+      window.dispatchEvent(new Event(plans.ACCOUNT_PLAN_EVENT))
+    })
     await waitFor(() => expect(load).toHaveBeenCalledTimes(2))
     await waitFor(() => expect(screen.getByRole("button", { name: "이번 주기 기록 확인" })).toBeEnabled())
     await act(async () => resolve(null))
@@ -113,8 +130,13 @@ describe("next-frame adaptation flow", () => {
     })
     savePlanBetaState(state)
     vi.setSystemTime(new Date("2026-08-30T12:00:00.000Z"))
-    const generated = generatePlanFromDraft(state.intake, "NO_KNOWN_RISK", undefined, undefined, undefined, state)
-    if (generated.kind !== "generated") throw Error("Expected ordinary next draft")
+    const { earliest, continuedKey } = nextFrameWindow(state, "2026-08-30")
+    const draft = { ...state.intake, startDate: earliest }
+    expect(continuedKey).toBeTruthy()
+    expect(generatePlanFromDraft(draft, "NO_KNOWN_RISK", undefined, undefined, undefined, state))
+      .toMatchObject({ kind: "rejected", code: "CYCLE_GAP_REVIEW" })
+    const generated = generatePlanFromDraft(draft, "NO_KNOWN_RISK", undefined, undefined, undefined, state, continuedKey)
+    if (generated.kind !== "generated") throw Error("Expected ordinary next draft: " + generated.code)
     const safety = evaluateActivePlanAdaptationSafety(state, "NO_KNOWN_RISK", new Date())
     const result = await prepareNextFrameAdaptation({ state, reason: "EXPLICIT_REQUEST", record: null,
       safety, operationAt: new Date().toISOString() })
@@ -137,6 +159,7 @@ describe("next-frame adaptation flow", () => {
   })
 
   it("keeps archived same-cycle evidence visible in the real read-only flow and recovers after lookup fails", async () => {
+    vi.setSystemTime(new Date("2026-10-10T03:00:00Z"))
     const f = replacedReplanFixture(), user = userEvent.setup()
     const entries = [{ ...f.entries[0]!, activityOutcome: "COMPLETED" as const, planExecutionRelation: "AS_PLANNED" as const,
       rpe: 3, fieldProvenance: { rpe: { provenance: "EXPLICIT" as const } } }]
@@ -335,6 +358,7 @@ describe("next-frame adaptation flow", () => {
     const sessions = state.activePlan.sessions.filter(item => item.prescription.kind === "RPE_TIME_RANGE").slice(0, 2)
     expect(sessions).toHaveLength(2)
     const entries = sessions.map(session => cycleEntry(state, session, 9))
+    vi.setSystemTime(new Date(entries[1]!.date + "T03:00:00Z"))
     const onPrepare = vi.fn(async () => ({ kind: "unavailable" as const, code: "TEST_ONLY" }))
     const before = JSON.stringify(state)
     render(<PlanAdaptationFlow state={state} onLoadEntries={() => entries} onPrepare={onPrepare} />)
@@ -363,7 +387,7 @@ describe("next-frame adaptation flow", () => {
 
     expect(screen.getByRole("heading", { name: "이번 주기 기록 요약" })).toBeVisible()
     expect(screen.getByText("현재 계획과 연결해 비교할 일지가 없어요")).toBeVisible()
-    expect(screen.getByText(/일지 원문·비밀 메모·통증 문장은 읽지 않/u)).toBeVisible()
+    expect(screen.getByText("비밀 메모는 읽지 않아요. 이 결과만으로 훈련량을 늘리지 않아요.")).toBeVisible()
     expect(screen.getByText(/이 결과만으로 훈련량을 늘리지 않/u)).toBeVisible()
     expect(screen.queryByRole("textbox")).not.toBeInTheDocument()
   })

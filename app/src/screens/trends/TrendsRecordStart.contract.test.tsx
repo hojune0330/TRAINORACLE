@@ -39,9 +39,12 @@ it("keeps linked execution review reachable without putting it in the initial re
 })
 
 it("keeps import and PB actions direct on a confirmed empty analysis", () => {
-  const onImport = vi.fn(), onRecords = vi.fn()
-  render(<Trends onOpenImport={onImport} onOpenRecords={onRecords} />)
+  const onImport = vi.fn(), onRecords = vi.fn(), preferences = vi.fn()
+  render(<Trends onOpenImport={onImport} onOpenRecords={onRecords} onOpenRunningProfile={preferences} />)
+  fireEvent.click(screen.getByRole("button", { name: "러닝 취향 보기" }))
+  expect(preferences).toHaveBeenCalledOnce()
   expect(screen.getByRole("button", { name: /운동 파일 가져오기/ })).toBeVisible()
+  fireEvent.click(screen.getByRole("button", { name: "다른 분석 보기" }))
   expect(screen.getByRole("region", { name: "이미 있는 기록으로 시작하기" })).toBeVisible()
   expect(screen.queryByText("운동 파일·최고기록 추가")).not.toBeInTheDocument()
   fireEvent.click(screen.getByRole("button", { name: /운동 파일 가져오기/ }))
@@ -82,6 +85,7 @@ it("does not treat a plan alone as an analysis and offers direct workout, exampl
   render(<Trends onWriteLog={onWriteLog} onOpenPlan={onOpenPlanWithPb} onOpenOracle={onOpenOracle} />)
 
   expect(screen.getByRole("region", { name: "최근 저장한 경기 기록" })).toBeVisible()
+  expect(screen.queryByRole("region", { name: "첫 운동 기록" })).toBeNull()
   expect(screen.queryByRole("region", { name: "내 기록으로 시작하기" })).not.toBeInTheDocument()
   expect(screen.getByRole("button", { name: "현재 훈련표 보기" })).toBeVisible()
   expect(screen.getByRole("button", { name: "운동 기록 쓰기" })).toBeVisible()

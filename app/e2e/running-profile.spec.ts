@@ -1,11 +1,14 @@
 import { expect, test, type Page } from "@playwright/test"
+import { openFold } from "./fold"
 
 test.use({ serviceWorkers: "block" })
 
 async function openGuestProfile(page: Page) {
   await page.getByRole("button", { name: "더보기", exact: true }).click()
   await page.getByRole("button", { name: "러닝 취향", exact: true }).click()
-  await expect(page.locator(".oracle-v2__status").first()).toContainText("게스트")
+  await expect(page.getByRole("button", { name: "내 훈련 방식 알아보기 · 질문 3개" })).toBeVisible()
+  // Nothing is answered yet, so there is nothing to warn about.
+  await expect(page.getByText("새로고침하면 답이 사라져요.")).toHaveCount(0)
 }
 
 async function answerAxis(page: Page, axis: string, answer: string) {
@@ -33,6 +36,7 @@ for (const width of [320, 375, 1440]) {
     const scores = page.locator('.preference-radar__value[data-scored="true"]')
     await expect(scores).toHaveCount(1)
     await expect(scores.first()).toHaveText("100점")
+    await expect(page.locator(".oracle-v2__status").first()).toContainText("새로고침하면 답이 사라져요.")
     await expect(page.getByRole("button", { name: "이 결과 보관" })).toBeDisabled()
     await expect(page.locator("html")).toHaveJSProperty("scrollWidth", width)
     await page.screenshot({ path: info.outputPath(`guest-profile-${width}.png`) })
@@ -42,8 +46,9 @@ for (const width of [320, 375, 1440]) {
     await page.getByRole("button", { name: "러닝 취향", exact: true }).click()
     await expect(scores.first()).toHaveText("100점")
 
-    await page.getByRole("button", { name: "다른 취향 알아보기" }).click()
-    const settings = page.getByRole("dialog", { name: "다른 취향 알아보기" })
+    await openFold(page, "더보기")
+    await page.getByRole("button", { name: "다른 취향" }).click()
+    const settings = page.getByRole("dialog", { name: "다른 취향" })
     await expect(settings.getByRole("group", { name: "추가 취향" })).toBeVisible()
     await settings.getByRole("button", { name: "기록 도전 선호" }).click()
     await answerAxis(page, "기록 도전 선호", "그런 편이에요")
@@ -55,7 +60,6 @@ for (const width of [320, 375, 1440]) {
     await openGuestProfile(page)
     await expect(page.getByRole("button", { name: "내 훈련 방식 알아보기 · 질문 3개" })).toBeVisible()
     await expect(scores).toHaveCount(0)
-    await expect(page.locator(".oracle-v2__status").first()).toContainText("새로고침하면 사라져요")
     expect(errors).toEqual([])
   })
 }
@@ -96,9 +100,10 @@ test("preference questions and response management keep distinct destinations an
   await page.emulateMedia({ reducedMotion: "reduce" })
   await page.goto("/?app=1")
   await openGuestProfile(page)
-  const interestsEntry = page.getByRole("button", { name: "다른 취향 알아보기", exact: true })
+  await openFold(page, "더보기")
+  const interestsEntry = page.getByRole("button", { name: "다른 취향", exact: true })
   await interestsEntry.click()
-  const interests = page.getByRole("dialog", { name: "다른 취향 알아보기" })
+  const interests = page.getByRole("dialog", { name: "다른 취향" })
   await expect(interests.getByRole("group", { name: "추가 취향" })).toBeVisible()
   await expect(interests.getByRole("button", { name: "응답 삭제" })).toHaveCount(0)
   await page.screenshot({ path: info.outputPath("other-preferences-320.png") })
@@ -119,11 +124,11 @@ test("preference questions and response management keep distinct destinations an
   await expect(questions.getByText("점수 없이 답만 정리했어요.")).toBeVisible()
   await questions.getByRole("button", { name: "내 결과 보기", exact: true }).click()
   await expect(interestsEntry).toBeFocused()
-  const managerEntry = page.getByRole("button", { name: "내 응답·정보", exact: true })
+  const managerEntry = page.getByRole("button", { name: "내 답", exact: true })
   for (const width of [320, 375, 430, 1440]) {
     await page.setViewportSize({ width, height: 812 })
     await managerEntry.click()
-    const manager = page.getByRole("dialog", { name: "내 응답·정보" })
+    const manager = page.getByRole("dialog", { name: "내 답" })
     await expect(manager.getByRole("group", { name: "내 응답 확인·수정" })).toBeVisible()
     await expect(manager.getByRole("group", { name: "추가 취향" })).toHaveCount(0)
     await expect(manager.getByRole("button", { name: "읽을거리 살펴보기" })).toHaveCount(0)
@@ -140,7 +145,7 @@ test("preference questions and response management keep distinct destinations an
     await expect(managerEntry).toBeFocused()
   }
   await managerEntry.click()
-  const manager = page.getByRole("dialog", { name: "내 응답·정보" })
+  const manager = page.getByRole("dialog", { name: "내 답" })
   await expect(manager.getByRole("button", { name: "삭제하기", exact: true })).toHaveCount(0)
   await manager.getByRole("button", { name: "계획 선호", exact: true }).click()
   await expect(questions.getByRole("heading", { name: "내 답을 정리했어요", exact: true })).toBeVisible()
@@ -149,6 +154,7 @@ test("preference questions and response management keep distinct destinations an
   await page.setViewportSize({ width: 320, height: 812 })
   await page.getByRole("navigation", { name: "오라클 메뉴" }).getByRole("button", { name: "읽을거리", exact: true }).click()
   await page.getByRole("radiogroup", { name: "읽을거리 주제" }).getByRole("radio", { name: "배우기", exact: true }).click()
+  await page.getByRole("button", { name: /^글 \d+개 더 보기$/u }).click()
   const topic = page.getByRole("button", { name: "한 문제로 배우기", exact: true })
   await topic.click()
   const reading = page.getByRole("dialog", { name: "읽을거리", exact: true })
@@ -186,6 +192,7 @@ test("manual friend comparison keeps the existing long form usable without accou
   await page.setViewportSize({ width: 320, height: 812 })
   await page.goto("/?app=1")
   await openGuestProfile(page)
+  await openFold(page, "더보기")
   const entry = page.getByRole("button", { name: "친구와 비교", exact: true })
   await entry.click()
   const reader = page.getByRole("dialog", { name: "친구와 비교", exact: true })

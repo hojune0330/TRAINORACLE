@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test"
-import { completeQuickPlan, refinePlan } from "./plan-flow"
+import { completeQuickPlan, refinePlan, openPlanChanges } from "./plan-flow"
 import { createPlannedSessionLogDraft } from "../src/domain/planned-session-link"
 import type { PlanBetaStateV3 } from "../src/domain/plan-beta-schema"
 
@@ -63,6 +63,7 @@ for (const [width, reduced] of [[320, true], [375, false], [1280, true]] as cons
     await completeQuickPlan(page, { event: "5000", experience: /빠른 훈련과 쉬운 훈련을 나눠 꾸준히 해왔어요/u, days: /^5일/u })
     await refinePlan(page, "훈련 종류", /지속 페이스 훈련/u)
     await page.screenshot({ path: info.outputPath("initial-main.png") })
+    await openPlanChanges(page)
     await page.getByRole("group", { name: "계획 확인·변경" })
       .getByRole("button", { name: "훈련 조절", exact: true }).click()
     const picker = page.locator(".catalog-workout-picker")

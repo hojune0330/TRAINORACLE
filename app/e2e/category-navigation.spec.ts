@@ -1,4 +1,5 @@
 import { expect, test, type Page, type TestInfo } from "@playwright/test"
+import { openFold } from "./fold"
 import { completeQuickPlan } from "./plan-flow"
 
 test.use({ serviceWorkers: "block" })
@@ -44,6 +45,7 @@ test("category cards open full workouts and visible editing without changing the
   await expect(card).toContainText(/총 \d+분/u)
   await expect(card).not.toContainText("훈련 내용 보기")
   await expect(card).toHaveAttribute("data-category", "training")
+  await openFold(page, "더보기")
   const pace = page.getByRole("button", { name: "페이스·훈련 구성", exact: true })
   await expect(pace).toHaveAttribute("aria-expanded", "false")
   const nextPlan = page.getByRole("button", { name: "다음 계획 준비", exact: true })
@@ -52,6 +54,7 @@ test("category cards open full workouts and visible editing without changing the
   await nextPlan.click()
   await expect(page.getByRole("button", { name: "현재 계획을 먼저 기록해 주세요", exact: true })).toBeDisabled()
   await nextPlan.click()
+  await page.getByText("다른 계획", { exact: true }).click()
   await expect(page.getByRole("button", { name: "10km 한 달 훈련표", exact: true })).toBeVisible()
   await expect(page.getByRole("button", { name: "개인 계획 파일 불러오기", exact: true })).toBeVisible()
 
@@ -82,6 +85,7 @@ test("category cards open full workouts and visible editing without changing the
   await tabs.getByRole("button", { name: "홈", exact: true }).click()
   const homeWorkout = page.getByRole("button", { name: /^\d{4}-\d{2}-\d{2} 오전 훈련 상세$/u }).first()
   await expect(homeWorkout).toBeVisible()
+  await page.getByRole("button", { name: "메모와 컨디션 열기" }).click()
   const conditionDisclosure = page.getByText("컨디션 추가", { exact: true })
   await expect(conditionDisclosure).toBeVisible()
   await captureLayouts(page, info, "home")
@@ -111,9 +115,9 @@ test("category cards open full workouts and visible editing without changing the
   const myTraining = oracleMenu.getByRole("button", { name: "분석", exact: true })
   await expect(myTraining).toHaveAttribute("aria-current", "page")
   await expect(myTraining).toHaveAttribute("data-category", "oracle")
-  await expect(myTraining).toHaveCSS("background-color", "rgb(242, 238, 255)")
+  await expect(myTraining).toHaveCSS("background-color", "rgb(241, 235, 255)")
   await expect(page.locator(".app-tab-bar")).toHaveCount(1)
-  await expect(tabs).toHaveCount(0)
+  await expect(tabs.getByRole("button", { name: "오라클", exact: true })).toHaveAttribute("aria-current", "page")
   await captureLayouts(page, info, "oracle")
   await oracleMenu.getByRole("button", { name: "오라클 나가기", exact: true }).click()
   await expect(tabs.getByRole("button", { name: "훈련", exact: true })).toHaveAttribute("aria-current", "page")

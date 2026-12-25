@@ -74,9 +74,10 @@ export function catalogDeliveryProfile(entry: WorkoutCatalogEntry): CatalogDeliv
   }
   inspect(entry.sequence?.main ?? [])
   const complexity = Math.max(0, workShapes.size - 1) + sets
+  const isLongRun = entry.family === "BASE" && entry.requirements.includes("RECENT_LONG_RUN_BASELINE")
   return {
     version: CATALOG_DELIVERY_VERSION,
-    name: names[entry.methodGroup] ?? entry.name.split(" · ")[0]!,
+    name: isLongRun ? "롱런" : names[entry.methodGroup] ?? entry.name.split(" · ")[0]!,
     purpose: entry.segments.some(segment => segment.intent === "RACE_PACE")
       ? "선택한 경기 기록의 평균 속도를 구간별로 맞추는 연습이에요."
       : purposes[entry.family] ?? entry.explanation.purpose,

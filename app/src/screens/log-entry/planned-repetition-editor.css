@@ -14,5 +14,18 @@
 .planned-repetition-editor [role="alert"] { color: var(--err); font-size: var(--fs-caption); overflow-wrap: anywhere; }
 .planned-workout-context { padding-block: var(--space-2); overflow-wrap: anywhere; }
 .planned-workout-context strong { font-size: var(--fs-body); }
+.quick-log > fieldset > .run-progress { padding-inline: var(--space-4); }
+.quick-log__plan-heading { display: flex; align-items: flex-start; gap: var(--space-3); }
+.quick-log__plan-heading .quick-log__plan-source {
+  flex: none;
+  display: flex;
+  align-items: center;
+  min-height: var(--app-touch-min);
+  margin: 0;
+  font-family: inherit;
+  font-size: var(--fs-body-sm);
+}
+.quick-log__plan-heading .planned-workout-context { flex: 1; min-width: 0; padding-block: 0; }
+.quick-log__plan-heading p[role="status"] { margin-block: var(--space-2); }
 .planned-workout-context p { margin: var(--space-1) 0 0; font-size: var(--fs-caption); line-height: 1.5; }
 @media (max-width: 340px) { .planned-repetition-editor__numbers { gap: 8px; } }

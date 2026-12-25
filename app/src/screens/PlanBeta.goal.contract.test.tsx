@@ -36,7 +36,7 @@ describe("plan beta goal choice", () => {
       await user.click(screen.getByRole("button", { name: label }))
       await user.click(screen.getByRole("button", { name: "기록 없이" }))
       expect(prepare).toHaveBeenLastCalledWith({ kind: "NO_RECORD", eventDistanceM })
-      await user.click(screen.getByRole("button", { name: "종목 다시 선택" }))
+      await user.click(screen.getByRole("button", { name: "이전" }))
     }
     expect(prepare).toHaveBeenCalledTimes(events.length)
   })

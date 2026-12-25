@@ -4,6 +4,7 @@ import type { CalculatedWorkout } from "@impl/prescription/all-workout-calculato
 import type { ExerciseLog } from "../../domain/exercise-log"
 import type { PlannedSessionLink } from "../../domain/planned-session-link"
 import type { PlannedSegmentEvidence } from "../../domain/planned-segment-evidence"
+import { askBeforeDiscard } from "../../domain/discard-question"
 import { PlannedActualNumberInput, type PlannedNumberInputs } from "./planned-number-input"
 
 export function PlannedSegmentEditor({ workout, link, value, onChange, inputs }: {
@@ -18,10 +19,11 @@ export function PlannedSegmentEditor({ workout, link, value, onChange, inputs }:
   const requestedPage = inputs.focusRequest ? Math.floor(steps.findIndex(s => inputs.focusRequest!.key.startsWith(`segment:${s.key}:`)) / 2) : -1
   React.useEffect(() => { if (requestedPage >= 0) setPage(requestedPage) }, [inputs.focusRequest, requestedPage])
   const clear = () => {
-    if (!window.confirm("입력한 구간 기록만 지울까요? 계획과 다른 운동 기록은 그대로 남아요.")) return
-    const { plannedSegments: _previous, ...rest } = value
-    inputs.clear()
-    onChange(rest)
+    askBeforeDiscard("입력한 구간 기록만 지울까요?", () => {
+      const { plannedSegments: _previous, ...rest } = value
+      inputs.clear()
+      onChange(rest)
+    }, { confirm: "지우기", cancel: "그대로 두기" })
   }
   if (value.plannedSegments && (value.plannedSegments.plannedSessionId !== link.plannedSessionId
     || value.plannedSegments.sessionContentFingerprint !== link.sessionContentFingerprint
@@ -36,7 +38,7 @@ export function PlannedSegmentEditor({ workout, link, value, onChange, inputs }:
     onChange(next.length ? { ...rest, plannedSegments: { version: 1, source: "SELF_REPORTED", plannedSessionId: link.plannedSessionId,
       sessionContentFingerprint: link.sessionContentFingerprint, calculationFingerprint: workout.fingerprint, results: next } } : rest)
   }
-  return <details className="planned-repetition-editor"><summary>구간별로 자세히 남기기{results.length ? ` · ${results.length}개 입력` : ""}</summary>
+  return <details className="planned-repetition-editor"><summary>구간별로 남기기{results.length ? ` · ${results.length}개 입력` : ""}</summary>
     {(results.length > 0 || Object.keys(inputs.values).length > 0) && <button className="planned-repetition-editor__clear" type="button" aria-label="구간 기록 지우기" title="구간 기록 지우기" onClick={clear}><Trash2 size={18} aria-hidden="true" /></button>}
     {pages > 1 && <label>세트·구간 바로 이동<select value={current} onChange={event => setPage(Number(event.target.value))}>
       {Array.from({ length: pages }, (_, index) => {

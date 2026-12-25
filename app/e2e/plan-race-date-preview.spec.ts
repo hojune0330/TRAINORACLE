@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test"
 import type { Page } from "@playwright/test"
-import { completeDetailedPlan, openPlanRefinement } from "./plan-flow"
+import { completeDetailedPlan, openPlanRefinement, openPlanChanges } from "./plan-flow"
 
 async function reachRaceDate(page: Page): Promise<void> {
   await page.goto("/?app=1")
@@ -43,6 +43,7 @@ for (const viewport of [
 
     await page.getByRole("button", { name: "날짜 없이 일반 계획 보기" }).click()
     await expect(page.getByRole("heading", { name: "계획이 준비됐어요" })).toBeVisible()
+    await openPlanChanges(page)
     await page.getByRole("group", { name: "계획 확인·변경" }).getByRole("button", { name: "추천 근거", exact: true }).click()
     await expect(page.getByRole("status", { name: "목표 경기 반영 상태", exact: true })).toHaveCount(0)
     expect(await page.evaluate(() => localStorage.getItem("trainoracle.plan-beta.v1"))).toBeNull()

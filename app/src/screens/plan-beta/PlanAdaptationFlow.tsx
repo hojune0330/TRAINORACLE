@@ -31,6 +31,7 @@ import { derivePlanCycleResponse } from "../../domain/plan-cycle-response"
 import type { JournalEntry } from "../../domain/journal-schema"
 import { useActiveContentScroll } from "../../hooks/useActiveContentScroll"
 import { PlanCycleEvidence } from "./PlanCycleEvidence"
+import { captureCoachScope } from "../../domain/coach-scope"
 import { inspectNextFrameAdaptation } from "../../domain/plan-adaptation-availability"
 import { localAccountScopeSnapshot, localAccountScopeIsCurrent } from "../../domain/account/local-account-scope"
 import { usePlanEvidenceHistory } from "../../hooks/usePlanEvidenceHistory"
@@ -91,18 +92,19 @@ export function PlanAdaptationFlow({
   const canRequest = availability.kind === "available" && availability.explicitRequest
   const canUseRecord = availability.kind === "available" && availability.pbSb
   const history = usePlanEvidenceHistory(step === "cycle", onLoadHistory)
+  const canRead = history.canRead
   const pendingReady = pendingState === state && pendingScope === history.scope
   const matchingPending = pendingReady && !pendingFailed ? pending : null
   const { records: paceRecords, readRecords } = useEligibleAccountPaceRecords(onLoadRecords)
   const records = eligiblePbSbRecords(state, paceRecords)
   const recordCurrent = () => reason !== "PB_SB" || record !== null && isEligiblePaceRecordCurrent(record, readRecords())
   const currentContext = React.useMemo(() => resolveCurrentCycleContext(state, history.history, readOriginalPlanAdaptationContext), [state, history.history])
-  const canPrepareOrdinary = currentContext.kind === "current" && currentContext.current.activePlan.selectionActor === "SELF"
+  const canPrepareOrdinary = canRead && currentContext.kind === "current" && currentContext.current.activePlan.selectionActor === "SELF"
     && isPlanFrameCompletionEligible(currentContext.current, todayISO())
     && !currentContext.current.progress.some(progress => progress.state === "PAIN_CHECKIN")
   const cycleResponse = React.useMemo(
-    () => derivePlanCycleResponse(onLoadEntries(), state, history.history),
-    [onLoadEntries, history.history, state, step],
+    () => derivePlanCycleResponse(canRead && step === "cycle" ? onLoadEntries() : [], state, history.history, todayISO()),
+    [canRead, onLoadEntries, history.history, history.revision, state, step],
   )
   useActiveContentScroll(step === "closed" ? null : step, activeStepRef)
 
@@ -118,7 +120,20 @@ export function PlanAdaptationFlow({
     setPrepared(null)
     setMessage(null)
     return () => { requestEpoch.current += 1 }
-  }, [state, history.scope])
+  }, [state, history.scope, history.mayLoad])
+
+  React.useEffect(() => {
+    if (canRead || step === "closed" || step === "cycle") return
+    requestEpoch.current += 1
+    inFlight.current = false
+    setBusy(false)
+    setReason(null)
+    setRecord(null)
+    setCurrentCheck(null)
+    setPrepared(null)
+    setMessage(null)
+    setStep("cycle")
+  }, [canRead, step])
 
   React.useEffect(() => {
     let current = true
@@ -126,6 +141,7 @@ export function PlanAdaptationFlow({
     setPendingState(null)
     setPendingScope(undefined)
     setPendingFailed(false)
+    if (!history.mayLoad) { setPending(null); return }
     const loadPending = async () => {
       try {
         const loaded = state.version === 3 ? await onLoadPending(state) : null
@@ -157,7 +173,7 @@ export function PlanAdaptationFlow({
     return () => {
       current = false
     }
-  }, [onLoadPending, onPendingChange, state, pendingRevision, history.scope, history.revision])
+  }, [onLoadPending, onPendingChange, state, pendingRevision, history.scope, history.revision, history.mayLoad])
 
   const prepareOrdinary = async () => {
     if (!onPrepareNextFrame || !canPrepareOrdinary || inFlight.current || state.version !== 3) return
@@ -192,7 +208,7 @@ export function PlanAdaptationFlow({
   }
 
   const prepareCandidate = async () => {
-    if (reason === null || currentCheck === null || inFlight.current) return
+    if (reason === null || currentCheck === null || inFlight.current || !captureCoachScope()) return
     if (!recordCurrent()) { setMessage("기준 기록이 바뀌었어요. 최신 기록을 다시 선택해 주세요."); setStep("record"); return }
     const epoch = ++requestEpoch.current
     inFlight.current = true
@@ -218,7 +234,7 @@ export function PlanAdaptationFlow({
   }
 
   const accept = async () => {
-    if (prepared === null || currentCheck === null || inFlight.current) return
+    if (prepared === null || currentCheck === null || inFlight.current || !captureCoachScope()) return
     if (!recordCurrent()) { setMessage("기준 기록이 바뀌었어요. 최신 기록을 다시 선택해 주세요."); setStep("record"); return }
     if (state.version !== 3) {
       setMessage("이전 계획은 다음 계획 조정을 지원하지 않아요.")
@@ -275,7 +291,7 @@ export function PlanAdaptationFlow({
         aria-label={entryLabel}
         aria-expanded={step !== "closed"}
         aria-busy={!pendingReady || busy}
-        disabled={!pendingReady || busy}
+        disabled={!history.mayLoad || !pendingReady || busy}
         onClick={() => {
           if (step !== "closed") { reset(); return }
           openAfterRead.current = true
@@ -292,7 +308,7 @@ export function PlanAdaptationFlow({
         </span>
       </button>
 
-      {step !== "closed" && (
+      {history.mayLoad && step !== "closed" && (canRead || step === "cycle") && (
         <div ref={activeStepRef} className="plan-adaptation__panel active-content-scroll-target" aria-live="polite">
           {step === "reason" && (
             <DecisionStep title={availability.kind === "available" ? "조정 이유를 선택해 주세요" : "이번 주기 기록 확인"} onBack={reset}>
@@ -329,7 +345,7 @@ export function PlanAdaptationFlow({
                 <p className="plan-adaptation__notice" role="status">{unavailableMessage(availability.code)}</p>
               )}
               {cycleResponse.historyReadIncomplete && <PlanEvidenceHistoryNotice status={history.status} onRetry={history.retry} />}
-              {history.journalReadComplete ? <PlanCycleEvidence response={cycleResponse} />
+              {canRead && history.journalReadComplete ? <PlanCycleEvidence response={cycleResponse} />
                 : <p role="status">일지를 아직 모두 불러오지 못했어요. 조회가 끝나면 비교가 나타나요.</p>}
               {availability.kind === "unavailable" && onPrepareNextFrame && canPrepareOrdinary && pendingReady && !pendingFailed && matchingPending === null && <PlanChoice
                 title="다음 주기 계획 만들기"
@@ -348,7 +364,7 @@ export function PlanAdaptationFlow({
                     ? `이번 주기에 계획을 바꾼 기록 ${currentContext.origin.changeCount}건을 원래 계획까지 확인했어요.`
                     : "현재 주기의 계획을 확인했어요."}</p>
               </InfoDisclosure>}
-              {history.journalReadComplete && cycleResponse.recommendation === "REDUCE_OR_REVIEW"
+              {canRead && history.journalReadComplete && cycleResponse.recommendation === "REDUCE_OR_REVIEW"
                 && canRequest
                 && state.activePlan.candidateKind === "BALANCED" && (
                 <PlanChoice

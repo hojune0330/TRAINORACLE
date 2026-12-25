@@ -13,6 +13,7 @@ import {
   SlidersHorizontal,
   Gauge,
 } from "lucide-react"
+import { InfoDisclosure } from "../../components/InfoDisclosure"
 import { CategoryCard, CategoryDisclosure, CategoryIcon } from "../../components/CategoryCard"
 import { CALENDAR_TRAINING_LABELS, plannedCalendarTone } from "../../domain/calendar-training-presentation"
 import type { LucideIcon } from "lucide-react"
@@ -30,7 +31,7 @@ import {
   PROGRESS_LABELS,
   sessionSlotLabel,
 } from "./labels"
-import { PlanRpeGuide, PlanSchedulePreview, type PlanReaderRequest } from "./PlanSchedulePreview"
+import { PlanRpeGuide, PlanSchedulePreview, PlanSessionGuidance, type PlanReaderRequest } from "./PlanSchedulePreview"
 import { DIVISION_LABELS } from "./plan-intake-meta"
 import { eventDistanceLabel } from "./plan-intake-navigation"
 import type { PlanCurrentCheck } from "../../domain/plan-beta-flow"
@@ -38,6 +39,7 @@ import type { StoredPaceTargetPrescription } from "../../domain/plan-session-sch
 import { PlanAdaptationFlow } from "./PlanAdaptationFlow"
 import { loadEntries, loadEntriesForPlanSafety, type PostSessionEntry } from "../../domain/journal-store"
 import { collectSessionExplanationEvidence } from "../../domain/session-explanation-evidence"
+import { captureCoachScope } from "../../domain/coach-scope"
 import { isValidIsoDate, isoShift, isoToDate } from "../../domain/dates"
 import { isPlanFrameCompletionEligible } from "../../domain/plan-successor-activation"
 import { PERIODIZATION_PHASE_LABELS } from "../../domain/periodization-lineage"
@@ -72,6 +74,8 @@ export function ActivePlan({
   cloudPersistence = "DEVICE_ONLY",
   onRetryCloudBackup,
   onProgress,
+  writingProgress = false,
+  pendingPain = null,
   onNextFrame,
   onActivateNextFrame,
   onCheckDetailedExecution,
@@ -80,8 +84,9 @@ export function ActivePlan({
   onWriteSessionLog,
   returnToSession,
   executionMessage,
-  executionBlocked = false,
+  executionBlocked: failedCheck = false,
   executionUnavailableReason,
+  onReloadForExecution,
   saveNotice,
   onEditPlan,
   onManagePaceRecords,
@@ -92,6 +97,8 @@ export function ActivePlan({
   readonly cloudPersistence?: PlanCloudPersistenceState
   readonly onRetryCloudBackup?: () => void
   readonly onProgress: (progress: StoredPlanProgress) => void
+  readonly writingProgress?: boolean
+  readonly pendingPain?: StoredPlanProgress | null
   readonly onNextFrame: () => void
   readonly onActivateNextFrame: (currentCheck: PlanCurrentCheck) => void
   readonly onCheckDetailedExecution: (
@@ -106,6 +113,7 @@ export function ActivePlan({
   readonly executionMessage?: string | null
   readonly executionBlocked?: boolean
   readonly executionUnavailableReason?: InstantPlanUnavailableReason
+  readonly onReloadForExecution?: () => void
   readonly saveNotice?: React.ReactNode
   readonly onEditPlan?: () => void
   readonly onManagePaceRecords?: () => void
@@ -122,7 +130,11 @@ export function ActivePlan({
   const scheduleAnchor = React.useRef<HTMLDivElement>(null)
   const periodId = React.useId()
   const checkedToday = projectCurrentInstantToday(state)
-  const todayView = executionBlocked
+  // A date reader can show a different session while today's guidance is on hold.
+  const planHold = checkedToday.unavailableReason === "PAIN_PROGRESS" ||
+    checkedToday.unavailableReason === "JOURNAL_REVIEW" || checkedToday.unavailableReason === "JOURNAL_UNREADABLE"
+  const executionBlocked = planHold || failedCheck || !!pendingPain
+  const todayView = failedCheck && !planHold
     ? { ...checkedToday, state: "UNAVAILABLE" as const, unavailableReason: executionUnavailableReason ?? "EXECUTION_REVIEW", sessions: [] }
     : checkedToday
   const todayIds = new Set(checkedToday.sessions.map(session => session.id))
@@ -142,8 +154,9 @@ export function ActivePlan({
     frameOrdinal: state.version === 3 ? state.periodization?.frameOrdinal : undefined,
   }
   const loadSessionEvidence = (session: PlanSession) => {
+    if (!captureCoachScope()) return null
     const journal = loadEntriesForPlanSafety()
-    return journal.status === "complete" ? collectSessionExplanationEvidence(journal.entries, state, session, readArchivedOriginalPlans()) : null
+    return journal.status === "complete" ? collectSessionExplanationEvidence(journal.entries, state, session, readArchivedOriginalPlans(), today) : null
   }
   const recorded = new Map(
     state.progress.map((progress) => [
@@ -180,10 +193,13 @@ export function ActivePlan({
   const visibleSessions = activePlan.sessions.filter(session => session.day >= 1 && session.day <= frameDayCount)
   const painProgress = state.progress.find(progress => progress.state === "PAIN_CHECKIN"
     && visibleSessions.some(session => session.day === progress.sessionDay && session.slot === progress.sessionSlot))
-  const unavailableAction = todayView.unavailableReason === "PAIN_PROGRESS" && painProgress ? {
+  const retryRead = onReloadForExecution && (todayView.unavailableReason === "EXECUTION_REVIEW" ||
+    todayView.unavailableReason === "PAIN_PROGRESS" && !painProgress)
+    ? { label: "저장된 계획 다시 확인", onClick: onReloadForExecution } : null
+  const unavailableAction = retryRead ?? (todayView.unavailableReason === "PAIN_PROGRESS" && painProgress ? {
     label: "통증 기록 보기", onClick: () => setReaderRequest(previous => ({ day: painProgress.sessionDay,
       slot: painProgress.sessionSlot, section: "records", preserveSelection: true, sequence: (previous?.sequence ?? 0) + 1 })),
-  } : isValidIsoDate(startDate) && visibleSessions.length > 0 ? { label: "일정 보기", onClick: showSchedule } : undefined
+  } : isValidIsoDate(startDate) && visibleSessions.length > 0 ? { label: "일정 보기", onClick: showSchedule } : undefined)
   const doubleDays = twoADayTrainingDayCount(visibleSessions)
   const trainingCount = visibleSessions.filter(session => session.role !== "REST").length
   const returnedSession = returnToSession === undefined
@@ -228,6 +244,44 @@ export function ActivePlan({
     }
   }, [showCreated])
 
+  const nextPlan = <CategoryDisclosure category="training" icon={RefreshCw} title={frameComplete ? "다음 계획 시작하기" : "다음 계획 준비"} defaultOpen={frameComplete}>
+  <div className="active-plan__continuity">
+    {frameComplete && hasPendingSuccessor ? (
+      <>
+        <button className="active-plan__next-primary" type="button" onClick={() => setShowActivationCheck(true)}>
+          선택한 다음 계획 시작하기
+        </button>
+        {showActivationCheck && (
+          <div
+            className="plan-adaptation__panel"
+            role="group"
+            aria-label="다음 계획 시작 전 몸 상태 확인"
+          >
+            <strong>지금 몸 상태를 다시 확인해 주세요</strong>
+            <button type="button" onClick={() => onActivateNextFrame("NO_KNOWN_RISK")}>
+              통증 없고 몸 상태는 평소와 같아요
+            </button>
+            <button type="button" onClick={() => onActivateNextFrame("REVIEW_REQUIRED")}>
+              통증·부상·몸 이상이 있거나 잘 모르겠어요
+            </button>
+          </div>
+        )}
+      </>
+    ) : state.activePlan.selectionActor !== "SELF" ? (
+      <p>이 계획은 지도자가 선택한 계획이에요. 연결된 지도자와 다음 계획을 확인해 주세요.</p>
+    ) : frameComplete ? (
+      <button className="active-plan__next-primary" type="button" onClick={onNextFrame}>
+        다음 계획안 만들기<ChevronRight aria-hidden="true" size={18} />
+      </button>
+    ) : (
+      <button type="button" disabled={!frameComplete} onClick={onNextFrame}>
+        현재 계획을 먼저 기록해 주세요
+      </button>
+    )}
+    {frameComplete && <PlanAdaptationFlow state={state} onPendingChange={setHasPendingSuccessor} onPrepareNextFrame={onNextFrame} />}
+  </div>
+  </CategoryDisclosure>
+
   return (
     <section className="active-plan" aria-labelledby="active-plan-title">
       {showCreated && (
@@ -263,7 +317,7 @@ export function ActivePlan({
           )}
         </div>
       )}
-      {todayDetailedSessions.length > 0 && <section aria-label="오늘 상세 훈련 시작 전 확인">
+      {!pendingPain && todayDetailedSessions.length > 0 && <section aria-label="오늘 상세 훈련 시작 전 확인">
         <p>저장된 훈련 내용이에요. 시작 전 몸 상태와 현재 처방을 다시 확인해 주세요.</p>
         {todayDetailedSessions.map(session => session.prescription.kind === "PACE_TARGET" && <div key={instantSessionId(session)}>
           {!executionBlocked && (todayView.state === "SCHEDULED" || todayView.state === "PARTLY_RECORDED")
@@ -279,7 +333,8 @@ export function ActivePlan({
         </div>)}
       </section>}
       {executionMessage && !executionBlocked && <div className="plan-execution-status" role="status">{executionMessage}</div>}
-      {showTodayContext && <InstantPlanTodayView today={scheduleView.view === "list" ? { ...todayView, sessions: [] } : todayView}
+      {pendingPain && saveNotice}
+      {!pendingPain && showTodayContext && <InstantPlanTodayView today={scheduleView.view === "list" ? { ...todayView, sessions: [] } : todayView}
         compact dateContext="embedded" navigationCards={scheduleView.view === "calendar"}
         onContinue={todayView.state === "UNAVAILABLE" ? undefined : showSchedule} unavailableAction={unavailableAction} changeScheduleLabel="휴식·건너뜀 기록"
         compactSessionSummary={id => activePlan.sessions.find(item => instantSessionId(item) === id)?.role === "EASY"}
@@ -317,18 +372,23 @@ export function ActivePlan({
         loadEvidence={loadSessionEvidence}
         focusSession={returnedSession ?? undefined}
         showRpeGuide={false}
+        showGuidance={false}
         displayMode="swipe"
         detailsExpanded={false}
         readerNotice={saveNotice || executionMessage || executionBlocked ? <>
           {saveNotice}
-          {(executionMessage || executionBlocked) && <div role="status">
+          {!pendingPain && (executionMessage || executionBlocked) && <div role="status">
             <p>{executionBlocked ? instantPlanUnavailableMessage(todayView.unavailableReason) : executionMessage}</p>
           </div>}
+          {!pendingPain && retryRead && <button type="button" className="plan-text-action" onClick={retryRead.onClick}>{retryRead.label}</button>}
         </> : undefined}
         renderAfterSchedule={(
           <>
             <div className="active-plan__tools category-card-grid">
               {onEditPlan && <CategoryCard category="training" icon={SlidersHorizontal} title="계획 수정" data-plan-edit-button onClick={onEditPlan} />}
+            </div>
+            <InfoDisclosure purpose="actions" title="더보기" className="active-plan__more">
+            <div className="active-plan__tools category-card-grid">
               <CategoryDisclosure category="training" icon={Gauge} title="페이스·훈련 구성">
                 {onManagePaceRecords && <button type="button" className="plan-text-action" onClick={onManagePaceRecords}>기준 기록·페이스 바꾸기</button>}
                 <PlanPrescriptionBasis sessions={visibleSessions} inline noticePlacement="outside" />
@@ -357,15 +417,10 @@ export function ActivePlan({
                 )}
               </CategoryDisclosure>
             </div>
-            {futureTrainingEditor}
-            {futureTrainingEditor && onEditSession && activePlan.sessions.filter(session => todayIds.has(instantSessionId(session))
-              && session.role !== "REST" && !recorded.has(`${session.day}:${session.slot}`)).map(session => <button
-                type="button" className="plan-text-action" key={`edit-today:${session.day}:${session.slot}`} onClick={() => onEditSession(session)}>
-                <Pencil aria-hidden="true" size={16} />{sessionSlotLabel(session.slot)} 훈련 수정
-              </button>)}
+            <PlanSessionGuidance prescriptionCalendar sessionProgress={session => recorded.get(`${session.day}:${session.slot}`)} />
             <details className="active-plan__information">
               <summary>
-                <span><Info aria-hidden="true" size={17} />계획 정보와 유의사항</span>
+                <span><Info aria-hidden="true" size={17} />유의사항</span>
                 <ChevronDown aria-hidden="true" size={18} />
               </summary>
               <div className="active-plan__information-body">
@@ -407,6 +462,14 @@ export function ActivePlan({
                 <PlanRpeGuide />
               </div>
             </details>
+            {!pendingPain && !frameComplete && nextPlan}
+            </InfoDisclosure>
+            {futureTrainingEditor}
+            {futureTrainingEditor && onEditSession && activePlan.sessions.filter(session => todayIds.has(instantSessionId(session))
+              && session.role !== "REST" && !recorded.has(`${session.day}:${session.slot}`)).map(session => <button
+                type="button" className="plan-text-action" key={`edit-today:${session.day}:${session.slot}`} onClick={() => onEditSession(session)}>
+                <Pencil aria-hidden="true" size={16} />{sessionSlotLabel(session.slot)} 훈련 수정
+              </button>)}
           </>
         )}
         renderSessionAction={(session, leave) => {
@@ -440,7 +503,7 @@ export function ActivePlan({
             && returnedJournal.painCheckStatus === "NO_SIGNAL_REPORTED"
           return (
             <>
-              {detailedPrescription !== null && (
+              {detailedPrescription !== null && !executionBlocked && (
                 <details className="active-plan__execution-check">
                   <summary>
                     {current === undefined
@@ -512,6 +575,7 @@ export function ActivePlan({
                       ? "active-plan__journal-progress-action"
                       : undefined}
                     aria-pressed={current === progressState}
+                    disabled={writingProgress || !!pendingPain && (pendingPain.sessionDay !== session.day || pendingPain.sessionSlot !== session.slot)}
                     onClick={() => onProgress({
                       sessionDay: session.day,
                       sessionSlot: session.slot,
@@ -530,43 +594,7 @@ export function ActivePlan({
         }}
       />
       </div>
-      <CategoryDisclosure category="training" icon={RefreshCw} title={frameComplete ? "다음 계획 시작하기" : "다음 계획 준비"} defaultOpen={frameComplete}>
-      <div className="active-plan__continuity">
-        {frameComplete && hasPendingSuccessor ? (
-          <>
-            <button className="active-plan__next-primary" type="button" onClick={() => setShowActivationCheck(true)}>
-              선택한 다음 계획 시작하기
-            </button>
-            {showActivationCheck && (
-              <div
-                className="plan-adaptation__panel"
-                role="group"
-                aria-label="다음 계획 시작 전 몸 상태 확인"
-              >
-                <strong>지금 몸 상태를 다시 확인해 주세요</strong>
-                <button type="button" onClick={() => onActivateNextFrame("NO_KNOWN_RISK")}>
-                  통증 없고 몸 상태는 평소와 같아요
-                </button>
-                <button type="button" onClick={() => onActivateNextFrame("REVIEW_REQUIRED")}>
-                  통증·부상·몸 이상이 있거나 잘 모르겠어요
-                </button>
-              </div>
-            )}
-          </>
-        ) : state.activePlan.selectionActor !== "SELF" ? (
-          <p>이 계획은 지도자가 선택한 계획이에요. 연결된 지도자와 다음 계획을 확인해 주세요.</p>
-        ) : frameComplete ? (
-          <button className="active-plan__next-primary" type="button" onClick={onNextFrame}>
-            다음 계획안 만들기<ChevronRight aria-hidden="true" size={18} />
-          </button>
-        ) : (
-          <button type="button" disabled={!frameComplete} onClick={onNextFrame}>
-            현재 계획을 먼저 기록해 주세요
-          </button>
-        )}
-        {frameComplete && <PlanAdaptationFlow state={state} onPendingChange={setHasPendingSuccessor} onPrepareNextFrame={onNextFrame} />}
-      </div>
-      </CategoryDisclosure>
+      {!pendingPain && frameComplete && nextPlan}
     </section>
   )
 }

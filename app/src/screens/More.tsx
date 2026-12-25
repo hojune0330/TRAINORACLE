@@ -1,5 +1,6 @@
 import React from "react"
-import { ArrowLeft, BookOpen, Calculator, ChartNoAxesCombined, CircleHelp, CircleUserRound, Compass, DatabaseBackup, Flag, Gamepad2, Heart, Info, LibraryBig, MessageSquareText, NotebookPen, ScrollText, ShieldCheck, Sticker, Trash2, Watch } from "lucide-react"
+import { ArrowLeft, BookOpen, Calculator, CalendarDays, ChartNoAxesCombined, CircleHelp, CircleUserRound, Compass, DatabaseBackup, Flag, Gamepad2, GraduationCap, Heart, Info, LibraryBig, MessageSquareText, NotebookPen, ScrollText, ShieldCheck, Sticker, Trash2, Trophy, Watch } from "lucide-react"
+import { InfoDisclosure } from "../components/InfoDisclosure"
 import { AppHeading } from "../components/AppHeading"
 import { MenuAction } from "../components/MenuAction"
 import { RunBtiLink } from "../components/RunBtiLink"
@@ -27,11 +28,16 @@ const VIEW_TITLES: Record<MoreView, string> = {
   connections: "기기 연동 상태",
 }
 
+/** Screens opened from the folded 관리 group. Coming back from one finds the group open. */
+const MANAGED_VIEWS: readonly (MoreView | null)[] = ["introduction", "account", "backup", "about"]
+
 export type MoreProps = {
   readonly ownerId?: string | null
   readonly onOpenJournalRecord?: OpenGarminJournalRecord
   readonly view?: MoreView
   readonly connectionOrigin?: MoreView
+  /** The screen just left, when the owner mounts each view afresh. */
+  readonly returnedFrom?: MoreView | null
   readonly onViewChange?: (view: MoreView) => void
   readonly onBack: () => void
   readonly onOpenMinji: () => void
@@ -60,6 +66,7 @@ export function More({
   onOpenJournalRecord,
   view,
   connectionOrigin: suppliedConnectionOrigin,
+  returnedFrom = null,
   onViewChange,
   onBack,
   onOpenMinji,
@@ -145,32 +152,34 @@ export function More({
         {activeView === "tools" && <>
         {onOpenAccount && <AccountEntryActions signedIn={Boolean(ownerId)} onOpenAccount={onOpenAccount} />}
         <AutomaticConnectionEntry illustrated onOpen={onOpenImport ?? (() => changeView("connections"))} />
-        {(onOpenMinigame || onOpenPaceCalculator) && <MenuGroup title="게임·페이스">
-          {onOpenMinigame && <MenuAction icon={Gamepad2} label="게임 라운지" illustration="running-game-announcement" onClick={onOpenMinigame} />}
-          {onOpenPaceCalculator && <MenuAction category="training" icon={Calculator} label="페이스 계산기" detail="거리와 기록으로 페이스·구간 시간 계산" illustration="pace-calculator-announcement" onClick={onOpenPaceCalculator} />}
-        </MenuGroup>}
-        <MenuGroup title="취향·꾸미기">
-          <RunBtiLink showSaved={false} />
+        <MenuGroup title="훈련">
+          {onOpenPlan && <MenuAction category="training" icon={CalendarDays} label="훈련 계획" onClick={onOpenPlan} />}
+          {onOpenRecords && <MenuAction category="record" icon={Flag} label="경기 기록 관리" short="경기 기록" onClick={onOpenRecords} />}
+          {onOpenPaceCalculator && <MenuAction category="training" icon={Calculator} label="페이스 계산기" onClick={onOpenPaceCalculator} />}
+          <MenuAction category="journal" icon={BookOpen} label="일지 예시 보기" short="일지 예시" onClick={onOpenMinji} />
+        </MenuGroup>
+        {(onOpenAnalysis || onOpenRunningProfile || onOpenRecordReading || onOpenOracleLibrary) && <MenuGroup title="분석">
+          {onOpenAnalysis && <MenuAction category="oracle" icon={ChartNoAxesCombined} label="운동 분석" onClick={onOpenAnalysis} />}
+          {onOpenRecordReading && <MenuAction category="oracle" icon={Trophy} label="최고기록 풀이" onClick={onOpenRecordReading} />}
           {onOpenRunningProfile && <MenuAction category="oracle" icon={Heart} label="러닝 취향" onClick={onOpenRunningProfile} />}
-          {onOpenRecordReading && <MenuAction category="oracle" icon={ChartNoAxesCombined} label="최고기록으로 풀이하기" onClick={onOpenRecordReading} />}
-          {onOpenRewards && <MenuAction category="journal" icon={NotebookPen} label="일지 꾸미기" onClick={onOpenRewards} />}
-          {onOpenOracleLibrary && <MenuAction category="oracle" icon={BookOpen} label="오라클 읽을거리" onClick={onOpenOracleLibrary} />}
-        </MenuGroup>
-        <InstallShortcutMenuEntry />
-        {onOpenRecords && <MenuGroup title="기록 도구">
-          {onOpenRecords && <MenuAction category="record" icon={Flag} label="경기 기록 추가·수정" onClick={onOpenRecords} />}
+          {onOpenOracleLibrary && <MenuAction category="oracle" icon={LibraryBig} label="오라클 읽을거리" short="읽을거리" onClick={onOpenOracleLibrary} />}
         </MenuGroup>}
-        <MenuGroup title="배우기">
-          <MenuAction category="journal" icon={BookOpen} label="일지 예시 보기" onClick={onOpenMinji} />
-          <MenuAction category="training" icon={CircleHelp} label="훈련 용어집·도움말" onClick={onOpenGuide} />
-          {onOpenContent && <MenuAction category="training" icon={BookOpen} label="훈련법 읽기" onClick={onOpenContent} />}
+        <MenuGroup title="놀이">
+          <RunBtiLink showSaved={false} />
+          {onOpenRewards && <MenuAction category="journal" icon={NotebookPen} label="일지 꾸미기" onClick={onOpenRewards} />}
+          {onOpenMinigame && <MenuAction icon={Gamepad2} label="게임 라운지" onClick={onOpenMinigame} />}
         </MenuGroup>
-        <MenuGroup title="관리">
+        <MenuGroup title="배우기">
+          <MenuAction category="training" icon={CircleHelp} label="훈련 용어집·도움말" short="용어집" onClick={onOpenGuide} />
+          {onOpenContent && <MenuAction category="training" icon={GraduationCap} label="훈련법 읽기" short="훈련법" onClick={onOpenContent} />}
+        </MenuGroup>
+        <InfoDisclosure purpose="actions" title="관리" className="more-screen__manage" defaultOpen={MANAGED_VIEWS.includes(previousView.current ?? returnedFrom)}><MenuGroup title="관리">
           <MenuAction icon={Compass} label={VIEW_TITLES.introduction} onClick={() => changeView("introduction")} />
           <MenuAction icon={CircleUserRound} label={accountTitle} onClick={() => changeView("account")} />
-          <MenuAction icon={DatabaseBackup} label={VIEW_TITLES.backup} onClick={() => changeView("backup")} />
-          <MenuAction icon={Info} label={VIEW_TITLES.about} onClick={() => changeView("about")} />
-        </MenuGroup>
+          <MenuAction icon={DatabaseBackup} label={VIEW_TITLES.backup} short="백업" onClick={() => changeView("backup")} />
+          <InstallShortcutMenuEntry />
+          <MenuAction icon={Info} label={VIEW_TITLES.about} short="개인정보" onClick={() => changeView("about")} />
+        </MenuGroup></InfoDisclosure>
         </>}
         {activeView === "connections" && <DeviceConnections ownerId={ownerId} onOpenAccount={onOpenAccount} onOpenJournalRecord={onOpenJournalRecord} onOpenImport={onOpenFileImport ?? onOpenImport} />}
         {activeView === "introduction" && <AppIntroduction

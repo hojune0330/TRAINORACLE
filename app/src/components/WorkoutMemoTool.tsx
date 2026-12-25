@@ -207,7 +207,8 @@ function WorkoutMemoExporter({ session, date, state = "PREVIEW", reviewedExplana
     </div>
     <div id={panelId} hidden={!open}>
     {open && <div className="workout-memo-tool__body">
-      <WorkoutMemoSheet memo={presentation} paper={paper} stamp={stamp} hideDate={hideDate} onExplanationToggle={setExplanationOpen} />
+      <WorkoutMemoSheet memo={presentation} paper={paper} stamp={stamp} hideDate={hideDate}
+        compactReader={!!reading && group === "brief" && !exporting} onExplanationToggle={setExplanationOpen} />
       {reading && group === "brief" && primaryAction && <div className="plan-session-record-action">{primaryAction}</div>}
       {visualGuide && <VisualTrainingGuide key={group} guide={visualGuide} disabled={busy || exporting}
         initiallyExpanded={group === "detail"} />}

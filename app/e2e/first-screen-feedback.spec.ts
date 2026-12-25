@@ -1,4 +1,6 @@
 import { expect, test } from "@playwright/test"
+import { openFold } from "./fold"
+import { firstQuestion, openHomeWithOneRun } from "./home"
 
 test.use({ serviceWorkers: "block" })
 
@@ -45,8 +47,47 @@ test("keeps the welcome home clear and usable on narrow phones", async ({ page }
     })).toBeVisible()
     await expect(page.getByText("모든 데이터는 이 기기에만 저장돼요.")).toHaveCount(0)
     await expect(page.getByRole("navigation", { name: "주 탭" })).toBeVisible()
+    // One question, its seven answers and one other start, all on the first view. The rest waits in the tabs and More.
+    const answers = firstQuestion(page).getByRole("button")
+    await expect(answers).toHaveText(["5km", "10km", "하프", "마라톤", "800m", "1500m", "3000m"])
+    for (const answer of await answers.all()) {
+      await expect(answer).toBeInViewport({ ratio: 1 })
+      expect((await answer.boundingBox())!.height).toBeGreaterThanOrEqual(44)
+    }
+    const record = page.getByRole("button", { name: "운동 내용도 기록하기", exact: true })
+    await expect(record).toBeInViewport({ ratio: 1 })
+    expect((await record.boundingBox())!.height).toBeGreaterThanOrEqual(52)
+    const region = page.locator(".app-scroll-region")
+    await expect(region.locator("button:visible, a[href]:visible, summary:visible, textarea:visible")).toHaveCount(10)
+    expect(await region.evaluate(el => el.scrollHeight <= el.clientHeight)).toBe(true)
+    await expect(page.getByRole("region", { name: "오라클 · 예시 결과", exact: true })).toHaveCount(0)
+    await expect(page.getByRole("button", { name: "일지 예시 보기", exact: true })).toHaveCount(0)
+    await expect(page.getByRole("region", { name: "더 살펴보기", exact: true })).toHaveCount(0)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+    await page.screenshot({
+      path: testInfo.outputPath(`first-screen-${viewport.width}x${viewport.height}.png`),
+      fullPage: true,
+    })
+  }
+
+  await page.getByRole("button", { name: "운동 내용도 기록하기", exact: true }).click()
+  await expect(page.getByRole("heading", { name: "오늘 운동은 어떻게 됐나요?" })).toBeVisible()
+  await expect(page.getByRole("button", { name: "← 뒤로" })).toBeInViewport()
+  await page.getByRole("button", { name: "← 뒤로", exact: true }).click()
+  await expect(firstQuestion(page)).toBeVisible()
+})
+
+test("keeps the working home clear and usable on narrow phones once a run exists", async ({ page }, testInfo) => {
+  for (const viewport of [{ width: 320, height: 568 }, { width: 375, height: 667 }]) {
+    await page.setViewportSize(viewport)
+    await openHomeWithOneRun(page)
     const homeMemo = page.getByRole("textbox", { name: "오늘의 메모", exact: true })
-    await expect(homeMemo).not.toHaveAttribute("placeholder", /.+/)
+    await expect(homeMemo).toHaveAttribute("placeholder", "오늘의 메모 쓰기")
+    await expect(page.getByRole("radio", { name: "나만의 메모" })).toBeHidden()
+    await homeMemo.click()
+    await expect(page.getByRole("radio", { name: "나만의 메모" })).toBeVisible()
+    await expect(homeMemo).toHaveAttribute("placeholder", "오늘 몸은 어땠나요?")
+    await expect(homeMemo).toHaveValue("")
     await expect(homeMemo).toBeInViewport({ ratio: 1 })
     const writeWorkout = page.getByRole("button", { name: "운동 내용도 기록하기", exact: true })
     await writeWorkout.scrollIntoViewIfNeeded()
@@ -62,7 +103,7 @@ test("keeps the welcome home clear and usable on narrow phones", async ({ page }
     }
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
     await page.screenshot({
-      path: testInfo.outputPath(`first-screen-${viewport.width}x${viewport.height}.png`),
+      path: testInfo.outputPath(`working-home-${viewport.width}x${viewport.height}.png`),
       fullPage: true,
     })
   }
@@ -78,10 +119,15 @@ test("keeps the welcome home clear and usable on narrow phones", async ({ page }
   await page.getByRole("navigation", { name: "주 탭" }).getByRole("button", { name: "기록하기" }).click()
   const heading = page.getByRole("heading", { name: "무엇을 기록할까요?" })
   await expect(heading).toBeFocused()
-  await expect(page.getByRole("button", { name: /경기 기록.*경기 전후 기록·컨디션/u })).toBeInViewport()
+  await expect(page.getByRole("button", { name: /^컨디션 메모$/u })).toBeInViewport()
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
   await expect(page.getByRole("button", { name: "← 뒤로" })).toBeInViewport()
   await page.screenshot({ path: testInfo.outputPath("record-choice-375x667.png"), fullPage: true })
+  await page.getByRole("button", { name: "직접 기록하기", exact: true }).click()
+  await expect(page.getByRole("heading", { name: "어떻게 기록할까요?" })).toBeFocused()
+  await expect(page.getByRole("button", { name: /^대회 기록$/u })).toBeInViewport()
+  await expect(page.getByRole("button", { name: "← 뒤로" })).toBeInViewport()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
 })
 
 test("shows a returning athlete's latest entry before the decoration studio", async ({ page }, testInfo) => {
@@ -138,6 +184,7 @@ test("opens the closed feedback state from the More entry", async ({ page }) => 
   await page.goto("/")
 
   await page.getByRole("button", { name: "더보기", exact: true }).click()
+  await openFold(page, "관리")
   await page.getByRole("button", { name: "앱 정보·개인정보·문의" }).click()
   await expect(page.getByRole("button", { name: "문의 게시판", exact: true })).toContainText("준비 중")
 

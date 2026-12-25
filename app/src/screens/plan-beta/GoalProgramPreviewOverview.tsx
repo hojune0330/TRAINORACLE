@@ -7,6 +7,7 @@ import { tenKGoalPaceLabel } from "../../domain/goal-program-calendar"
 import { buildWorkoutVisualGuide } from "../../domain/workout-visual-guide"
 import type { WorkoutMemoContext } from "../../domain/workout-memo"
 import { VisualTrainingGuide } from "../../components/VisualTrainingGuide"
+import { InfoDisclosure } from "../../components/InfoDisclosure"
 import { EXPERIENCE_LABELS, EXECUTION_STOP_CUE, formatTrainingSeconds, sessionLabel } from "./labels"
 import { projectInstantExecutionSteps } from "./instant-plan-today"
 import "./goal-program-preview.css"
@@ -28,16 +29,15 @@ export function GoalProgramPreviewOverview({ source, disabled = false, onEditSch
   const easy = workouts.filter(day => day.session.role === "EASY").length
   const rest = source.days.filter(day => day.session.role === "REST").length
   return <section className="goal-preview" aria-label="계획 구성">
-    <div className="goal-preview__topline"><span>{status}</span><span>{source.window.startDate} ~ {shortDate(source.window.endDate)}</span></div>
-    <p className="goal-preview__summary"><strong>훈련 {workouts.length}회</strong><span>주요 {quality}회 · 쉬운 훈련 {easy}회 · 휴식 {rest}일</span></p>
-    <div className="goal-preview__conditions">
+    <div className="goal-preview__topline"><span>{status}</span><strong>훈련 {workouts.length}회</strong></div>
+    {onEditSchedule && <button type="button" data-goal-edit="schedule" className="goal-preview__edit" onClick={onEditSchedule} disabled={disabled}>훈련 횟수 바꾸기</button>}
+    {onEditBasis && <button type="button" data-goal-edit="basis" className="goal-preview__edit" onClick={onEditBasis} disabled={disabled}>훈련 방식 바꾸기</button>}
+    <details className="goal-program__details goal-preview__reason"><summary>계획을 만든 기준</summary>
+      <p>{source.window.startDate} ~ {shortDate(source.window.endDate)}</p>
+      <p>주요 {quality}회, 쉬운 훈련 {easy}회, 휴식 {rest}일</p>
       <p>9.5일마다 {source.inputs.availableDayCount === "EVERY_DAY" ? "매일" : source.inputs.availableDayCount + "일 훈련"}
         {scheduleOrigin === "DEFAULT" && <span className="goal-preview__origin">훈련일 기본값</span>}</p>
-      {onEditSchedule && <button type="button" data-goal-edit="schedule" className="goal-preview__edit" onClick={onEditSchedule} disabled={disabled}><SlidersHorizontal size={16} aria-hidden="true" />훈련 횟수 바꾸기</button>}
-    </div>
-    <div className="goal-preview__conditions"><p>{source.inputs.goalPaceConfirmed ? "목표 속도 · 1km " + tenKGoalPaceLabel(source.goalMinutes).replace("/km", "") : "시간·힘든 정도 기준"}</p>
-      {onEditBasis && <button type="button" data-goal-edit="basis" className="goal-preview__edit" onClick={onEditBasis} disabled={disabled}>훈련 방식 바꾸기</button>}</div>
-    <details className="goal-program__details goal-preview__reason"><summary>계획을 만든 기준</summary>
+      <p>{source.inputs.goalPaceConfirmed ? "목표 속도 1km " + tenKGoalPaceLabel(source.goalMinutes).replace("/km", "") : "시간과 힘든 정도 기준"}</p>
       <p>선택한 경험 · {EXPERIENCE_LABELS[source.inputs.experienceBand].title}</p>
       <p>달리기 경험과 훈련할 날 수에 맞춰 기존 훈련 구성을 배치했어요. 한 달 기본 훈련은 9.5일씩 세 번이며 하루 최대 한 번 달려요.</p>
       <p>{scheduleOrigin === "DEFAULT" ? "훈련일은 처음 설정된 3일이에요. 개인에게 필요한 횟수를 계산한 값은 아니에요." : scheduleOrigin === "USER" ? "훈련할 날 수는 직접 선택한 값이에요." : "이 훈련표를 만들 때 사용한 설정이에요. 이전 값이 직접 선택인지 기본값인지는 확인할 수 없어요."}</p>
@@ -70,7 +70,7 @@ export function GoalProgramSession({ session, date, label, disabled = false, ste
     {binding && !calculation ? <p role="alert">이 훈련의 구간을 확인하지 못했어요. 확인되지 않은 시간이나 속도는 표시하지 않아요.</p> : guide ? <>
       <VisualTrainingGuide guide={guide} selectedIndex={stepIndex} onSelect={onStepChange} disabled={disabled} />
       {calculation?.steps.some(step => step.targetModel === "GOAL_RACE_REFERENCE" || step.targetModel === "ACTUAL_RACE_REFERENCE") && <p className="goal-preview__caption">힘들면 속도를 낮추거나 중단하세요. 실제 힘든 정도(RPE)는 따로 기록해요.</p>}
-      <p className="goal-preview__caption">{EXECUTION_STOP_CUE}</p>
+      <InfoDisclosure title="운동 중 주의할 점"><p>{EXECUTION_STOP_CUE}</p></InfoDisclosure>
     </> : <>
       {session.prescription.kind === "RPE_TIME_RANGE" && session.role === "QUALITY" && <p>시간·힘든 정도 안내예요. 반복 횟수와 회복 시간은 아직 정하지 않았어요. 총 시간을 계속 강하게 달리는 시간으로 쓰지 마세요.</p>}
       {projectInstantExecutionSteps(session).map((step, index) => <p key={index}><strong>{step.label}</strong> · {step.instruction}</p>)}

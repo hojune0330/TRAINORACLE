@@ -29,15 +29,6 @@ export function useHomeIntroduction(eligible: boolean) {
   return { expanded, dismiss }
 }
 
-export function HomeIdentityArtwork({ size = 48 }: { readonly size?: 48 | 64 }) {
-  const [imageFailed, setImageFailed] = useState(false)
-  if (imageFailed) return null
-  return <img className="home-hub__identity-art"
-    src={`${import.meta.env.BASE_URL || "/"}illustrations/training-analysis-plan-v1.webp`}
-    width={size} height={size} alt="" aria-hidden="true" decoding="async" draggable={false}
-    onError={() => setImageFailed(true)} />
-}
-
 /** A one-time, optional line after today's actions, never an opening gate or result. */
 export function HomeIntroduction({ onDismiss }: { readonly onDismiss: () => void }) {
   return <section className="home-hub__introduction" aria-label="앱 소개">

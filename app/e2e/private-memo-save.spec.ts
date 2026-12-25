@@ -3,6 +3,7 @@ import { expect, test } from "@playwright/test"
 test("typing a private memo keeps the textarea above the memo task action", async ({ page }) => {
   await page.goto("/?app=1&uitest=1")
   await page.getByRole("button", { name: "기록하기", exact: true }).click()
+  await page.getByRole("button", { name: "직접 기록하기", exact: true }).click()
   await page.getByTestId("entry-choice-race").click()
   await page.getByRole("button", { name: "메모 추가", exact: true }).click()
   await page.getByRole("radio", { name: "나만의 메모" }).check()
@@ -24,6 +25,7 @@ test("typing a private memo keeps the textarea above the memo task action", asyn
 test("prepares encryption without leaving the race form and saves without plaintext storage", async ({ page }, testInfo) => {
   await page.goto("/?app=1&uitest=1")
   await page.getByRole("button", { name: "기록하기", exact: true }).click()
+  await page.getByRole("button", { name: "직접 기록하기", exact: true }).click()
   await page.getByTestId("entry-choice-race").click()
   await page.getByRole("button", { name: "메모 추가", exact: true }).click()
   await page.getByRole("radio", { name: "나만의 메모" }).check()
@@ -55,6 +57,7 @@ test("prepares encryption without leaving the race form and saves without plaint
   expect(result.overflow).toBe(false)
   await page.getByRole("region", { name: "오늘 기록을 남겼어요.", exact: true }).getByRole("button", { name: "닫기", exact: true }).click()
   await page.getByRole("button", { name: "기록하기", exact: true }).click()
+  await page.getByRole("button", { name: "직접 기록하기", exact: true }).click()
   await page.getByTestId("entry-choice-race").click()
   await page.getByRole("button", { name: "긴장도 6", exact: true }).click()
   await page.getByRole("button", { name: "메모 추가", exact: true }).click()

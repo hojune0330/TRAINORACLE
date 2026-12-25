@@ -21,7 +21,10 @@ export async function prepareCurrentExecutionReplan(entryId: string, today: stri
     if (scope && !online) return { kind: "blocked", message: "계정 저장 연결이 필요해요. 기기 저장으로 바꾸지 않아요." }
     if (online && !await ensureAccountPlanHistory()) return { kind: "blocked", message: "계정의 계획과 기록을 불러온 뒤 다시 시도해 주세요." }
     const state = loadVersionedPlanBetaState(), read = loadEntriesForPlanSafety()
-    if (evaluatePlanSafety("NO_KNOWN_RISK", new Date()).kind === "blocked") return { kind: "blocked", message: "몸 상태나 기록 확인이 먼저예요. 통증 확인 절차를 진행해 주세요." }
+    const safety = evaluatePlanSafety("NO_KNOWN_RISK", new Date())
+    if (safety.kind === "blocked") return { kind: "blocked", message: safety.code === "CYCLE_EVIDENCE_UNAVAILABLE"
+      ? "이전 훈련 기록을 확인하지 못했어요. 기록을 불러온 뒤 다시 시도해 주세요."
+      : "몸 상태나 기록 확인이 먼저예요. 통증 확인 절차를 진행해 주세요." }
     if (state?.version !== 3) return { kind: "blocked", message: "이 계획은 별도 조정 형식이에요. 기존 상세 훈련을 보존하기 위해 자동 일정 변경은 아직 지원하지 않아요." }
     if (read.status !== "complete") return { kind: "blocked", message: "아직 불러오지 못한 기록이 있어요. 기록 동기화 후 다시 확인해 주세요." }
     const versions = online ? currentConfirmedAccountJournalVersions() : null

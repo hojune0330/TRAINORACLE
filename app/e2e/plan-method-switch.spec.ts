@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test"
-import { completeDetailedPlan, openPlanOptions, openPlanRefinement } from "./plan-flow"
+import { completeDetailedPlan, openPlanOptions, openPlanRefinement, openPlanChanges } from "./plan-flow"
 import { undersizedInteractiveTargets } from "./touch-audit"
 
 test.use({ serviceWorkers: "block" })
@@ -27,6 +27,7 @@ test("switches method in place and saves only the reconfirmed prescription", asy
   // The retired support-catalog component has its own contract tests; this
   // browser journey covers the live method picker and saved prescription.
   await page.getByRole("button", { name: /시간·힘든 정도로 받기/u }).click()
+  await openPlanChanges(page)
   const purposeEntries = page.getByRole("group", { name: "계획 확인·변경" })
   const showPurpose = async (name: "훈련 조절" | "일정·운동 시간" | "추천 근거") => {
     const entry = purposeEntries.getByRole("button", { name, exact: true })

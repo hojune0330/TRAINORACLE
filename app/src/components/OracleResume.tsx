@@ -28,7 +28,7 @@ export function OracleResume({ onOpenTopic, compact = false }: {
   const athleteRecords = useAthleteRecordsSnapshot()
   const history = usePlanEvidenceHistory(false)
   const currentFingerprints: Partial<Record<OracleTopicId, string | null>> = {}
-  if (snapshot.status === "ready" && snapshot.state.savedTopicIds.length > 0) {
+  if (history.canRead && snapshot.status === "ready" && snapshot.state.savedTopicIds.length > 0) {
     const inputs = { entries: loadEntries(), planState: loadPlanBetaState(), planHistory: history.history, athleteRecords: athleteRecords.records, today: todayISO() }
     for (const topicId of snapshot.state.savedTopicIds) currentFingerprints[topicId] = !history.journalReadComplete && (topicId === "focus" || topicId === "priority")
       || athleteRecords.status !== "READY" && topicId === "level"

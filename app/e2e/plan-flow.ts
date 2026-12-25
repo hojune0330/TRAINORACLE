@@ -7,10 +7,17 @@ export async function selectNineDayProjection(page: Page): Promise<void> {
   await page.getByRole("button", { name: /^9일 계획 받기/u }).click()
 }
 
+/** The plan opens on its start decision. Changing or studying it waits behind one line. */
+export async function openPlanChanges(page: Page): Promise<void> {
+  const more = page.locator("details.instant-plan__more")
+  if (await more.count() && await more.getAttribute("open") === null) await more.locator(":scope > summary").click()
+}
+
 export async function openPlanRefinement(page: Page, label: string): Promise<void> {
   const purposeLabel = ["운동할 날", "달력 길이", "시간대", "하루 두 번", "대회 날짜"].includes(label)
     ? "일정·운동 시간"
     : "훈련 조절"
+  await openPlanChanges(page)
   const purposeEntry = page.getByRole("group", { name: "계획 확인·변경" })
     .getByRole("button", { name: purposeLabel, exact: true })
   if (await purposeEntry.count()) {
@@ -81,6 +88,7 @@ export async function completeDetailedPlan(page: Page, options: {
 }
 
 export async function openPlanOptions(page: Page, expandA = false): Promise<void> {
+  await openPlanChanges(page)
   const purposeEntry = page.getByRole("group", { name: "계획 확인·변경" })
     .getByRole("button", { name: "일정·운동 시간", exact: true })
   if (await purposeEntry.count()) {

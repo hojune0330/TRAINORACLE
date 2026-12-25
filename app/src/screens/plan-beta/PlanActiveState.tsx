@@ -1,6 +1,7 @@
 import React from "react"
 import { readMatchingPendingSuccessor } from "../../domain/plan-adaptation-store"
 import { planErrorMessage } from "./plan-feedback"
+import { safetyUnavailableReason } from "./instant-plan-today-context"
 import {
   readPlanBetaStateFromStorage,
   savePlanProgressWithLock,
@@ -32,6 +33,8 @@ import type { PlanCloudPersistenceState } from "../../domain/account/plan-cloud-
 import { ActivePlanEditHub, type ActivePlanEditIntent } from "./ActivePlanEditHub"
 import { ActivePlanSessionEditor } from "./ActivePlanSessionEditor"
 import { ActivePlanRebuildEditor } from "./ActivePlanRebuildEditor"
+import { nextFrameWindow } from "../../domain/plan-schedule"
+import { sameStoredContent } from "../../domain/plan-beta-schema"
 import { loadEntriesForPlanSafety } from "../../domain/journal-store"
 import { listPermittedActivePlanEditTargets } from "../../domain/active-plan-edit"
 import { prepareCurrentActivePlanEdit, applyActivePlanEdit, type ActivePlanEditSelection } from "../../domain/active-plan-edit-store"
@@ -44,6 +47,8 @@ import type { InstantPlanUnavailableReason } from "../../domain/instant-plan-con
 import { useLocalToday } from "../../hooks/useLocalToday"
 import { accountPlansEnabled } from "../../domain/account/account-plan-service"
 import { ensureAccountPlanHistory } from "../../domain/account/account-plan-domain"
+import { canRequestCoachHistory, useCoachHistoryAllowed } from "../../hooks/useCoachingRead"
+import { captureCoachScope } from "../../domain/coach-scope"
 import { loadVersionedPlanBetaState } from "../../domain/plan-beta-store"
 
 type PersistenceRetry =
@@ -77,7 +82,7 @@ export function PlanActiveState({
   readonly celebrateOnMount?: boolean
   readonly executionFeedback?: PlanExecutionFeedback
   readonly onStateChange: (state: PlanBetaState, feedback?: PlanExecutionFeedback) => void
-  readonly onPrepareNextFrame: (predecessor: PlanBetaStateV3) => void
+  readonly onPrepareNextFrame: (predecessor: PlanBetaStateV3, confirmedContinuation?: string) => void
   readonly onWritePlannedSessionLog?: (draft: PlannedSessionLogDraft) => void
   readonly onManagePaceRecords?: () => void
   /** Presentation only: hide unrelated tools while the existing editor is open. */
@@ -87,6 +92,8 @@ export function PlanActiveState({
   const [error, setError] = React.useState<string | null>(null)
   const { records } = useEligibleAccountPaceRecords()
   const [retry, setRetry] = React.useState<PersistenceRetry | null>(null)
+  const [writingProgress, setWritingProgress] = React.useState(false)
+  const [pendingPain, setPendingPain] = React.useState<StoredPlanProgress | null>(null)
   const [executionMessage, setExecutionMessage] = React.useState<string | null>(null)
   React.useEffect(() => {
     if (executionFeedback
@@ -107,7 +114,6 @@ export function PlanActiveState({
   }, [celebrateOnMount])
   const editingChangeRef = React.useRef(onEditingChange)
   editingChangeRef.current = onEditingChange
-  React.useLayoutEffect(() => { editingChangeRef.current?.(editing !== null) }, [editing])
   React.useLayoutEffect(() => () => editingChangeRef.current?.(false), [])
   const [editTarget, setEditTarget] = React.useState<{ day: number; slot: "AM" | "PM" } | undefined>()
   const editHeading = React.useRef<HTMLDivElement>(null)
@@ -130,7 +136,10 @@ export function PlanActiveState({
     wasEditing.current = editing !== null
   }, [editing])
   React.useEffect(() => {
-    const unsubscribe = onLocalJournalScopeChange(() => { setEditing(null); setEditTarget(undefined); refreshEditContext() })
+    const unsubscribe = onLocalJournalScopeChange(() => {
+      setEditing(null); setEditTarget(undefined); setPendingPain(null); setWritingProgress(false)
+      setError(null); setRetry(null); setExecutionMessage(null); refreshEditContext()
+    })
     const events = [LOCAL_JOURNALS_CHANGED, "trainoracle:account-journals-changed", "storage", "focus"]
     events.forEach(event => window.addEventListener(event, refreshEditContext))
     return () => { unsubscribe(); events.forEach(event => window.removeEventListener(event, refreshEditContext)) }
@@ -161,12 +170,20 @@ export function PlanActiveState({
   }
 
   const saveProgress = async (progress: StoredPlanProgress) => {
+    if (writingProgress || !localAccountScopeIsCurrent(renderOwner) || renderScopeGeneration !== localJournalScopeGeneration()) return
+    if (pendingPain && (pendingPain.sessionDay !== progress.sessionDay || pendingPain.sessionSlot !== progress.sessionSlot)) return
     setExecutionMessage(null)
     if (state.version !== 3) {
       setError("이전 계획은 내용만 확인할 수 있어요. 새 계획을 만들어 진행을 기록해 주세요.")
       return
     }
+    // A lost write is not a negative answer. Only saving this slot (including a correction) resolves the hold.
+    if (progress.state === "PAIN_CHECKIN") setPendingPain(progress)
+    setWritingProgress(true)
+    setRetry(null)
     const result = await savePlanProgressWithLock(state.activePlan.candidateId, progress)
+    if (!localAccountScopeIsCurrent(renderOwner) || renderScopeGeneration !== localJournalScopeGeneration()) return
+    setWritingProgress(false)
     if (result.kind === "failed") {
       setError(result.rollbackComplete
         ? "계획을 이 기기에 저장하지 못했어요. 화면은 바뀌지 않았고 다시 시도할 수 있어요."
@@ -189,15 +206,63 @@ export function PlanActiveState({
     }
     setError(null)
     setRetry(null)
+    setPendingPain(null)
     onStateChange(result.state)
   }
 
-  const startNextFrame = () => {
+  const mayLoadHistory = useCoachHistoryAllowed()
+  const preparing = React.useRef<symbol | null>(null)
+  const [loadingHistory, setLoadingHistory] = React.useState(false)
+  const [gap, setGap] = React.useState<{ key: string; lastDay: string } | null>(null)
+  const gapQuestion = React.useRef<HTMLHeadingElement>(null)
+  const choosingNext = gap !== null && mayLoadHistory && state.version === 3
+  const returnToNext = React.useRef(false)
+  React.useLayoutEffect(() => {
+    editingChangeRef.current?.(editing !== null || choosingNext)
+    if (choosingNext) gapQuestion.current?.focus()
+    else if (returnToNext.current) {
+      returnToNext.current = false
+      editHeading.current?.querySelector<HTMLElement>(".active-plan__next-primary")?.focus()
+    }
+  }, [editing, choosingNext])
+  React.useLayoutEffect(() => {
+    setGap(null)
+    setLoadingHistory(false)
+    return () => { preparing.current = null }
+  }, [state, mayLoadHistory, editing])
+
+  const startNextFrame = async (confirmed?: string) => {
+    if (preparing.current || pendingPain) return
     setExecutionMessage(null)
-    const current = readPlanBetaStateFromStorage()
     setRetry(null)
+    if (!mayLoadHistory || !canRequestCoachHistory()) {
+      setError(planErrorMessage("COACH_ACCESS_REQUIRED"))
+      return
+    }
+    // The primary shortcut can bypass the cycle review. Hydrate before issuing
+    // the preview so its own first history fetch cannot revoke its write guard.
+    if (accountPlansEnabled()) {
+      const nonce = Symbol(), generation = localJournalScopeGeneration()
+      preparing.current = nonce
+      setError(null)
+      setLoadingHistory(true)
+      const loaded = await ensureAccountPlanHistory().catch(() => false)
+      if (preparing.current !== nonce) return
+      preparing.current = null
+      setLoadingHistory(false)
+      if (generation !== localJournalScopeGeneration() || !canRequestCoachHistory()) return
+      if (!loaded) {
+        setError("이전 계획을 불러오지 못했어요. 다음 계획 만들기를 다시 눌러 주세요.")
+        return
+      }
+    }
+    if (!captureCoachScope()) {
+      setError(planErrorMessage("COACH_ACCESS_REQUIRED"))
+      return
+    }
+    const current = readPlanBetaStateFromStorage()
     if (current.kind !== "loaded" || current.state.version !== 3
-        || JSON.stringify(current.state) !== JSON.stringify(state)) {
+        || !sameStoredContent(current.state, state)) {
       setError("현재 계획이 바뀌었거나 읽을 수 없어요. 계획을 다시 연 뒤 계속해 주세요.")
       return
     }
@@ -220,10 +285,17 @@ export function PlanActiveState({
       return
     }
     setError(null)
-    onPrepareNextFrame(current.state)
+    const next = nextFrameWindow(current.state, todayISO())
+    if (next.continuedKey && next.continuedKey !== confirmed) {
+      setGap({ key: next.continuedKey, lastDay: next.lastDay })
+      return
+    }
+    if (next.continuedKey) onPrepareNextFrame(current.state, next.continuedKey)
+    else onPrepareNextFrame(current.state)
   }
 
   const activateNextFrame = async (nextCurrentCheck: PlanCurrentCheck) => {
+    if (pendingPain) return
     const openingOwner = localAccountScopeSnapshot()
     const openingScopeGeneration = localJournalScopeGeneration()
     setExecutionMessage(null)
@@ -285,18 +357,59 @@ export function PlanActiveState({
     onWritePlannedSessionLog?.(draft)
   }
 
+  const readExecutionState = React.useCallback(() => {
+    if (!localAccountScopeIsCurrent(renderOwner) || renderScopeGeneration !== localJournalScopeGeneration()) return null
+    const read = readPlanBetaStateFromStorage()
+    return read.kind === "loaded" ? read.state : null
+  }, [renderOwner, renderScopeGeneration])
+
+  const sameExecutionPlan = React.useCallback(() => {
+    const saved = readExecutionState()
+    const pain = saved?.progress.some(row => row.state === "PAIN_CHECKIN")
+    if (saved && !pain && sameStoredContent(saved, state)) return true
+    setExecutionMessage(null)
+    setExecutionBlocked(true)
+    setExecutionUnavailableReason(pain ? "PAIN_PROGRESS" : "EXECUTION_REVIEW")
+    return false
+  }, [readExecutionState, state])
+
+  React.useEffect(() => {
+    if (!state.activePlan.sessions.some(s => s.prescription.kind === "PACE_TARGET")) return
+    // Focus also covers a suspended tab that missed a storage event.
+    const recheck = () => { setExecutionMessage(null); sameExecutionPlan() }
+    window.addEventListener("focus", recheck)
+    return () => window.removeEventListener("focus", recheck)
+  }, [sameExecutionPlan, state])
+
+  const reloadForExecution = () => {
+    if (pendingPain) return
+    const saved = readExecutionState()
+    if (!saved) {
+      setError("저장된 계획을 아직 읽을 수 없어요. 잠시 후 다시 확인해 주세요.")
+      return
+    }
+    // Reloading restores the check, never a previous permission to start.
+    setError(null)
+    setExecutionMessage(null)
+    setExecutionBlocked(false)
+    setExecutionUnavailableReason(undefined)
+    onStateChange(saved)
+  }
+
   const checkDetailedExecution = (
     prescription: StoredPaceTargetPrescription,
     operation: "START" | "RESTART",
     currentCheck: PlanCurrentCheck,
   ) => {
+    if (pendingPain || !sameExecutionPlan()) return
     const evaluatedAt = new Date()
     const safety = evaluatePlanSafety(currentCheck, evaluatedAt)
     if (safety.kind === "blocked") {
       setExecutionBlocked(true)
-      setExecutionUnavailableReason(safety.code === "CURRENT_CHECK_REQUIRES_REVIEW" ? "CURRENT_BODY_REVIEW"
-        : loadEntriesForPlanSafety().status === "complete" ? "JOURNAL_REVIEW" : "JOURNAL_UNREADABLE")
-      setExecutionMessage("지금은 상세 세션을 시작하지 않아요. 몸 상태를 먼저 직접 확인해 주세요.")
+      const reason = safetyUnavailableReason(safety)
+      setExecutionUnavailableReason(reason)
+      setExecutionMessage(reason === "JOURNAL_UNREADABLE" ? planErrorMessage("CYCLE_EVIDENCE_UNAVAILABLE")
+        : "지금은 상세 세션을 시작하지 않아요. 몸 상태를 먼저 직접 확인해 주세요.")
       return
     }
     const authority = recheckStoredDetailedPrescriptionAuthority({
@@ -312,6 +425,19 @@ export function PlanActiveState({
       : "현재 승인 상태에서 상세 세션을 시작하지 않아요. 저장된 계획은 그대로 유지됩니다.")
   }
 
+  if (choosingNext) return (
+    <section className="active-plan-edit-hub" aria-labelledby="coach-gap-title">
+      <h2 id="coach-gap-title" tabIndex={-1} ref={gapQuestion}>지난 계획이 끝난 뒤에도 훈련을 이어왔나요?</h2>
+      <p>{gap.lastDay}까지의 기록을 다음 계획에 쓸지 정할게요.</p>
+      <button type="button" className="instant-plan__button" disabled={loadingHistory}
+        onClick={() => void startNextFrame(gap.key)}>비슷한 양으로 계속 뛰었어요</button>
+      <button type="button" className="plan-text-action" disabled={loadingHistory}
+        onClick={() => { setGap(null); setEditing("new-plan") }}>쉬었거나 훈련량이 달라졌어요. 새로 짤게요</button>
+      <button type="button" className="plan-text-action" disabled={loadingHistory}
+        onClick={() => { returnToNext.current = true; setGap(null); setError(null) }}>현재 계획으로 돌아가기</button>
+      {error && <p role="alert">{error}</p>}
+    </section>
+  )
   return (
     <div ref={editHeading}>
       {editing === "new-plan" && state.version === 3 ? <ActivePlanRebuildEditor state={state} onCancel={closeEditor} onApplied={editApplied} onManageRecords={onManagePaceRecords} />
@@ -341,6 +467,8 @@ export function PlanActiveState({
         showCreatedCelebration={celebrateOnMount && !creationCelebrationConsumed}
         onCreatedCelebrationConsumed={consumeCreationCelebration}
         onProgress={saveProgress}
+        writingProgress={writingProgress}
+        pendingPain={pendingPain}
         onNextFrame={() => void startNextFrame()}
         onActivateNextFrame={(nextCurrentCheck) => void activateNextFrame(nextCurrentCheck)}
         onCheckDetailedExecution={checkDetailedExecution}
@@ -349,15 +477,22 @@ export function PlanActiveState({
         executionMessage={executionMessage}
         executionBlocked={executionBlocked}
         executionUnavailableReason={executionUnavailableReason}
-        saveNotice={error !== null ? <div className="plan-inline-error" role="alert">
+        onReloadForExecution={reloadForExecution}
+        saveNotice={pendingPain ? <div className="plan-inline-error" role={writingProgress ? "status" : "alert"}>
+          <p>{writingProgress ? "통증 체크를 확인하고 있어요." : "통증 체크가 저장되지 않아 시작을 보류해요."}</p>
+          {retry?.kind === "progress"
+            ? <button className="plan-text-action" type="button" onClick={retryPendingWrite}>진행 상태 다시 저장하기</button>
+            : !writingProgress && error && <p>{error}</p>}
+        </div> : loadingHistory ? <p role="status">이전 계획을 확인하고 있어요.</p>
+          : error !== null ? <div className="plan-inline-error" role="alert">
           <p>{error}</p>
           {retry?.kind === "progress" && <button className="plan-text-action" type="button" onClick={retryPendingWrite}>
             진행 상태 다시 저장하기
           </button>}
         </div> : undefined}
-        onEditPlan={state.version === 3 ? () => { setEditTarget(undefined); setEditing("hub") } : undefined}
+        onEditPlan={state.version === 3 && !pendingPain ? () => { setEditTarget(undefined); setEditing("hub") } : undefined}
         onManagePaceRecords={onManagePaceRecords}
-        onEditSession={state.version === 3 ? session => { setEditTarget({ day: session.day, slot: session.slot }); setEditing("workout") } : undefined}
+        onEditSession={state.version === 3 && !pendingPain ? session => { setEditTarget({ day: session.day, slot: session.slot }); setEditing("workout") } : undefined}
         futureTrainingEditor={editing === "hub" ? <ActivePlanEditHub onClose={closeEditor} onChoose={intent => setEditing(intent)}
           availability={{
             schedule: { available: state.version === 3, reason: "이전 형식의 계획은 원본을 그대로 보관해요." },
@@ -366,11 +501,11 @@ export function PlanActiveState({
             "new-plan": { available: state.version === 3, reason: "이전 형식의 계획은 먼저 보관해 주세요." },
           }} /> : undefined}
       />
-      {error !== null && (
+      {!pendingPain && error !== null && (
         <div className="plan-inline-error" role="alert">{error}</div>
       )}
       <OraclePlanReviewButton />
-      {retry !== null && (
+      {!pendingPain && retry !== null && (
         <button className="plan-text-action" type="button" onClick={retryPendingWrite}>
           {retry.kind === "progress"
             ? "진행 상태 다시 저장하기"

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test"
+import { openFold } from "./fold"
 import { readFile } from "node:fs/promises"
 
 test.use({ serviceWorkers: "block" })
@@ -6,14 +7,35 @@ test.use({ serviceWorkers: "block" })
 async function openOracle(page: Page) {
   await page.goto("/?app=1&uitest=1")
   await page.getByRole("navigation", { name: "주 탭" }).getByRole("button", { name: "오라클", exact: true }).click()
-  await expect(page.getByRole("region", { name: "기간별 훈련 리포트" })).toBeVisible()
+  const report = page.getByRole("region", { name: "기간별 훈련 리포트", exact: true })
+  await expect(report).toBeVisible()
+  await expect(report).toHaveAttribute("data-source", "my")
+  await expect(report).toHaveAttribute("data-view", "summary")
+  return report
+}
+
+async function openReportSettings(report: Awaited<ReturnType<typeof openOracle>>) {
+  if (await report.locator("details.oracle-report__more").count()) await openFold(report.page(), "자세히 보기")
+  const settings = report.locator("details.oracle-entry-settings")
+  const toggle = settings.getByText("최근 3개월", { exact: true })
+  await expect(toggle).toBeVisible()
+  await expect(settings).toHaveJSProperty("open", false)
+  await toggle.click()
+  await expect(settings).toHaveJSProperty("open", true)
+  await expect(settings.getByRole("button", { name: "내 기록", exact: true })).toHaveAttribute("aria-pressed", "true")
+  await expect(settings.getByRole("button", { name: "3개월", exact: true })).toHaveAttribute("aria-pressed", "true")
+  return settings
 }
 const journalBytes = (page: Page) => page.evaluate(() => Object.fromEntries(Object.entries(localStorage).filter(([key]) => /journal/.test(key))))
 
 test("four example stories retain view and period without journal writes; PNG is 1080 by 1350", async ({ page }, info) => {
-  await openOracle(page)
+  const report = await openOracle(page)
+  const start = report.getByRole("region", { name: "첫 운동 기록", exact: true })
+  await expect(start).toBeVisible()
   const before = await journalBytes(page)
-  await page.getByRole("button", { name: "예시", exact: true }).click()
+  await start.getByRole("button", { name: "예시 결과 보기", exact: true }).click()
+  await expect(report).toHaveAttribute("data-source", "example")
+  await expect(report.getByRole("button", { name: "예시", exact: true })).toHaveAttribute("aria-pressed", "true")
   const observations = new Set<string>()
   for (const scenario of ["첫 5km", "10km 준비", "트랙 훈련 1500m", "다시 시작"]) {
     await page.getByRole("group", { name: "예시 상황" }).getByRole("button", { name: scenario, exact: true }).click()
@@ -66,9 +88,17 @@ test("exact personal evidence returns to selected month and day", async ({ page 
     { id: "oracle-story-exact", kind: "post-session", date: "2026-09-24", savedAt: "2026-09-24T08:00:00Z", syncState: "local", system: "base", title: "", memo: "", distanceKm: "5", durationMin: "30", avgPace: "6:00", rpe: 4,
       fieldProvenance: { system: { provenance: "EXPLICIT" }, distanceKm: { provenance: "EXPLICIT" }, durationMin: { provenance: "EXPLICIT" }, rpe: { provenance: "EXPLICIT" } } },
   ])))
-  await openOracle(page)
+  const report = await openOracle(page)
+  const facts = report.getByLabel("기간 핵심 수치", { exact: true })
+  await openFold(page, "자세히 보기")
+  await expect(facts).toBeVisible()
+  await expect(facts).toContainText("5 km")
   const before = await journalBytes(page)
-  await page.getByRole("button", { name: "6개월", exact: true }).click()
+  const settings = await openReportSettings(report)
+  const sixMonths = settings.getByRole("button", { name: "6개월", exact: true })
+  await sixMonths.click()
+  await expect(sixMonths).toHaveAttribute("aria-pressed", "true")
+  await expect(report).toHaveAttribute("data-source", "my")
   await page.getByRole("button", { name: "훈련량", exact: true }).click()
   await page.getByRole("button", { name: "9월 근거 보기", exact: true }).click()
   const day = page.locator(".oracle-report__days details").first()
@@ -86,8 +116,12 @@ test("exact personal evidence returns to selected month and day", async ({ page 
 
 test("responsive story controls remain reachable at narrow widths, large text and reduced motion", async ({ page }, info) => {
   await page.emulateMedia({ reducedMotion: "reduce" })
-  await openOracle(page)
-  await page.getByRole("button", { name: "예시", exact: true }).click()
+  const report = await openOracle(page)
+  await expect(report.getByRole("region", { name: "첫 운동 기록", exact: true })).toBeVisible()
+  await expect(report.locator("details.oracle-entry-settings")).toHaveCount(0)
+  await report.getByRole("button", { name: "예시 결과 보기", exact: true }).click()
+  await expect(report).toHaveAttribute("data-source", "example")
+  await expect(report.getByRole("group", { name: "예시 상황" })).toBeVisible()
   for (const width of [320, 375, 430, 1440]) {
     await page.setViewportSize({ width, height: 900 })
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true)

@@ -75,7 +75,7 @@ describe("quick RESTED duplicate-save boundary", () => {
 
     fireEvent.click(screen.getByText("내용 추가·수정"))
     fireEvent.click(screen.getByRole("button", { name: "방금 기록 수정" }))
-    fireEvent.click(screen.getByRole("button", { name: "하려던 운동을 건너뛰었어요" }))
+    fireEvent.click(screen.getByRole("button", { name: "건너뛰었어요" }))
     fireEvent.click(screen.getByRole("button", { name: "이대로 저장" }))
     await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(2))
 

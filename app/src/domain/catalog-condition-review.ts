@@ -5,6 +5,7 @@ import { isVerifiedPlanCandidate } from "@impl/plan-generator/adaptation"
 import { isInitialCandidatePair } from "@impl/plan-generator/support-only-candidate-pair"
 import type { PlanBetaIntake } from "./plan-beta-store"
 import { replaceCandidateCatalogWorkout } from "./catalog-plan-binding"
+import { scheduleProblem } from "./plan-schedule"
 
 const SPACE_REQUIREMENT = "ACCELERATION_AND_DECELERATION_SPACE"
 
@@ -15,10 +16,50 @@ export type CatalogConditionReview = {
   readonly catalogId: string
   readonly catalogFingerprint: string
 }
+type ChoiceKind = PlanGenerationSuccess["candidates"][number]["kind"]
 export type CatalogConditionRequest = CatalogConditionReview & {
+  readonly candidateKind?: ChoiceKind
   readonly revision: number
   readonly startDate: string
   readonly accountScope: string | null
+}
+
+export type LongRunOption = CatalogConditionReview & { readonly seconds: number; readonly candidateKind: ChoiceKind }
+
+// Discover a single replacement, not a week of long runs. A hypothetical
+// answer is local to this search: only the editor may confirm and apply it.
+export function longRunOptions(generated: PlanGenerationSuccess, intake: PlanBetaIntake,
+  candidateKind: ChoiceKind = generated.candidates[0].kind): LongRunOption[] {
+  if (intake.trainingFocus !== "BASE_INTENT" || intake.selectedDetailedTemplateRef ||
+    intake.firstQualityOnly || intake.personalSchedule?.otherTrainingDates ||
+    intake.secondSessionMode !== "SINGLE_SESSION_ONLY") return []
+  const entry = ALL_WORKOUT_CATALOG.find(e => e.id === "X-BASE-03")
+  if (!entry || entry.hold || !entry.reviewRef || !entry.experience.includes(intake.experienceBand) ||
+    entry.requirements.length !== 1 || entry.requirements[0] !== "RECENT_LONG_RUN_BASELINE" ||
+    !generated.candidates.every(c => c.selectedEnergyIntent === intake.trainingFocus &&
+      c.eventDistanceM === intake.eventDistanceM && isVerifiedPlanCandidate(c) &&
+      c.sessions.every(s => {
+        if (s.role === "REST") return true
+        const binding = s.prescription.kind === "RPE_TIME_RANGE" && s.prescription.catalogWorkout
+        return s.role === "EASY" && s.plannedEnergyIntent === "BASE_INTENT" && !!binding &&
+          !binding.acceptedDurationSeconds && !binding.inputs.confirmedRequirements.length && !binding.inputs.fiveK &&
+          !binding.inputs.segmentPaces.length && !binding.inputs.paceReferences?.length &&
+          !binding.inputs.segmentSeconds?.length && !binding.inputs.recoverySeconds?.length
+      })) || !isInitialCandidatePair(...generated.candidates)) return []
+  const inputs = { eventDistanceM: intake.eventDistanceM, experience: intake.experienceBand,
+    availableSeconds: null, confirmedRequirements: [...entry.requirements], fiveK: null, segmentPaces: [] }
+  const calculation = calculateCatalogWorkout(entry.id, inputs)
+  const seconds = calculation?.totals.seconds?.maximum
+  if (!seconds || calculation?.unavailable.length || calculation?.unresolved.length) return []
+  const options: LongRunOption[] = []
+  for (const { day, slot, role } of generated.candidates[0].sessions) {
+    if (role !== "EASY" || (slot !== "AM" && slot !== "PM")) continue
+    const proposal = replaceCandidateCatalogWorkout(generated, { day, slot }, entry.id, inputs, true)
+    const selected = proposal?.candidates.find(c => c.kind === candidateKind)
+    if (!selected || scheduleProblem(intake, selected.sessions)) continue
+    options.push({ day, slot, seconds, candidateKind, pairId: generated.pairId, catalogId: entry.id, catalogFingerprint: entry.fingerprint })
+  }
+  return options
 }
 
 /** Discovery only. The editor must collect the actual answer before applying. */

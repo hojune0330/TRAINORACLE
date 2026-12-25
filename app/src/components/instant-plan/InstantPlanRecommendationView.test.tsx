@@ -27,22 +27,21 @@ const recommendation: InstantPlanRecommendation = {
 }
 
 describe("InstantPlanRecommendationView", () => {
-  it("offers comparison before a long calendar without saving, and locks it while saving", () => {
+  it("keeps the calendar and changes behind one line, and never starts by opening it", () => {
     const onStart = vi.fn()
-    const onShowAlternatives = vi.fn()
-    const props = { recommendation, onStart, onShowAlternatives, showSupportingDetails: false }
-    const { rerender } = render(<InstantPlanRecommendationView {...props} actionState={{ kind: "READY" }} />)
-    const compare = screen.getByRole("button", { name: "다른 계획안 비교하기" })
-    expect(compare.compareDocumentPosition(screen.getByRole("region", { name: "이번 일정" })))
-      .toBe(Node.DOCUMENT_POSITION_FOLLOWING)
-    fireEvent.click(compare)
-    expect(onShowAlternatives).toHaveBeenCalledTimes(1)
+    const onMoreToggle = vi.fn()
+    const props = { recommendation, onStart, onMoreToggle, showSupportingDetails: false, actionState: { kind: "READY" } as const,
+      afterStart: <button type="button">다른 계획 보기</button> }
+    const { rerender } = render(<InstantPlanRecommendationView {...props} moreOpen={false} />)
+    const more = screen.getByText("일정 보고 바꾸기")
+    expect(screen.getByRole("button", { name: "이 일정으로 시작" })).toAppearBefore(more)
+    expect(screen.getByText("이번 일정")).not.toBeVisible()
+    expect(screen.getByText("다른 계획 보기")).not.toBeVisible()
+    fireEvent.click(more)
     expect(onStart).not.toHaveBeenCalled()
-    rerender(<InstantPlanRecommendationView {...props} actionState={{ kind: "SAVING" }} />)
-    expect(compare).toBeDisabled()
-    fireEvent.click(compare)
-    expect(onShowAlternatives).toHaveBeenCalledTimes(1)
-    expect(onStart).not.toHaveBeenCalled()
+    rerender(<InstantPlanRecommendationView {...props} moreOpen />)
+    expect(screen.getByRole("region", { name: "이번 일정" })).toBeVisible()
+    expect(screen.getByRole("button", { name: "다른 계획 보기" })).toBeVisible()
   })
 
   it("puts the first workout and required execution summary before the full calendar", () => {

@@ -110,14 +110,14 @@ describe("calendar colors are shared by every real plan and journal adapter", ()
       savedAt: "2026-09-30T12:00:00Z", syncState: "local", stage: "pre", record: "", rank: "", result: "", memo: "" }]
     const props = { onMonthChange: vi.fn(), onOpenDay: vi.fn() }
     const view = render(<JournalMonthCalendar {...props} month={emptyMonth} entries={[]} />)
-    expect(screen.queryByText("훈련 색·종류 알아보기")).toBeNull()
+    expect(screen.queryByText("색 안내")).toBeNull()
 
     view.rerender(<JournalMonthCalendar {...props} month={emptyMonth} entries={entries} />)
     expect(colors(view.container)).toEqual(["race"])
-    expect(screen.getByText("훈련 색·종류 알아보기")).toBeVisible()
+    expect(screen.getByText("색 안내")).toBeVisible()
 
     view.rerender(<JournalMonthCalendar {...props} month={{ ...emptyMonth, month: "2026-11" }} entries={entries} />)
     expect(view.container.querySelector("button[data-date='2026-09-30']")).toBeNull()
-    expect(screen.queryByText("훈련 색·종류 알아보기")).toBeNull()
+    expect(screen.queryByText("색 안내")).toBeNull()
   })
 })

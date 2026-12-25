@@ -14,7 +14,7 @@ import { accountJournalProjectionStatus } from "./domain/account/account-journal
 import { rememberCalendarDate } from "./hooks/useCalendarPosition"
 import { runDraftSafeNavigation } from "./domain/unsaved-draft-navigation"
 import { useNavigationReturnFrame } from "./hooks/useNavigationReturnFrame"
-import { BROWSER_BACK_LAYER_HISTORY_KEY, beginBrowserPopNavigation, consumeBrowserBackLayer, getBrowserNavigationEpoch, isBrowserPopScrollRestoration, requestBrowserBackLayer } from "./navigation/browserNavigation"
+import { BROWSER_BACK_LAYER_HISTORY_KEY, beginBrowserPopNavigation, consumeBrowserBackLayer, drainReleasedBrowserEntry, getBrowserNavigationEpoch, isBrowserPopScrollRestoration, markBrowserEntryReleased, openBrowserEntry, requestBrowserBackLayer, whileHandlingBrowserPop } from "./navigation/browserNavigation"
 import { useTaskFlowBack } from "./hooks/useTaskFlowBack"
 import { captureReaderPosition, captureCalendarReaderPosition, restoreReaderPosition, validJournalCalendarReturn,
   type JournalCalendarReturn, type ReaderPosition } from "./navigation/readerPosition"
@@ -48,6 +48,7 @@ import { createSavedFactReceipt } from "./domain/save-receipt"
 import { homeMemoReceiptStorageStatus, resolveHomeMemoReceipt, type HomeMemoReceipt } from "./domain/home-memo-receipt"
 import { analysisNavigationForReceipt, type AnalysisNavigation, type AnalysisSection } from "./domain/analysis-navigation"
 import { buildOraclePersonalResult } from "./domain/oracle-personal-result"
+import { captureCoachScope } from "./domain/coach-scope"
 import { loadPlanBetaState, readPlanBetaStateFromStorage } from "./domain/plan-beta-store"
 import { usePlanEvidenceHistory } from "./hooks/usePlanEvidenceHistory"
 import { PlanEvidenceHistoryNotice } from "./components/PlanEvidenceHistoryNotice"
@@ -225,6 +226,15 @@ function ConnectionAccountBackBoundary({ enabled, onBack, children }: {
   return <>{children}</>
 }
 
+/** Rendered before its screen, so the page's Back entry sits below any question the screen opens.
+ * It stays outside the screen itself: a screen still loading, or kept behind a record form, must not add an entry late. */
+function PageBack({ onBack, releaseRef }: {
+  readonly onBack: () => void; readonly releaseRef: React.MutableRefObject<() => boolean>
+}) {
+  releaseRef.current = useTaskFlowBack({ enabled: true, page: true, onBack })
+  return null
+}
+
 const hasWearableCallback = () => hasGarminCallback() || hasCorosMcpCallback() || hasPendingWearableReturn()
 
 export function AppShell({ multiPlanRuntime, systemStatus }: {
@@ -337,6 +347,7 @@ export function AppShell({ multiPlanRuntime, systemStatus }: {
   const overlayScrollTopRef = React.useRef(0)
   const overlayReturnPosition = React.useRef<ReaderPosition | null>(null)
   const moreReturnPosition = React.useRef<ReaderPosition | null>(null)
+  const lastMoreView = React.useRef<MoreView | null>(null)
   const moreConnectionReturn = React.useRef<{ view: MoreView; position: ReaderPosition | null } | null>(null)
   const overlayHistoryOwnerRef = React.useRef(`shell-${Date.now()}-${Math.random().toString(36).slice(2)}`)
   const restoreReturnRef = React.useRef<ShellReturnPoint | null>(null)
@@ -370,6 +381,7 @@ export function AppShell({ multiPlanRuntime, systemStatus }: {
       else restoreReaderPosition(region, origin.position)
     })
   }, [scheduleReturnFrame])
+  React.useEffect(() => { lastMoreView.current = utilityView === "more" ? moreView : null }, [utilityView, moreView])
   React.useEffect(() => {
     const connection = moreConnectionReturn.current
     if (utilityView === "more" && connection && moreView === connection.view) {
@@ -534,7 +546,7 @@ export function AppShell({ multiPlanRuntime, systemStatus }: {
   }, [oracleEntry, oracleAuthResolved, accountScopeRevision, applyOverlay, openOverlay])
 
   React.useEffect(() => {
-    const onPopState = (event: PopStateEvent) => {
+    const onPopState = (event: PopStateEvent) => whileHandlingBrowserPop(() => {
       beginBrowserPopNavigation()
       invalidateReturnFrame()
       if (consumeBrowserBackLayer(event)) {
@@ -672,9 +684,10 @@ export function AppShell({ multiPlanRuntime, systemStatus }: {
       if (next !== null) {
         applyOverlay(next)
       } else if (overlayRef.current !== null) {
-        if (overlayRef.current.kind === "running-profile") {
+        if (overlayRef.current.kind === "running-profile" || overlayRef.current.kind === "athlete-records") {
           const previous = overlayRef.current
-          if (!runDraftSafeNavigation(() => applyOverlay(null))) window.history.pushState({ ...window.history.state,
+          // A plan kept underneath stays mounted; only the input on this screen is at stake.
+          if (!runDraftSafeNavigation(() => applyOverlay(null), previous.kind === "athlete-records")) window.history.pushState({ ...window.history.state,
             [OVERLAY_HISTORY_KEY]: { ...previous, owner: overlayHistoryOwnerRef.current, version: 1 } }, "", window.location.href)
         } else applyOverlay(null)
       } else if (moreVisibleRef.current) {
@@ -682,7 +695,7 @@ export function AppShell({ multiPlanRuntime, systemStatus }: {
         const section = marker?.owner === overlayHistoryOwnerRef.current ? marker.view : "tools"
         if (["tools", "learning", "account", "backup", "about", "introduction", "connections"].includes(section)) setMoreView(section)
       }
-    }
+    })
     window.addEventListener("popstate", onPopState)
     return () => window.removeEventListener("popstate", onPopState)
   }, [applyOverlay, invalidateReturnFrame, hasStoredOraclePlan, restoreCalendarOriginal])
@@ -710,7 +723,7 @@ export function AppShell({ multiPlanRuntime, systemStatus }: {
         confirmedSaveEffects.current = { ...confirmedSaveEffects.current, rewardMessage, rewardRetry: !summary }
       }
       setSavedToast(current => current?.rewardMessage === JOURNAL_REWARD_MESSAGE.PENDING || current?.rewardRetry
-        ? { ...current, rewardMessage, rewardRetry: !summary, rewardLoading: false } : current)
+        ? { ...current, rewardMessage, rewardRetry: !summary, rewardLoading: false, rewardPending: false } : current)
       // A failed summary read is retryable; never resubmit the journal or award.
       if (summary) pendingReward.current = null
     }
@@ -777,6 +790,35 @@ export function AppShell({ multiPlanRuntime, systemStatus }: {
     }
   }, [])
 
+  // A day opened from Home is one step: the phone's Back closes it like its own button.
+  const homeDayPosition = React.useRef<ReaderPosition | null>(null)
+  const closeHomeDay = () => runViewTransition("pop", () => {
+    const returnToRewards = homeDetailOrigin === "rewards", position = homeDayPosition.current
+    homeDayPosition.current = null
+    setV(s => ({ ...s, detailDate: null }))
+    setUtilityView(returnToRewards ? "rewards" : null)
+    if (position && !returnToRewards) scheduleReturnFrame(() => restoreReaderPosition(scrollRegionRef.current, position))
+  })
+  const releaseHomeDayBack = useTaskFlowBack({ enabled: v.tab === "home" && v.detailDate !== null, page: true, onBack: closeHomeDay })
+  // 더보기 and the plan tab are steps away from Home too; without an entry the phone's Back left the app.
+  const insideMore = v.tab === "home" && (utilityView === "more"
+    || utilityView !== null && utilityView !== "minigame" && utilityOrigin === "more")
+  const closeMore = () => runViewTransition("pop", () => { moreReturnPosition.current = null; setUtilityView(null) })
+  const releaseMoreBack = useTaskFlowBack({ enabled: insideMore, page: true, onBack: closeMore })
+  const releasePlanBack = React.useRef<() => boolean>(() => false)
+  /** A screen that adds its own Back entry takes over from the page it was opened on. */
+  const releasePageBack = () => {
+    if (v.tab === "home" && v.detailDate !== null) releaseHomeDayBack()
+    else if (insideMore) releaseMoreBack()
+    else if (v.tab === "plan" && v.backToHome) releasePlanBack.current()
+  }
+  const atHomeRoot = v.tab === "home" && v.detailDate === null && utilityView === null && overlay === null && !v.accountOpen
+  React.useEffect(() => {
+    if (!atHomeRoot) return
+    // After the screen that was just left has cleaned up its own entry.
+    const frame = window.requestAnimationFrame(drainReleasedBrowserEntry)
+    return () => window.cancelAnimationFrame(frame)
+  }, [atHomeRoot])
   const goHome = () => {
     runViewTransition("pop", () => {
       forgetDomain()
@@ -828,7 +870,8 @@ export function AppShell({ multiPlanRuntime, systemStatus }: {
       // All form onDone contracts return only after a confirmed device/account
       // save; pending and conflict results stay in the form recovery flow.
       setSavedToast({ count: localOnlyCount(), phase: "enter", receipt, reviewMessage, storageMessage,
-        storageStatus: "CONFIRMED", savedJournal: { id: savedEntry.id, date: savedEntry.date, kind: savedEntry.kind }, rewardMessage, rewardRetry, completionAlreadyShown })
+        storageStatus: "CONFIRMED", savedJournal: { id: savedEntry.id, date: savedEntry.date, kind: savedEntry.kind }, rewardMessage, rewardRetry,
+        rewardPending: rewardMessage === JOURNAL_REWARD_MESSAGE.PENDING, completionAlreadyShown })
       const intent = oracleInputRef.current
       if (reviewMessage === undefined && intent?.inputKind === "log" && intent.owner === activeLocalAccount()) {
         if (intent.historyToken && window.history.state?.[ORACLE_LOG_HISTORY_KEY] === intent.historyToken) window.history.back()
@@ -888,7 +931,7 @@ export function AppShell({ multiPlanRuntime, systemStatus }: {
     athleteRecordsOpen,
     utilityView,
   ])
-  const goTab = (tab: AppTab, analysis?: AnalysisNavigation) => {
+  const goTab = (tab: AppTab, analysis?: AnalysisNavigation, planStartEvent?: (typeof v)["planStartEvent"]) => {
     if (tab === "log") { startRecording(); return }
     if (tab === "journal" || tab === "trends") {
       if (v.tab === tab && utilityView === null && overlayRef.current === null && v.detailDate === null) return
@@ -908,7 +951,7 @@ export function AppShell({ multiPlanRuntime, systemStatus }: {
       calendarOriginalReturn.current = null
       setCalendarReaderReturn(null)
       coachingDayOrigin.current = null
-      setV(viewForTab(tab))
+      setV(tab === "plan" ? { ...viewForTab(tab), backToHome: true, ...(planStartEvent && { planStartEvent }) } : viewForTab(tab))
       trainingContentOrigin.current = null
       guideOrigin.current = null
       moreReturnPosition.current = null
@@ -1020,6 +1063,7 @@ export function AppShell({ multiPlanRuntime, systemStatus }: {
     if (typeof currentState === "object" && currentState !== null) {
       const { [OVERLAY_HISTORY_KEY]: _marker, ...rest } = currentState as Record<string, unknown>
       window.history.replaceState(rest, "", window.location.href)
+      if (_marker !== undefined && Object.keys(rest).length === 0) markBrowserEntryReleased()
     }
     overlayRef.current = null
     setOverlay(null)
@@ -1054,7 +1098,18 @@ export function AppShell({ multiPlanRuntime, systemStatus }: {
   })
   const openOraclePersonal = (action: "records" | "journal" | "trends" | "plan" | "log", section?: AnalysisSection, metric?: "DISTANCE_KM" | "RPE") => {
     runViewTransition("push", () => {
-      if (action === "journal") { enterDomain("journal"); return }
+      if (action === "journal") {
+        const review = oracleResult?.reviewDay
+        if (!review) { enterDomain("journal"); return }
+        if (oracleReadScope !== localJournalScopeGeneration() || !captureCoachScope()
+          || calendarSnapshot.status !== "READY" || review.date > todayISO()) return
+        const matches = calendarSnapshot.entries.filter(e => e.kind === "post-session" && e.date === review.date
+          && e.plannedSessionLink?.plannedDate === review.date && e.plannedSessionLink.sessionSlot === review.slot)
+        coachingDayOrigin.current = captureRecordingOrigin(false)
+        enterDomain("journal")
+        setV({ ...viewForTab("journal"), detailDate: review.date, detailEntryId: matches.length === 1 ? matches[0]?.id : undefined })
+        return
+      }
       oraclePlanForwardRef.current = null
       const topic = overlayRef.current?.kind === "oracle" ? overlayRef.current.topic : null
       oracleInputRef.current = topic && (action === "records" || action === "log" || action === "plan")
@@ -1092,18 +1147,21 @@ export function AppShell({ multiPlanRuntime, systemStatus }: {
   })
   const oracleUsesPlan = overlay?.kind === "oracle" && (overlay.topic === "focus" || overlay.topic === "priority")
   const oracleHistory = usePlanEvidenceHistory((oracleUsesPlan && overlay?.mode !== "example") || v.tab === "home")
+  const coachingReady = oracleHistory.canRead
   const athleteRecords = useAthleteRecordsSnapshot()
   const oracleReadScope = localJournalScopeGeneration()
-  const oracleReadStatus = overlay?.kind === "oracle" && overlay.topic === "level"
+  const oracleReadStatus = oracleUsesPlan && !coachingReady
+    ? oracleHistory.status === "loading" || calendarSnapshot.status === "LOADING" ? "loading" : "unavailable"
+    : overlay?.kind === "oracle" && overlay.topic === "level"
     ? athleteRecords.status === "LOADING" ? "loading" : athleteRecords.status === "READY" ? "ready" : "unavailable"
     : calendarSnapshot.status === "LOADING"
       || calendarSnapshot.status === "STALE" && accountJournalProjectionStatus() === "LOADING" ? "loading"
       : calendarSnapshot.status === "READY" && oracleHistory.journalReadComplete ? "ready" : "unavailable"
-  const oracleResult = overlay?.kind === "oracle" ? buildOraclePersonalResult({
-    topicId: overlay.topic, entries: loadEntries(), planState: loadPlanBetaState(),
+  const oracleResult = overlay?.kind === "oracle" && (!oracleUsesPlan || coachingReady) ? buildOraclePersonalResult({
+    topicId: overlay.topic, entries: overlay.topic === "level" ? [] : loadEntries(), planState: oracleUsesPlan ? loadPlanBetaState() : null,
     athleteRecords: athleteRecords.records, today: todayISO(), planHistory: oracleHistory.history,
   }) : undefined
-  const homePlanRead = v.tab === "home" ? (() => {
+  const homePlanRead = v.tab === "home" && coachingReady ? (() => {
     // The compact home summary supports ordinary saved plans only. Keep the
     // supplied multi-plan evidence reader lazy until the actual plan view opens.
     try { return readPlanBetaStateFromStorage() }
@@ -1112,6 +1170,7 @@ export function AppShell({ multiPlanRuntime, systemStatus }: {
   const homePlanState = homePlanRead?.kind === "loaded" ? homePlanRead.state : null
   const homePlanReadUnavailable = homePlanRead !== null && homePlanRead.kind !== "loaded" && homePlanRead.kind !== "missing"
   const homeCandidates = v.tab === "home" ? (["focus", "level", "mix"] as const).flatMap(topic => {
+    if (topic === "focus" && !coachingReady) return []
     if (topic === "level" && athleteRecords.status !== "READY") return []
     if (topic !== "level" && (calendarSnapshot.status !== "READY" || !oracleHistory.journalReadComplete)) return []
     const result = buildOraclePersonalResult({ topicId: topic, entries: calendarSnapshot.entries,
@@ -1230,17 +1289,19 @@ export function AppShell({ multiPlanRuntime, systemStatus }: {
     domainVisit.current = null
     domainVisits.current.clear()
     pendingDomainExit.current = null
-    const { [DOMAIN_HISTORY_KEY]: _domain, ...state } = window.history.state ?? {}
+    const { [DOMAIN_HISTORY_KEY]: domain, ...state } = window.history.state ?? {}
     window.history.replaceState(state, "", window.location.href)
+    if (domain !== undefined && Object.keys(state).length === 0) markBrowserEntryReleased()
   }
   function enterDomain(domain: NavigationDomain, target?: Extract<AppOverlay, { kind: "running-profile" }>, analysis?: AnalysisNavigation, originOverride?: DomainVisit["origin"]) {
     if (domainVisit.current?.domain !== domain) {
+      releasePageBack()
       const origin = originOverride ?? captureDomainOrigin(typeof window.history.state?.[DOMAIN_HISTORY_KEY] === "string" ? window.history.state[DOMAIN_HISTORY_KEY] as string : null)
       const token = `domain-${Date.now()}-${Math.random().toString(36).slice(2)}`
       domainVisit.current = { domain, token, scope: localJournalScopeGeneration(), direct: domain === "oracle" && oracleEntry.requested, historyOwner: overlayHistoryOwnerRef.current, origin }
       domainVisits.current.set(token, domainVisit.current)
       const { [OVERLAY_HISTORY_KEY]: _overlay, ...state } = window.history.state ?? {}
-      window.history.pushState({ ...state, [DOMAIN_HISTORY_KEY]: token }, "", window.location.href)
+      openBrowserEntry({ ...state, [DOMAIN_HISTORY_KEY]: token })
     }
     dismissOracle()
     recordingOrigin.current = null
@@ -1361,16 +1422,23 @@ export function AppShell({ multiPlanRuntime, systemStatus }: {
   const startRecording = (entryType: import("./screens/LogEntry").EntryType = "choose", plannedView?: typeof v) => {
     if (v.tab === "log" && entryType === "choose" && v.entryType === "choose") return
     runViewTransition(tabMotion(v.tab, "log"), () => {
+      // The log adds its own Back entry, so the open day must not consume it.
+      // The decoration studio opened from 더보기 keeps its entry: Back must find the studio there again.
+      const studioBelow = insideMore && utilityView === "rewards" && window.history.state?.journalDecorationEditor !== undefined
+      if (!studioBelow) releasePageBack()
       if (v.tab !== "log") {
         const origin = captureRecordingOrigin(entryType !== "choose")
-        const plannedLink = plannedView?.journalDraft?.returnTab === "plan" ? plannedView.journalDraft.plannedSessionLink : undefined
+        // Only the plan reader reopens on a session; a log started from Home returns to Home.
+        const plannedLink = v.tab === "plan" && plannedView?.journalDraft?.returnTab === "plan" ? plannedView.journalDraft.plannedSessionLink : undefined
         recordingOrigin.current = plannedLink
           ? { ...origin, view: { ...origin.view, returnToSession: plannedLink } }
           : origin
       }
       dismissOracle()
       if (recordingOrigin.current && window.history.state?.recordingDraft !== recordingOrigin.current.token) {
-        window.history.pushState({ ...window.history.state, recordingDraft: recordingOrigin.current.token }, "", window.location.href)
+        const { [BROWSER_BACK_LAYER_HISTORY_KEY]: pageLayer, ...state } = window.history.state ?? {}
+        openBrowserEntry({ ...state, ...(studioBelow || pageLayer === undefined ? {} : { [BROWSER_BACK_LAYER_HISTORY_KEY]: pageLayer }),
+          recordingDraft: recordingOrigin.current.token })
       }
       setUtilityView(null)
       setAthleteRecordsOpen(false)
@@ -1524,14 +1592,25 @@ export function AppShell({ multiPlanRuntime, systemStatus }: {
     else restoreReturnPoint(null)
   })
 
+  const openDayDraft = (date: string, entry?: JournalEntry) => runViewTransition("push", () => {
+    // The form takes over the open Home day's Back entry, so one Back returns to that day.
+    if (v.tab === "home" && v.detailDate !== null && releaseHomeDayBack()) {
+      const token = `calendar-draft-${Date.now()}`
+      try {
+        window.history.replaceState({ ...window.history.state, calendarDraft: token }, "", window.location.href)
+        calendarDraftReturn.current = { token, owner: activeLocalAccount(), view: v }
+      } catch { /* The in-app Back action still returns to the day. */ }
+    }
+    setV(s => viewForJournalDraft(s, date, entry))
+  })
   const detailScreen = (onBack: () => void, withReader = false) => {
     const common = {
       date: v.detailDate ?? "",
       initialEntryId: v.detailEntryId,
       readComplete: calendarSnapshot.status === "READY",
       onBack,
-      onAddEntry: (date: string) => runViewTransition("push", () => setV(s => viewForJournalDraft(s, date))),
-      onEditEntry: (entry: JournalEntry) => runViewTransition("push", () => setV(s => viewForJournalDraft(s, entry.date, entry))),
+      onAddEntry: (date: string) => openDayDraft(date),
+      onEditEntry: (entry: JournalEntry) => openDayDraft(entry.date, entry),
       onJournalSaved: confirmSavedJournalEffects,
     }
     return withReader ? (
@@ -1596,6 +1675,7 @@ export function AppShell({ multiPlanRuntime, systemStatus }: {
         onOpenJournalRecord={openGarminJournalRecord}
         view={moreView}
         connectionOrigin={moreConnectionReturn.current?.view}
+        returnedFrom={lastMoreView.current}
         onViewChange={next => runViewTransition(next === "tools" || moreView === "connections" && next === "about" ? "pop" : "push", () => {
           if (moreView === "tools" && next !== "tools") moreReturnPosition.current = captureReaderPosition(scrollRegionRef.current)
           if (next === "connections") moreConnectionReturn.current = { view: moreView, position: captureReaderPosition(scrollRegionRef.current) }
@@ -1612,7 +1692,7 @@ export function AppShell({ multiPlanRuntime, systemStatus }: {
           setMoreView(next)
           if (next === "connections") scheduleReturnFrame(() => { if (scrollRegionRef.current) scrollRegionRef.current.scrollTop = 0 })
         })}
-        onBack={() => runViewTransition("pop", () => { moreReturnPosition.current = null; setUtilityView(null) })}
+        onBack={closeMore}
         onOpenMinji={() => openGuide("minji")}
         onOpenGuide={() => openGuide("guide")}
         onOpenContent={openTrainingReading}
@@ -1662,11 +1742,7 @@ export function AppShell({ multiPlanRuntime, systemStatus }: {
     />
   } else if (v.tab === "home") {
     screen = v.detailDate !== null
-      ? detailScreen(() => runViewTransition("pop", () => {
-        const returnToRewards = homeDetailOrigin === "rewards"
-        setV(s => ({ ...s, detailDate: null }))
-        setUtilityView(returnToRewards ? "rewards" : null)
-      }), true)
+      ? detailScreen(() => { if (!requestBrowserBackLayer()) closeHomeDay() }, true)
       : (
         <Home
           memoReceipt={homeMemoReceipt}
@@ -1687,7 +1763,9 @@ export function AppShell({ multiPlanRuntime, systemStatus }: {
           onOpenImport={openImport}
           onOpenRecords={() => openOverlay({ kind: "athlete-records", initialPurpose: "PERSONAL_BEST" })}
           onWriteLog={(entryType) => startRecording(entryType)}
+          onWritePlannedSessionLog={(draft) => startRecording("quick-session", viewForPlannedSessionDraft(v, draft))}
           onOpenDay={(date, entryId) => runViewTransition("push", () => {
+            homeDayPosition.current = captureReaderPosition(scrollRegionRef.current)
             setHomeDetailOrigin("home")
             setV(s => ({ ...s, detailDate: date, detailEntryId: entryId }))
           })}
@@ -1698,6 +1776,7 @@ export function AppShell({ multiPlanRuntime, systemStatus }: {
           }, false)}
           onOpenGuide={() => openGuide("minji")}
           onOpenPlan={() => goTab("plan")}
+          onStartPlan={event => goTab("plan", undefined, event)}
           onOpenTrends={() => goTab("trends", { section: "distance" })}
           onOpenOracle={topic => openOracle(topic, "personal")}
           onOpenMore={() => runViewTransition("push", () => setUtilityView("more"))}
@@ -1807,6 +1886,7 @@ export function AppShell({ multiPlanRuntime, systemStatus }: {
           onWriteLog={(entryType) => startRecording(entryType)}
           onWritePlannedSessionLog={(draft) => startRecording("quick-session", viewForPlannedSessionDraft(v, draft))}
           returnToSession={v.returnToSession}
+          startEvent={v.planStartEvent}
         />
       </>
     )
@@ -1842,10 +1922,15 @@ export function AppShell({ multiPlanRuntime, systemStatus }: {
           ? v.journalDraft === undefined
             ? goHome
             : () => runViewTransition("pop", () => setV(viewForJournalReturn(v)))
+          // Picked in the chooser: one step back is the chooser, not the plan.
+          : recordingOrigin.current && v.journalDraft?.initialEntry === undefined && v.journalDraft?.plannedSessionLink !== undefined
+            ? () => runViewTransition("pop", () => setV(viewForTab("log", "choose")))
           : v.journalDraft?.initialEntry !== undefined || v.journalDraft?.plannedSessionLink !== undefined
             ? () => runViewTransition("pop", () => setV(viewForJournalReturn(v)))
             : () => runViewTransition("pop", () => setV(s => ({ ...s, entryType: "choose" })))}
         onOpenImport={openImport}
+        onWritePlanned={v.entryType === "choose" && v.journalDraft === undefined && recordingOrigin.current && !oracleInputRef.current
+          ? draft => runViewTransition("push", () => setV(current => viewForPlannedSessionDraft(current, draft))) : undefined}
         onContinueDetailed={(entry) => runViewTransition("replace", () => setV((state) => viewForJournalDraft(state, entry.date, entry)))}
         onSaved={(entry, reviewMessage, storageMessage) => {
           const reward = confirmSavedJournalEffects(entry)
@@ -1853,7 +1938,8 @@ export function AppShell({ multiPlanRuntime, systemStatus }: {
           // notice now, so Back/closing never withholds confirmed reward status.
           setSavedToast({ count: localOnlyCount(), phase: "enter", receipt: createSavedFactReceipt(entry),
             storageStatus: "CONFIRMED", savedJournal: { id: entry.id, date: entry.date, kind: entry.kind }, reviewMessage, storageMessage,
-            rewardMessage: reward.rewardMessage, rewardRetry: reward.rewardRetry, completionAlreadyShown: true })
+            rewardMessage: reward.rewardMessage, rewardRetry: reward.rewardRetry,
+            rewardPending: reward.rewardMessage === JOURNAL_REWARD_MESSAGE.PENDING, completionAlreadyShown: true })
         }}
         onDone={(picked, savedEntry, reviewMessage, storageMessage) => {
           if (v.entryType === "choose") {
@@ -1941,6 +2027,7 @@ export function AppShell({ multiPlanRuntime, systemStatus }: {
       openTrainingTerm={(term) => openOverlay({ kind: "term", term })}
       openFeedback={() => openOverlay({ kind: "feedback" })}
     >
+    {v.tab === "plan" && v.backToHome && <PageBack key={accountScopeRevision} onBack={goHome} releaseRef={releasePlanBack} />}
     <AppShellFrame
       systemStatus={systemStatus}
       scrollRegionRef={scrollRegionRef}
@@ -2087,7 +2174,7 @@ export function AppShell({ multiPlanRuntime, systemStatus }: {
               topicId={overlay.topic}
               personalResult={oracleResult}
               personalResultUnavailable={overlay.topic === "level" ? athleteRecords.status !== "READY"
-                : calendarSnapshot.status !== "READY" || !oracleHistory.journalReadComplete}
+                : (oracleUsesPlan && !coachingReady) || calendarSnapshot.status !== "READY" || !oracleHistory.journalReadComplete}
               personalReadStatus={oracleReadStatus}
               onRetryPersonalResult={overlay.topic === "level" ? undefined : () => {
                 if (oracleReadScope !== localJournalScopeGeneration() || oracleReadStatus === "loading") return

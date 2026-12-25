@@ -2,6 +2,7 @@ import type { AppTab } from "../components/AppChrome"
 import type { ArchiveSelection } from "./journal-archive"
 import type { JournalEntry } from "./journal-store"
 import type { EntryType } from "../screens/LogEntry"
+import type { InstantPlanEntry } from "./instant-plan-contract"
 import type { PlannedSessionLogDraft } from "./planned-session-link"
 
 export type AppViewState = {
@@ -20,6 +21,10 @@ export type AppViewState = {
   readonly cycleAnchor: string | null
   readonly cycleIndex: number
   readonly cyclePositionSet?: boolean
+  /** Opened from the tab bar or a menu, not from a flow with its own way back: Back goes Home. */
+  readonly backToHome?: boolean
+  /** The event chosen on Home; the plan questions then begin with the record. */
+  readonly planStartEvent?: InstantPlanEntry["eventDistanceM"]
   readonly returnToSession?: PlannedSessionLogDraft["link"]
   readonly journalDraft?: {
     readonly date: string

@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test"
 import type { Page } from "@playwright/test"
-import { completeDetailedPlan } from "./plan-flow"
+import { completeDetailedPlan, openPlanChanges } from "./plan-flow"
 import { openActiveDayReader, openActivePlanCards } from "./active-plan-flow"
 
 test.use({ serviceWorkers: "block" })
@@ -26,6 +26,7 @@ test("shows a dated AM and PM plan before selection and after reload", async ({ 
   // When
   // The selected plan owns the calendar/day reader; comparison cards also
   // expose their own day lists, without the full prescription-reader controls.
+  await openPlanChanges(page)
   const selectedSchedule = page.getByRole("region", { name: "이번 일정", exact: true })
   const overview = selectedSchedule.getByLabel("9일 훈련 일정", { exact: true })
   await overview.getByRole("radio", { name: "하루씩", exact: true }).click()
