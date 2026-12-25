@@ -6,10 +6,9 @@
     .entry-chooser button.category-card, .entry-chooser .automatic-connection-entry,
     .instant-plan__step-choices > button, .track-distances > button, .track-answers button,
     .plan-choice-list > .plan-choice, .plan-choice-list--days button, .plan-intake-mode__choice,
-    .home-hub__record-options button, .track-shortcuts button,
     .more-screen__list--tools .menu-action, .quick-log__effort-pair button,
     .instant-plan__button, .plan-primary, .quick-log__primary, .next-action,
-    .home-hub__session-log, .app-tab-bar__record, #key-order
+    .app-tab-bar__record, #key-order
   ):enabled {
     border-block-end: 4px solid var(--key-edge, color-mix(in srgb, var(--ink) 13%, transparent));
 
@@ -33,7 +32,7 @@
   }
   .app-shell :is(
     .instant-plan__button, .plan-primary, .quick-log__primary, .next-action,
-    .home-hub__session-log, .app-tab-bar__record
+    .app-tab-bar__record
   ) { --key-edge: color-mix(in srgb, black 38%, transparent); }
 }
 

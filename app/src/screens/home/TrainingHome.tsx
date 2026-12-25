@@ -1,22 +1,23 @@
-import { CheckCircle2, ChevronDown, ChevronRight, LayoutGrid, PenLine } from "lucide-react"
-import { useId, useRef, useState, type ReactNode } from "react"
-import { TrackStart } from "../../components/TrackStart"
-import { ContextualIllustration } from "../../components/ContextualIllustration"
+import { BookOpen, CheckCircle2, ChevronDown, ChevronRight, LayoutGrid, Palette, PenLine, TrendingUp } from "lucide-react"
+import { Fragment, useRef, useState, type ReactNode } from "react"
 import { CategoryCard } from "../../components/CategoryCard"
-import { CompanionMotion } from "../../components/CompanionMotion"
 import { CalendarRoleIcon } from "../../components/CalendarTrainingMark"
+import { CategoryIcon } from "../../components/CategoryCard"
 import { CategoryShortcuts, type CategoryShortcutItem } from "../../components/CategoryShortcuts"
-import type { HomeSession, TrainingHomeViewModel } from "../../domain/home-view-model"
+import type { HomeSession, HomeTrainingDay, TrainingHomeViewModel } from "../../domain/home-view-model"
 import { homeSessionKey, type HomeSessionRecord } from "../../domain/home-session-records"
 import { AppHeading } from "../../components/AppHeading"
 import type { OracleTopicId } from "../../domain/oracle-exploration"
 import { sessionWorkoutNotation } from "../../domain/workout-notation"
+import { workoutHeadline } from "../../domain/workout-headline"
 import { resolveCatalogBinding } from "@impl/prescription/catalog-session-binding"
 import { CALENDAR_TRAINING_LABELS, plannedCalendarTone } from "../../domain/calendar-training-presentation"
 import { sessionLabel, sessionSlotLabel, PROGRESS_LABELS } from "../plan-beta/labels"
 import type { LogEntryType } from "../log-entry/shared"
 import type { CalendarReadiness } from "../../domain/calendar-context"
-import { HomeIdentityArtwork } from "./HomeIntroduction"
+import type { HomeCycleDay, HomeWeek } from "../../domain/home-board"
+import type { InstantPlanEntry } from "../../domain/instant-plan-contract"
+import { CycleBars, EventChoices, ExampleBoard, HomeBoard, WeekBoard, WorkoutHeadline } from "./HomeBoard"
 import type { AccountPlanStatus } from "../../domain/account/account-plan-service"
 import "../../styles/home-hub.css"
 
@@ -33,6 +34,12 @@ type TrainingHomeProps = {
   readonly onOpenToday?: () => void
   readonly onOpenGuide?: () => void
   readonly onOpenPlan?: () => void
+  /** Opens the plan questions with the event already answered. */
+  readonly onStartPlan?: (eventDistanceM: InstantPlanEntry["eventDistanceM"]) => void
+  /** The stretch of the plan around today, drawn as bars. */
+  readonly cycle?: readonly HomeCycleDay[] | null
+  /** This week from the athlete's own journal. Absent while the journal cannot be read. */
+  readonly week?: HomeWeek | null
   readonly onOpenTrends?: () => void
   readonly onOpenOracle?: (topic: OracleTopicId) => void
   readonly onOpenMore?: () => void
@@ -64,7 +71,7 @@ type TrainingHomeProps = {
 }
 
 export function TrainingHome({
-  model, onWriteLog, onOpenArchive, onOpenToday, onOpenPlan,
+  model, onWriteLog, onOpenArchive, onOpenToday, onOpenPlan, onStartPlan, cycle = null, week = null,
   onOpenOracle, onOpenMore, onOpenContent, onOpenRewards, onOpenTrainingSession, onWriteTrainingSession, sessionRecords, onOpenSessionRecord,
   safetyNotice, announcement, accountEntry, recentJournal, installSuggestion, inlineMemo, memoInUse = false, keepRecordStart = false, recordStart, planReadiness = "READY",
   journalReadiness = "READY",
@@ -77,22 +84,23 @@ export function TrainingHome({
   // Once touched, the memo never disappears under the person writing it.
   const [memoTouched, setMemoTouched] = useState(false)
   const memoHidden = Boolean(start) && !memoInUse && !memoTouched
-  const compactTitle = model.hasPlan
+  const trainingShown = !start && model.hasPlan !== false && (planReadiness === "READY" || planReadiness === "EMPTY")
+  // Never two filled buttons: on a training day the planned session owns the main action.
+  const plannedToday = trainingShown && onWriteTrainingSession && model.trainingDays?.[0]?.sessions.some(({ session }) => session.role !== "REST")
   const homeTitle = <AppHeading ref={title} tabIndex={-1} id="home-hub-title" variant="hero" accent className="sr-only">훈련과 기록</AppHeading>
   const analysisEntry = onOpenOracle && <button type="button" className="category-shortcut" data-category="oracle" aria-label="경기 기록 비교" onClick={() => onOpenOracle("level")}>
-    <ContextualIllustration image="analysis-lens" className="category-shortcut__illustration" />
+    <CategoryIcon category="oracle" icon={TrendingUp} />
     <span className="category-shortcut__label">기록 비교</span>
   </button>
   const shortcuts: CategoryShortcutItem[] = []
-  if (onOpenContent) shortcuts.push({ id: "training-guide", category: "training", illustration: "plan-notebook", label: "훈련법", accessibleLabel: "훈련법 읽기", onClick: onOpenContent })
-  if (onOpenRewards) shortcuts.push({ id: "decoration", category: "journal", illustration: "decorating-kit-v2", label: "꾸미기", accessibleLabel: "일지 꾸미기", onClick: onOpenRewards })
+  if (onOpenContent) shortcuts.push({ id: "training-guide", category: "training", icon: BookOpen, label: "훈련법", accessibleLabel: "훈련법 읽기", onClick: onOpenContent })
+  if (onOpenRewards) shortcuts.push({ id: "decoration", category: "journal", icon: Palette, label: "꾸미기", accessibleLabel: "일지 꾸미기", onClick: onOpenRewards })
 
   return (
     <div className="home-hub" data-start={start ? "ready" : undefined}>
       <header className="home-hub__header">
-        <div className="home-hub__identity"><HomeIdentityArtwork /><div className="home-hub__identity-copy">
+        <div className="home-hub__identity"><div className="home-hub__identity-copy">
           <div className="home-hub__brand">TRAINORACLE</div>
-          {compactTitle && homeTitle}
         </div>
         </div>
         <div className="home-hub__header-actions">
@@ -103,25 +111,25 @@ export function TrainingHome({
         </div>
       </header>
       {safetyNotice}
+      {homeTitle}
 
-      {start ? <TrackStart onStart={start} onRecord={onWriteLog && (() => onWriteLog("quick-session"))} onDecorate={onOpenRewards}>어디로 갈까요?</TrackStart>
-        : !compactTitle && <section className="home-hub__intro" aria-labelledby="home-hub-title">{homeTitle}</section>}
-
-      {!start && <DatedTraining model={model} readiness={planReadiness} onOpenPlan={onOpenPlan} onOpenSession={onOpenTrainingSession}
-        onWriteSession={onWriteTrainingSession} records={sessionRecords} onOpenRecord={onOpenSessionRecord} />}
+      {start ? <><ExampleBoard onOpenPlan={start} /><EventChoices onChoose={onStartPlan ?? (() => start())} /></>
+        : model.hasPlan === false && (planReadiness === "READY" || planReadiness === "EMPTY")
+          ? <WeekBoard week={journalReadiness === "READY" ? week : null} today={model.trainingDays?.[0]?.date ?? ""} onOpenPlan={onOpenPlan} />
+          : <DatedTraining model={model} readiness={planReadiness} cycle={cycle} onOpenPlan={onOpenPlan} onOpenSession={onOpenTrainingSession}
+            onWriteSession={onWriteTrainingSession} records={sessionRecords} onOpenRecord={onOpenSessionRecord} />}
       <section className="home-hub__work-area" aria-labelledby="home-record-title">
         <div className="home-hub__section-heading"><AppHeading as="h2" variant="section" id="home-record-title" className="sr-only">오늘의 기록</AppHeading>
           {journalReadiness === "READY" && model.todayRecordCount > 0 && <button type="button" onClick={onOpenToday}>남긴 기록 {model.todayRecordCount}개<ChevronRight aria-hidden="true" size={16} /></button>}
         </div>
         {journalReadiness === "READY" && model.briefing !== "" && <p className="home-hub__briefing" aria-label="오늘 기록 요약">{model.briefing}</p>}
-        {(!start || keepRecordStart) && <div className="home-hub__record-options">
-          {!start && onWriteLog && <button type="button" className="home-hub__workout-entry track-control" data-category="record"
+        {<div className="home-hub__record-options">
+          {onWriteLog && <button type="button" className="home-hub__workout-entry track-control" data-category="record" data-primary={(!start && !plannedToday) || undefined}
             aria-label="운동 내용도 기록하기" onClick={() => onWriteLog("quick-session")}>
-            <ContextualIllustration image="record-stopwatch" />
-            <span>운동 기록하기</span>
-            <ChevronRight size={16} aria-hidden="true" />
+            <PenLine size={20} aria-hidden="true" />
+            <span>{plannedToday ? "다른 운동 기록" : "운동 기록하기"}</span>
           </button>}
-          {recordStart}
+          {(!start || keepRecordStart) && recordStart}
         </div>}
         <div hidden={memoHidden} onFocusCapture={() => setMemoTouched(true)}>{inlineMemo}</div>
       </section>
@@ -146,16 +154,16 @@ export function TrainingHome({
   )
 }
 
-function DatedTraining({ model, readiness, onOpenPlan, onOpenSession, onWriteSession, records, onOpenRecord }: {
+function DatedTraining({ model, readiness, cycle, onOpenPlan, onOpenSession, onWriteSession, records, onOpenRecord }: {
   model: TrainingHomeViewModel
   readiness: NonNullable<TrainingHomeProps["planReadiness"]>
+  cycle: readonly HomeCycleDay[] | null
   onOpenPlan?: () => void
   onOpenSession?: ((session: HomeSession) => void) | undefined
   onWriteSession?: ((session: HomeSession) => void) | undefined
   records?: ReadonlyMap<string, HomeSessionRecord> | undefined
   onOpenRecord?: ((record: HomeSessionRecord) => void) | undefined
 }) {
-  const id = useId()
   const notices: Partial<Record<NonNullable<TrainingHomeProps["planReadiness"]>, string>> = {
     EVIDENCE_REQUIRED: "보관한 계획의 출처 확인이 필요해요. 원본과 진행 기록을 먼저 확인해 주세요.",
     IDLE: "훈련 계획을 확인하고 있어요.", LOADING: "훈련 계획을 확인하고 있어요.",
@@ -167,51 +175,63 @@ function DatedTraining({ model, readiness, onOpenPlan, onOpenSession, onWriteSes
     FAILED: "계획을 불러오지 못했어요. 훈련 계획에서 다시 확인해 주세요.",
     ERROR: "저장된 계획을 확인하지 못했어요. 훈련 계획에서 다시 확인해 주세요.",
   }
-  return <section className="home-hub__training" aria-labelledby={`${id}-heading`}>
-    <AppHeading as="h2" variant="section" id={`${id}-heading`}>
-      {onOpenPlan ? <button className="home-hub__plan-entry" type="button" onClick={onOpenPlan}>훈련 계획<ChevronRight aria-hidden="true" size={16} /></button> : "훈련 계획"}
-    </AppHeading>
-    {readiness !== "READY" && readiness !== "EMPTY" ? <p role={readiness === "IDLE" || readiness === "LOADING" || readiness === "PENDING" || readiness === "EVIDENCE_REQUIRED" ? "status" : "alert"}>{notices[readiness]}</p>
-      : model.hasPlan === false ? null
-      : <div className="home-hub__training-days">{model.trainingDays?.map((day, index) => {
-        const today = index === 0
-        const work = day.sessions.filter(({ session }) => session.role !== "REST")
-        const recorded = work.flatMap(({ session }) => records?.get(homeSessionKey(session)) ?? [])
-        const finished = today && work.length > 0 && recorded.length === work.length
-        // One main action per day: the first session that still has no journal.
-        const next = today ? work.find(({ session }) => !records?.has(homeSessionKey(session)))?.session : undefined
-        const heading = <h3>{today ? "오늘" : "내일"}<time dateTime={day.date}>{Number(day.date.slice(5, 7))}월 {Number(day.date.slice(8))}일</time></h3>
-        const slots = day.sessions.length === 0 ? <p className="home-hub__training-empty">예정된 훈련이 없어요.</p>
-          : day.sessions.map(({ session, progress }) => {
-            const record = today && session.role !== "REST" ? records?.get(homeSessionKey(session)) : undefined
-            const slot = sessionSlotLabel(session.slot)
-            return <div className={`home-hub__training-slot${session.role === "REST" ? " home-hub__training-slot--rest" : ""}`} key={homeSessionKey(session)}>
-              <div className="home-hub__training-meta"><TrainingRole session={session} />{progress !== null && <strong>{PROGRESS_LABELS[progress as keyof typeof PROGRESS_LABELS] ?? `진행 상태 · ${progress}`}</strong>}</div>
-              {session.role !== "REST" && <><h4>{sessionLabel(session)}</h4><p className="home-hub__training-main">{nextTrainingPrescriptionLabel(session)}</p></>}
-              {record && <p className="home-hub__session-record"><CheckCircle2 size={18} aria-hidden="true" /><span>{record.label}{record.facts && <strong>{record.facts}</strong>}</span></p>}
-              {session.role !== "REST" && <div className="home-hub__session-actions">
-                {record && onOpenRecord && <button type="button" className="home-hub__session-log" aria-label={`${slot} 훈련 기록 보기`} onClick={() => onOpenRecord(record)}>기록 보기<ChevronRight size={18} aria-hidden="true" /></button>}
-                {today && !record && onWriteSession && <button type="button" className="home-hub__session-log" data-primary={session === next || undefined}
-                  aria-label={`${slot} 훈련 기록하기`} onClick={() => onWriteSession(session)}><PenLine size={18} aria-hidden="true" />훈련 기록하기</button>}
-                {onOpenSession && <button type="button" className="home-hub__text-action" aria-label={`${day.date} ${slot} 훈련 상세`} onClick={() => onOpenSession(session)}>훈련 상세<ChevronRight size={16} aria-hidden="true" /></button>}
-              </div>}
-            </div>
-          })
-        const todayHasWork = model.trainingDays?.[0]?.sessions.some(({ session }) => session.role !== "REST") ?? false
-        return <article className="home-hub__training-day" key={day.date} aria-label={`${today ? "오늘" : "내일"} 훈련`}>
-          {today && (finished && recorded.every(record => record.performed)
-            ? <span className="home-hub__today-art home-hub__today-art--done"><CompanionMotion motion="nod" autoPlay size={64} /></span>
-            : <ContextualIllustration className="home-hub__today-art" size="medium"
-              image={!day.sessions.length ? "plan-notebook" : work.length > 0 ? "running-shoe" : "preference-refresh"} />)}
-          {/* Today leads. Tomorrow opens by itself only when today asks for nothing. */}
-          {today || work.length === 0 ? <>{heading}{slots}</>
-            : <details className="home-hub__next-day" open={!todayHasWork}>
-              <summary>{heading}<span className="home-hub__next-day-roles">{day.sessions.map(({ session }) => <TrainingRole key={homeSessionKey(session)} session={session} />)}</span><ChevronDown size={18} aria-hidden="true" /></summary>
-              {slots}
-            </details>}
-        </article>
-      })}</div>}
-  </section>
+  if (readiness !== "READY" && readiness !== "EMPTY") return <HomeBoard onOpenPlan={onOpenPlan}>
+    <p className="home-board__notice" role={readiness === "IDLE" || readiness === "LOADING" || readiness === "PENDING" || readiness === "EVIDENCE_REQUIRED" ? "status" : "alert"}>{notices[readiness]}</p>
+  </HomeBoard>
+  const [today, tomorrow] = model.trainingDays ?? []
+  const work = (day: HomeTrainingDay | undefined) => day?.sessions.filter(({ session }) => session.role !== "REST") ?? []
+  const recordOf = (session: HomeSession) => records?.get(homeSessionKey(session))
+  const todayWork = work(today)
+  // One main action per day: the first session that still has no journal.
+  const next = todayWork.find(({ session }) => !recordOf(session))?.session
+  const later = todayWork.length === 0 ? model.nextTraining : null
+  const slots = (day: HomeTrainingDay) => day.sessions.map(({ session, progress }) => {
+    const record = day === today && session.role !== "REST" ? recordOf(session) : undefined
+    return <div className={`home-hub__training-slot${session.role === "REST" ? " home-hub__training-slot--rest" : ""}`} key={homeSessionKey(session)}>
+      <div className="home-hub__training-meta"><TrainingRole session={session} />{progress !== null && <strong>{PROGRESS_LABELS[progress as keyof typeof PROGRESS_LABELS] ?? `진행 상태 ${progress}`}</strong>}</div>
+      {session.role !== "REST" && <WorkoutHeadline name={sessionLabel(session)} notation={nextTrainingPrescriptionLabel(session)} />}
+      {record && <p className="home-hub__session-record" data-performed={record.performed}>{record.performed && <CheckCircle2 size={18} aria-hidden="true" />}<span>{record.label}{record.facts && <strong>{record.facts}</strong>}</span></p>}
+    </div>
+  })
+  const detail = (day: HomeTrainingDay, session: HomeSession, label = "훈련 상세") => onOpenSession && <button type="button" className="home-hub__text-action" aria-label={`${day.date} ${sessionSlotLabel(session.slot)} 훈련 상세`}
+    onClick={() => onOpenSession(session)}>{label}</button>
+  return <HomeBoard onOpenPlan={onOpenPlan}>
+    <div className="home-hub__training-days">
+      {today && <article className="home-hub__training-day" aria-label="오늘 훈련">
+        <h3 className="home-board__when">오늘<DayDate date={today.date} /></h3>
+        <div className="home-board__body">
+          <div data-slots={todayWork.length}>
+            {today.sessions.length === 0 ? <p className="home-hub__training-empty">예정된 훈련이 없어요.</p>
+              : <>{todayWork.length === 0 && <p className="home-board__amount">휴식</p>}{slots(today)}</>}
+            {later && <p className="home-board__later">다음 훈련<DayDate date={later.date} /><span>{sessionLabel(later.session)} {workoutHeadline(nextTrainingPrescriptionLabel(later.session)).amount}</span></p>}
+          </div>
+          {cycle && <CycleBars days={cycle} today={today.date} recorded={key => records?.has(key) ?? false} />}
+        </div>
+        {todayWork.length > 0 && (onWriteSession || onOpenSession || onOpenRecord) && <div className="home-board__actions">{todayWork.map(({ session }) => {
+          const record = recordOf(session), slot = sessionSlotLabel(session.slot), shown = todayWork.length > 1 ? `${slot} ` : ""
+          return <div className="home-hub__session-actions" key={homeSessionKey(session)}>
+            {record && onOpenRecord && <button type="button" className="home-hub__session-log" aria-label={`${slot} 훈련 기록 보기`} onClick={() => onOpenRecord(record)}>{shown}기록 보기</button>}
+            {!record && onWriteSession && <button type="button" className="home-hub__session-log" data-primary={session === next || undefined}
+              aria-label={`${slot} 훈련 기록하기`} onClick={() => onWriteSession(session)}>{shown}훈련 기록하기</button>}
+            {detail(today, session, shown ? `${shown}상세` : undefined)}
+          </div>
+        })}</div>}
+      </article>}
+      {/* Today leads. Tomorrow opens by itself only when today asks for nothing. */}
+      {tomorrow && (today?.sessions.length || tomorrow.sessions.length) ? <article className="home-hub__training-day home-hub__training-day--next" aria-label="내일 훈련">
+        {work(tomorrow).length === 0 ? <><h3>내일<DayDate date={tomorrow.date} /></h3>{tomorrow.sessions.length === 0 ? <p className="home-hub__training-empty">예정된 훈련이 없어요.</p> : slots(tomorrow)}</>
+          : <details className="home-hub__next-day" open={todayWork.length === 0}>
+            <summary><h3>내일<DayDate date={tomorrow.date} /></h3><span className="home-hub__next-day-roles">{tomorrow.sessions.map(({ session }) => <TrainingRole key={homeSessionKey(session)} session={session} />)}</span><ChevronDown size={18} aria-hidden="true" /></summary>
+            {slots(tomorrow)}
+            <div className="home-hub__session-actions">{work(tomorrow).map(({ session }) => <Fragment key={homeSessionKey(session)}>{detail(tomorrow, session)}</Fragment>)}</div>
+          </details>}
+      </article> : null}
+    </div>
+  </HomeBoard>
+}
+
+function DayDate({ date }: { readonly date: string }) {
+  return <time dateTime={date}>{Number(date.slice(5, 7))}월 {Number(date.slice(8))}일</time>
 }
 
 function TrainingRole({ session }: { readonly session: HomeSession }) {

@@ -12,7 +12,7 @@ const GROUPS = ".app-choice-group, .track-shortcuts, .home-hub__record-options, 
 const OWN_KEYS = "[role=tablist], [role=radiogroup], [role=grid], [role=slider], [role=menu], [role=listbox], [role=application], [data-arrow-keys=own], canvas"
 
 /** The nearest box in one direction: distance along it first, sideways drift counted double. */
-export function nearestInDirection(from: Box, boxes: readonly Box[], direction: Direction, sameRow = true): number {
+export function nearestInDirection(from: Box, boxes: readonly Box[], direction: Direction): number {
   const centre = (box: Box) => ({ x: (box.left + box.right) / 2, y: (box.top + box.bottom) / 2 })
   const origin = centre(from)
   const horizontal = direction === "left" || direction === "right"
@@ -24,7 +24,7 @@ export function nearestInDirection(from: Box, boxes: readonly Box[], direction: 
     const along = (horizontal ? point.x - origin.x : point.y - origin.y) * sign
     const across = Math.abs(horizontal ? point.y - origin.y : point.x - origin.x)
     // Sideways keys stay on their own row; otherwise Right could jump a line down.
-    if (along < 1 || (sameRow && horizontal && (box.top >= from.bottom || box.bottom <= from.top))) return
+    if (along < 1 || (horizontal && (box.top >= from.bottom || box.bottom <= from.top))) return
     const score = along + across * 2
     if (score < bestScore) { bestScore = score; best = index }
   })
@@ -41,12 +41,9 @@ export function useArrowChoices(region: RefObject<HTMLElement>): void {
       if (!(current instanceof HTMLButtonElement) || !region.current?.contains(current)) return
       const group = current.closest<HTMLElement>(GROUPS)
       if (!group || current.closest(OWN_KEYS)) return
-      const shown = [...group.querySelectorAll<HTMLButtonElement>("button:enabled")].filter(button => button.getClientRects().length > 0)
-      // Along a winding path only the stop before and the stop after can be reached.
-      const path = group.hasAttribute("data-arrow-path")
-      const at = shown.indexOf(current)
-      const others = shown.filter((_, index) => path ? Math.abs(index - at) === 1 : index !== at)
-      const next = others[nearestInDirection(current.getBoundingClientRect(), others.map(button => button.getBoundingClientRect()), direction, !path)]
+      const others = [...group.querySelectorAll<HTMLButtonElement>("button:enabled")]
+        .filter(button => button !== current && button.getClientRects().length > 0)
+      const next = others[nearestInDirection(current.getBoundingClientRect(), others.map(button => button.getBoundingClientRect()), direction)]
       // At the edge the key keeps its normal meaning, so the page can still scroll.
       if (!next) return
       event.preventDefault()

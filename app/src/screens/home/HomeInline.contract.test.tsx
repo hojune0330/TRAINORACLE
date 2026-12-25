@@ -68,11 +68,11 @@ it("offers one main log action for today's first unrecorded session and none for
   expect(open).toHaveBeenCalledExactlyOnceWith(record)
 })
 
-it.each([[true, "수행 기록 있음"], [false, "몸 상태 확인 기록 있음"]])("greets a finished day only when it was performed without a body warning (%s)", (performed, label) => {
+it.each([[true, "수행 기록 있음"], [false, "몸 상태 확인 기록 있음"]])("checks off a finished session only when it was performed without a body warning (%s)", (performed, label) => {
   const model = buildTrainingHomeViewModel([], [], { ...plan, progress: [] }, "2026-10-27")
   render(<TrainingHome model={model} sessionRecords={new Map([["1:PM", { label, facts: null, performed, date: "2026-10-27" }]])} />)
   expect(screen.getByText(label)).toBeVisible()
-  expect(document.querySelector(".companion-motion") !== null).toBe(performed)
+  expect(screen.getByText(label).closest("p")!.querySelector("svg") !== null).toBe(performed)
 })
 
 it("distinguishes missing dated sessions, no plan and evidence-required plans", () => {

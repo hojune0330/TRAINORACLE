@@ -15,6 +15,8 @@ import { painLevelsRequireReview } from "../safety/memo-safety"
 import { AccountEntryButton, type AccountEntryMode } from "../components/AccountEntryButton"
 import { TrainingHome } from "./home/TrainingHome"
 import { homeSessionRecords } from "../domain/home-session-records"
+import { homeCycle, homeWeek } from "../domain/home-board"
+import type { InstantPlanEntry } from "../domain/instant-plan-contract"
 import { LatestJournalDay } from "./home/LatestJournalDay"
 import { LOCAL_JOURNALS_CHANGED } from "../domain/journal-change-events"
 import type { LogEntryType } from "./log-entry/shared"
@@ -43,6 +45,7 @@ export type HomeProps = {
   readonly onOpenArchive?: () => void
   readonly onOpenGuide?: () => void
   readonly onOpenPlan?: () => void
+  readonly onStartPlan?: (eventDistanceM: InstantPlanEntry["eventDistanceM"]) => void
   readonly onOpenNextTraining?: (link: PlannedSessionLink) => void
   readonly onWritePlannedSessionLog?: (draft: PlannedSessionLogDraft) => void
   readonly onOpenTrends?: () => void
@@ -61,7 +64,7 @@ export type HomeProps = {
 }
 
 export function Home({
-  onWriteLog, onOpenDay, onOpenArchive, onOpenGuide, onOpenPlan,
+  onWriteLog, onOpenDay, onOpenArchive, onOpenGuide, onOpenPlan, onStartPlan,
   onOpenNextTraining, onWritePlannedSessionLog, onOpenTrends, onOpenImport, onOpenRecords, onOpenOracle, oraclePreview, oraclePreviewLabel, onOpenMore, onOpenMinigame, onOpenAccount, onOpenContent, onOpenRewards,
   introductionAllowed = true, onJournalSaved, memoReceipt, memoNotice, onMemoSaved, onOpenMemoRecord, onDecorateMemo,
 }: HomeProps) {
@@ -105,7 +108,11 @@ export function Home({
       ? baseModel.analysisSummary
       : "이번 주 " + toDateDistance.week.totalKm + "km · 직접 입력 " + toDateDistance.week.includedSourceCount + "건",
   }
-  const sessionRecords = homePlan === null || journalSnapshot.status !== "READY" ? undefined : homeSessionRecords(entries, homePlan, today)
+  const cycle = homeCycle(homePlan, today)
+  const sessionRecords = homePlan === null || journalSnapshot.status !== "READY" ? undefined
+    : new Map([...new Set([today, ...(cycle ?? []).map(day => day.date).filter(date => date <= today)])]
+      .flatMap(date => [...homeSessionRecords(entries, homePlan, date)]))
+  const week = React.useMemo(() => homeWeek(observations, entries, today), [observations, entries, today])
   const painReviewDates = recentPainReviewDates(analysisEntries, today)
   const needsPainCheck = adjustedPlan?.progress.some(item => item.state === "PAIN_CHECKIN") ?? false
   const storageStatus = accountJournalProjectionStatus()
@@ -194,6 +201,9 @@ export function Home({
         onOpenToday={onOpenDay === undefined ? onOpenArchive : () => onOpenDay(today)}
         onOpenGuide={onOpenGuide}
         onOpenPlan={onOpenPlan}
+        onStartPlan={onStartPlan}
+        cycle={cycle}
+        week={week}
         onOpenNextTraining={openNextTraining}
         onOpenTrainingSession={openTrainingSession}
         onWriteTrainingSession={onWritePlannedSessionLog && !needsPlanReview && journalSnapshot.status === "READY" ? writeTrainingSession : undefined}

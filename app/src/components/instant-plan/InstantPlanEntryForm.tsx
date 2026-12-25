@@ -16,6 +16,8 @@ export type InstantPlanEntryFormProps = {
   readonly readToday?: () => string
   /** Initial values only. Remount for a different person's or program's entry. */
   readonly initialEntry?: InstantPlanEntry
+  /** An event answered before this form opened. Its question is not asked again unless the person goes back to it. */
+  readonly startEvent?: InstantPlanEntry["eventDistanceM"]
   /** Supporting tools may hide this mounted form; returning restores the current question. */
   readonly active?: boolean
   readonly isSubmitting?: boolean
@@ -86,22 +88,24 @@ function entryFromCurrentOrGoal(
 
 /** Collects facts only. Eligibility, safety, generation and storage belong to the caller. */
 export function InstantPlanEntryForm({
-  onSubmit, today, readToday, initialEntry, active = true, isSubmitting = false, disabled = false, sourceLabel, onDraftChange, savesRecord = false,
+  onSubmit, today, readToday, initialEntry, startEvent, active = true, isSubmitting = false, disabled = false, sourceLabel, onDraftChange, savesRecord = false,
   renderSupport,
 }: InstantPlanEntryFormProps) {
   const id = useId()
   const [, refreshDateLimit] = useState(today)
   const dateLimit = readToday?.() ?? today
   const [kind, setKind] = useState<InstantPlanEntry["kind"]>(initialEntry?.kind ?? "CURRENT_RECORD")
-  const [event, setEvent] = useState(initialEntry ? String(initialEntry.eventDistanceM) : "")
+  const [event, setEvent] = useState(initialEntry ? String(initialEntry.eventDistanceM) : startEvent ? String(startEvent) : "")
   const [minutes, setMinutes] = useState(() => initialTime(initialEntry).minutes)
   const [seconds, setSeconds] = useState(() => initialTime(initialEntry).seconds)
   const [achievedOn, setAchievedOn] = useState(initialEntry?.kind === "CURRENT_RECORD" ? initialEntry.achievedOn ?? "" : "")
   const [step, setStep] = useState<Step>(() => {
-    if (!initialEntry) return "event"
+    if (!initialEntry) return startEvent ? "basis" : "event"
     return initialEntry.kind === "NO_RECORD" ? "basis" : "details"
   })
   const [eventReturnStep, setEventReturnStep] = useState<"basis" | "details">("basis")
+  // Until its question is opened here, Back belongs to the screen where the event was chosen.
+  const [eventAsked, setEventAsked] = useState(initialEntry !== undefined || startEvent === undefined)
   const [basisChosen, setBasisChosen] = useState(initialEntry !== undefined)
   const [dateOpen, setDateOpen] = useState(false)
   const [customGoalOpen, setCustomGoalOpen] = useState(false)
@@ -238,11 +242,12 @@ export function InstantPlanEntryForm({
 
   function revisitEvent(returnStep: "basis" | "details") {
     setEventReturnStep(returnStep)
+    setEventAsked(true)
     setErrors({})
     setStep("event")
   }
 
-  useTaskFlowBack({ enabled: active && (step !== "event" || eventReturnStep === "details"),
+  useTaskFlowBack({ enabled: active && (step === "details" || (step === "basis" && eventAsked) || eventReturnStep === "details"),
     busy: disabled || isSubmitting,
     onBack: () => {
       setErrors({})

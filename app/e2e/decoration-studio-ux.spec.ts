@@ -200,5 +200,5 @@ test("steps back one screen at a time: the log, the studio, 더보기, then home
   await page.goBack()
   await expect(page.getByRole("heading", { name: "더보기", level: 1 })).toBeVisible()
   await page.goBack()
-  await expect(page.getByRole("group", { name: "어디로 갈까요?" })).toBeVisible()
+  await expect(page.getByRole("group", { name: "어떤 종목을 준비하세요?" })).toBeVisible()
 })

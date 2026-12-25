@@ -33,7 +33,8 @@ test.beforeEach(async ({ page }) => {
 
 test("home and More name their actions without explaining them", async ({ page }) => {
   await expect(page.getByRole("button", { name: "운동 내용도 기록하기" })).toBeVisible()
-  await expectAtMost(page, 40)
+  // The example, its ten day numbers and seven event names; no sentence but the question.
+  await expectAtMost(page, 90)
   await page.getByRole("button", { name: "더보기", exact: true }).click()
   await expect(page.getByRole("button", { name: "게임 라운지" })).toBeVisible()
   await expectAtMost(page, 130)

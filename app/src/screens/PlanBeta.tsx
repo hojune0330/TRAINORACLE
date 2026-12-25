@@ -442,6 +442,7 @@ function LegacyPlanBeta({
   onManageRecords,
   onWritePlannedSessionLog,
   returnToSession,
+  startEvent,
   adjustmentResolver,
   adjustmentResolverV3,
   multiAdjustmentResolverV3,
@@ -458,6 +459,8 @@ function LegacyPlanBeta({
   readonly adjustmentResolver?: PlanAdjustmentResolver
   readonly adjustmentResolverV3?: PlanAdjustmentResolverV3
   readonly multiAdjustmentResolverV3?: PlanMultiAdjustmentResolverV3
+  /** The event chosen on Home; the plan questions then begin with the record. */
+  readonly startEvent?: InstantPlanEntry["eventDistanceM"]
   readonly onAdjustedStored: () => void
   readonly storageRead: ReturnType<typeof readPlanBetaStateFromStorage>
   readonly planTools?: React.ReactNode
@@ -1338,7 +1341,7 @@ function LegacyPlanBeta({
   if (instantEntryOpen) return <>
     {/* Keep unsent values and the current question while a supporting tool is open. */}
     <div className="plan-instant-entry" hidden={recordsOpen || notationReaderOpen}>
-    <InstantPlanEntryForm today={todayISO()} readToday={todayISO} initialEntry={instantEntry} active={!recordsOpen && !notationReaderOpen} savesRecord
+    <InstantPlanEntryForm today={todayISO()} readToday={todayISO} initialEntry={instantEntry} startEvent={startEvent} active={!recordsOpen && !notationReaderOpen} savesRecord
       disabled={instantRecordSaving} isSubmitting={instantRecordSaving} onDraftChange={setInstantEntryDirty} onSubmit={async value => {
       if (instantRecordSaveLock.current) return
       instantRecordSaveLock.current = true; setInstantRecordSaving(true)

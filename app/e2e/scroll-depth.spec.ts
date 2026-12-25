@@ -126,7 +126,7 @@ test("WELCOME은 빈 꾸미기·성취 점수판을 숨기고 유용한 기록 �
   expect(height).toBeLessThanOrEqual(HOME_LIMIT[project])
   expect(height).toBeLessThan(HOME_BEFORE[project])
 
-  await expect(firstQuestion(page).getByRole("button")).toHaveCount(3)
+  await expect(firstQuestion(page).getByRole("button")).toHaveCount(7)
   await page.getByRole("button", { name: "더보기", exact: true }).click()
   await page.getByRole("button", { name: "일지 꾸미기" }).click()
   const editor = page.getByRole("dialog", { name: "일지 꾸미기", exact: true })
@@ -165,8 +165,8 @@ test("WELCOME keeps its height and readable actions with a reserved scrollbar gu
   expect(await page.evaluate(() => innerWidth)).toBe(320)
   const region = page.locator(SCROLL_REGION)
   expect(await region.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true)
-  // Keyboard order follows the stops along the track.
-  const first = page.getByRole("button", { name: "훈련 계획", exact: true })
+  // Keyboard order follows the screen from top to bottom.
+  const first = page.getByRole("button", { name: "3000m", exact: true })
   const second = page.getByRole("button", { name: "운동 내용도 기록하기", exact: true })
   await expect(first).toBeVisible()
   await expect(second).toBeVisible()
@@ -178,7 +178,7 @@ test("WELCOME keeps its height and readable actions with a reserved scrollbar gu
   expect(secondBox!.height).toBeGreaterThanOrEqual(44)
   expect(firstBox!.width).toBeGreaterThanOrEqual(44)
   expect(secondBox!.width).toBeGreaterThanOrEqual(44)
-  expect(secondBox!.x).toBeGreaterThanOrEqual(firstBox!.x + firstBox!.width)
+  expect(secondBox!.y).toBeGreaterThanOrEqual(firstBox!.y + firstBox!.height)
   const tabToSecond = async () => {
     await first.focus()
     await page.keyboard.press("Tab")
@@ -192,7 +192,7 @@ test("WELCOME keeps its height and readable actions with a reserved scrollbar gu
 
   const actions = page.locator(".home-hub button:visible, .home-hub summary:visible")
   const labels = await actions.allTextContents()
-  expect(labels).toEqual(["", "훈련 계획", "운동 기록하기", "일지 꾸미기"])
+  expect(labels).toEqual(["", "훈련 계획", "5km", "10km", "하프", "마라톤", "800m", "1500m", "3000m", "운동 기록하기"])
   // Icon-only close controls have a real accessible name, not visible text.
   for (const action of await actions.all()) await expect(action).toHaveAccessibleName(/\S/u)
   const firstSize = await first.evaluate(el => parseFloat(getComputedStyle(el).fontSize))

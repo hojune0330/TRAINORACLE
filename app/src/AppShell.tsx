@@ -930,7 +930,7 @@ export function AppShell({ multiPlanRuntime, systemStatus }: {
     athleteRecordsOpen,
     utilityView,
   ])
-  const goTab = (tab: AppTab, analysis?: AnalysisNavigation) => {
+  const goTab = (tab: AppTab, analysis?: AnalysisNavigation, planStartEvent?: (typeof v)["planStartEvent"]) => {
     if (tab === "log") { startRecording(); return }
     if (tab === "journal" || tab === "trends") {
       if (v.tab === tab && utilityView === null && overlayRef.current === null && v.detailDate === null) return
@@ -950,7 +950,7 @@ export function AppShell({ multiPlanRuntime, systemStatus }: {
       calendarOriginalReturn.current = null
       setCalendarReaderReturn(null)
       coachingDayOrigin.current = null
-      setV(tab === "plan" ? { ...viewForTab(tab), backToHome: true } : viewForTab(tab))
+      setV(tab === "plan" ? { ...viewForTab(tab), backToHome: true, ...(planStartEvent && { planStartEvent }) } : viewForTab(tab))
       trainingContentOrigin.current = null
       guideOrigin.current = null
       moreReturnPosition.current = null
@@ -1760,6 +1760,7 @@ export function AppShell({ multiPlanRuntime, systemStatus }: {
           }, false)}
           onOpenGuide={() => openGuide("minji")}
           onOpenPlan={() => goTab("plan")}
+          onStartPlan={event => goTab("plan", undefined, event)}
           onOpenTrends={() => goTab("trends", { section: "distance" })}
           onOpenOracle={topic => openOracle(topic, "personal")}
           onOpenMore={() => runViewTransition("push", () => setUtilityView("more"))}
@@ -1869,6 +1870,7 @@ export function AppShell({ multiPlanRuntime, systemStatus }: {
           onWriteLog={(entryType) => startRecording(entryType)}
           onWritePlannedSessionLog={(draft) => startRecording("quick-session", viewForPlannedSessionDraft(v, draft))}
           returnToSession={v.returnToSession}
+          startEvent={v.planStartEvent}
         />
       </>
     )

@@ -95,39 +95,30 @@ test("a held answer goes down without moving its neighbours, and stays still whe
 })
 
 for (const [width, height] of [[320, 568], [740, 360], [768, 1024], [1440, 900]] as const) {
-  test(`the track map fits one ${width}x${height} view and arrow keys walk its stops`, async ({ page }) => {
+  test(`the first screen fits one ${width}x${height} view and an event leads straight to its next question`, async ({ page }) => {
     await page.setViewportSize({ width, height })
     await page.goto("/?app=1")
-    const answers = firstQuestion(page).getByRole("button")
-    await expect(answers).toHaveCount(3)
-    for (const answer of await answers.all()) await expect(answer).toBeInViewport({ ratio: 1 })
-    // Wherever the otter stands, no stop, label, question or otter lies over another.
-    const overlaps = () => page.locator(".track-start__question, .track-start__answers button, .track-start__otter").evaluateAll(nodes => {
-      const boxes = nodes.map(node => {
-        const range = document.createRange()
-        range.selectNodeContents(node)
-        const { left, right, top, bottom } = (node.matches("p") ? range : node).getBoundingClientRect()
-        // The picture has empty corners around the otter itself.
-        const slack = node.matches(".track-start__otter") ? (right - left) * .14 : 0
-        return { left: left + slack, right: right - slack, top: top + slack, bottom: bottom - slack }
-      })
-      return [boxes.length, ...boxes.flatMap((a, i) => boxes.slice(i + 1).flatMap((b, j) =>
-        a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom ? [`${i} over ${i + j + 1}`] : []))]
-    })
-    for (const answer of await answers.all()) {
-      await answer.focus()
-      await expect.poll(overlaps).toEqual([5])
-    }
+    const events = firstQuestion(page).getByRole("button")
+    await expect(events).toHaveCount(7)
+    for (const event of await events.all()) await expect(event).toBeInViewport({ ratio: 1 })
+    await expect(page.getByRole("button", { name: "운동 내용도 기록하기" })).toBeInViewport({ ratio: 1 })
+    await expect(page.getByRole("img", { name: /^계획 예시/ })).toBeInViewport({ ratio: 1 })
     const region = page.locator(".app-scroll-region")
     await expect.poll(() => region.evaluate(el => el.scrollHeight - el.clientHeight)).toBe(0)
-    await answers.first().focus()
-    // The track climbs on a tall screen and runs sideways on a wide one; the otter goes along.
-    const otter = page.locator(".track-start__otter")
-    const before = (await otter.boundingBox())!
-    await page.keyboard.press(width < 600 ? "ArrowUp" : "ArrowRight")
-    await expect(answers.nth(1)).toBeFocused()
-    await expect.poll(async () => { const now = (await otter.boundingBox())!; return Math.hypot(now.x - before.x, now.y - before.y) }).toBeGreaterThan(40)
+    await events.first().focus()
+    await page.keyboard.press("ArrowRight")
+    await expect(events.nth(1)).toBeFocused()
     await page.keyboard.press("Enter")
-    await expect(page.getByRole("heading", { name: "오늘 운동은 어떻게 됐나요?" })).toBeVisible()
+    await expect(page.getByRole("heading", { name: "10km 기록이 있나요?" })).toBeVisible()
+    // The question was answered on Home, so Back goes there and not to the same question again.
+    await page.goBack()
+    await expect(firstQuestion(page)).toBeVisible()
+    await events.first().click()
+    await page.getByRole("button", { name: "이전", exact: true }).click()
+    await expect(page.getByRole("heading", { name: "어떤 종목을 준비하세요?" })).toBeVisible()
+    await page.getByRole("button", { name: "하프 마라톤", exact: true }).click()
+    await expect(page.getByRole("heading", { name: "하프 마라톤 기록이 있나요?" })).toBeVisible()
+    await page.goBack()
+    await expect(page.getByRole("heading", { name: "어떤 종목을 준비하세요?" })).toBeVisible()
   })
 }

@@ -76,7 +76,10 @@ describe("Home uses the existing owner-scoped calendar readiness", () => {
     setAccountAuthState("RESOLVING")
     render(<Home onWriteLog={vi.fn()} onOpenImport={vi.fn()} />)
     expect(screen.getByText("기록을 확인하고 있어요. 아직 기록 유무를 확인하지 못했어요.")).toBeVisible()
-    expect(document.querySelector(".home-hub__identity-art")).toHaveAttribute("width", "48")
+    expect(screen.getByRole("banner")).toHaveTextContent("TRAINORACLE")
+    // An unread journal is never presented as a week without training.
+    expect(screen.queryByText("이번 주")).toBeNull()
+    expect(screen.queryByText("기록 없음")).toBeNull()
     expect(screen.queryByRole("region", { name: "앱 소개" })).toBeNull()
     expect(localStorage.getItem("trainoracle.home-introduction.v2")).toBeNull()
     expect(localStorage.getItem("trainoracle.home-introduction.v1")).toBeNull()

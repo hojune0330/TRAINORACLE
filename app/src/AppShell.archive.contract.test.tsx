@@ -232,7 +232,8 @@ describe("AppShell journal archive routing", () => {
     expect(screen.getByRole("button", { name: "운동 내용도 기록하기" })).toBeVisible()
     expect(screen.getByRole("button", { name: "일지" })).toBeVisible()
     expect(screen.queryByRole("button", { name: "오늘 방문 확인 +1P" })).not.toBeInTheDocument()
-    // Decorating is the last stop on the first screen's track.
+    // Decorating waits in 더보기, open and not folded away.
+    await user.click(await screen.findByRole("button", { name: "더보기" }))
     const decorate = await screen.findByRole("button", { name: "일지 꾸미기" })
     expect(decorate).toBeVisible()
     expect(decorate.closest("details")).toBeNull()

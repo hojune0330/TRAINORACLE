@@ -19,7 +19,9 @@ test("audits empty home and chooser touch actions", async ({ page }, testInfo) =
   requireTouchProject(testInfo.project.name)
   await page.goto("/")
   await auditTouchTargets(page, [
-    { name: "empty-home.answers", locator: firstQuestion(page).getByRole("button"), count: 3 },
+    { name: "empty-home.answers", locator: firstQuestion(page).getByRole("button"), count: 7 },
+    { name: "empty-home.plan", locator: page.getByRole("button", { name: "훈련 계획", exact: true }) },
+    { name: "empty-home.record", locator: page.getByRole("button", { name: "운동 내용도 기록하기" }) },
     { name: "empty-home.more", locator: page.getByRole("button", { name: "더보기", exact: true }) },
   ])
   await expect(page.getByRole("navigation", { name: "주 탭" })).toBeVisible()
