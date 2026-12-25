@@ -204,8 +204,19 @@ export function reviewSchedule(intake: Intake, sessions: readonly Session[]) {
   const consider = (b: Budget) => {
     if (!closest || b.limitSeconds - b.requiredSeconds < closest.limitSeconds - closest.requiredSeconds) closest = b
   }
-  for (const problem of scheduleProblems(intake, sessions, "initial", consider)) return { problem }
-  return { problem: null, closest: closest as Budget | undefined }
+  // The save gate still rejects any violation. For the runner, point to the
+  // biggest shortfall, not the first easy day that happens to run over.
+  let tightest: ScheduleProblem | undefined
+  let overrun = 0
+  for (const problem of scheduleProblems(intake, sessions, "initial", consider)) {
+    if (problem.kind !== "TIME" || !problem.requiredSeconds || !problem.limitSeconds) return { problem }
+    const seconds = problem.requiredSeconds - problem.limitSeconds
+    if (!tightest || seconds > overrun) {
+      tightest = problem
+      overrun = seconds
+    }
+  }
+  return tightest ? { problem: tightest } : { problem: null, closest: closest as Budget | undefined }
 }
 
 export function scheduleTimeProblems(intake: Intake, sessions: readonly Session[]): readonly ScheduleProblem[] {

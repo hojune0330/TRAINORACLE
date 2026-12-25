@@ -44,7 +44,7 @@ export type CoachDecision = {
   readonly frameWork?: { readonly sessions: number; readonly fromSeconds: number; readonly toSeconds: number }
 }
 
-function dose(session: PlanSession | undefined): MainDose | undefined {
+export function dose(session: PlanSession | undefined): MainDose | undefined {
   if (session?.role !== "QUALITY" || session.prescription.kind !== "RPE_TIME_RANGE") return
   const binding = session.prescription.catalogWorkout
   const workout = binding && resolveCatalogBinding(binding)

@@ -1,5 +1,5 @@
-import type { PlanCandidate, PlanGenerationSuccess, PlanSession } from "@impl/plan-generator/types"
-import { resolveCatalogBinding } from "@impl/prescription/catalog-session-binding"
+import type { PlanCandidate, PlanGenerationSuccess } from "@impl/plan-generator/types"
+import { runningShape } from "./coach-method"
 import type { PlanBetaIntake } from "./plan-beta-schema"
 import { isoShift } from "./dates"
 import { reviewSchedule, sessionUpperSeconds, type ScheduleProblem } from "./plan-schedule"
@@ -13,22 +13,8 @@ export function explainScheduleProblem(start: string, problem: ScheduleProblem) 
   if (problem.kind === "UNKNOWN" || !problem.requiredSeconds || !problem.limitSeconds) {
     return when + " 운동에 걸리는 시간을 알 수 없어요. 구간 시간을 확인해 주세요."
   }
-  return when + "에 가능한 시간은 " + notationTime(problem.limitSeconds, "PLAIN") + "입니다. 준비부터 정리까지 최대 "
+  return when + "에 " + notationTime(problem.limitSeconds, "PLAIN") + " 가능해요. 훈련은 최대 "
     + notationTime(problem.requiredSeconds, "PLAIN") + " 걸려요."
-}
-
-function mainStructure(session: PlanSession) {
-  const binding = session.prescription.kind === "RPE_TIME_RANGE" && session.prescription.catalogWorkout
-  const workout = binding && resolveCatalogBinding(binding)
-  if (!workout || workout.unresolved.length || workout.unavailable.length) return
-  const main = workout.steps.filter(s => s.phase === "main")
-  const work = main.filter(s => s.kind === "WORK")
-  if (!work.length || work.some(step => !step.seconds)) return
-  return {
-    longest: Math.max(...work.map(step => step.seconds!.maximum)),
-    walks: main.filter(step => step.kind === "RECOVERY" && step.modality === "WALK").length,
-    continuous: main.length === 1,
-  }
 }
 
 // A shorter day can require a much longer uninterrupted run. Keep the two
@@ -36,11 +22,11 @@ function mainStructure(session: PlanSession) {
 function compareWalks(preferred: PlanCandidate, alternative: PlanCandidate) {
   for (const session of preferred.sessions) {
     if (session.role !== "EASY") continue
-    const original = mainStructure(session)
+    const original = runningShape(session)
     if (!original?.walks) continue
     const other = alternative.sessions.find(s => s.day === session.day && s.slot === session.slot && s.role === session.role)
-    const next = other && mainStructure(other)
-    if (!next || (next.walks >= original.walks && next.longest <= original.longest)) continue
+    const next = other && runningShape(other)
+    if (!next || !next.totalRun || (next.walks >= original.walks && next.longest <= original.longest && next.totalRun <= original.totalRun)) continue
     const duration = notationTime(next.longest, "PLAIN")
     const message = next.continuous ? "다른 안은 걷기 없이 " + duration + "을 이어 달려요."
       : "걷는 횟수와 한 번에 뛰는 시간이 달라요. 가장 긴 달리기는 " + duration + "이에요."

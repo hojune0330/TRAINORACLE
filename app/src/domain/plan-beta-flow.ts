@@ -5,6 +5,7 @@ import { aboveReducedLimit } from "./cycle-effort"
 import { retainedLimitBlocked, retainedLimitSource } from "./retained-cycle-limit"
 import { fitsShorterWeek } from "./retained-main-schedule"
 import { proposeNextWork } from "./coach-decision"
+import { previewCoachMethod, retainEasyChoice, type CoachMethod, type CoachMethodPreview } from "./coach-method"
 import { captureCoachScope, coachScopeCurrent, coachWriteGuard, type CoachScope } from "./coach-scope"
 import { spreadTrainingDays } from "./plan-training-days"
 import { qualityChoiceMatches } from "./plan-quality-choice"
@@ -116,6 +117,7 @@ export type PlanDraftGeneration =
       readonly athleteEvidence: PlanAthleteEvidence
       readonly cycleDraft?: CatalogCycleDraftContext
       readonly cycleSummary?: CatalogCycleSuccessorSummary
+      readonly methodPreview?: CoachMethodPreview
     }
   | {
       readonly kind: "preview_only"
@@ -249,6 +251,7 @@ export function generatePlanFromDraft(
   candidateSessionTargets?: import("./plan-session-target").CandidateSessionTargets,
   predecessor?: import("./plan-beta-store").PlanBetaStateV3,
   confirmedContinuation?: string | null,
+  method?: CoachMethod,
 ): PlanDraftGeneration {
   const scope = predecessor === undefined ? undefined : captureCoachScope()
   if (scope === null) return { kind: "rejected", code: "COACH_ACCESS_REQUIRED" }
@@ -271,7 +274,15 @@ export function generatePlanFromDraft(
     const code = archivedFocusReview(result.intake)
     if (code) return { kind: "rejected", code }
   }
-  if (predecessor === undefined) return result
+  if (predecessor === undefined) {
+    if (!method || result.prescriptionBinding.kind === "bound" ||
+        (prescriptionSelection && result.prescriptionBinding.code !== "PACE_TARGET_FALLBACK_NO_EXPLICIT_TEMPLATE") ||
+        detailedSessionTarget || Object.keys(candidateSessionTargets ?? {}).length ||
+        result.intake.selectedDetailedTemplateRef) return result
+    const methodPreview = previewCoachMethod(result.generated, result.intake, method)
+    return { ...result, methodPreview,
+      generated: methodPreview.kind === "ready" ? methodPreview.plan : result.generated }
+  }
   const evaluatedAt = new Date()
   if (!scope || !coachScopeCurrent(scope)) return { kind: "rejected", code: "COACH_ACCESS_REQUIRED" }
   const source = readCatalogCycleDraftSource(predecessor)
@@ -290,6 +301,29 @@ export function generatePlanFromDraft(
   if (assessment?.reason === "SOURCE") return { kind: "rejected", code: "CYCLE_EVIDENCE_UNAVAILABLE" }
   if (result.intake.trainingFocus === predecessor.intake.trainingFocus) {
     if (assessment?.reason === "ABOVE_AT_LIMIT") return { kind: "rejected", code: "CYCLE_MAIN_REVIEW" }
+    // An additional available day is not consent to restore a longer workout
+    // or to add a session after repeated excessive effort.
+    const priorDays = predecessor.activePlan.sessions.filter(s => s.role !== "REST")
+    const priorMethods = new Set(priorDays.map(s => s.prescription.kind === "RPE_TIME_RANGE"
+      ? s.prescription.catalogWorkout?.catalogId : undefined))
+    const knownEasyWeek = priorDays.length && !priorMethods.has(undefined) &&
+      priorDays.every(s => s.role === "EASY" && s.plannedEnergyIntent === predecessor.intake.trainingFocus)
+    const [balanced, conservative] = next.generated.candidates
+    if (result.intake.requestedFrameLength === predecessor.intake.requestedFrameLength &&
+        predecessor.intake.secondSessionMode === "SINGLE_SESSION_ONLY" &&
+        balanced.sessions.filter(s => s.role !== "REST").length > priorDays.length) {
+      if (assessment?.reason === "SUPPORT_ABOVE") return { kind: "rejected", code: "CYCLE_FREQUENCY_REVIEW" }
+      const familiar = (candidate: PlanCandidate) => candidate.sessions.every(s => s.role === "REST" ||
+        (s.prescription.kind === "RPE_TIME_RANGE" && priorMethods.has(s.prescription.catalogWorkout?.catalogId)))
+      if (knownEasyWeek && (!familiar(balanced) || !familiar(conservative))) {
+        // Keep the existing pair intact. Only B is selectable when A exceeds the new time budget.
+        const fits = assessment?.reason === "EASY_WITHIN" && source.response.withinRangeCount === priorDays.length &&
+          priorMethods.size === 1 && familiar(balanced) && result.intake.secondSessionMode === "SINGLE_SESSION_ONLY" &&
+          scheduleProblem(result.intake, balanced.sessions)?.kind === "TIME" &&
+          !scheduleProblem(result.intake, conservative.sessions) && fitsShorterWeek(predecessor, conservative)
+        if (!fits) return { kind: "rejected", code: "CYCLE_FREQUENCY_REVIEW" }
+      }
+    }
     // A different calendar can remove a MAIN or turn it into an easy day. A
     // fresh draw is not evidence that a previously reduced dose can increase.
     const reduced = predecessor.activePlan.sessions.some(s => s.role === "QUALITY"
@@ -311,6 +345,11 @@ export function generatePlanFromDraft(
     const issue = scheduleProblem(result.intake, candidate.sessions)
     return issue?.kind === "DATE" || issue?.kind === "SLOT"
   })) return { kind: "rejected", code: "PERSONAL_SCHEDULE_CONFLICT" }
+  if (!changedEasy && !source.timeLimits.length) {
+    const retained = retainEasyChoice(next.generated, result.intake, predecessor, summary.status !== "INCOMPATIBLE")
+    if (!retained) return { kind: "rejected", code: "CYCLE_SCHEDULE_REVIEW" }
+    next = { ...next, generated: retained }
+  }
   const decision = proposeNextWork(source.response.decision, predecessor, summary, next.generated.candidates[0].sessions, startDate)
   if (!coachScopeCurrent(scope)) return { kind: "rejected", code: "COACH_ACCESS_REQUIRED" }
   if (!startDate || (calendar?.continuedKey && confirmedContinuation !== calendar.continuedKey)) {
@@ -604,7 +643,8 @@ function generatePlanDraftWithContinuity(
       const schedule = intake.personalSchedule
       const firstDayLimits = schedule && !continuity && !formationStartDate && !schedule.otherTrainingDates
         && !intake.firstQualityOnly && intake.secondSessionMode === "SINGLE_SESSION_ONLY"
-        && !intake.selectedDetailedTemplateRef && !prescriptionSelection && !detailedSessionTarget
+        && !intake.selectedDetailedTemplateRef && (!prescriptionSelection ||
+          binding.code === "PACE_TARGET_FALLBACK_NO_EXPLICIT_TEMPLATE") && !detailedSessionTarget
         && Object.keys(candidateSessionTargets ?? {}).length === 0
         ? new Map(scheduleDayNumbers(schedule).flatMap((day, index) => {
           const minutes = schedule.days[index]?.maxMinutes
