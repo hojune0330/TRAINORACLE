@@ -17,6 +17,8 @@ import { todayISO } from "../../domain/journal-store"
 import { COMPETITION_DIVISIONS } from "../../domain/plan-beta-schema"
 import type { CompetitionDivision } from "../../domain/plan-beta-schema"
 import type { PlanBetaIntake } from "../../domain/plan-beta-store"
+import { coachMethods, type CoachMethod } from "../../domain/coach-method"
+import { MethodMenu } from "./CoachMethodChoice"
 import {
   ENERGY_INTENT_LABELS,
   EXPERIENCE_LABELS,
@@ -56,6 +58,7 @@ type PlanIntakeProps = {
   readonly onDivision: (division: CompetitionDivision) => void
   readonly onExperience: (band: ExperienceBand) => void
   readonly onFocus: (focus: PlannedEnergyIntent) => void
+  readonly onMethod?: ((method?: CoachMethod) => void) | undefined
   readonly onTemplate: (template: PlanBetaIntake["selectedDetailedTemplateRef"]) => void
   readonly onDays: (days: PlanBetaIntake["availableDayCount"]) => void
   readonly onFrameLength: (length: PlanBetaIntake["requestedFrameLength"]) => void
@@ -87,6 +90,7 @@ export function PlanIntake({
   onDivision,
   onExperience,
   onFocus,
+  onMethod,
   onTemplate,
   onDays,
   onFrameLength,
@@ -231,6 +235,10 @@ export function PlanIntake({
             />
           ))
         )}
+        {step === "focus" && onMethod && <MethodMenu profile={draft} onChoose={method => {
+          onMethod(method)
+          onFocus(coachMethods[method].focus)
+        }} />}
         {step === "focus" && (
           FOCUS_ORDER.map((value) => (
             <Choice
@@ -239,7 +247,7 @@ export function PlanIntake({
               detail={ENERGY_INTENT_LABELS[value].detail}
               selected={draft.trainingFocus === value}
               recommended={value === RECOMMENDED_ANSWERS.trainingFocus}
-              onClick={() => onFocus(value)}
+              onClick={() => { onMethod?.(); onFocus(value) }}
             />
           ))
         )}

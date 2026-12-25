@@ -66,7 +66,7 @@ test("returning from a cancelled DAY 5 PM journal restores its slot without a sa
   const afternoonSession = day.getByRole("group", { name: /오후 세션$/u })
   await openSessionRecords(afternoonSession)
   await afternoonSession.getByRole("button", { name: "이 훈련 일지 쓰기" }).click()
-  await expect(page.getByText("계획 5일차 · 오후")).toBeVisible()
+  await expect(page.getByText("오후 계획", { exact: true })).toBeVisible()
   await page.getByRole("button", { name: /뒤로/u }).click()
 
   const reader = page.getByRole("dialog", { name: "2026년 7월 28일 화요일" })
@@ -95,7 +95,7 @@ test(`returning from a ${detailed ? "detailed" : completion === "native-back" ? 
   const afternoonSession = day.getByRole("group", { name: /오후 세션$/u })
   await openSessionRecords(afternoonSession)
   await afternoonSession.getByRole("button", { name: "이 훈련 일지 쓰기" }).click()
-  await expect(page.getByText("계획 5일차 · 오후")).toBeVisible()
+  await expect(page.getByText("오후 계획", { exact: true })).toBeVisible()
   await page.getByRole("button", { name: "계획대로 마쳤어요" }).click()
   // Deliberate keyboard activation must not resemble a same-position double tap
   // across auto-advancing questions on short mobile viewports.
@@ -166,11 +166,17 @@ test("the first workout precedes the calendar and editing isolates its close act
   await completeQuickPlan(page)
   const summary = page.getByRole("region", { name: "선택한 계획 요약" })
   const calendar = page.getByRole("region", { name: "이번 일정" })
+  const brief = page.getByRole("region", { name: "이번 훈련" })
+  await expect(brief.getByRole("heading", { name: /변속주/ })).toBeVisible()
+  await expect(brief.getByText("총 47분 20초", { exact: true })).toBeVisible()
+  await expect(summary).toBeHidden()
+  await brief.getByText("훈련 자세히").click()
   await expect(summary).toBeVisible()
   const firstWorkout = summary.getByRole("region", { name: "첫 주요 훈련", exact: true })
-  await expect(firstWorkout.getByRole("heading", { name: "2026-07-28 · 오전 · 변속주", exact: true })).toBeVisible()
-  await expect(firstWorkout.getByText("총 시간", { exact: true })).toBeVisible()
-  await expect(firstWorkout.getByText("전체 구간 합계 47분 20초", { exact: true })).toBeVisible()
+  await expect(firstWorkout).toBeVisible()
+  await expect(brief.getByText(/07\/28 오전/)).toBeVisible()
+  await expect(firstWorkout.getByText("본운동", { exact: true })).toBeVisible()
+  await page.getByText("일정 보고 바꾸기", { exact: true }).click()
   expect(await summary.evaluate((node, selector) => {
     const schedule = document.querySelector(selector)
     return schedule !== null && node.compareDocumentPosition(schedule) === Node.DOCUMENT_POSITION_FOLLOWING

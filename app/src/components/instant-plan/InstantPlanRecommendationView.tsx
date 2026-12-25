@@ -5,6 +5,7 @@ import type {
   InstantPlanDaySummary,
   InstantPlanRecommendation,
 } from "../../domain/instant-plan-contract"
+import { ChevronDown, SlidersHorizontal } from "lucide-react"
 import "./instant-plan.css"
 import { nextActionFeedback } from "../next-action"
 import { RecommendationCalendar } from "./RecommendationCalendar"
@@ -36,6 +37,10 @@ export type InstantPlanRecommendationViewProps = {
   /** The selected candidate's execution facts, before the full calendar. */
   readonly executionSummary?: ReactNode
   readonly afterStart?: ReactNode
+  readonly methodChoice?: ReactNode
+  readonly moreOpen?: boolean
+  readonly onMoreToggle?: (open: boolean) => void
+  readonly periodInSummary?: boolean
   /** The selected candidate's prescription calendar, replacing the generic projection. */
   readonly calendar?: ReactNode
 }
@@ -73,6 +78,10 @@ export function InstantPlanRecommendationView({
   beforeStart,
   executionSummary,
   afterStart,
+  methodChoice,
+  moreOpen,
+  onMoreToggle,
+  periodInSummary,
   calendar,
 }: InstantPlanRecommendationViewProps) {
   const headingId = useId()
@@ -99,14 +108,15 @@ export function InstantPlanRecommendationView({
   </div>
 
   return (
-    <section className="instant-plan instant-plan--recommendation" aria-labelledby={headingId}>
-      <AppHeading as="h2" accent id={headingId} className="instant-plan__heading">{recommendation.title}</AppHeading>
+    <section className="instant-plan instant-plan--recommendation" aria-labelledby={periodInSummary ? undefined : headingId}
+      aria-label={periodInSummary ? recommendation.title : undefined}>
+      {!periodInSummary && <AppHeading as="h2" accent id={headingId} className="instant-plan__heading">{recommendation.title}</AppHeading>}
       {recommendation.source.kind === "CREATOR" && (
         <p className="instant-plan__source">
           {recommendation.creatorLabel || "선택한 제작자 프로그램"}
         </p>
       )}
-      <p className="instant-plan__hint"><span>{recommendation.periodLabel}</span> · 훈련 <span>{recommendation.sessionCount}회</span></p>
+      {!periodInSummary && <p className="instant-plan__hint"><span>{recommendation.periodLabel}</span>, 훈련 <span>{recommendation.sessionCount}회</span></p>}
       {anchorLabel && <p className="instant-plan__source"><span>기준 기록</span> <span>{anchorLabel}</span></p>}
       {recommendation.guidanceNotice && <IncompleteWorkoutNotice detail={recommendation.guidanceNotice} />}
       {conditionReviewLabel && onReviewCondition && <button className="instant-plan__secondary"
@@ -154,6 +164,8 @@ export function InstantPlanRecommendationView({
         </button>
       </div>}
       </div>
+      {methodChoice}
+      <MoreDetails open={moreOpen} onToggle={onMoreToggle}>
       {afterStart}
       <section aria-label="이번 일정">
         <h3>이번 일정</h3>
@@ -163,6 +175,7 @@ export function InstantPlanRecommendationView({
           <RecommendationCalendar identity={recommendation.id} days={recommendation.days} />
         ))}
       </section>
+      </MoreDetails>
       {showSupportingDetails && <details className="instant-plan__disclosure">
         <summary>전체 훈련 시간·목표</summary>
         <InstantPlanRecommendationFacts recommendation={recommendation} goalLabel={goalLabel} programPurposeLabel={programPurposeLabel} />
@@ -213,6 +226,15 @@ export function InstantPlanRecommendationView({
       )}
     </section>
   )
+}
+
+function MoreDetails({ open, onToggle, children }: { readonly open: boolean | undefined; readonly onToggle: ((open: boolean) => void) | undefined; readonly children: ReactNode }) {
+  if (!onToggle) return <>{children}</>
+  return <details className="instant-plan__disclosure instant-plan__more coach-disclosure" open={open}
+    onToggle={event => { if (event.target === event.currentTarget) onToggle(event.currentTarget.open) }}>
+    <summary><SlidersHorizontal size={17} aria-hidden="true" />일정 보고 바꾸기<ChevronDown size={17} aria-hidden="true" /></summary>
+    {children}
+  </details>
 }
 
 export function InstantPlanRecommendationFacts({ recommendation, goalLabel, programPurposeLabel }: Pick<InstantPlanRecommendationViewProps, "recommendation" | "goalLabel" | "programPurposeLabel">) {

@@ -154,15 +154,15 @@ export function OracleReport({ report, view, selection, onSelectionChange, readS
       </div>)}
       {!confirmedEmpty && <header className="oracle-report__observation">
         <AppHeading as="h2" variant="section">{headline}</AppHeading>
-        {view === "summary" && <><p>{report.scopedEntryCount}개 기록{report.workoutDayCount > 0 ? ` · ${report.workoutDayCount}일의 운동 기록` : ''}</p>
-          {report.insights.hero.ruleId === "SAME_EVENT_RACE_CHANGE" && <><p>{report.insights.hero.observation}</p>
-            {!isExample && onOpenRecords && <button type="button" className="oracle-report__share" onClick={onOpenRecords}>경기 기록 보기</button>}</>}
+        {view === "summary" && <>
+          {report.insights.hero.ruleId === "SAME_EVENT_RACE_CHANGE" && !isExample && onOpenRecords &&
+            <button type="button" className="oracle-report__share" onClick={onOpenRecords}>경기 기록 보기</button>}
           <div className="oracle-report__facts" aria-label="기간 핵심 수치">
             {report.distance.totalKm !== null && <p><span>누적 거리</span><strong>{km(report.distance.totalKm)}</strong></p>}
             {report.workoutDayCount > 0 && <p><span>운동을 기록한 날</span><strong>{report.workoutDayCount}일</strong></p>}
             {report.raceChange && <p><span>같은 종목 경기 기록 변화</span><strong>{report.raceChange.deltaSeconds > 0 ? "+" : ""}{report.raceChange.deltaSeconds}초</strong><small>최근 기록 − 이전 기록</small></p>}
           </div></>}
-        {view === "summary" && <details className="oracle-report__basis"><summary>핵심 관찰의 근거</summary><p>{report.insights.hero.observation}</p><p>{report.insights.hero.coverage}</p>{report.insights.hero.limitations.map(limit => <p key={limit}>{limit}</p>)}</details>}
+        {view === "summary" && <details className="oracle-report__basis"><summary>핵심 관찰의 근거</summary><p>{report.scopedEntryCount}개 기록</p><p>{report.insights.hero.observation}</p><p>{report.insights.hero.coverage}</p>{report.insights.hero.limitations.map(limit => <p key={limit}>{limit}</p>)}</details>}
         {view === "distance" && report.distance.totalKm !== null && <>
           <p className="oracle-report__total-label">{selection.months}개월 누적 거리</p>
           <p className="oracle-report__number">{km(report.distance.totalKm)}</p>

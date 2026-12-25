@@ -21,7 +21,7 @@ describe("next-cycle explanation", () => {
     const { container } = render(<CatalogCycleSummary summary={summary} startDate="2026-10-01" />)
     const detail = container.querySelector("details")!
     expect(detail.open).toBe(false)
-    fireEvent.click(screen.getByText("이전 수행을 어떻게 반영했나요?"))
+    fireEvent.click(screen.getByRole("button", { name: "이유 보기" }))
     expect(detail.open).toBe(true)
     expect(screen.getByText("2 × 10min @ RPE 6–7 · r60s Jog", { exact: false })).toBeVisible()
     expect(screen.getByText("2 × 8min @ RPE 6–7 · r60s Jog", { exact: false })).toBeVisible()

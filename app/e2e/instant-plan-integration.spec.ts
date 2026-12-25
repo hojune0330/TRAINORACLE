@@ -113,7 +113,7 @@ test("decimal current record binds, survives reload and reaches the linked journ
   await expect(page.getByRole("heading", { name: "오늘 훈련", exact: true })).toBeVisible()
   expect(await page.evaluate(() => localStorage.getItem("trainoracle.plan-beta.v1"))).toBe(before)
   await page.getByRole("button", { name: /오전 훈련 기록 남기기/u }).click()
-  await expect(page.getByText("계획 1일차 · 오전", { exact: false })).toBeVisible()
+  await expect(page.getByText("오전 계획", { exact: true })).toBeVisible()
   await expect(page.getByRole("button", { name: "계획대로 마쳤어요", exact: true })).toBeVisible()
 })
 
@@ -167,7 +167,7 @@ test("both daily sessions remain reachable and the selected afternoon links to i
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   await expect(page.getByRole("button", { name: /오전 훈련 기록 남기기/u })).toBeVisible()
   await page.getByRole("button", { name: /오후 훈련 기록 남기기/u }).click()
-  await expect(page.getByText("계획 1일차 · 오후", { exact: false })).toBeVisible()
+  await expect(page.getByText("오후 계획", { exact: true })).toBeVisible()
 })
 
 test("safety remains before activation and the small screen works at enlarged text", async ({ page }, info) => {

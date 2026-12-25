@@ -1,0 +1,198 @@
+.plan-result-options > .plan-program-entry { padding: 0; }
+.plan-candidates .plan-result-header:has(> .plan-back:last-child) {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+.plan-candidates .plan-result-header:has(> .plan-back:last-child) .plan-heading-row {
+  min-width: 0;
+  flex-wrap: wrap;
+}
+.plan-candidates .plan-result-header:has(> .plan-back:last-child) h1 {
+  font-size: var(--fs-app-section-title);
+}
+.plan-candidates[data-brief="true"] .instant-plan--recommendation > .instant-plan__hint {
+  margin: 0;
+  font-size: var(--fs-caption);
+}
+.plan-candidates[data-brief="true"] .instant-plan--recommendation > .instant-plan__decision {
+  margin-top: var(--space-2);
+}
+.plan-candidates[data-brief="true"] .plan-cycle-summary {
+  margin-block: 0 var(--space-2);
+}
+.plan-candidates[data-brief="true"] .plan-cycle-summary summary {
+  color: var(--brand);
+  font-size: var(--fs-body-sm);
+  min-height: var(--app-touch-min);
+  line-height: 1.45;
+  word-break: keep-all;
+}
+.plan-candidates .instant-plan .coach-brief {
+  display: grid;
+  gap: var(--space-1);
+  margin-top: var(--space-1);
+  min-width: 0;
+}
+.coach-brief__time {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  color: var(--ink-2);
+  font-size: var(--fs-body-sm);
+  font-variant-numeric: tabular-nums;
+}
+.coach-brief__work {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.coach-brief__work > div {
+  min-width: 0;
+  display: grid;
+  gap: var(--space-1);
+}
+.coach-brief__work img {
+  flex: none;
+  width: min(21%, 4.5rem);
+  height: auto;
+  object-fit: contain;
+}
+.plan-candidates .coach-brief h3 {
+  font-size: var(--fs-app-title);
+  line-height: 1.35;
+  color: var(--ink);
+  font-weight: 750;
+}
+.coach-brief h3 strong {
+  color: var(--brand);
+  display: inline-block;
+  margin-inline-start: .25em;
+}
+.coach-brief > details {
+  min-width: 0;
+}
+.coach-disclosure > summary {
+  display: flex;
+  padding: 0;
+  box-sizing: border-box;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--app-touch-min);
+  color: var(--ink);
+  cursor: pointer;
+  list-style: none;
+  font-weight: 650;
+  font-size: var(--fs-body-sm);
+}
+.coach-disclosure > summary::-webkit-details-marker {
+  display: none;
+}
+.coach-disclosure > summary svg:last-child {
+  color: var(--ink-2);
+  margin-inline-start: auto;
+}
+.coach-disclosure[open] > summary svg:last-child {
+  transform: rotate(180deg);
+}
+.coach-disclosure > summary svg { flex: none; }
+.plan-candidates .plan-result-options > summary { color: var(--ink-2); }
+.coach-brief > details > p {
+  margin-block: var(--space-2);
+  color: var(--ink-2);
+  font-size: var(--fs-body-sm);
+}
+.coach-method {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.coach-method__select {
+  position: relative;
+  min-width: 0;
+  max-width: 100%;
+  color: var(--brand);
+}
+.coach-method .coach-method__select select,
+.plan-choice-list .coach-method__select select {
+  appearance: none;
+  max-width: 100%;
+  font: inherit;
+  color: inherit;
+  font-size: var(--fs-body-sm);
+  font-weight: 650;
+  min-height: var(--app-touch-min);
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: var(--r-action);
+  padding-inline: .85rem 2.25rem;
+  cursor: pointer;
+}
+.coach-method__select select:disabled {
+  color: var(--ink-3);
+}
+.coach-method__select svg {
+  position: absolute;
+  inset: 50% .7rem auto auto;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+.plan-candidates[data-brief="true"] .instant-plan__decision .instant-plan__secondary {
+  font-size: var(--fs-body-sm);
+  min-height: var(--app-touch-min);
+  background: transparent;
+  color: var(--brand);
+  border: 0;
+}
+.plan-candidates[data-brief="true"] .plan-purpose-entries .app-choice-control {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--space-1);
+  color: var(--ink-2);
+  background: transparent;
+  border: 0;
+  padding-inline: var(--space-1);
+  min-height: var(--app-touch-min);
+  box-shadow: none;
+}
+.plan-candidates[data-brief="true"] .plan-purpose-entries .app-choice-control[aria-expanded="true"] {
+  background: var(--surface);
+  color: var(--brand);
+}
+.coach-review {
+  display: grid;
+  gap: var(--space-4);
+  margin: var(--space-4);
+  color: var(--ink);
+  font-family: var(--sans);
+  word-break: keep-all;
+}
+.coach-review h1 {
+  font-size: var(--fs-app-title);
+  line-height: 1.35;
+  margin: 0;
+  outline: none;
+}
+.coach-review strong { display: block; }
+.coach-review p {
+  white-space: pre-line;
+  margin: 0;
+  font-size: var(--fs-body);
+  line-height: 1.65;
+}
+.coach-review button {
+  min-height: var(--app-action-height);
+  font-weight: 650;
+}
+.coach-review .coach-review__confirm {
+  border: none;
+  font: inherit;
+  font-weight: 700;
+  color: white;
+  background: var(--brand);
+  border-radius: var(--r-action);
+  cursor: pointer;
+}

@@ -8,7 +8,8 @@ import { CategoryShortcuts, type CategoryShortcutItem } from "../../components/C
 import type { HomeSession, TrainingHomeViewModel } from "../../domain/home-view-model"
 import { AppHeading } from "../../components/AppHeading"
 import type { OracleTopicId } from "../../domain/oracle-exploration"
-import { sessionWorkoutNotation } from "../../domain/workout-notation"
+import { notationTime, sessionWorkoutNotation } from "../../domain/workout-notation"
+import { WorkoutPeek } from "../../components/WorkoutPeek"
 import { resolveCatalogBinding } from "@impl/prescription/catalog-session-binding"
 import { CALENDAR_TRAINING_LABELS, plannedCalendarTone } from "../../domain/calendar-training-presentation"
 import { sessionLabel, sessionSlotLabel, PROGRESS_LABELS } from "../plan-beta/labels"
@@ -22,6 +23,32 @@ export function nextTrainingPrescriptionLabel(session: HomeSession): string {
   const p = session.prescription
   if (p.kind === "RPE_TIME_RANGE" && p.catalogWorkout && !resolveCatalogBinding(p.catalogWorkout)) return "훈련 내용 확인 필요"
   return sessionWorkoutNotation(session, "PLAIN")
+}
+
+function HomeWorkout({ session }: { session: HomeSession }) {
+  const p = session.prescription
+  const calculation = p.kind === "RPE_TIME_RANGE" && p.catalogWorkout ? resolveCatalogBinding(p.catalogWorkout) : null
+  const total = calculation?.totals.seconds
+  const title = sessionLabel(session)
+  const content = <p className="home-hub__training-main">{nextTrainingPrescriptionLabel(session)}</p>
+  if (p.kind === "PACE_TARGET") {
+    const count = p.setCount > 1 ? `${p.repetitionsPerSet}회씩 ${p.setCount}세트` : `${p.repetitionsPerSet}회`
+    return <WorkoutPeek title={title} meta={count}>{content}</WorkoutPeek>
+  }
+  if (p.kind === "ADJUSTED_METHOD" || p.kind === "ADJUSTED_METHOD_V3") {
+    return <WorkoutPeek title={title}>{content}</WorkoutPeek>
+  }
+  if (!total || calculation?.unavailable.length || calculation?.unresolved.length) {
+    return <><h4>{title}</h4>{content}</>
+  }
+  return <WorkoutPeek title={title} meta={total.minimum === total.maximum ? notationTime(total.maximum, "PLAIN")
+    : notationTime(total.minimum, "PLAIN") + "~" + notationTime(total.maximum, "PLAIN")}>
+    {content}
+  </WorkoutPeek>
+}
+
+function DayStamp({ date }: { date: string }) {
+  return <time className="home-hub__date-a11y" dateTime={date}>{Number(date.slice(5, 7))}월 {Number(date.slice(8))}일</time>
 }
 
 type TrainingHomeProps = {
@@ -151,15 +178,26 @@ function DatedTraining({ model, readiness, onOpenPlan, onOpenSession }: { model:
     </AppHeading>
     {readiness !== "READY" && readiness !== "EMPTY" ? <p role={readiness === "IDLE" || readiness === "LOADING" || readiness === "PENDING" || readiness === "EVIDENCE_REQUIRED" ? "status" : "alert"}>{notices[readiness]}</p>
       : model.hasPlan === false ? null
-      : <div className="home-hub__training-days">{model.trainingDays?.map((day, index) => <article className="home-hub__training-day" key={day.date} aria-label={`${index === 0 ? "오늘" : "내일"} 훈련`}>
-        {index === 0 && <ContextualIllustration className="home-hub__today-art" size="medium"
-          image={!day.sessions.length ? "plan-notebook" : day.sessions.some(({ session }) => session.role !== "REST") ? "running-shoe" : "preference-refresh"} />}
-        <h3>{index === 0 ? "오늘" : "내일"}<time dateTime={day.date}>{Number(day.date.slice(5, 7))}월 {Number(day.date.slice(8))}일</time></h3>
-        {day.sessions.length === 0 ? <p className="home-hub__training-empty">예정된 훈련이 없어요.</p> : day.sessions.map(({ session, progress }) => <div className={`home-hub__training-slot${session.role === "REST" ? " home-hub__training-slot--rest" : ""}`} key={`${session.day}:${session.slot}`}>
+      : <div className="home-hub__training-days">{model.trainingDays?.map((day, index) => {
+        const today = index === 0
+        const todayHasWork = model.trainingDays?.[0]?.sessions.some(({ session }) => session.role !== "REST")
+        const title = today ? "오늘" : "내일"
+        const slots = day.sessions.length === 0 ? <p className="home-hub__training-empty">예정된 훈련이 없어요.</p> : day.sessions.map(({ session, progress }) => <div className={`home-hub__training-slot${session.role === "REST" ? " home-hub__training-slot--rest" : ""}`} key={`${session.day}:${session.slot}`}>
           <div className="home-hub__training-meta"><span className="home-hub__training-role" data-tone={plannedCalendarTone(session)}><CalendarRoleIcon tone={plannedCalendarTone(session)} />{sessionSlotLabel(session.slot)} · {CALENDAR_TRAINING_LABELS[plannedCalendarTone(session)]}</span>{progress !== null && <strong>{PROGRESS_LABELS[progress as keyof typeof PROGRESS_LABELS] ?? `진행 상태 · ${progress}`}</strong>}</div>
-          {session.role !== "REST" && <><h4>{sessionLabel(session)}</h4><p className="home-hub__training-main">{nextTrainingPrescriptionLabel(session)}</p></>}
+          {session.role !== "REST" && <HomeWorkout session={session} />}
           {session.role !== "REST" && onOpenSession && <button type="button" className="home-hub__text-action" aria-label={`${day.date} ${sessionSlotLabel(session.slot)} 훈련 상세`} onClick={() => onOpenSession(session)}>훈련 상세<ChevronRight size={16} aria-hidden="true" /></button>}
-        </div>)}
-      </article>)}</div>}
+        </div>)
+        return <article className="home-hub__training-day" key={day.date} aria-label={title + " 훈련"}>
+          {today ? <>
+            <ContextualIllustration className="home-hub__today-art" size="medium"
+              image={!day.sessions.length ? "plan-notebook" : todayHasWork ? "running-shoe" : "preference-refresh"} />
+            <h3>오늘<DayStamp date={day.date} /></h3>
+            {slots}
+          </> : <details key={day.date} className="home-hub__next-day" open={!todayHasWork && day.sessions.some(({ session }) => session.role !== "REST")}>
+            <summary>내일 훈련<DayStamp date={day.date} /></summary>
+            {slots}
+          </details>}
+        </article>
+      })}</div>}
   </section>
 }

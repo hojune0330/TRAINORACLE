@@ -204,6 +204,11 @@ export function sessionCatalogProfile(session: WorkoutDisplaySession) {
   if (catalog) return { original: catalog.name, ...catalogDeliveryProfile(catalog) }
 }
 
+/** Omit only a translated subtitle, never a second movement such as walking. */
+export function compactWorkoutName(title: string): string {
+  return title.replace(/\s+\u00b7\s+[A-Za-z][A-Za-z\d\s/₂-]*$/u, "")
+}
+
 export function sessionWorkoutName(session: WorkoutDisplaySession, original = false): string {
   const p = session.prescription
   if (session.role === "REST") return "휴식 · Rest"

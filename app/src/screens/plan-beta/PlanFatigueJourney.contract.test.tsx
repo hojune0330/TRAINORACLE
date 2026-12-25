@@ -32,6 +32,34 @@ function candidateProps(): React.ComponentProps<typeof PlanCandidates> {
 }
 
 describe("batch2 purpose-first plan journey", () => {
+  it("retires a failed save when the runner chooses the other plan", async () => {
+    render(<PlanBeta />)
+    for (const name of ["800m", "기록 없이", /훈련 계획에 맞춰 달려 본 경험/, /^5일/, /통증은 없고 몸 상태는 평소와 같아요/]) {
+      fireEvent.click(await screen.findByRole("button", { name }))
+    }
+    const start = await screen.findByRole("button", { name: "이 일정으로 시작" })
+    const original = Storage.prototype.setItem
+    const write = vi.spyOn(Storage.prototype, "setItem").mockImplementation(function (this: Storage, key, value) {
+      if (key === "trainoracle.plan-beta.v1") throw new Error("QuotaExceededError")
+      return original.call(this, key, value)
+    })
+    try {
+      fireEvent.click(start)
+      expect(await screen.findByRole("button", { name: "저장 다시 시도" })).toBeVisible()
+    } finally {
+      write.mockRestore()
+    }
+    fireEvent.click(screen.getByText("일정 보고 바꾸기"))
+    fireEvent.click(screen.getByText("다른 계획 보기"))
+    const other = screen.getByRole("button", { name: /^[AB]안 선택$/ })
+    const expectedKind = other.textContent?.startsWith("B") ? "CONSERVATIVE" : "BALANCED"
+    fireEvent.click(other)
+    expect(screen.queryByRole("button", { name: "저장 다시 시도" })).toBeNull()
+    expect(loadPlanBetaState()).toBeNull()
+    fireEvent.click(screen.getByRole("button", { name: "이 일정으로 시작" }))
+    await waitFor(() => expect(loadPlanBetaState()?.activePlan.candidateKind).toBe(expectedKind))
+  })
+
   it("keeps import at entry and result, not every question, without losing explicit activation", async () => {
     render(<PlanBeta />)
     expect(screen.getByRole("button", { name: "개인 계획 파일 불러오기" })).toBeVisible()
@@ -46,6 +74,8 @@ describe("batch2 purpose-first plan journey", () => {
     expect(screen.queryByRole("button", { name: "개인 계획 파일 불러오기" })).toBeNull()
     fireEvent.click(screen.getByRole("button", { name: /통증은 없고 몸 상태는 평소와 같아요/ }))
     expect(await screen.findByRole("heading", { name: "계획이 준비됐어요" })).toBeVisible()
+    expect(screen.getByRole("button", { name: "개인 계획 파일 불러오기" })).not.toBeVisible()
+    fireEvent.click(screen.getByText("다른 훈련표와 파일"))
     expect(screen.getByRole("button", { name: "개인 계획 파일 불러오기" })).toBeVisible()
     expect(screen.getByRole("button", { name: "이 일정으로 시작" })).toBeEnabled()
     expect(loadPlanBetaState()).toBeNull()
@@ -54,12 +84,15 @@ describe("batch2 purpose-first plan journey", () => {
   it("exposes three purpose entries and keeps each refinement reachable without stacked wrappers", async () => {
     const props = candidateProps(), original = JSON.stringify(props.generated)
     render(<PlanCandidates {...props} />)
+    fireEvent.click(screen.getByText("일정 보고 바꾸기"))
     const entries = within(screen.getByRole("group", { name: "계획 확인·변경" }))
-    const incomplete = within(screen.getByRole("region", { name: "선택한 계획 요약" })).getByText(
-      "상세 구성 미정 · 전체 시간을 본운동 시간으로 사용하지 마세요.", { exact: true },
-    )
+    const notice = screen.getByRole("note", { name: "훈련 구성 확인" })
+    expect(within(notice).getByText("이 시간 내내 강하게 뛰지 마세요.")).toBeVisible()
+    expect(notice.compareDocumentPosition(screen.getByRole("button", { name: "필요한 항목 확인" })) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0)
+    const incomplete = screen.getByText(/상세 구성 미정.*전체 시간을 본운동 시간으로 사용하지 마세요/)
+    expect(incomplete).not.toBeVisible()
+    fireEvent.click(screen.getByText("훈련 자세히"))
     expect(incomplete).toBeVisible()
-    expect(incomplete.compareDocumentPosition(screen.getByRole("button", { name: "필요한 항목 확인" })) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0)
     const basis = screen.getByText(
       planPrescriptionBasis(props.generated.candidates.find(candidate => candidate.kind === "BALANCED")!.sessions).label,
       { exact: true },

@@ -82,6 +82,7 @@ export function PersonalScheduleEditor({ initial, startDate, minStartDate, frame
     : outside.length ? "기간 밖에 선택한 날이 있어요. 기간을 바꾸거나 선택을 해제해 주세요."
     : selected.some(row => other.includes(row.date)) ? "앱 훈련일과 외부 훈련일이 겹쳐요. 한쪽에서 날짜를 해제해 주세요."
     : invalid ? `${dateLabel(invalid.date)} ${invalidField} 한도는 1~1440분 사이의 정수로 입력하거나 비워 주세요.`
+    : count === 2 && other.length ? "팀 훈련일은 비워 뒀어요. 운동할 날을 하루 더 골라 주세요."
     : !validCount && other.length ? "앱 훈련일은 외부 훈련일을 빼고 3~6일 골라 주세요."
     : !validCount && count > 0 ? "앱 훈련일은 3~6일 또는 매일로 골라 주세요."
     : selected.some(row => row.date === lastMorning && row.slot !== "AM") && selected.some(row => row.slot)
@@ -214,6 +215,8 @@ export function PersonalScheduleEditor({ initial, startDate, minStartDate, frame
       </>}
     </>}
     {message && <p role="alert" className="precision-intake__error">{message}</p>}
+    {frame === 7 && count === 2 && other.length > 0 && <button type="button" className="plan-text-action"
+      disabled={disabled} onClick={() => setFrame(9)}>9일 중에서 고르기</button>}
     <div className="precision-intake__footer">
       <button type="button" className="app-choice-control" disabled={disabled} onClick={onCancel}>취소</button>
       <button type="button" className="app-choice-control app-choice-control--primary" disabled={disabled || !schedule || !!problem}

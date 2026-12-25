@@ -30,6 +30,9 @@ it("preserves the split workout order and total while keeping the stop cue outsi
   expect(screen.getByText("가벼운 조깅 10분")).toBeVisible()
   expect(screen.getByText("가볍게 5분 걷기")).toBeVisible()
   expect(container.querySelectorAll(".companion-motion")).toHaveLength(1)
+  expect(within(reminder).getByText(/중단하세요/)).not.toBeVisible()
+  fireEvent.click(within(reminder).getByRole("button", { name: "운동 중 주의할 점" }))
+  expect(within(reminder).getByText(/중단하세요/)).toBeVisible()
   expect(within(reminder).getByRole("button", { name: "수달 동작 보기" })).toBeVisible()
   container.querySelectorAll("img").forEach(img => fireEvent.error(img))
   expect(container.querySelector("img")).toBeNull()
@@ -59,6 +62,7 @@ it("keeps the single reminder companion paused when the displayed prescription c
   ]
   const view = render(<TrainingInstructionCards steps={steps} />)
   const reminder = screen.getByRole("complementary", { name: "운동 중 기억할 점" })
+  fireEvent.click(within(reminder).getByRole("button", { name: "운동 중 주의할 점" }))
   fireEvent.click(within(reminder).getByRole("button", { name: "수달 움직임 멈추기" }))
   view.rerender(<TrainingInstructionCards steps={[
     steps[0]!,

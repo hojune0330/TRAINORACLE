@@ -557,7 +557,7 @@ export function PlanSchedulePreview({
               aria-pressed={index === activeDayIndex}
               aria-current={date === today ? "date" : undefined}
               onClick={() => moveToDay(index)}>
-              <span>{date === today ? "오늘" : date.endsWith("-01") ? `${isoToDate(date).getMonth() + 1}월` : WEEKDAYS[isoToDate(date).getDay()]?.slice(0, 1)}</span>
+              <span>{date.endsWith("-01") ? `${isoToDate(date).getMonth() + 1}월` : WEEKDAYS[isoToDate(date).getDay()]?.slice(0, 1)}</span>
               <strong>{isoToDate(date).getDate()}</strong>
               <DayRoles day={item} id={roleId} />
             </button>
@@ -601,17 +601,17 @@ export function PlanSchedulePreview({
                       <button type="button" className="prescription-calendar__day-trigger"
                         onClick={() => openDayReader(index)} aria-haspopup="dialog"
                         aria-label={`${calendarDateLabel(date)} 전체 처방 보기`}>
-                        <time dateTime={date}>{calendarDateLabel(date)}</time>
-                        <small>{dayAnnotations?.[date] ?? `DAY ${day}`}</small>
+                        <span>{dayAnnotations?.[date] ?? "하루 보기"}</span>
+                        <ChevronRight size={16} aria-hidden="true" />
                       </button>
                     ) : <>
                       <time dateTime={date}>{calendarDateLabel(date)}</time>
-                      <small>{dayAnnotations?.[date] ?? `DAY ${day}`}</small>
+                      {dayAnnotations?.[date] && <small>{dayAnnotations[date]}</small>}
                     </>}
                   </span>
                   <em>
                     {date === today
-                      ? "오늘"
+                      ? (prescriptionCalendar && scheduleView === "list" ? "" : "오늘")
                       : day === 1
                         ? "시작"
                         : day === dayCount
@@ -795,7 +795,7 @@ function PlanSessionPreview({
       tabIndex={expanded ? -1 : undefined}
     >
       {navigationCard ? <>
-        {!lightweightSummary && <header><PlanFlowCodeHelp primary={flow.primary} secondary={flow.secondary} kind={flow.kind} /></header>}
+        {!lightweightSummary && !compact && <header><PlanFlowCodeHelp primary={flow.primary} secondary={flow.secondary} kind={flow.kind} /></header>}
         <CategoryCard category="training" headingLevel={3}
         title={sessionLabel(session, expanded)}
         label={`${sessionSlotLabel(session.slot)} · ${CALENDAR_TRAINING_LABELS[plannedCalendarTone(session)]}`}
@@ -811,7 +811,7 @@ function PlanSessionPreview({
           <span className="plan-schedule-preview__slot">{sessionSlotLabel(session.slot)}</span>
           <span className="plan-session-role"><CalendarRoleIcon tone={plannedCalendarTone(session)} />{CALENDAR_TRAINING_LABELS[plannedCalendarTone(session)]}</span>
         </>}
-        {!lightweightSummary && <PlanFlowCodeHelp
+        {!lightweightSummary && !memoReader && <PlanFlowCodeHelp
           primary={flow.primary}
           secondary={flow.secondary}
           kind={flow.kind}
@@ -828,6 +828,10 @@ function PlanSessionPreview({
             <div>{details}{footer}</div>
           </details>
         ) : !lightweightSummary && details)}
+        {memoReader && <details className="plan-day-card__details">
+          <summary>훈련 분류</summary>
+          <PlanFlowCodeHelp primary={flow.primary} secondary={flow.secondary} kind={flow.kind} primaryDisplay="full" />
+        </details>}
         {!memoReader && action && <div className="plan-session-record-action">{action}</div>}
         {expanded && footer && <details className="plan-session-records" data-session-records>
           <summary>일지·진행 기록</summary>{footer}

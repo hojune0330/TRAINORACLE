@@ -35,15 +35,8 @@ export function PlanBlockedGuide({
       <AlertTriangle aria-hidden="true" size={28} />
       <div className="plan-eyebrow">통증·몸 상태 확인 필요</div>
       <h1 id="plan-blocked-title">{preview ? "계획안을 만들었어요" : "계획안은 먼저 만들 수 있어요"}</h1>
-      <p>{preview ? "지금은 미리보기예요. 통증에 맞춘 재활 훈련이나 시작 허가는 아니에요." : "통증이 있어도 계획안을 볼 수 있어요. 시작 전 몸 상태는 따로 확인해요."}</p>
-      {recheckAttempted && <p role="status">다시 확인했지만 아직 시작 전 확인이 필요해요. 최근 통증 기록이 남아 있으면 지금 응답만으로 풀리지 않아요. 고른 종목과 일정은 그대로예요.</p>}
-      {!preview && kept.length > 0 && (
-        <div className="plan-blocked__kept" aria-label="고른 내용은 그대로 남아 있어요">
-          <strong>고른 내용은 남겨둘게요</strong>
-          <span>{kept.join(" · ")}</span>
-          <small>통증 체크 때문에 처음부터 다시 고르지 않아도 돼요.</small>
-        </div>
-      )}
+      {recheckAttempted && !preview && <p role="status">다시 확인했지만 아직 시작 전 확인이 필요해요. 최근 통증 기록은 그대로예요.</p>}
+      {!preview && kept.length > 0 && <p className="plan-blocked__kept">{kept.join(" · ")}</p>}
       {!preview && <>
         <label className="plan-blocked__acknowledgement">
           <input type="checkbox" checked={acknowledged} onChange={event => setAcknowledged(event.target.checked)} />
@@ -57,11 +50,10 @@ export function PlanBlockedGuide({
       </>}
       {error && <p role="alert">{error}</p>}
       {preview && <>
-        <p className="plan-blocked__review-status" role="status">몸 상태 확인 전 · 시작·적용하지 않은 계획안</p>
+        <p className="plan-blocked__review-status" role="status">미리보기예요. 몸 상태를 확인하기 전에는 시작할 수 없어요.</p>
         <PlanSchedulePreview startDate={preview.startDate} frameLengthDays={preview.frameLengthDays}
           sessions={preview.sessions} detailsExpanded={false} showRpeGuide={false} allowMemoExport={false}
-          readerNotice={<p className="plan-blocked__review-status">몸 상태 확인 필요 · 이 훈련은 아직 시작하지 않아요.</p>}
-          renderSessionFooter={() => <p className="plan-blocked__review-status">몸 상태 확인 필요 · 계획안 미리보기</p>} />
+          readerNotice={<p className="plan-blocked__review-status">미리보기예요. 이 훈련은 아직 시작하지 않아요.</p>} />
       </>}
       <button type="button" className="plan-text-action" onClick={onWriteLog}>
         통증 기록 남기기
@@ -76,7 +68,7 @@ export function PlanBlockedGuide({
         몸 상태 다시 확인하기
       </button>
       <p className="plan-blocked__note">
-        체크와 재확인은 의료적 허가가 아니에요.
+        이 계획은 재활 처방이나 운동 허가가 아니에요.
         <TermHelp term="review" />
       </p>
       <details className="plan-support-more">

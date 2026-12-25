@@ -5,7 +5,7 @@ import type { InstantPlanRecommendation } from "../../domain/instant-plan-contra
 import { isValidIsoDate, isoShift } from "../../domain/dates"
 import { sessionPrimaryBasis } from "../../domain/prescription-basis"
 import { projectInstantExecutionSteps } from "./instant-plan-today"
-import { formatTrainingSeconds, sessionExecutionSteps, sessionLabel, sessionSlotLabel } from "./labels"
+import { EXECUTION_STOP_CUE, formatTrainingSeconds, sessionExecutionSteps, sessionLabel, sessionSlotLabel } from "./labels"
 import "./plan-candidate-overview.css"
 
 export function PlanCandidateOverview({
@@ -18,6 +18,7 @@ export function PlanCandidateOverview({
   controls,
   selection,
   compact = false,
+  embedded = false,
 }: {
   readonly recommendation: InstantPlanRecommendation
   readonly candidate: PlanGenerationSuccess["candidates"][number]
@@ -28,6 +29,7 @@ export function PlanCandidateOverview({
   readonly controls?: ReactNode
   readonly selection?: ReactNode
   readonly compact?: boolean
+  readonly embedded?: boolean
 }) {
   const frameLength = Math.ceil(candidate.frame.projectionLengthDays ?? candidate.frame.lengthDays)
   const visibleSessions = candidate.sessions.filter(session => session.day >= 1 && session.day <= frameLength)
@@ -46,9 +48,9 @@ export function PlanCandidateOverview({
       <div><dt>총 훈련 시간</dt><dd>{recommendation.durationLabel}</dd></div>
     </dl>}
     {!compact && inputSummary}
-    {compact && qualitySessions.length === 0 && <p>주요 훈련 없음 · 훈련 {recommendation.sessionCount}회</p>}
-    {qualitySessions.length > 0 && <section className="plan-candidate-overview__quality" aria-labelledby="plan-candidate-overview-quality-title">
-      <h3 id="plan-candidate-overview-quality-title">{compact ? "첫 주요 훈련" : "주요 훈련 구성"}</h3>
+    {compact && !embedded && qualitySessions.length === 0 && <p>훈련 {recommendation.sessionCount}회</p>}
+    {qualitySessions.length > 0 && <section className="plan-candidate-overview__quality" aria-label={compact ? "첫 주요 훈련" : "주요 훈련 구성"}>
+      {!compact && <h3>주요 훈련 구성</h3>}
       <ol>
         {(compact ? qualitySessions.slice(0, 1) : qualitySessions).map(session => {
           const binding = session.prescription.kind === "RPE_TIME_RANGE" ? session.prescription.catalogWorkout : undefined
@@ -58,7 +60,9 @@ export function PlanCandidateOverview({
           // The reviewed reader preserves each source's work/recovery order and
           // pace provenance. An unreadable binding is not a generic RPE plan.
           const steps = calculationUnavailable ? [] : calculated
-            ? sessionExecutionSteps(session, true).map(step => ({ role: step.role, label: step.title, instruction: step.detail }))
+            ? sessionExecutionSteps(session, true).map(step => ({ role: step.role, label: step.title,
+              instruction: embedded && step.detail.endsWith(EXECUTION_STOP_CUE)
+                ? step.detail.slice(0, -EXECUTION_STOP_CUE.length).trimEnd() : step.detail }))
             : projectInstantExecutionSteps(session)
           const mainSteps = steps.filter(step => step.role === "MAIN" || step.role === "RECOVERY")
           const otherSteps = steps.filter(step => step.role !== "MAIN" && step.role !== "RECOVERY" && step.role !== "TOTAL_DURATION")
@@ -68,17 +72,18 @@ export function PlanCandidateOverview({
             : steps.find(step => step.role === "TOTAL_DURATION")?.instruction
           const date = isValidIsoDate(startDate) ? isoShift(startDate, session.day - 1) : null
           return <li key={`${session.day}-${session.slot}`}>
-            <h4>{date ? `${date} · ` : `Day ${session.day} · `}{sessionSlotLabel(session.slot)} · {sessionLabel(session)}</h4>
+            {!embedded && <h4>{date ? `${date} · ` : `Day ${session.day} · `}{sessionSlotLabel(session.slot)} · {sessionLabel(session)}</h4>}
             {calculationUnavailable && <p className="plan-candidate-overview__notice" role="alert">이 훈련의 계산을 확인하지 못했어요. 훈련 조절에서 구성을 다시 확인해 주세요.</p>}
             {guidanceOnly && <p className="plan-candidate-overview__notice">상세 구성 미정 · 전체 시간을 본운동 시간으로 사용하지 마세요.</p>}
             {mainSteps.length > 0 ? <dl>
               {mainSteps.map((step, index) => <div key={`${step.role}-${index}`}><dt>{step.label}</dt><dd>{step.instruction}</dd></div>)}
             </dl> : null}
             {!calculationUnavailable && !guidanceOnly && sessionPrimaryBasis(session) && <p className="plan-candidate-overview__basis">기준: {sessionPrimaryBasis(session)}</p>}
-            {totalInstruction && <dl className="plan-candidate-overview__duration"><div><dt>총 시간</dt><dd>{totalInstruction}</dd></div></dl>}
-            {otherSteps.length > 0 && <details className="plan-candidate-overview__support">
-              <summary>준비·정리 방법</summary>
+            {!embedded && totalInstruction && <dl className="plan-candidate-overview__duration"><div><dt>총 시간</dt><dd>{totalInstruction}</dd></div></dl>}
+            {(otherSteps.length > 0 || embedded) && <details className="plan-candidate-overview__support">
+              <summary>{embedded ? otherSteps.length ? "준비와 정리, 주의사항" : "주의사항" : "준비\u00b7정리 방법"}</summary>
               <dl>{otherSteps.map((step, index) => <div key={`${step.role}-${index}`}><dt>{step.label}</dt><dd>{step.instruction}</dd></div>)}</dl>
+              {embedded && <p>통증이나 어지럼이 있거나 자세가 무너지면 멈추세요.</p>}
             </details>}
           </li>
         })}

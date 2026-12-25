@@ -9,7 +9,9 @@ import type { AthleteRecord } from "../../domain/athlete-records"
 import { formatRecordTime } from "../../domain/athlete-record-display"
 import { todayISO } from "../../domain/journal-store"
 import { replaceCandidateCatalogWorkout } from "../../domain/catalog-plan-binding"
-import { findCatalogConditionReview, type CatalogConditionRequest } from "../../domain/catalog-condition-review"
+import { runningShape } from "../../domain/coach-method"
+import { notationTime } from "../../domain/workout-notation"
+import { findCatalogConditionReview, longRunOptions, type CatalogConditionRequest } from "../../domain/catalog-condition-review"
 import { isValidIsoDate, isoShift } from "../../domain/dates"
 import { localAccountScopeIsCurrent, localAccountScopeSnapshot } from "../../domain/account/local-account-scope"
 import { catalogRequirementLabels as requirementLabels, catalogScheduleConditions, isCatalogEnvironmentRequirement } from "../../domain/catalog-schedule-conditions"
@@ -64,7 +66,9 @@ export function CatalogWorkoutPicker(props: PickerProps) {
     if (!request || request === handledConditionRequest.current) return
     handledConditionRequest.current = request
     if (disabled || pending || request.startDate !== props.startDate || !localAccountScopeIsCurrent(request.accountScope)) return
-    const current = findCatalogConditionReview(generated, props.intake)
+    const current = request.catalogId === "X-BASE-03"
+      ? longRunOptions(generated, props.intake, request.candidateKind).find(o => o.day === request.day && o.slot === request.slot)
+      : findCatalogConditionReview(generated, props.intake)
     if (!current || current.pairId !== request.pairId || current.day !== request.day
       || current.slot !== request.slot || current.catalogId !== request.catalogId || current.catalogFingerprint !== request.catalogFingerprint) return
     setAddress(`${request.day}:${request.slot}`)
@@ -94,7 +98,7 @@ export function CatalogWorkoutPicker(props: PickerProps) {
         && preferredReview.startDate === props.startDate && localAccountScopeIsCurrent(preferredReview.accountScope) ? preferredReview.catalogId : null}
       drawHistory={drawHistory.current}
       onPendingChange={handlePendingChange}
-      onCancel={() => { setResetRevision(n => n + 1); setMessage("") }}
+      onCancel={() => { setPreferredReview(null); setResetRevision(n => n + 1); setMessage("") }}
       onChange={next => { props.onChange(next, { day: session.day, slot: session.slot }); setResetRevision(value => value + 1); setMessage("계획안에 반영했어요. 날짜와 훈련 횟수는 그대로예요.") }} />
     {message && <p role="status">{message}</p>}
   </>
@@ -117,7 +121,7 @@ export function CatalogWorkoutEditor({ generated, intake, records, onChange, onS
         availableSeconds: null, confirmedRequirements: [], segmentPaces: [], fiveK: null })
       return workout && catalogRpe(workout).maximum <= (binding?.originalEnvelope.rpe.maximum ?? session.prescription.rpe.maximum)
     })
-  const [choice, setChoice] = React.useState(binding?.catalogId ?? pool.find(e => e.id === preferredCatalogId)?.id ?? pool[0]?.id ?? "")
+  const [choice, setChoice] = React.useState(pool.find(e => e.id === preferredCatalogId)?.id ?? binding?.catalogId ?? pool[0]?.id ?? "")
   const [recordId, setRecordId] = React.useState(binding?.inputs.fiveK?.recordId ?? "")
   const [paceReferences, setPaceReferences] = React.useState<readonly SegmentPaceReference[] | undefined>(binding?.inputs.paceReferences)
   const accountScope = localAccountScopeSnapshot()
@@ -125,7 +129,9 @@ export function CatalogWorkoutEditor({ generated, intake, records, onChange, onS
   const [recoveries, setRecoveries] = React.useState<Record<string, string>>(() => Object.fromEntries((binding?.inputs.recoverySeconds ?? []).map(s => [s.segmentId, String(s.seconds)])))
   const [durationDecision, setDurationDecision] = React.useState<{ key: string; accepted: boolean } | null>(null)
   const draft = JSON.stringify([choice, recordId, seconds, recoveries, paceReferences])
-  const originalDraft = React.useRef(draft)
+  // A menu shortcut is an unsaved edit. Never inherit consent or enable
+  // starting the original plan while another workout is being reviewed.
+  const originalDraft = React.useRef(JSON.stringify([binding?.catalogId ?? choice, recordId, seconds, recoveries, paceReferences]))
   const confirmationContext = JSON.stringify([startDate ?? null, accountScope, session.day, session.slot,
     binding?.calculationFingerprint ?? null, intake.eventDistanceM, intake.experienceBand, draft])
   const [confirmation, setConfirmation] = React.useState(() => ({
@@ -188,6 +194,8 @@ export function CatalogWorkoutEditor({ generated, intake, records, onChange, onS
   const originalMaximum = binding?.originalEnvelope.durationMinutes.maximum ?? currentSessionMaximum
   const activeConsentLimit = Math.min(currentSessionMaximum, originalMaximum) * 60
   const longer = preview?.totals.seconds && preview.totals.seconds.maximum > (editingSavedPlan ? activeConsentLimit : inputs.availableSeconds!)
+  const longRunWithoutWalk = longer && entry.id === "X-BASE-03" && generated?.candidates.some(c =>
+    c.sessions.some(s => s.day === session.day && s.slot === session.slot && !!runningShape(s)?.walks))
   const acceptLonger = longer && durationKey !== null && (durationDecision?.key === durationKey
     ? durationDecision.accepted
     : durationDecision === null && !!generated && !configurationChanged && pairedPrescriptions.every(p => preview.totals.seconds!.maximum
@@ -257,7 +265,11 @@ export function CatalogWorkoutEditor({ generated, intake, records, onChange, onS
       onChange={e => setAcceptStronger(e.target.checked)} />힘든 정도 {session.prescription.rpe.minimum}~{session.prescription.rpe.maximum}/10 → {nextRpe.minimum}~{nextRpe.maximum}/10. 더 힘든 훈련으로 바꾸는 데 동의해요.</label>
       : <p role="status">힘든 정도 {session.prescription.rpe.minimum}~{session.prescription.rpe.maximum}/10 → {nextRpe.minimum}~{nextRpe.maximum}/10. 아래 버튼을 누르면 더 힘든 훈련으로 바뀌어요.</p>)}
     {longer && preview?.totals.seconds && <label><input type="checkbox" checked={!!acceptLonger} disabled={disabled}
+      aria-description={longRunWithoutWalk ? "걷는 구간 없이 이어 달려요." : undefined}
       onChange={e => durationKey !== null && setDurationDecision({ key: durationKey, accepted: e.target.checked })} />준비·회복·정리까지 최대 {formatTotalMinutes(preview.totals.seconds.maximum / 60)} 걸려요. {generated ? "더 짧았던 계획안도 이 시간으로 바꿀게요." : currentSessionMaximum <= originalMaximum ? "현재 계획보다 긴 구성임을 확인하고 동의해요." : "처음 안내한 시간보다 긴 구성임을 확인하고 동의해요."}</label>}
+    {longRunWithoutWalk && preview?.totals.seconds && <p role="status">
+      걷는 구간이 빠져요. {notationTime(preview.totals.seconds.maximum, "PLAIN")} 동안 이어서 달려요.
+    </p>}
     {!preview && <p role="status">입력한 시간을 확인해 주세요. 0보다 큰 초 단위 숫자로 입력해요.</p>}
     {unavailable.length ? <p role="status">{[...new Set(unavailable.map(reason))].join(" ")}</p> : null}
     {preview && !canApply && !unavailable.length && (pending || !binding) && <p role="status">이 일정에는 적용할 수 없는 구성이에요. 같은 목적의 다른 훈련을 골라 주세요.</p>}

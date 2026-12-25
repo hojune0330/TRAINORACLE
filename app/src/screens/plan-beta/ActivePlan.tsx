@@ -73,6 +73,8 @@ export function ActivePlan({
   cloudPersistence = "DEVICE_ONLY",
   onRetryCloudBackup,
   onProgress,
+  writingProgress = false,
+  pendingPain = null,
   onNextFrame,
   onActivateNextFrame,
   onCheckDetailedExecution,
@@ -81,8 +83,9 @@ export function ActivePlan({
   onWriteSessionLog,
   returnToSession,
   executionMessage,
-  executionBlocked = false,
+  executionBlocked: failedCheck = false,
   executionUnavailableReason,
+  onReloadForExecution,
   saveNotice,
   onEditPlan,
   onManagePaceRecords,
@@ -93,6 +96,8 @@ export function ActivePlan({
   readonly cloudPersistence?: PlanCloudPersistenceState
   readonly onRetryCloudBackup?: () => void
   readonly onProgress: (progress: StoredPlanProgress) => void
+  readonly writingProgress?: boolean
+  readonly pendingPain?: StoredPlanProgress | null
   readonly onNextFrame: () => void
   readonly onActivateNextFrame: (currentCheck: PlanCurrentCheck) => void
   readonly onCheckDetailedExecution: (
@@ -107,6 +112,7 @@ export function ActivePlan({
   readonly executionMessage?: string | null
   readonly executionBlocked?: boolean
   readonly executionUnavailableReason?: InstantPlanUnavailableReason
+  readonly onReloadForExecution?: () => void
   readonly saveNotice?: React.ReactNode
   readonly onEditPlan?: () => void
   readonly onManagePaceRecords?: () => void
@@ -123,7 +129,11 @@ export function ActivePlan({
   const scheduleAnchor = React.useRef<HTMLDivElement>(null)
   const periodId = React.useId()
   const checkedToday = projectCurrentInstantToday(state)
-  const todayView = executionBlocked
+  // A date reader can show a different session while today's guidance is on hold.
+  const planHold = checkedToday.unavailableReason === "PAIN_PROGRESS" ||
+    checkedToday.unavailableReason === "JOURNAL_REVIEW" || checkedToday.unavailableReason === "JOURNAL_UNREADABLE"
+  const executionBlocked = planHold || failedCheck || !!pendingPain
+  const todayView = failedCheck && !planHold
     ? { ...checkedToday, state: "UNAVAILABLE" as const, unavailableReason: executionUnavailableReason ?? "EXECUTION_REVIEW", sessions: [] }
     : checkedToday
   const todayIds = new Set(checkedToday.sessions.map(session => session.id))
@@ -182,10 +192,13 @@ export function ActivePlan({
   const visibleSessions = activePlan.sessions.filter(session => session.day >= 1 && session.day <= frameDayCount)
   const painProgress = state.progress.find(progress => progress.state === "PAIN_CHECKIN"
     && visibleSessions.some(session => session.day === progress.sessionDay && session.slot === progress.sessionSlot))
-  const unavailableAction = todayView.unavailableReason === "PAIN_PROGRESS" && painProgress ? {
+  const retryRead = onReloadForExecution && (todayView.unavailableReason === "EXECUTION_REVIEW" ||
+    todayView.unavailableReason === "PAIN_PROGRESS" && !painProgress)
+    ? { label: "저장된 계획 다시 확인", onClick: onReloadForExecution } : null
+  const unavailableAction = retryRead ?? (todayView.unavailableReason === "PAIN_PROGRESS" && painProgress ? {
     label: "통증 기록 보기", onClick: () => setReaderRequest(previous => ({ day: painProgress.sessionDay,
       slot: painProgress.sessionSlot, section: "records", preserveSelection: true, sequence: (previous?.sequence ?? 0) + 1 })),
-  } : isValidIsoDate(startDate) && visibleSessions.length > 0 ? { label: "일정 보기", onClick: showSchedule } : undefined
+  } : isValidIsoDate(startDate) && visibleSessions.length > 0 ? { label: "일정 보기", onClick: showSchedule } : undefined)
   const doubleDays = twoADayTrainingDayCount(visibleSessions)
   const trainingCount = visibleSessions.filter(session => session.role !== "REST").length
   const returnedSession = returnToSession === undefined
@@ -265,7 +278,7 @@ export function ActivePlan({
           )}
         </div>
       )}
-      {todayDetailedSessions.length > 0 && <section aria-label="오늘 상세 훈련 시작 전 확인">
+      {!pendingPain && todayDetailedSessions.length > 0 && <section aria-label="오늘 상세 훈련 시작 전 확인">
         <p>저장된 훈련 내용이에요. 시작 전 몸 상태와 현재 처방을 다시 확인해 주세요.</p>
         {todayDetailedSessions.map(session => session.prescription.kind === "PACE_TARGET" && <div key={instantSessionId(session)}>
           {!executionBlocked && (todayView.state === "SCHEDULED" || todayView.state === "PARTLY_RECORDED")
@@ -281,7 +294,8 @@ export function ActivePlan({
         </div>)}
       </section>}
       {executionMessage && !executionBlocked && <div className="plan-execution-status" role="status">{executionMessage}</div>}
-      {showTodayContext && <InstantPlanTodayView today={scheduleView.view === "list" ? { ...todayView, sessions: [] } : todayView}
+      {pendingPain && saveNotice}
+      {!pendingPain && showTodayContext && <InstantPlanTodayView today={scheduleView.view === "list" ? { ...todayView, sessions: [] } : todayView}
         compact dateContext="embedded" navigationCards={scheduleView.view === "calendar"}
         onContinue={todayView.state === "UNAVAILABLE" ? undefined : showSchedule} unavailableAction={unavailableAction} changeScheduleLabel="휴식·건너뜀 기록"
         compactSessionSummary={id => activePlan.sessions.find(item => instantSessionId(item) === id)?.role === "EASY"}
@@ -323,9 +337,10 @@ export function ActivePlan({
         detailsExpanded={false}
         readerNotice={saveNotice || executionMessage || executionBlocked ? <>
           {saveNotice}
-          {(executionMessage || executionBlocked) && <div role="status">
+          {!pendingPain && (executionMessage || executionBlocked) && <div role="status">
             <p>{executionBlocked ? instantPlanUnavailableMessage(todayView.unavailableReason) : executionMessage}</p>
           </div>}
+          {!pendingPain && retryRead && <button type="button" className="plan-text-action" onClick={retryRead.onClick}>{retryRead.label}</button>}
         </> : undefined}
         renderAfterSchedule={(
           <>
@@ -442,7 +457,7 @@ export function ActivePlan({
             && returnedJournal.painCheckStatus === "NO_SIGNAL_REPORTED"
           return (
             <>
-              {detailedPrescription !== null && (
+              {detailedPrescription !== null && !executionBlocked && (
                 <details className="active-plan__execution-check">
                   <summary>
                     {current === undefined
@@ -514,6 +529,7 @@ export function ActivePlan({
                       ? "active-plan__journal-progress-action"
                       : undefined}
                     aria-pressed={current === progressState}
+                    disabled={writingProgress || !!pendingPain && (pendingPain.sessionDay !== session.day || pendingPain.sessionSlot !== session.slot)}
                     onClick={() => onProgress({
                       sessionDay: session.day,
                       sessionSlot: session.slot,
@@ -532,7 +548,7 @@ export function ActivePlan({
         }}
       />
       </div>
-      <CategoryDisclosure category="training" icon={RefreshCw} title={frameComplete ? "다음 계획 시작하기" : "다음 계획 준비"} defaultOpen={frameComplete}>
+      {!pendingPain && <CategoryDisclosure category="training" icon={RefreshCw} title={frameComplete ? "다음 계획 시작하기" : "다음 계획 준비"} defaultOpen={frameComplete}>
       <div className="active-plan__continuity">
         {frameComplete && hasPendingSuccessor ? (
           <>
@@ -568,7 +584,7 @@ export function ActivePlan({
         )}
         {frameComplete && <PlanAdaptationFlow state={state} onPendingChange={setHasPendingSuccessor} onPrepareNextFrame={onNextFrame} />}
       </div>
-      </CategoryDisclosure>
+      </CategoryDisclosure>}
     </section>
   )
 }

@@ -12,6 +12,7 @@ import { useAutoAdvanceActivation } from "../../hooks/useAutoAdvanceActivation"
 import { EXPERIENCE_LABELS, ENERGY_INTENT_LABELS } from "./labels"
 import { trainingTimeLabel } from "./plan-intake-meta"
 import { PlanIntake } from "./PlanIntake"
+import type { CoachMethod } from "../../domain/coach-method"
 import { PersonalScheduleEditor } from "./PersonalScheduleEditor"
 import type { IntakeStep } from "./PlanIntake"
 import { QUICK_INTAKE_DEFAULTS } from "./plan-intake-navigation"
@@ -52,6 +53,7 @@ export type PrecisionPlanIntakeProps = {
   readonly origins: PrecisionPlanOrigins
   readonly scheduleOnly?: boolean
   readonly suggestedSchedule?: PersonalSchedule | undefined
+  readonly onMethod?: ((method?: CoachMethod) => void) | undefined
   readonly earliestStart?: string | undefined
   readonly startDate: string
   readonly onStartDateChange: (value: string) => void
@@ -197,6 +199,7 @@ export function PrecisionPlanIntake(props: PrecisionPlanIntakeProps) {
     } else if (question === "start-date") {
       update("startDate", today, "DEFAULT")
     } else if (question === "focus") {
+      props.onMethod?.()
       props.onDraftChange({ ...draft, trainingFocus: QUICK_INTAKE_DEFAULTS.trainingFocus, selectedDetailedTemplateRef: null },
         { ...origins, trainingFocus: "DEFAULT", selectedDetailedTemplateRef: "DEFAULT" })
     } else if (field !== undefined) {
@@ -431,6 +434,7 @@ export function PrecisionPlanIntake(props: PrecisionPlanIntakeProps) {
         setAnswered(question, { experienceBand: value }, changed && value !== "EXPERIENCED")
       }}
       onFocus={value => setAnswered(question, { trainingFocus: value }, draft.trainingFocus !== value)}
+      onMethod={props.onMethod}
       onTemplate={value => setAnswered(question, { selectedDetailedTemplateRef: value })}
       onDays={value => setAnswered(question, { availableDayCount: value })}
       onFrameLength={value => setAnswered(question, { requestedFrameLength: value })}

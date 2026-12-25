@@ -48,7 +48,7 @@ test("a plan waiting across KST midnight requires today's date and keeps its cal
   const session = reader.locator(`[data-session-slot="${firstSession.slot}"]`)
   await session.getByText("일지·진행 기록", { exact: true }).click()
   await session.getByRole("button", { name: "이 훈련 일지 쓰기" }).click()
-  await expect(page.getByText(new RegExp(`계획 1일차 · ${firstSession.slot === "AM" ? "오전" : "오후"}`, "u"))).toBeVisible()
+  await expect(page.getByText(`${firstSession.slot === "AM" ? "오전" : "오후"} 계획`, { exact: true })).toBeVisible()
   await page.getByRole("button", { name: "계획대로 마쳤어요" }).click()
   await page.getByRole("button", { name: firstSession.slot === "AM" ? "오전" : "오후", exact: true }).click()
   await page.getByRole("button", { name: /힘든 정도 6\/10,/u }).click()

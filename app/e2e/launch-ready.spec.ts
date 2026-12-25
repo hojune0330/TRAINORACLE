@@ -31,7 +31,8 @@ async function expectCanonicalPlanCandidates(page: Page): Promise<void> {
   await expect(page.locator(".plan-candidate")).toHaveCount(2)
   const comparison = page.getByRole("region", { name: "다른 계획 비교", exact: true })
   if (!await comparison.isVisible()) {
-    await page.getByRole("button", { name: "다른 계획안 비교하기", exact: true }).click()
+    await page.getByText("일정 보고 바꾸기", { exact: true }).click()
+    await page.getByText("다른 계획 보기", { exact: true }).click()
   }
   await expect(comparison.getByRole("button", { name: /^[AB]안 선택(?:됨)?$/u })).toHaveCount(2)
   await expect(page.getByRole("button", { name: "이 일정으로 시작", exact: true })).toHaveCount(1)

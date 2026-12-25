@@ -33,7 +33,8 @@ for (const width of [320, 360, 1280]) {
     await expect(paper).not.toContainText("정리:")
     await expect(paper).not.toContainText("준비·회복·정리 포함")
     await expect(paper).not.toContainText("실제 수행 아님")
-    await expect(day.getByText("통증·어지럼·자세 무너짐이 생기면 시간을 채우지 말고 중단하세요.").first()).toBeVisible()
+    const reminder = paper.getByText(/통증.*어지럼.*자세 무너짐/)
+    await expect(reminder).toBeHidden()
     expect(await day.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true)
     await page.screenshot({ path: testInfo.outputPath(`prescription-${width}.png`) })
     if (width === 360) {
@@ -49,6 +50,7 @@ for (const width of [320, 360, 1280]) {
         }
       })
       await source.getByRole("button", { name: "메모 가져가기", exact: true }).click()
+      await expect(reminder).toBeVisible()
       await expect(source.getByRole("article")).toHaveCount(1)
       await expect(source.getByRole("group", { name: "메모 정보량" })).toHaveCount(1)
       await source.getByRole("button", { name: "텍스트 복사", exact: true }).click()
@@ -76,6 +78,7 @@ for (const width of [320, 360, 1280]) {
       expect(pixels.width).toBe(1080)
       expect(pixels.ink).toBeGreaterThan(1000)
       await source.getByRole("button", { name: "자세히", exact: true }).click()
+      await expect(reminder).toBeVisible()
       await expect(source.getByRole("article")).toHaveCount(1)
       await expect(source.getByRole("article")).toContainText("46분 20초")
       await source.getByRole("button", { name: "텍스트 복사", exact: true }).click()

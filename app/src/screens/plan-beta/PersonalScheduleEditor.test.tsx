@@ -132,7 +132,7 @@ it("separates app days from external dates and reports missing slots and invalid
   expect(within(chooser).getByRole("option", { name: /4월 30일/ })).toBeDisabled()
   change(external, "2099-05-05")
   change(external, startDate)
-  expect(screen.getByRole("alert")).toHaveTextContent("외부 훈련일을 빼고")
+  expect(screen.getByRole("alert")).toHaveTextContent("팀 훈련일은 비워 뒀어요. 운동할 날을 하루 더 골라 주세요.")
   expect(button(apply)).toBeDisabled()
   expect(choices[0]).toBeDisabled()
   expect(choices[0]).toHaveAttribute("aria-pressed", "false")

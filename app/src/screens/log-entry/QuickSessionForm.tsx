@@ -192,6 +192,7 @@ function QuickSessionFormEditor({
   const outcomes = planLink === undefined ? GENERIC_OUTCOMES : PLANNED_OUTCOMES
   const [step, setStep] = React.useState<QuickStep>(presentation.step)
   const reviewingEdit = React.useRef(false)
+  const formStart = React.useRef<HTMLDivElement>(null)
   const [outcome, setOutcome] = React.useState<Outcome | null>(() => input ? input.outcome : initial?.activityOutcome ?? null)
   const [planExecutionChange, setPlanExecutionChange] = React.useState<PlanExecutionChange | null>(() => input
     ? input.planExecutionChange ?? null : initial?.planExecutionChange ?? null)
@@ -542,7 +543,7 @@ function QuickSessionFormEditor({
 
   const recordSummary = (
       <section className={`quick-log__paper${step !== "saved" ? " quick-log__paper--review" : ""}`} aria-label="현재까지 답한 내용">
-        <div className="quick-log__date">{compactDate(date)} · {dowOf(date)}</div>
+        {step === "saved" && <div className="quick-log__date">{compactDate(date)} · {dowOf(date)}</div>}
         {step === "saved" && planLink !== undefined && <div className="quick-log__plan-source">계획 {planLink.sessionDay}일차 · {planLink.sessionSlot === "AM" ? "오전" : "오후"}</div>}
         <div className="quick-log__ink-stack" aria-live="polite">
           {outcomeLabel === undefined && <span className="quick-log__empty">누르면 여기에 기록돼요.</span>}
@@ -612,6 +613,8 @@ function QuickSessionFormEditor({
 
   const question = ["outcome", "slot", "rpe", "pain", "review"].indexOf(activeQuestion) + 1
   const rest = step === "review" && !performed(outcome)
+  const choosePlan = !blocked && linkMode !== "separate" && firstQuestion && !savedEntry && !recovered
+    && !outcome && !exerciseEditor && !hasExerciseLog(exerciseLog) && !inheritedMemo.text ? onChoosePlan : undefined
   const progress = question > 0 && step !== "saved"
     ? <RunProgress course={rest ? "rest" : "log"} current={rest ? 2 : question} /> : null
   const effortButton = (item: typeof RPE_OPTIONS[number]) => (
@@ -619,7 +622,7 @@ function QuickSessionFormEditor({
       aria-pressed={effortAnswered && rpe === item.value} onClick={() => selectRpe(item.value)}>{item.value}</button>
   )
   return (
-    <div className="quick-log" aria-busy={saving} {...answerActivation}>
+    <div className="quick-log" ref={formStart} aria-busy={saving} {...answerActivation}>
       <fieldset disabled={saving} style={{ border: 0, margin: 0, padding: 0, minWidth: 0 }}>
       <TopBar onBack={goBack} onExit={navigation.exit}>빠르게 기록</TopBar>
       {navigation.dialog}
@@ -635,14 +638,13 @@ function QuickSessionFormEditor({
           setLinkMode("separate")
         }}>계획과 따로 기록하기</button>
       </div>}
-      {!blocked && linkMode !== "separate" && onChoosePlan && firstQuestion && !savedEntry && !recovered && !outcome && !exerciseEditor
-        && !hasExerciseLog(exerciseLog) && !inheritedMemo.text && (planLink
-          ? <button className="plan-text-action" type="button" onClick={() => { if (!draft.hasChanges()) onChoosePlan() }}>계획과 따로 기록하기</button>
-          : <QuickPlanChoice date={date} onPick={value => { if (draft.current() && !draft.hasChanges()) onChoosePlan(value) }} />)}
+      {choosePlan && !planLink && <QuickPlanChoice date={date} onPick={value => {
+        if (draft.current() && !draft.hasChanges()) choosePlan(value)
+      }} />}
       {saving && <p role="status">저장 중이에요.</p>}
       {progress}
-      <TaskFlowStep stepKey={activeQuestion} title={taskTitle} className={progress ? "quick-log__course" : undefined} summary={outcomeLabel === undefined ? undefined : recordSummary}
-        summaryFirst={step === "review"} actions={taskFlowActions} busy={saving} motion={motion}>
+      <TaskFlowStep stepKey={activeQuestion} scrollFrom={formStart} title={taskTitle} className={progress ? "quick-log__course" : undefined} summary={step === "review" && outcomeLabel !== undefined ? recordSummary : undefined}
+        summaryFirst actions={taskFlowActions} busy={saving} motion={motion}>
       {saveError !== null && <p className="quick-log__error" role="alert">{saveError}</p>}
       <div className="quick-log__stage">
         <div data-task-motion-surface>
@@ -652,12 +654,17 @@ function QuickSessionFormEditor({
         </div>}
         {step === "activity" && activityQuestion === "outcome" && (
           <section>
-            {planLink !== undefined && <div className="quick-log__plan-source">계획 {planLink.sessionDay}일차 · {planLink.sessionSlot === "AM" ? "오전" : "오후"}</div>}
-            {planLink && <PlannedWorkoutContext entryId={entryId} date={date} link={planLink} />}
+            {planLink && <div className="quick-log__plan-heading">
+              <span className="quick-log__plan-source">{planLink.sessionSlot === "AM" ? "오전" : "오후"} 계획</span>
+              <PlannedWorkoutContext entryId={entryId} date={date} link={planLink} />
+            </div>}
             <div className="quick-log__choices app-choice-group track-answers">
               {outcomes.map(item => <JournalStepAnswer key={item.value} {...item}
                 selected={outcome === item.value} onChoose={() => selectOutcome(item.value)} />)}
             </div>
+            {choosePlan && planLink && <button className="plan-text-action" type="button" onClick={() => {
+              if (draft.current() && !draft.hasChanges()) choosePlan()
+            }}>계획과 따로 기록하기</button>}
             <InfoDisclosure purpose="actions" title="메모·운동 내용 먼저 쓰기">
               <div className="quick-log__choices app-choice-group">
                 <button className="app-choice-control" type="button" onClick={() => setStep("memo")}>메모 먼저 쓰기<FilePenLine aria-hidden="true" /></button>

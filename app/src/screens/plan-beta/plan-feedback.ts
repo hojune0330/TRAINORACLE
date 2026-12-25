@@ -20,6 +20,8 @@ export function planErrorMessage(errorCode: string): string {
       return "선택한 날짜나 시간에 맞지 않아요. 운동할 수 있는 날을 다시 골라 주세요."
     case "CYCLE_TIME_LIMIT_REVIEW":
       return "지난번에 직접 줄인 시간을 지킬 수 없어요. 운동할 시간을 다시 확인해 주세요."
+    case "CYCLE_FREQUENCY_REVIEW":
+      return "운동할 날이 늘었어요. 지난번 횟수 안에서 다시 골라 주세요."
     case "CYCLE_SCHEDULE_REVIEW":
       return "새 일정에는 지난 본운동을 그대로 이어갈 수 없어요. 운동할 날과 시간대를 다시 골라 주세요."
     case "CYCLE_MAIN_REVIEW":

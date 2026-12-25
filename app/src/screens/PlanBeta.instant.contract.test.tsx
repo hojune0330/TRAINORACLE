@@ -101,6 +101,7 @@ describe("integrated minimal entry to selected plan", () => {
     await safetyAndExperience()
     expect(loadAthleteRecords()).toMatchObject([{ purpose: "RACE_GOAL", eventDistanceM: 42195,
       performanceSeconds: 10800, achievedOn: null }])
+    await user.click(screen.getByText("일정 보고 바꾸기"))
     await user.click(screen.getByRole("button", { name: "추천 근거" }))
     expect(within(screen.getByRole("region", { name: "추천 근거" })).getByText("내 목표")).toBeVisible()
     expect(loadPlanBetaState()).toBeNull()
@@ -153,10 +154,12 @@ describe("integrated minimal entry to selected plan", () => {
     expect(loadPlanBetaState()).toBeNull()
   }, 20_000)
 
-  it("keeps the actual recommended calendar visible while alternative calendars are collapsed", async () => {
+  it("reveals the recommended calendar on demand without opening alternatives", async () => {
     const user = userEvent.setup()
     render(<PlanBeta />)
     await enterPlanWithoutRecord(); await safetyAndExperience()
+    expect(screen.queryByRole("grid")).not.toBeVisible()
+    await user.click(screen.getByText("일정 보고 바꾸기"))
     const recommended = within(screen.getByRole("region", { name: "이번 일정" }))
     expect(recommended.getByRole("grid")).toBeVisible()
     await user.click(screen.getByText("다른 계획 보기", { selector: "summary" }))
