@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test"
+import { openFold } from "./fold"
 import { undersizedInteractiveTargets } from "./touch-audit"
 
 test.beforeEach(async ({ page, baseURL }) => {
@@ -8,6 +9,7 @@ test.beforeEach(async ({ page, baseURL }) => {
 
 async function openStorage(page: import("@playwright/test").Page) {
   await page.getByRole("button", { name: "더보기", exact: true }).click()
+  await openFold(page, "관리")
   await page.getByRole("button", { name: /^(?:계정·)?기록 보관$/u }).click()
 }
 

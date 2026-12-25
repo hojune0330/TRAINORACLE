@@ -48,6 +48,10 @@ type PlanIntakeProps = {
   readonly answerActivation?: Pick<React.HTMLAttributes<HTMLElement>, "onClickCapture" | "onKeyDownCapture">
   readonly draft: IntakeDraft
   readonly questionRef?: React.RefObject<HTMLHeadingElement>
+  /** Start of the whole question, including Back. Scrolling here never cuts Back off. */
+  readonly startRef?: React.RefObject<HTMLElement>
+  /** Secondary route shown beside Back, so it stays reachable on every question. */
+  readonly navAction?: React.ReactNode
   readonly canGoBack?: boolean
   /** true면 "다듬기"에서 열린 단일 질문 — 달력 미리보기를 숨기고 뒤로 가기 문구를 바꾼다. */
   readonly refining?: boolean
@@ -82,6 +86,8 @@ export function PlanIntake({
   answerActivation,
   draft,
   questionRef,
+  startRef,
+  navAction,
   canGoBack = true,
   refining = false,
   deferGeneration = false,
@@ -148,24 +154,27 @@ export function PlanIntake({
   const detailedTemplates = step === "template" ? resolveDetailedPlanTemplateOptions(draft) : []
   return (
     <section
+      ref={startRef}
       className="plan-intake active-stage-content"
       data-flow-direction={motion}
       data-refining={refining ? "true" : undefined}
       aria-labelledby="plan-intake-title"
     >
-      {canGoBack && <button className="plan-back" type="button" onClick={onBack}>
-        <ArrowLeft aria-hidden="true" size={17} />
-        {refining ? "계획으로" : "이전"}
-      </button>}
+      {(canGoBack || navAction) && <div className="plan-intake__question-nav">
+        {canGoBack && <button className="plan-back" type="button" onClick={onBack}>
+          <ArrowLeft aria-hidden="true" size={17} />
+          {refining ? "계획으로" : "이전"}
+        </button>}
+        {navAction}
+      </div>}
       <div className="plan-heading-row">
-        <h1 ref={questionRef} tabIndex={-1} className="active-content-scroll-target" id="plan-intake-title">{meta.title}</h1>
+        <h1 ref={questionRef} tabIndex={-1} id="plan-intake-title">{meta.title}</h1>
         {meta.helpTerm !== null && <TermHelp term={meta.helpTerm} />}
       </div>
       {showQuickProgress && <div className="plan-intake__quick-progress" aria-live="polite" aria-atomic="true">
         <RunProgress course="intake" current={quickQuestionNumber} />
       </div>}
       {meta.copy && <p className="plan-copy">{meta.copy}</p>}
-      {step === "experience" && <p className="plan-copy">요즘 무리 없이 하는 훈련을 기준으로 골라 주세요.</p>}
       {step === "preview" && (
         <>
           <dl className="plan-shape-preview" aria-label="미리보기 기준">
@@ -229,7 +238,7 @@ export function PlanIntake({
             <Choice
               key={value}
               title={EXPERIENCE_LABELS[value].title}
-              detail={EXPERIENCE_LABELS[value].detail}
+              detail=""
               selected={draft.experienceBand === value}
               onClick={() => onExperience(value)}
             />
@@ -356,13 +365,13 @@ export function PlanIntake({
           <>
             <Choice
               title="통증은 없고 몸 상태는 평소와 같아요"
-              detail="바로 계획을 만들어요"
+              detail=""
               selected={false}
               onClick={() => onSafety("NO_KNOWN_RISK")}
             />
             <Choice
               title="통증·부상·몸 이상이 있거나 잘 모르겠어요"
-              detail="확인 체크 후 계획안을 볼 수 있어요"
+              detail=""
               selected={false}
               onClick={() => onSafety("REVIEW_REQUIRED")}
             />
@@ -370,14 +379,15 @@ export function PlanIntake({
         )}
         </div>
       )}
-      {step === "days" && <p className="plan-choice-note">매일을 골라도 모두 강한 훈련은 아니에요.</p>}
       {step === "safety" && !refining && (
         <p className="plan-choice-note plan-choice-note--muted">
-          이 질문은 진단이나 의료 허가가 아니에요.
+          의료 판단이 아니에요.
           <TermHelp term="review" />
         </p>
       )}
       {showQuickAnswers && answeredSteps.length > 0 && (
+        <details className="plan-entry-options plan-intake__answers">
+        <summary>고른 답</summary>
         <div className="plan-intake__summary" role="group" aria-label="앞서 선택한 답 수정">
           {answeredSteps.map(({ step: answeredStep, label }) => {
             const question = STEP_META[answeredStep].eyebrow
@@ -394,6 +404,7 @@ export function PlanIntake({
             ) : <span key={answeredStep} className="plan-intake__summary-answer">{question} · {label}</span>
           })}
         </div>
+        </details>
       )}
       {!refining && (step === "goal" || step === "preview") && <IntakeCalendarPeek draft={draft}
         frameLengthDays={draft.requestedFrameLength === 9.5 ? 10 : draft.requestedFrameLength ?? 9} />}

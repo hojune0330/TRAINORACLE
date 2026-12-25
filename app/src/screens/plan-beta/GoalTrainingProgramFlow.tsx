@@ -22,6 +22,7 @@ import { GoalProgramPreviewOverview, GoalProgramSession, type ScheduleOrigin } f
 import { usePlanScheduleView } from "../../hooks/usePlanScheduleView"
 import { rememberCalendarDate, useCalendarPosition } from "../../hooks/useCalendarPosition"
 import { PlanSchedulePreview } from "./PlanSchedulePreview"
+import { askBeforeDiscard } from "../../domain/discard-question"
 import "./goal-training-program.css"
 
 const EXPERIENCE = ["NEW_TO_RUNNING", "DEVELOPING", "EXPERIENCED"] as const
@@ -134,7 +135,7 @@ export function GoalTrainingProgramFlow({ onClose, onOpenActive }: {
     else if (stage !== "entry") heading.current?.focus()
   }, [stage, safetyFor])
   const dirty = preview !== null || stage !== "result" && (entryDirty || request !== undefined)
-  usePlanDraftNavigationGuard(dirty, "아직 저장하지 않은 훈련표가 있어요. 만들기를 그만두고 이동할까요?", busy)
+  usePlanDraftNavigationGuard(dirty, "훈련표를 저장하지 않고 나갈까요?", busy)
 
   const edit = (field: "schedule" | "basis" | "entry") => {
     const scroll = heading.current?.closest<HTMLElement>(".app-scroll-region") ?? null
@@ -335,11 +336,14 @@ export function GoalTrainingProgramFlow({ onClose, onOpenActive }: {
       today={todayISO()} readToday={todayISO} initialRequest={request} disabled={busy}
       onDraftChange={setEntryDirty} onBack={() => {
         if (editSnapshot) { cancelEdit(); return }
-        if (dirty && !window.confirm("입력한 목표와 날짜를 지우고 나갈까요?")) return
-        if (read.kind === "loaded") {
-          setPreview(null); setRequest(undefined); setEntryDirty(false); setReplaceConfirmed(false)
-          setSafetyFor(null); setExpiredPendingReview(null); setError(null); setStage("result")
-        } else onClose()
+        const leave = () => {
+          if (read.kind === "loaded") {
+            setPreview(null); setRequest(undefined); setEntryDirty(false); setReplaceConfirmed(false)
+            setSafetyFor(null); setExpiredPendingReview(null); setError(null); setStage("result")
+          } else onClose()
+        }
+        if (dirty) askBeforeDiscard("입력한 목표와 날짜를 지우고 나갈까요?", leave)
+        else leave()
       }}
       onPreview={value => {
         setRequest(value); setEditingSchedule(false); setError(null); setDateExpired(false)

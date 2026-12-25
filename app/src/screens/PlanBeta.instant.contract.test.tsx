@@ -154,11 +154,10 @@ describe("integrated minimal entry to selected plan", () => {
     expect(loadPlanBetaState()).toBeNull()
   }, 20_000)
 
-  it("reveals the recommended calendar on demand without opening alternatives", async () => {
+  it("keeps the actual recommended calendar visible while alternative calendars are collapsed", async () => {
     const user = userEvent.setup()
     render(<PlanBeta />)
     await enterPlanWithoutRecord(); await safetyAndExperience()
-    expect(screen.queryByRole("grid")).not.toBeVisible()
     await user.click(screen.getByText("일정 보고 바꾸기"))
     const recommended = within(screen.getByRole("region", { name: "이번 일정" }))
     expect(recommended.getByRole("grid")).toBeVisible()

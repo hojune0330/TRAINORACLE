@@ -71,7 +71,7 @@ function DayRoles({ day, id }: { day: ScheduleDay; id: string }) {
       const label = CALENDAR_TRAINING_LABELS[tone]
       return <span key={session.slot} data-tone={tone}>
         <CalendarRoleIcon tone={tone} />
-        <span className={day.sessions.length > 1 ? "plan-date-rail__slot-label" : undefined}>
+        <span className={day.sessions.length > 1 ? "plan-date-rail__slot-label" : tone === "off" ? "sr-only" : undefined}>
           {day.sessions.length > 1 && sessionSlotLabel(session.slot) + " "}{label}
         </span>
       </span>
@@ -164,6 +164,7 @@ export function PlanSchedulePreview({
   renderSessionFooter,
   renderSessionAction,
   renderAfterSchedule,
+  showGuidance = true,
   showRpeGuide = true,
   timelineHeading,
   displayMode = "stack",
@@ -194,6 +195,8 @@ export function PlanSchedulePreview({
   readonly renderSessionFooter?: (session: PlanSession) => ReactNode
   readonly renderSessionAction?: (session: PlanSession, leave?: (action: () => void) => void) => ReactNode
   readonly renderAfterSchedule?: ReactNode
+  /** False when the surrounding screen shows PlanSessionGuidance itself. */
+  readonly showGuidance?: boolean
   readonly showRpeGuide?: boolean
   readonly timelineHeading?: string
   readonly displayMode?: ScheduleDisplayMode
@@ -483,6 +486,7 @@ export function PlanSchedulePreview({
     <>
       {showRpeGuide && showDetails && <PlanRpeGuide />}
       <PlanTrainingFlow
+        showGuidance={showGuidance}
         calendarRef={calendarRef}
         month={nav.month} onMonthChange={nav.selectMonth}
         days={days}
@@ -660,7 +664,7 @@ export function PlanSchedulePreview({
           })}
         </ol>}
       </section>
-      {embeddedDailyView && <PlanSessionGuidance prescriptionCalendar sessionProgress={sessionProgress} />}
+      {showGuidance && embeddedDailyView && <PlanSessionGuidance prescriptionCalendar sessionProgress={sessionProgress} />}
       {!renderSelectedDay && reader !== null && <PlanDayReader date={reader.date} sessions={readerDay?.sessions ?? []}
         initialSlot={reader.slot} initialSection={reader.section} canPrevious canNext
         backLabel={prescriptionCalendar && scheduleView === "list" ? "하루씩으로 돌아가기" : undefined}
@@ -894,7 +898,9 @@ function PlanTrainingFlow({
   onToday,
   journalEntries,
   sessionProgress,
+  showGuidance,
 }: {
+  readonly showGuidance: boolean
   readonly calendarRef: React.RefObject<HTMLElement>
   readonly month: string
   readonly onMonthChange: (month: string) => void
@@ -965,17 +971,17 @@ function PlanTrainingFlow({
           </CalendarTrainingMark>
         })}{prescriptionCalendar && byDate.get(date)?.sessions.length === 0 && <span className="prescription-calendar__empty">예정 없음</span>}
         <CalendarJournalBadge entries={journalByDate.get(date) ?? []} date={date} /></>} />}
-      {!(embedded && prescriptionCalendar && scheduleView === "list") && <PlanSessionGuidance prescriptionCalendar={prescriptionCalendar} sessionProgress={sessionProgress} />}
+      {showGuidance && !(embedded && prescriptionCalendar && scheduleView === "list") && <PlanSessionGuidance prescriptionCalendar={prescriptionCalendar} sessionProgress={sessionProgress} />}
     </section>
   )
 }
 
-function PlanSessionGuidance({ prescriptionCalendar, sessionProgress }: {
+export function PlanSessionGuidance({ prescriptionCalendar, sessionProgress }: {
   readonly prescriptionCalendar: boolean
   readonly sessionProgress?: (session: PlanSession) => PlanProgressState | undefined
 }) {
   return <details className="plan-session-guidance">
-    <summary>훈련 구분·약어</summary>
+    <summary>약어</summary>
     <p>AM 오전 · PM 오후. {prescriptionCalendar ? "달력의 날짜를 누르면 선택한 날의 전체 처방을 볼 수 있어요." : "주요 훈련의 종류와 방법은 날짜를 눌러 확인해요."}</p>
     <ul className="plan-training-flow__legend" aria-label="훈련 구분">
       <li><PlanFlowCodeHelp primary="MAIN" kind="main" variant="legend" /></li>

@@ -52,6 +52,7 @@ test(`uses the diary flow with ${hasEarnedHistory ? "previously earned" : "no ba
   await page.goto("/?app=1&uitest=1")
 
   // The redesigned home keeps condition inputs in the memo's optional guide.
+  await page.getByRole("button", { name: "메모와 컨디션 열기" }).click()
   await page.getByText("컨디션 추가", { exact: true }).click()
   await page.getByRole("button", { name: "기분", exact: true }).click()
   const goodMood = page.getByRole("button", { name: "기분 4 좋음", exact: true })

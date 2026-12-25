@@ -124,7 +124,9 @@ describe("JournalDecorationToolbar material presentation", () => {
     expect(screen.queryByRole("button", { name: /^글자색$/u })).not.toBeInTheDocument()
     expect(screen.getByTestId("calendar-materials-footer")).toBeInTheDocument()
 
-    const drawer = container.querySelector(".journal-decoration-toolbar")
-    expect(drawer?.lastElementChild).toHaveAttribute("data-testid", "calendar-materials-footer")
+    // It ends the scrolling catalog instead of holding a fixed row below it.
+    const catalog = container.querySelector(".journal-decoration-toolbar > .journal-decoration-reward-scroll")
+    expect(catalog?.lastElementChild).toHaveAttribute("data-testid", "calendar-materials-footer")
+    expect(catalog?.querySelectorAll("button").length).toBeGreaterThan(0)
   })
 })

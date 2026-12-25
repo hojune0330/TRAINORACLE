@@ -125,7 +125,7 @@ function OracleProfileV2ForOwner({ owner, today, onBack, onOpenTraining, onOpenL
   React.useEffect(() => {
     const stop = registerUnsavedDraftGuard({ isUnsafe: () => unsafe.current,
       onBlocked: () => setNotice("계정에 저장하지 않은 응답이 있어요."),
-      confirmDiscard: () => window.confirm("저장하지 않은 응답을 지우고 나갈까요?"),
+      discardQuestion: () => "저장하지 않고 나갈까요?",
       discard: () => { unsafe.current = false } })
     const unload = (event: BeforeUnloadEvent) => { if (unsafe.current) { event.preventDefault(); event.returnValue = "" } }
     window.addEventListener("beforeunload", unload)

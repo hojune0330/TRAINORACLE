@@ -3,7 +3,7 @@ import type { PlanSession } from "@impl/plan-generator/types"
 import { deriveCandidateId, derivePairId } from "@impl/plan-generator/candidate-identity"
 import { stateFixture } from "../src/domain/plan-beta-store.test-fixture"
 import { openActiveDayReader, openSessionRecords } from "./active-plan-flow"
-import { completeQuickPlan } from "./plan-flow"
+import { completeQuickPlan, openPlanChanges } from "./plan-flow"
 
 test.use({ serviceWorkers: "block" })
 test.beforeEach(async ({ page }) => {
@@ -174,13 +174,12 @@ test("the first workout precedes the calendar and editing isolates its close act
   await expect(summary).toBeVisible()
   const firstWorkout = summary.getByRole("region", { name: "첫 주요 훈련", exact: true })
   await expect(firstWorkout).toBeVisible()
-  await expect(brief.getByText(/07\/28 오전/)).toBeVisible()
-  await expect(firstWorkout.getByText("본운동", { exact: true })).toBeVisible()
-  await page.getByText("일정 보고 바꾸기", { exact: true }).click()
+  await expect(firstWorkout.getByRole("heading", { name: /7월 28일 화요일 오전 변속주/ })).toBeVisible()
   expect(await summary.evaluate((node, selector) => {
     const schedule = document.querySelector(selector)
     return schedule !== null && node.compareDocumentPosition(schedule) === Node.DOCUMENT_POSITION_FOLLOWING
   }, '[aria-label="이번 일정"]')).toBe(true)
+  await openPlanChanges(page)
   await expect(calendar).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   await page.screenshot({ path: testInfo.outputPath("task-results-first-workout-summary-375.png"), fullPage: true })
@@ -199,6 +198,7 @@ test("the first workout precedes the calendar and editing isolates its close act
   const original = await page.evaluate(() => localStorage.getItem("trainoracle.plan-beta.v1"))
   await page.screenshot({ path: testInfo.outputPath("task-results-focused-edit-close-375.png"), fullPage: true })
   await close.click()
+  await page.getByText("다른 계획", { exact: true }).click()
   await expect(page.getByRole("button", { name: "개인 계획 파일 불러오기" })).toBeVisible()
   expect(await page.evaluate(() => localStorage.getItem("trainoracle.plan-beta.v1"))).toBe(original)
 })

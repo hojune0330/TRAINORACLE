@@ -113,8 +113,8 @@ export function PaceCalculator({ request = {}, stage, onStageChange, onBack }: {
       illustration={stage === "event" ? "pace-stopwatch" : undefined} />
     {message && <p role="status">{message}</p>}
     {stage === "event" && <>
-      <button className="pace-tool__saved" type="button" onClick={openRecords}>저장한 경기 기록 사용 <ArrowRight size={18} aria-hidden="true" /></button>
-      <h2 id="pace-direct-event">직접 입력할 종목</h2>
+      <button className="pace-tool__saved" type="button" onClick={openRecords}>내 기록 사용 <ArrowRight size={18} aria-hidden="true" /></button>
+      <h2 id="pace-direct-event" className="sr-only">직접 입력할 종목</h2>
       <div className="pace-tool__choices app-choice-group track-distances" role="group" aria-labelledby="pace-direct-event">{PACE_EVENT_METERS.map(distance => <button className="app-choice-control app-choice-control--answer" key={distance} type="button"
         data-track-distance={distance < 5000 || undefined} onClick={() => chooseEvent(distance)}>
         {paceEventLabel(distance)}<ChevronRight size={16} aria-hidden="true" /></button>)}</div>
@@ -217,6 +217,6 @@ export function PaceCalculator({ request = {}, stage, onStageChange, onBack }: {
           <p>목표는 현재 실력과 구분해요. 하프 계산 거리는 21,097.5m예요. 표시는 마지막에 반올림하며 구간 합계는 전체 기록에 맞춰요.</p></>}
       </>}
     </>}
-    <footer className="pace-tool__footer"><Calculator size={16} /><span>계산 미리보기 · 기록·계획 변경 없음</span></footer>
+    <footer className="pace-tool__footer"><Calculator size={16} /><span>저장되지 않는 계산이에요.</span></footer>
   </section>
 }

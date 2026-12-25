@@ -229,3 +229,6 @@
     padding-inline: max(20px, calc((100% - 48rem) / 2));
   }
 }
+
+/* Hidden role words stay inside their own day, so the sliding rail never widens the page. */
+.plan-date-rail__roles { position: relative; }

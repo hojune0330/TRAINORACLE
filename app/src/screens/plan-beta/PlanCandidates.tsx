@@ -169,7 +169,6 @@ export function PlanCandidates({
   readonly onSelectedCandidateKindChange?: (kind: PlanGenerationSuccess["candidates"][number]["kind"]) => void
 }) {
   const [purpose, setPurpose] = React.useState<CandidatePurpose | null>(null)
-  const [moreOpen, setMoreOpen] = React.useState(false)
   const [workoutOpened, setWorkoutOpened] = React.useState(false)
   const preference = defaultInstantCandidate(generated)
   const fit = React.useMemo(() => reviewPlanFit(generated, intake, preference), [generated, intake, preference])
@@ -196,6 +195,8 @@ export function PlanCandidates({
   const recoveryRef = React.useRef<HTMLElement>(null)
   const confirmationRequested = React.useRef(false)
   const [navigation, setNavigation] = React.useState<{ kind: "result" | "options" | "date" | "method" | "catalog" | "recovery" | "record"; revision: number } | null>(null)
+  // Start stays the one decision; changing or studying the plan opens on request, or when the start is blocked.
+  const [moreOpen, setMoreOpen] = React.useState(false)
   const reveal = React.useCallback((kind: "result" | "options" | "date" | "method" | "catalog" | "recovery" | "record") => {
     if (kind !== "result" && kind !== "recovery") setMoreOpen(true)
     if (kind === "date") setPurpose("schedule")
@@ -304,7 +305,7 @@ export function PlanCandidates({
   const reason = projection && !scheduleMessage && describeProposal(selectedCandidate, fit, startDate)
   const recommendation = projection && reason ? { ...projection, reason } : projection
   const brief = canSelect && !saveError ? firstBriefSession(visibleDefaultSessions) : undefined
-  const overview = recommendation && <PlanCandidateOverview compact embedded={!!brief} recommendation={recommendation}
+  const overview = recommendation && <PlanCandidateOverview compact recommendation={recommendation}
     candidate={selectedCandidate} startDate={startDate} />
   const instantAdjustment = recommendation === null ? undefined : adjustmentActions[recommendation.id]
   const conditionContext = JSON.stringify([intake, startDate, accountScope])
@@ -530,8 +531,7 @@ export function PlanCandidates({
           timelineHeading="전체 훈련표"
         />}
         executionSummary={brief ? <CoachSessionBrief brief={brief} recommendation={recommendation}
-          startDate={startDate}>
-          {overview}
+          startDate={startDate} schedule={overview}>
           {cycleSummary && !cycleSummary.painReview && !cycleSummary.reviewCount &&
             <CatalogCycleSummary summary={cycleSummary} startDate={startDate} embedded />}
         </CoachSessionBrief> : <details className="instant-plan__disclosure" key={recommendation.id + startDate}>
@@ -576,10 +576,7 @@ export function PlanCandidates({
           ? alternative ? { label: alternative.label, onClick: () => chooseCandidateKind(alternative.candidate.kind) }
           : fit.recommended && fit.recommended !== selectedCandidate
             ? { label: "시간에 맞는 계획 보기", onClick: () => chooseCandidateKind(fit.recommended!.kind) }
-            : shorter && onCatalogChange ? {
-              label: "시간이 넘는 이지런만 " + notationTime(shorter.changes[0]!.seconds, "PLAIN") + "으로 보기",
-              onClick: () => { if (localAccountScopeIsCurrent(accountScope)) onCatalogChange(shorter.plan) },
-            } : { label: "운동할 날짜와 시간 바꾸기", onClick: onReviewSchedule ?? onBack }
+            : { label: "운동할 날짜와 시간 바꾸기", onClick: onBack }
           : !selectionUnavailable && !saveError && !initialApplying && unresolvedMains.length > 0
           && !catalogDraftPending && !initialMainPending && !methodDraftPending && !targetDraftPending && !recordConfirmationPending && !detailedEvidencePending
           ? { label: "필요한 항목 확인", onClick: () => reveal("catalog") }
@@ -638,7 +635,7 @@ export function PlanCandidates({
       {!recommendation && <>
         {planControls}
         {planSelection}
-        <p className="instant-plan__hint">아직 저장 전이에요. ‘이 일정으로 시작’을 누르면 저장돼요.</p>
+        <p className="instant-plan__hint">아직 저장 전이에요.</p>
         <button className="instant-plan__button" type="button" disabled={!canSelect}
           onClick={() => {
             if (!canSelect || !localAccountScopeIsCurrent(accountScope)) return

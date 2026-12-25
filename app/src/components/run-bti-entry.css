@@ -1,0 +1,6 @@
+.menu-action.run-bti-entry {
+  grid-template-columns: min(22%, 64px) minmax(0, 1fr) 18px;
+  align-items: center;
+}
+.run-bti-entry__character { width: 100%; aspect-ratio: 1; background: center / contain no-repeat; }
+.run-bti-entry small { word-break: keep-all; overflow-wrap: anywhere; }

@@ -385,7 +385,7 @@ it("opens a saved multi-plan through real application navigation with independen
     name: new RegExp(`${date.getFullYear()}년 ${date.getMonth() + 1}월 ${date.getDate()}일`),
   }))
   await act(async () => { fireEvent.click(within(screen.getByRole("region", { name: `${slotName} 훈련` })).getByRole("button", { name: "이 훈련 일지 쓰기" })) })
-  expect(screen.getByText(`계획 ${address.day}일차 · ${slotName}`)).toBeVisible()
+  expect(screen.getByText(`${slotName} 계획`)).toBeVisible()
   expect(loadEntries()).toEqual([])
   expect(localStorage.getItem(activePlanBetaStorageKey())).toBe(before)
   fireEvent.click(screen.getByRole("button", { name: "계획대로 마쳤어요" }))
@@ -394,7 +394,7 @@ it("opens a saved multi-plan through real application navigation with independen
   fireEvent.click(screen.getByRole("button", { name: "없어요" }))
   expect(loadEntries()).toHaveLength(0)
   await act(async () => { fireEvent.click(screen.getByRole("button", { name: "이대로 저장" })) })
-  expect(screen.getByText(`계획 ${address.day}일차 · ${slotName}`)).toBeVisible()
+  expect(screen.getByRole("button", { name: "기록 보기" })).toBeVisible()
   expect(loadEntries()).toHaveLength(1)
   expect(loadEntries()[0]).toMatchObject({ activityOutcome: "COMPLETED", rpe: 6,
     plannedSessionLink: { sessionDay: address.day, sessionSlot: address.slot } })

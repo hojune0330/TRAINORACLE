@@ -136,11 +136,12 @@ for (const width of [320, 375]) test(`mobile ${width} 200% text: 100-plan loadin
   const current = await page.evaluate(() => window.accountPlanUi.service.snapshot().currentPlan)
   await expect.poll(() => server.calls.filter(call => call.request.action === "readPart").length).toBe(4)
   await doubleText(page)
-  let release!: () => void, held = false
+  let release!: () => void, held = false, failedReads = 0
   const barrier = new Promise<void>(resolve => { release = resolve })
   await page.route("**/__collection_api__", async route => {
     const { request } = route.request().postDataJSON()
-    if (!held && request.action === "readPart" && request.partId === parts.snapshots[1]!.id) {
+    if (failedReads < 2 && request.action === "readPart" && request.partId === parts.snapshots[1]!.id) {
+      failedReads++ // Initial read plus the automatic retry. The manual retry succeeds.
       held = true; await barrier
       return route.fulfill({ status: 503, contentType: "application/json", body: '{"error":"UNAVAILABLE"}' })
     }
@@ -154,6 +155,7 @@ for (const width of [320, 375]) test(`mobile ${width} 200% text: 100-plan loadin
   await page.screenshot({ path: info.outputPath(`loading-${width}-200.png`) })
   release()
   await expect(history.getByRole("alert")).toContainText("연결 상태를 확인하고 다시 시도")
+  expect(failedReads).toBe(2)
   expect(await page.evaluate(() => window.accountPlanUi.service.snapshot().currentPlan)).toEqual(current)
   expect(await history.locator('section[aria-label="계정 계획 원본"]').count()).toBe(0)
   const errorFit = await checkHistoryFit(page)
@@ -213,7 +215,11 @@ for (const failResponse of [true, false]) test(`mobile delayed history response 
   }, { fixture, otherOwner })
   release()
   expect(await oldWork).toBe(false)
-  await expect(page.getByText("저장된 계획 없음", { exact: true })).toBeVisible()
+  expect(await page.evaluate(() => window.accountPlanUi.service.snapshot().currentPlan)).toBeNull()
+  await expect.poll(() => page.evaluate(async path =>
+    (await import(/* @vite-ignore */ path)).accountPlanService()?.snapshot().status,
+    "/src/domain/account/account-plan-service.ts")).toBe("EMPTY")
+  await expect(page.getByRole("button", { name: "5km", exact: true })).toBeVisible()
   await expect(page.locator(".account-plan-history")).toHaveCount(0)
   await expect(page.getByRole("region", { name: "계정 계획 원본" })).toHaveCount(0)
   await expect(page.getByText(/과거 계획을 불러오지 못했어요/u)).toHaveCount(0)

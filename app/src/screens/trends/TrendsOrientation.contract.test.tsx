@@ -10,7 +10,9 @@ afterEach(() => { cleanup(); vi.unstubAllEnvs() })
 it("keeps domain navigation separate from state-specific content without inventing a first-visit result", () => {
   const write = vi.fn()
   const { container } = render(<Trends onWriteLog={write} />)
-  const title = screen.getByRole("heading", { name: "내 훈련", level: 2 })
+  // The invitation is the title: no second heading above it.
+  expect(screen.queryByRole("heading", { name: "내 훈련", level: 2 })).toBeNull()
+  const title = screen.getByRole("heading", { name: "첫 운동을 남겨 보세요", level: 2 })
   const navigation = screen.getByRole("navigation", { name: "오라클 메뉴" })
   expect(title.compareDocumentPosition(navigation) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0)
   expect(container.querySelectorAll(".trends-hub__guide img")).toHaveLength(0)
@@ -65,6 +67,7 @@ it("omits unavailable file analysis while keeping file import direct", () => {
   const onImport = vi.fn()
   render(<Trends onOpenImport={onImport} />)
 
+  fireEvent.click(screen.getByRole("button", { name: "다른 분석 보기" }))
   const choices = screen.getByRole("group", { name: "훈련 분석 자세히 보기" })
   expect(within(choices).queryByRole("button", { name: "파일 분석" })).toBeNull()
   expect(within(choices).getByRole("button", { name: "훈련량" })).toBeVisible()

@@ -61,6 +61,7 @@ test("plan entry stays focused on its question and preserves an answer on return
 test("confirmed save keeps the next action readable beside the small object", async ({ page }, info) => {
   await page.setViewportSize({ width: 375, height: 812 })
   await page.getByRole("button", { name: "기록하기", exact: true }).click()
+  await page.getByRole("button", { name: "직접 기록하기", exact: true }).click()
   await page.getByTestId("entry-choice-post-session").click()
   await page.getByRole("button", { name: "지금 입력 확인", exact: true }).click()
   await page.getByRole("button", { name: "거리와 시간 수정", exact: true }).click()

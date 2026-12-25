@@ -3,7 +3,8 @@ import { expect, test } from "@playwright/test"
 test("writes direct and skipped post-session provenance without a test query", async ({ page }) => {
   await page.goto("/?app=1")
   await page.getByRole("navigation", { name: "주 탭" }).getByRole("button", { name: "기록하기" }).click()
-  await page.getByRole("button", { name: /자세히 기록.*운동별로 자세히/u }).click()
+  await page.getByRole("button", { name: "직접 기록하기", exact: true }).click()
+  await page.getByRole("button", { name: /^자세히 기록$/u }).click()
   await page.getByRole("button", { name: "지금 입력 확인", exact: true }).click()
   await page.getByRole("button", { name: "거리와 시간 수정", exact: true }).click()
   await page.getByRole("textbox", { name: "거리 (km)" }).fill("8")
@@ -62,6 +63,6 @@ test("shows a legacy journal entry without allowing it into home totals or trend
   await detailMenu.getByRole("button", { name: "훈련량", exact: true }).click()
   await expect(distance.getByText("이 기간에는 거리 값이 없어요", { exact: true })).toBeVisible()
   await expect(distance.getByText(/집계 제외 · 거리 1건/u)).toBeVisible()
-  await distance.locator("summary", { hasText: "집계 기준·출처" }).click()
+  await distance.locator("summary", { hasText: "집계 기준" }).click()
   await expect(distance.getByText(/거리 합계: 반영 0건 · 제외 1건/u)).toBeVisible()
 })

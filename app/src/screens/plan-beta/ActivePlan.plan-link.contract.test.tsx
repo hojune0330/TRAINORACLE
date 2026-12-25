@@ -39,7 +39,7 @@ async function saveQuickPlanJournal(input: {
   const onSaved = vi.fn()
   const view = render(<QuickSessionForm targetDate={draft.date} plannedSessionLink={draft.link} onSaved={onSaved} />)
   fireEvent.click(screen.getByRole("button", {
-    name: input.outcome === "COMPLETED" ? "계획대로 마쳤어요" : "일부만 했거나 내용을 바꿨어요",
+    name: input.outcome === "COMPLETED" ? "계획대로 마쳤어요" : "일부만 했거나 바꿨어요",
   }))
   fireEvent.click(screen.getByRole("button", { name: matchingSlotLabel(draft.link.sessionSlot) }))
   fireEvent.click(screen.getByRole("button", { name: /힘든 정도 6\/10,/ }))
@@ -108,6 +108,7 @@ describe("active plan journal action", () => {
 
     const composition = screen.getByRole("button", { name: "페이스·훈련 구성" })
     expect(composition.closest("details")).not.toHaveAttribute("open")
+    await userEvent.setup().click(screen.getByRole("button", { name: "더보기" }))
     await userEvent.setup().click(composition)
     expect(composition.closest("details")).toHaveAttribute("open")
     expect(screen.getByText("24주 훈련 방향")).toBeVisible()

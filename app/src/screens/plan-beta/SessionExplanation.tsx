@@ -164,7 +164,12 @@ function SessionExplanationReader({ session, context, loadEvidence, initialTab =
         <button type="button" className="session-explanation__back" onClick={close} aria-label={returnLabel}>
           <ArrowLeft size={21} aria-hidden="true" />
         </button>
-        <div><small>{session.day}일차 · {session.slot === "AM" ? "오전" : "오후"}</small><h2 id={`${id}-title`}>{sessionLabel(session)}</h2></div>
+        <div>
+          <small>{memoReader && memo
+            ? `${memo.date ? `${session.day}일차, ` : ""}${memo.dateLabel} ${memo.slotLabel}`
+            : `${session.day}일차 ${session.slot === "AM" ? "오전" : "오후"}`}</small>
+          <h2 id={`${id}-title`}>{sessionLabel(session)}</h2>
+        </div>
       </header>
       <div className="session-explanation__tabs app-choice-group" role="tablist" aria-label="훈련 상세 구분">
         {TABS.map((item, index) => (
@@ -181,7 +186,7 @@ function SessionExplanationReader({ session, context, loadEvidence, initialTab =
       </div>
       <div ref={content} className="session-explanation__content" role="tabpanel" id={`${id}-panel`} aria-labelledby={`${id}-tab-${TABS.indexOf(tab)}`} tabIndex={0}>
         <div className="session-explanation__tab-content" hidden={tab !== "방법"}>
-            {memoReader ? <WorkoutMemoTool session={session} date={date} mode="reader" allowExport={allowMemoExport}
+            {memoReader ? <WorkoutMemoTool session={session} date={date} mode="reader" hideDate={Boolean(memo)} allowExport={allowMemoExport}
               state={memoState ?? (context?.kind === "SAVED" ? "PLAN" : "PREVIEW")} /> : <section className="session-explanation__method-flow">
               <div className="session-explanation__guide">
                 <div><h3>수행 순서</h3><p className="session-explanation__metric">{sessionExecution(session)}</p></div>

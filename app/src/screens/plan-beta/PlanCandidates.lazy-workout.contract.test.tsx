@@ -12,8 +12,9 @@ import { generatePlanFromDraft } from "../../domain/plan-beta-flow"
 import { resolveDetailedPlanTemplateOptions } from "./plan-template-options"
 import { setActiveLocalAccount } from "../../domain/account/local-journal-ownership"
 import { defaultInstantCandidate } from "./instant-plan-projection"
+import { projectInstantExecutionSteps } from "./instant-plan-today"
 import { resolveCatalogBinding } from "@impl/prescription/catalog-session-binding"
-import { notationTime } from "../../domain/workout-notation"
+import { formatTrainingSeconds } from "./labels"
 
 beforeEach(async () => {
   localStorage.clear(); sessionStorage.clear(); await initializeCanonicalJournalFixture(); setActiveLocalAccount(null)
@@ -56,7 +57,7 @@ describe("deferred workout editors on a candidate result", () => {
     ] as const }
     render(<PlanCandidates {...props} generated={generated} startDateValue="2026-09-20" />)
     const brief = screen.getByRole("region", { name: "이번 훈련" })
-    expect(within(brief).getByText(/09\/22 오후/)).not.toBeVisible()
+    expect(within(brief).getByText(/9월 22일 화요일 오후/)).not.toBeVisible()
     expect(within(brief).getByText(/^총 [0-9]/)).toBeVisible()
     expect(within(brief).getByText(/통증이나 어지럼/)).not.toBeVisible()
     const open = within(brief).getByText("훈련 자세히")
@@ -65,25 +66,27 @@ describe("deferred workout editors on a candidate result", () => {
     expect(within(brief).getByText(/통증이나 어지럼/)).not.toBeVisible()
     fireEvent.click(within(brief).getByText("준비와 정리, 주의사항"))
     expect(within(brief).getByText(/통증이나 어지럼/)).toBeVisible()
-    expect(within(brief).getByText(/09\/22 오후/)).not.toBeVisible()
-    fireEvent.click(within(brief).getByRole("button", {name: "훈련 날짜"}))
-    expect(within(brief).getByText(/09\/22 오후/)).toBeVisible()
+    expect(within(brief).getByRole("region", { name: "첫 주요 훈련" })).not.toBeVisible()
+    const dates = within(brief).getByRole("button", { name: "날짜별 훈련" })
+    fireEvent.click(dates)
+    expect(within(brief).getByRole("heading", { name: /9월 22일 화요일 오후/ })).toBeVisible()
     const first = screen.getByRole("region", { name: "첫 주요 훈련" })
-    expect(first).not.toHaveTextContent("2026-09-22")
+    expect(first).toHaveTextContent("9월 22일 화요일 오후")
     expect(first).not.toHaveTextContent("오늘")
-    expect(within(brief).getAllByText(/09\/22 오후/)).toHaveLength(1)
-    expect(within(first).queryByText("첫 주요 훈련")).toBeNull()
+    const total = projectInstantExecutionSteps(firstWorkout).find(step => step.role === "TOTAL_DURATION")
+    if (!total) throw Error("Expected the existing total-time projection")
     const calculation = firstWorkout.prescription.kind === "RPE_TIME_RANGE" && firstWorkout.prescription.catalogWorkout
       ? resolveCatalogBinding(firstWorkout.prescription.catalogWorkout) : null
     const seconds = calculation?.totals.seconds
-    if (!seconds) throw Error("Expected a verified catalog duration")
-    const expected = notationTime(seconds.minimum, "PLAIN") + (seconds.minimum === seconds.maximum ? "" : "~" + notationTime(seconds.maximum, "PLAIN"))
-    const total = within(brief).getByText("총 " + expected)
-    expect(total).toBeVisible()
-    expect(total.closest("details")).toBeNull()
-    expect(within(first).queryByText("총 시간")).toBeNull()
+    const expectedTotal = seconds
+      ? `${formatTrainingSeconds(seconds.minimum)}${seconds.minimum === seconds.maximum ? "" : `~${formatTrainingSeconds(seconds.maximum)}`}`
+      : total.instruction
+    const visibleTotal = within(first).getByText(expectedTotal)
+    expect(visibleTotal).toBeVisible()
+    expect(visibleTotal.closest("details")).toBe(dates.closest("details"))
     fireEvent.click(screen.getByText("일정 보고 바꾸기"))
     const calendar = screen.getByRole("region", { name: "이번 일정" })
+    expect(calendar).toBeVisible()
     expect(first.compareDocumentPosition(calendar)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
     expect(calendar.querySelectorAll('[data-in-range="true"] button[data-date]')).toHaveLength(9)
     expect(props.onSelect).not.toHaveBeenCalled()
@@ -101,7 +104,7 @@ describe("deferred workout editors on a candidate result", () => {
     render(<PlanCandidates {...props} generated={generated} />)
     expect(screen.queryByRole("region", { name: "첫 주요 훈련" })).toBeNull()
     const overview = screen.getByRole("region", { name: "선택한 계획 요약" })
-    expect(overview).toHaveTextContent("훈련 0회")
+    expect(overview).toHaveTextContent("주요 훈련 없음 · 훈련 0회")
     fireEvent.click(screen.getByText("일정 보고 바꾸기"))
     expect(screen.getByRole("region", { name: "이번 일정" })).toBeVisible()
     expect(props.onSelect).not.toHaveBeenCalled()

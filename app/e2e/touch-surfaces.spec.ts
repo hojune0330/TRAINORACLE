@@ -1,4 +1,6 @@
 import { expect, test } from "@playwright/test"
+import { openFold } from "./fold"
+import { firstQuestion } from "./home"
 import {
   TOUCH_PROJECTS,
   auditTouchTargets,
@@ -16,22 +18,18 @@ function requireTouchProject(projectName: string) {
 test("audits empty home and chooser touch actions", async ({ page }, testInfo) => {
   requireTouchProject(testInfo.project.name)
   await page.goto("/")
-  await expect(page.getByRole("navigation", { name: "홈 바로가기" })).toBeVisible()
-  const services = page.getByRole("navigation", { name: "홈 바로가기" })
   await auditTouchTargets(page, [
-    { name: "empty-home.primary-memo", locator: page.getByRole("textbox", { name: "오늘의 메모", exact: true }), heightOnly: true },
-    { name: "empty-home.create-plan", locator: page.getByRole("button", { name: "훈련 계획" }), heightOnly: true },
-    { name: "empty-home.learn", locator: services.getByRole("button", { name: "훈련법 읽기" }), heightOnly: true },
-    { name: "empty-home.decorate", locator: services.getByRole("button", { name: "일지 꾸미기" }), heightOnly: true },
+    { name: "empty-home.answers", locator: firstQuestion(page).getByRole("button"), count: 7 },
+    { name: "empty-home.plan", locator: page.getByRole("button", { name: "훈련 계획", exact: true }) },
+    { name: "empty-home.record", locator: page.getByRole("button", { name: "운동 내용도 기록하기" }) },
     { name: "empty-home.more", locator: page.getByRole("button", { name: "더보기", exact: true }) },
   ])
   await expect(page.getByRole("navigation", { name: "주 탭" })).toBeVisible()
   await expectNoHorizontalOverflow(page)
-  // The structured workout entry remains directly reachable below the primary memo.
   await page.getByRole("button", { name: "운동 내용도 기록하기" }).click()
   await auditTouchTargets(page, [
     { name: "quick.back", locator: page.getByRole("button", { name: "← 뒤로" }) },
-    { name: "quick.outcome", locator: page.getByRole("button", { name: /^(운동을 마쳤어요|하던 운동을 일부만 했어요|가볍게 움직였어요|오늘은 쉬었어요|하려던 운동을 건너뛰었어요)$/u }), count: 5, heightOnly: true },
+    { name: "quick.outcome", locator: page.getByRole("button", { name: /^(운동을 마쳤어요|일부만 했어요|가볍게 움직였어요|오늘은 쉬었어요|건너뛰었어요)$/u }), count: 5, heightOnly: true },
   ])
   await expectNoHorizontalOverflow(page)
   // Leave the blank recording task before using the main tabs.
@@ -39,9 +37,17 @@ test("audits empty home and chooser touch actions", async ({ page }, testInfo) =
   await page.getByRole("navigation", { name: "주 탭" }).getByRole("button", { name: "기록하기" }).click()
   await auditTouchTargets(page, [
     { name: "chooser.back", locator: page.getByRole("button", { name: "← 뒤로" }) },
-    { name: "chooser.post", locator: page.getByRole("button", { name: /자세히 기록.*운동별로 자세히/u }), heightOnly: true },
-    { name: "chooser.evening", locator: page.getByRole("button", { name: /컨디션·메모.*수면·몸 상태·기분·메모/u }), heightOnly: true },
-    { name: "chooser.race", locator: page.getByRole("button", { name: /경기 기록.*경기 전후 기록·컨디션/u }), heightOnly: true },
+    { name: "chooser.import", locator: page.getByRole("button", { name: "운동 가져오기", exact: true }), heightOnly: true },
+    { name: "chooser.manual", locator: page.getByRole("button", { name: "직접 기록하기", exact: true }), heightOnly: true },
+    { name: "chooser.evening", locator: page.getByRole("button", { name: /^컨디션 메모$/u }), heightOnly: true },
+  ])
+  await expectNoHorizontalOverflow(page)
+  await page.getByRole("button", { name: "직접 기록하기", exact: true }).click()
+  await auditTouchTargets(page, [
+    { name: "manual.back", locator: page.getByRole("button", { name: "← 뒤로" }) },
+    { name: "chooser.quick", locator: page.getByRole("button", { name: /^빠르게 기록$/u }), heightOnly: true },
+    { name: "chooser.post", locator: page.getByRole("button", { name: /^자세히 기록$/u }), heightOnly: true },
+    { name: "chooser.race", locator: page.getByRole("button", { name: /^대회 기록$/u }), heightOnly: true },
   ])
   await expectNoHorizontalOverflow(page)
 })
@@ -57,9 +63,13 @@ test("audits populated home, detail, and trends actions", async ({ page, baseURL
     { name: "populated-home.open-today", locator: page.getByRole("button", { name: "남긴 기록 2개", exact: true }), heightOnly: true },
     { name: "populated-home.add", locator: page.getByRole("navigation", { name: "주 탭" }).getByRole("button", { name: "기록하기", exact: true }), heightOnly: true },
     { name: "populated-home.entries", locator: entries, count: 1, heightOnly: true },
+    { name: "populated-home.memo", locator: page.getByRole("textbox", { name: "오늘의 메모", exact: true }), heightOnly: true },
+    { name: "populated-home.learn", locator: page.getByRole("button", { name: "훈련법 읽기" }), heightOnly: true },
+    { name: "populated-home.decorate", locator: page.getByRole("button", { name: "일지 꾸미기", exact: true }), heightOnly: true },
     { name: "populated-home.tabs", locator: page.getByRole("navigation", { name: "주 탭" }).getByRole("button"), count: 5 },
   ])
   await page.getByRole("button", { name: "더보기", exact: true }).click()
+  await openFold(page, "관리")
   await page.getByRole("button", { name: "백업·복원·휴지통" }).click()
   await auditTouchTargets(page, [
     { name: "more.export", locator: page.getByRole("button", { name: /일지 백업/u }), heightOnly: true },
@@ -133,7 +143,7 @@ test("audits populated home, detail, and trends actions", async ({ page, baseURL
 
 test("saves post-session and evening entries through the mobile shell", async ({ page }, testInfo) => {
   requireTouchProject(testInfo.project.name)
-  await openEntry(page, /자세히 기록.*운동별로 자세히/u)
+  await openEntry(page, "detail")
   await page.getByRole("button", { name: "휴식", exact: true }).click()
   await page.getByRole("button", { name: "지금 입력 확인", exact: true }).click()
   await page.getByRole("button", { name: /^저장/u }).click()
@@ -149,8 +159,9 @@ test("saves post-session and evening entries through the mobile shell", async ({
 
 test("keeps the review toast dismissal touchable", async ({ page }, testInfo) => {
   requireTouchProject(testInfo.project.name)
-  await openEntry(page, /빠르게 기록.*거리·시간·힘든 정도/u)
+  await openEntry(page, "quick")
   await page.getByRole("button", { name: "오늘은 쉬었어요", exact: true }).click()
+  await openFold(page, "더 적기")
   await page.getByRole("button", { name: "글 추가", exact: true }).click()
   await page.getByRole("textbox", { name: "일지 내용", exact: true }).fill("무릎이 아파")
   await page.getByRole("radio", { name: "훈련 메모" }).click()

@@ -1,5 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react"
-import type { FormEvent, SyntheticEvent } from "react"
+import type { FormEvent, ReactNode, SyntheticEvent } from "react"
 import { ArrowLeft, ArrowRight, ChevronRight, Pencil } from "lucide-react"
 import type { InstantPlanEntry } from "../../domain/instant-plan-contract"
 import { TEN_K_GOAL_MINUTES, tenKGoalPaceLabel } from "../../domain/goal-program-calendar"
@@ -16,6 +16,8 @@ export type InstantPlanEntryFormProps = {
   readonly readToday?: () => string
   /** Initial values only. Remount for a different person's or program's entry. */
   readonly initialEntry?: InstantPlanEntry
+  /** An event answered before this form opened. Its question is not asked again unless the person goes back to it. */
+  readonly startEvent?: InstantPlanEntry["eventDistanceM"]
   /** Supporting tools may hide this mounted form; returning restores the current question. */
   readonly active?: boolean
   readonly isSubmitting?: boolean
@@ -24,6 +26,7 @@ export type InstantPlanEntryFormProps = {
   readonly onDraftChange?: (dirty: boolean) => void
   /** The integrating flow persists an actual/goal record before showing a plan. */
   readonly savesRecord?: boolean
+  readonly renderSupport?: (selectingEvent: boolean) => ReactNode
 }
 
 const EVENTS: readonly { value: InstantPlanEntry["eventDistanceM"]; label: string }[] = [
@@ -85,21 +88,24 @@ function entryFromCurrentOrGoal(
 
 /** Collects facts only. Eligibility, safety, generation and storage belong to the caller. */
 export function InstantPlanEntryForm({
-  onSubmit, today, readToday, initialEntry, active = true, isSubmitting = false, disabled = false, sourceLabel, onDraftChange, savesRecord = false,
+  onSubmit, today, readToday, initialEntry, startEvent, active = true, isSubmitting = false, disabled = false, sourceLabel, onDraftChange, savesRecord = false,
+  renderSupport,
 }: InstantPlanEntryFormProps) {
   const id = useId()
   const [, refreshDateLimit] = useState(today)
   const dateLimit = readToday?.() ?? today
   const [kind, setKind] = useState<InstantPlanEntry["kind"]>(initialEntry?.kind ?? "CURRENT_RECORD")
-  const [event, setEvent] = useState(initialEntry ? String(initialEntry.eventDistanceM) : "")
+  const [event, setEvent] = useState(initialEntry ? String(initialEntry.eventDistanceM) : startEvent ? String(startEvent) : "")
   const [minutes, setMinutes] = useState(() => initialTime(initialEntry).minutes)
   const [seconds, setSeconds] = useState(() => initialTime(initialEntry).seconds)
   const [achievedOn, setAchievedOn] = useState(initialEntry?.kind === "CURRENT_RECORD" ? initialEntry.achievedOn ?? "" : "")
   const [step, setStep] = useState<Step>(() => {
-    if (!initialEntry) return "event"
+    if (!initialEntry) return startEvent ? "basis" : "event"
     return initialEntry.kind === "NO_RECORD" ? "basis" : "details"
   })
   const [eventReturnStep, setEventReturnStep] = useState<"basis" | "details">("basis")
+  // Until its question is opened here, Back belongs to the screen where the event was chosen.
+  const [eventAsked, setEventAsked] = useState(initialEntry !== undefined || startEvent === undefined)
   const [basisChosen, setBasisChosen] = useState(initialEntry !== undefined)
   const [dateOpen, setDateOpen] = useState(false)
   const [customGoalOpen, setCustomGoalOpen] = useState(false)
@@ -236,11 +242,12 @@ export function InstantPlanEntryForm({
 
   function revisitEvent(returnStep: "basis" | "details") {
     setEventReturnStep(returnStep)
+    setEventAsked(true)
     setErrors({})
     setStep("event")
   }
 
-  useTaskFlowBack({ enabled: active && (step !== "event" || eventReturnStep === "details"),
+  useTaskFlowBack({ enabled: active && (step === "details" || (step === "basis" && eventAsked) || eventReturnStep === "details"),
     busy: disabled || isSubmitting,
     onBack: () => {
       setErrors({})
@@ -251,6 +258,7 @@ export function InstantPlanEntryForm({
   })
 
   return (
+    <>
     <form className="instant-plan" aria-label="계획 시작 정보" noValidate onSubmit={submit}>
       {sourceLabel && <p className="instant-plan__hint">선택한 프로그램: {sourceLabel}</p>}
       {step === "event" && (
@@ -267,13 +275,11 @@ export function InstantPlanEntryForm({
             </h2>
             {!event && active && !disabled && !isSubmitting && !errors.event && <ContextualIllustration image="otter-explain" />}
           </div>
-          <p className="instant-plan__hint instant-plan__entry-context">
-            기록이 없어도 계획안을 미리 볼 수 있어요. 결과를 확인한 뒤 직접 골라야 계획이 저장돼요.
-          </p>
           <div className="instant-plan__step-choices app-choice-group track-distances" role="group" aria-labelledby={`${id}-event-heading`}
             aria-describedby={errors.event ? `${id}-event-error` : undefined}>
             {EVENTS.map((option, index) => (
               <button key={option.value} ref={index === 0 ? eventButtonRef : undefined}
+                data-track-distance={option.value <= 3000 ? option.value : undefined}
                 className="instant-plan__step-choice app-choice-control app-choice-control--answer" type="button" disabled={disabled}
                 aria-pressed={event === String(option.value)}
                 aria-describedby={errors.event ? `${id}-event-error` : undefined}
@@ -289,25 +295,22 @@ export function InstantPlanEntryForm({
         <section className="instant-plan__step" aria-labelledby={`${id}-basis-heading`}>
           <button className="instant-plan__step-back" type="button" disabled={disabled}
             onClick={() => revisitEvent("basis")}>
-            <ArrowLeft size={18} aria-hidden="true" />종목 다시 선택
+            <ArrowLeft size={18} aria-hidden="true" />이전
           </button>
           <h2 id={`${id}-basis-heading`} ref={stepHeadingRef} tabIndex={-1} className="instant-plan__step-heading">
             {selectedEventLabel} 기록이 있나요?
           </h2>
           <div className="instant-plan__step-choices instant-plan__basis-choices app-choice-group" role="group" aria-labelledby={`${id}-basis-heading`}>
             {([
-              ["CURRENT_RECORD", "내 기록", "실제로 달린 시간"],
-              ["GOAL_ONLY", "목표만 있어요", "앞으로 달리고 싶은 시간"],
-              ["NO_RECORD", "기록 없이", "시간 입력 건너뛰기"],
-            ] as const).map(([value, label, description]) => (
+              ["CURRENT_RECORD", "내 기록"],
+              ["GOAL_ONLY", "목표만 있어요"],
+              ["NO_RECORD", "기록 없이"],
+            ] as const).map(([value, label]) => (
               <button key={value} className="instant-plan__step-choice app-choice-control app-choice-control--answer" type="button" disabled={disabled}
-                aria-labelledby={`${id}-basis-${value}`} aria-describedby={`${id}-basis-${value}-hint`}
+                aria-labelledby={`${id}-basis-${value}`}
                 aria-pressed={basisChosen && kind === value} onClick={() => chooseBasis(value)}>
                 <ContextualIllustration image={value === "CURRENT_RECORD" ? "record-stopwatch" : value === "GOAL_ONLY" ? "training-map" : "running-shoe"} />
-                <span className="instant-plan__basis-text">
-                  <span id={`${id}-basis-${value}`}>{label}</span>
-                  <span id={`${id}-basis-${value}-hint`} className="instant-plan__hint">{description}</span>
-                </span>
+                <span className="instant-plan__basis-text" id={`${id}-basis-${value}`}>{label}</span>
                 <ArrowRight size={18} aria-hidden="true" />
               </button>
             ))}
@@ -410,5 +413,7 @@ export function InstantPlanEntryForm({
         </section>
       )}
     </form>
+    {renderSupport?.(step === "event")}
+    </>
   )
 }

@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test"
+import { openFold } from "./fold"
 import { completeQuickPlan } from "./plan-flow"
 
 for (const width of [320, 375]) {
@@ -12,12 +13,12 @@ for (const width of [320, 375]) {
       await page.getByRole("button", { name: "더보기", exact: true }).click()
       await expect(page.getByRole("button", { name: "페이스 계산기", exact: true })).toBeVisible()
       await page.screenshot({ path: info.outputPath("more-tools.png"), fullPage: true })
-      for (const name of ["페이스 계산기", "경기 기록 추가·수정", "운동 가져오기", "러닝 취향", "최고기록으로 풀이하기", "오라클 읽을거리", "일지 예시 보기", "훈련 용어집·도움말", "훈련법 읽기", "일지 꾸미기"]) {
+      for (const name of ["페이스 계산기", "경기 기록 관리", "운동 가져오기", "러닝 취향", "최고기록 풀이", "오라클 읽을거리", "일지 예시 보기", "훈련 용어집·도움말", "훈련법 읽기", "일지 꾸미기"]) {
         const entry = page.getByRole("button", { name, exact: true })
         await expect(entry).toBeVisible()
         expect(await entry.evaluate(node => node.closest("details") === null)).toBe(true)
       }
-      await page.getByRole("button", { name: "경기 기록 추가·수정", exact: true }).click()
+      await page.getByRole("button", { name: "경기 기록 관리", exact: true }).click()
       await expect(page.getByRole("button", { name: "더보기로", exact: true })).toBeVisible()
       await page.goBack()
       await expect(page.getByRole("heading", { name: "더보기", exact: true })).toBeVisible()
@@ -32,20 +33,21 @@ for (const width of [320, 375]) {
       await expect(page.getByRole("radiogroup", { name: "읽을거리 주제" })).toBeVisible()
       await page.getByRole("navigation", { name: "오라클 메뉴" }).getByRole("button", { name: "오라클 나가기" }).click()
       await page.getByRole("button", { name: "러닝 취향", exact: true }).click()
+      await openFold(page, "더보기")
       await expect(page.getByRole("button", { name: "친구와 비교", exact: true })).toBeVisible()
       await page.getByRole("button", { name: "친구와 비교", exact: true }).click()
       await expect(page.getByRole("heading", { name: "어떻게 비교할까요?", exact: true })).toBeVisible()
       await expect(page.getByRole("button", { name: "직접 입력해서 비교", exact: true })).toBeEnabled()
       await page.getByRole("button", { name: "닫기", exact: true }).click()
-      const interestsEntry = page.getByRole("button", { name: "다른 취향 알아보기", exact: true })
+      const interestsEntry = page.getByRole("button", { name: "다른 취향", exact: true })
       await interestsEntry.click()
-      const interests = page.getByRole("dialog", { name: "다른 취향 알아보기" })
+      const interests = page.getByRole("dialog", { name: "다른 취향" })
       await expect(interests.getByRole("group", { name: "추가 취향" })).toBeVisible()
       await expect(interests.getByRole("button", { name: "응답 삭제" })).toHaveCount(0)
       await interests.getByRole("button", { name: "닫기", exact: true }).click()
       await expect(interestsEntry).toBeFocused()
-      await page.getByRole("button", { name: "내 응답·정보", exact: true }).click()
-      const settings = page.getByRole("dialog", { name: "내 응답·정보" })
+      await page.getByRole("button", { name: "내 답", exact: true }).click()
+      const settings = page.getByRole("dialog", { name: "내 답" })
       await expect(settings.getByRole("heading", { name: "응답 관리", exact: true })).toBeVisible()
       await expect(settings.getByRole("group", { name: "추가 취향" })).toHaveCount(0)
       await expect(settings.getByRole("button", { name: "읽을거리 살펴보기", exact: true })).toHaveCount(0)
@@ -56,6 +58,8 @@ for (const width of [320, 375]) {
       await topics.getByRole("radio", { name: "경기 기록", exact: true }).click()
       await expect(page.getByRole("button", { name: "최근 경기와 최고기록", exact: true })).toBeVisible()
       await topics.getByRole("radio", { name: "훈련", exact: true }).click()
+      await page.getByRole("button", { name: /^글 \d+개 더 보기$/u }).click()
+
       for (const name of ["훈련 목적이 쌓이는 모습", "계획과 실제 수행"]) await expect(page.getByRole("button", { name, exact: true })).toBeVisible()
       await page.getByRole("navigation", { name: "오라클 메뉴" }).getByRole("button", { name: "오라클 나가기" }).click()
       await page.getByRole("button", { name: "홈으로 돌아가기", exact: true }).click()

@@ -447,8 +447,7 @@ function GarminConnectionSession({ onSubviewChange, ownerId, onOpenAccount, onOp
       <AppHeading as="h3" variant="section" id="garmin-title">{view === "settings" ? "Garmin 설정" : view === "review" ? selectedId ? "기록 확인" : "확인이 필요한 기록" : view === "saved" ? "저장된 운동" : "Garmin"}</AppHeading>
       {view === "list" && ownerId && configured && !connectReview && <RecordAction priority="secondary" disabled={busy} onClick={() => enter("settings")}>{connection?.state === "ACTIVE" ? "Garmin 설정" : "연결 설정"}</RecordAction>}
     </div>}
-    {!ownerId ? <RecordNotice kind="blocked" title="계정에서 연결을 관리해요">
-        <p>로그인한 계정에 운동을 모아 둘 수 있어요.</p>
+    {!ownerId ? <RecordNotice kind="blocked" title="로그인이 필요해요">
         {onOpenAccount && <RecordAction onClick={onOpenAccount}>로그인하고 연결</RecordAction>}</RecordNotice>
       : !configured ? <p>Garmin 자동 연결을 준비하고 있어요. 지금은 파일로 가져올 수 있어요.</p>
         : <>

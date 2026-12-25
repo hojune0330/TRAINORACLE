@@ -34,15 +34,18 @@ export type InstantPlanRecommendationViewProps = {
   readonly scheduleReview?: ReactNode
   readonly showSupportingDetails?: boolean
   readonly beforeStart?: ReactNode
+  /** What pressing the start action does. Shown beside it and read with it. */
+  readonly startNote?: string
   /** The selected candidate's execution facts, before the full calendar. */
   readonly executionSummary?: ReactNode
   readonly afterStart?: ReactNode
   readonly methodChoice?: ReactNode
-  readonly moreOpen?: boolean
-  readonly onMoreToggle?: (open: boolean) => void
   readonly periodInSummary?: boolean
   /** The selected candidate's prescription calendar, replacing the generic projection. */
   readonly calendar?: ReactNode
+  /** With a toggle, everything that is not the start decision sits behind one line. */
+  readonly moreOpen?: boolean
+  readonly onMoreToggle?: (open: boolean) => void
 }
 
 const roleLabels: Record<InstantPlanDaySummary["sessions"][number]["role"], string> = {
@@ -76,17 +79,19 @@ export function InstantPlanRecommendationView({
   scheduleReview,
   showSupportingDetails = true,
   beforeStart,
+  startNote,
   executionSummary,
   afterStart,
   methodChoice,
-  moreOpen,
-  onMoreToggle,
   periodInSummary,
   calendar,
+  moreOpen,
+  onMoreToggle,
 }: InstantPlanRecommendationViewProps) {
   const headingId = useId()
   const actionStatusId = useId()
   const actionRecoveryId = useId()
+  const startNoteId = useId()
   const saving = actionState.kind === "SAVING"
   const waiting = saving || actionState.kind === "PENDING"
   const ready = actionState.kind === "READY"
@@ -99,7 +104,7 @@ export function InstantPlanRecommendationView({
       className={`instant-plan__button${actionState.kind === "BLOCKED" && blockedAction ? " next-action" : ""}`}
       type="button"
       disabled={!ready && !(actionState.kind === "BLOCKED" && blockedAction)}
-      aria-describedby={status !== null ? actionStatusId : undefined}
+      aria-describedby={[status !== null && actionStatusId, startNote && startNoteId].filter(Boolean).join(" ") || undefined}
       onClick={() => {
         if (ready) onStart(recommendation.id)
         else if (actionState.kind === "BLOCKED") blockedAction?.onClick()
@@ -153,11 +158,7 @@ export function InstantPlanRecommendationView({
           the action; browsing every date is not another acceptance requirement. */}
       <div className="instant-plan__decision">
       {startAction}
-      {!showSupportingDetails && onShowAlternatives && <div className="instant-plan__actions">
-        <button className="instant-plan__secondary" type="button" disabled={waiting} onClick={onShowAlternatives}>
-          다른 계획안 비교하기
-        </button>
-      </div>}
+      {startNote && <p id={startNoteId} className="instant-plan__hint instant-plan__start-note">{startNote}</p>}
       {onEditWorkout && <div className="instant-plan__actions">
         <button className="instant-plan__secondary" type="button" disabled={waiting} onClick={onEditWorkout}>
           훈련 조절
@@ -228,6 +229,7 @@ export function InstantPlanRecommendationView({
   )
 }
 
+/** Everything that is not the start decision. Without a toggle the content stays open as before. */
 function MoreDetails({ open, onToggle, children }: { readonly open: boolean | undefined; readonly onToggle: ((open: boolean) => void) | undefined; readonly children: ReactNode }) {
   if (!onToggle) return <>{children}</>
   return <details className="instant-plan__disclosure instant-plan__more coach-disclosure" open={open}

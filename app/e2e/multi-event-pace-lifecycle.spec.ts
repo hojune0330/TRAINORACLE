@@ -1,8 +1,11 @@
 import { test, expect, type Page } from "@playwright/test"
+import { openFold } from "./fold"
 import { openActiveDayReader, openSessionRecords } from "./active-plan-flow"
+import { openPlanEntryTools } from "./plan-entry-options"
 import type { PlanBetaStateV3 } from "../src/domain/plan-beta-schema"
 import type { AthleteRecord } from "../src/domain/athlete-records"
 import type * as Harness from "./fixtures/multi-event-pace-lifecycle"
+import { openPlanChanges } from "./plan-flow"
 
 const PLAN = "trainoracle.plan-beta.v1", RECORDS = "trainoracle.athlete-records.v1", JOURNAL = "to-local-journal.journal.v2"
 const HISTORY = "trainoracle.plan-beta.history.v1"
@@ -89,12 +92,14 @@ async function assertNumeric(page: Page, persona: Persona, seconds: number, sour
 }
 async function openRecords(page: Page, active: boolean) {
   if (active) {
+    await openFold(page, "더보기")
     const disclosure = page.getByRole("button", { name: "페이스·훈련 구성", exact: true })
     if (await disclosure.getAttribute("aria-expanded") !== "true") await disclosure.click()
     await page.getByRole("button", { name: "기준 기록·페이스 바꾸기", exact: true }).click()
   }
   else {
-    await page.getByRole("button", { name: "내 경기 기록", exact: true }).click()
+    const tools = await openPlanEntryTools(page)
+    await tools.getByRole("button", { name: "내 경기 기록", exact: true }).click()
   }
   await expect(page.getByRole("heading", { name: "내 경기 기록", exact: true })).toBeVisible()
 }
@@ -117,6 +122,7 @@ async function enterRecord(page: Page, event: number, extra: Extra) {
 async function chooseLongEventRacePace(page: Page, event: number, recordId: string) {
   const catalogId = event === 10000 ? "RP-10000-DISTANCE"
     : event === 21097.5 ? "RP-HALF-DISTANCE" : "RP-42195-DISTANCE"
+  await openPlanChanges(page)
   await page.getByRole("group", { name: "계획 확인·변경" })
     .getByRole("button", { name: "훈련 조절", exact: true }).click()
   const picker = page.getByRole("region", { name: "다른 훈련으로 바꾸기" })
@@ -159,6 +165,7 @@ async function confirmNumeric(page: Page, sourceId: string) {
 async function assertBoundSuccessor(page: Page, persona: Persona, source: AthleteRecord,
   predecessor: PlanBetaStateV3, rows: Awaited<ReturnType<typeof numeric>>, startDate: Date) {
   // Inspect the untouched candidate's binding and raw UI numbers without applying a new draft.
+  await openPlanChanges(page)
   await page.getByRole("group", { name: "계획 확인·변경" })
     .getByRole("button", { name: "훈련 조절", exact: true }).click()
   const picker = page.getByRole("region", { name: "다른 훈련으로 바꾸기" })
@@ -463,8 +470,13 @@ for (const persona of personas) test(`${persona.id} ${persona.name}`, async ({ p
       const dayReader = await openActiveDayReader(page, main.day - 1)
       await openSessionRecords(dayReader.locator(`[data-session-slot="${main.slot}"]`))
       await dayReader.locator(`[data-session-slot="${main.slot}"]`).getByRole("button", { name: "이 훈련 일지 쓰기", exact: true }).click()
-      await page.getByRole("button", { name: persona.partial ? "일부만 했거나 내용을 바꿨어요" : "계획대로 마쳤어요", exact: true }).click()
-      await page.getByRole("button", { name: persona.slot === "PM" || main.slot === "PM" ? "오후" : "오전", exact: true }).click()
+      await page.getByRole("button", { name: persona.partial ? "일부만 했거나 바꿨어요" : "계획대로 마쳤어요", exact: true }).click()
+      // On narrow screens the PM button can occupy the previous answer's exact
+      // centre. Tap its leading edge so this is not a double-tap across questions.
+      const slot = page.getByRole("region", { name: "언제 했나요?" })
+        .getByRole("button", { name: persona.slot === "PM" || main.slot === "PM" ? "오후" : "오전", exact: true })
+      await slot.click({ position: { x: 20, y: 20 } })
+      await expect(page.getByRole("group", { name: "힘든 정도 1부터 10까지" })).toBeVisible()
       await page.getByRole("button", { name: /^힘든 정도 7\/10,/ }).click()
       await page.getByRole("button", { name: "없어요", exact: true }).click()
       if (persona.partial) await page.getByRole("button", { name: "횟수를 줄였어요", exact: true }).click()

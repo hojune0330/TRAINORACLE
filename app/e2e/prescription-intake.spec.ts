@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test"
+import { openPlanChanges } from "./plan-flow"
 
 test.use({ serviceWorkers: "block", contextOptions: { reducedMotion: "reduce" } })
 test.beforeEach(async ({ page, baseURL }) => {
@@ -27,6 +28,7 @@ for (const [event, minutes, seconds] of [
     await page.getByRole("button", { name: /통증은 없고 몸 상태는 평소와 같아요/ }).press("Enter")
     await expect(page.getByRole("heading", { name: "계획이 준비됐어요", exact: true })).toBeVisible()
     if (["10km", "하프 마라톤", "마라톤"].includes(event)) {
+      await openPlanChanges(page)
       await page.getByRole("button", { name: "이 페이스로 계획안에 적용", exact: true }).click()
     } else {
       await page.getByRole("button", { name: "기준 기록 확인하기", exact: true }).click()
@@ -60,6 +62,7 @@ test("compact first recommendation remains readable at narrow widths and text zo
   await expect(start).toBeEnabled()
   const box = await start.boundingBox()
   expect(box!.y + box!.height).toBeLessThan(720)
+  await openPlanChanges(page)
   await expect(page.getByText("다른 계획 보기", { exact: true })).toBeVisible()
   for (const width of [320, 360, 1280]) {
     await page.setViewportSize({ width, height: 800 })

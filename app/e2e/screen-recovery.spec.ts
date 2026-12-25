@@ -1,7 +1,8 @@
 import { expect, test } from "@playwright/test"
+import { firstQuestion } from "./home"
 
 async function openHomeLearning(page: import("@playwright/test").Page) {
-  await expect(page.getByRole("navigation", { name: "홈 바로가기" })).toBeVisible()
+  await expect(firstQuestion(page)).toBeVisible()
   await page.getByRole("button", { name: "더보기", exact: true }).click()
   await expect(page.getByRole("button", { name: "일지 예시 보기", exact: true })).toBeVisible()
 }

@@ -84,7 +84,7 @@ describe("home hub destinations and information", () => {
     expect(screen.getByRole("button", { name: "운동 내용도 기록하기" })).toBeVisible()
     expect(screen.getByRole("textbox", { name: "오늘의 메모" })).toBeVisible()
     expect(screen.queryByRole("button", { name: /훈련 계획 받기/ })).toBeNull()
-    const analysis = screen.getByRole("button", { name: "내 기록 분석" })
+    const analysis = screen.getByRole("button", { name: "경기 기록 비교" })
     const recent = screen.getByRole("region", { name: "최근 하루 기록" })
     expect(recent.compareDocumentPosition(analysis) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0)
     fireEvent.click(analysis)
@@ -128,7 +128,7 @@ describe("home hub destinations and information", () => {
     const next = screen.getByRole("article", { name: "오늘 훈련" })
     expect(next).toHaveTextContent(/오후.*주요.*템포 훈련/s)
     // Legacy quality instructions stay explicit; the redundant footer is removed.
-    expect(next).toHaveTextContent("전체 25–40분 · 힘든 정도 5–6/10")
+    expect(next).toHaveTextContent(/전체 25–40분\s*힘든 정도 5–6\/10/)
     expect(next).not.toHaveTextContent("오후 훈련도 있어요")
     expect(model.nextTraining.laterSameDaySession).not.toBeNull()
     expect(model.nextTraining.session.prescription).toEqual(TRAINING.nextTraining.session.prescription)

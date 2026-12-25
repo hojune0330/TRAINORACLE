@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test"
+import { openFold } from "./fold"
 import { openEntry } from "./touch-audit"
 import { completeQuickPlan, openPlanOptions } from "./plan-flow"
 
@@ -15,10 +16,17 @@ test("enlarged navigation labels stay inside their buttons and update the reserv
     const button = label.closest("button")!.getBoundingClientRect()
     return text.left >= button.left - 1 && text.right <= button.right + 1 && label.scrollWidth <= label.clientWidth + 1
   }))).toBe(true)
+  // Every enlarged label also fits its button's height, and no button leaves the menu.
+  expect(await navigation.evaluate(element => [...element.querySelectorAll("button")].every(button => {
+    const box = button.getBoundingClientRect(), text = button.querySelector("span")!.getBoundingClientRect()
+    return text.top >= box.top && text.bottom <= box.bottom + 1 && box.top >= element.getBoundingClientRect().top - 1
+  }))).toBe(true)
   await expect.poll(() => navigation.evaluate(element => {
     const style = getComputedStyle(element)
     const safeArea = parseFloat(style.getPropertyValue("--app-shell-tab-bar-safe-area")) || 0
-    const actual = element.getBoundingClientRect().height + (parseFloat(style.marginTop) || 0) + (parseFloat(style.marginBottom) || 0) - safeArea
+    const beside = matchMedia("(min-width: 900px), (min-width: 600px) and (max-height: 480px)").matches
+    // A menu beside the content takes no height from it, so nothing may be reserved.
+    const actual = beside ? 0 : element.getBoundingClientRect().height + (parseFloat(style.marginTop) || 0) + (parseFloat(style.marginBottom) || 0) - safeArea
     const reserved = parseFloat(getComputedStyle(element.closest(".app-shell")!).getPropertyValue("--app-shell-tab-bar-height"))
     return Math.abs(actual - reserved) < 1
   })).toBe(true)
@@ -122,8 +130,9 @@ test("home navigation remains usable when the bundled font cannot load", async (
 
 test("review receipt has one modal-owned copy and a keyboard reachable dismissal", async ({ page }) => {
   await page.clock.install()
-  await openEntry(page, /빠르게 기록.*거리·시간·힘든 정도/u)
+  await openEntry(page, "quick")
   await page.getByRole("button", { name: "오늘은 쉬었어요", exact: true }).click()
+  await openFold(page, "더 적기")
   await page.getByRole("button", { name: "글 추가", exact: true }).click()
   await page.getByRole("textbox", { name: "일지 내용", exact: true }).fill("무릎이 아파")
   await page.getByRole("radio", { name: "훈련 메모" }).click()
@@ -143,7 +152,9 @@ test("review receipt has one modal-owned copy and a keyboard reachable dismissal
     const content = shell.querySelector(".app-scroll-region")!.getBoundingClientRect()
     const tabs = shell.querySelector(".app-tab-bar")!.getBoundingClientRect()
     const notice = element.getBoundingClientRect()
-    return content.bottom <= notice.top + 1 && notice.bottom <= tabs.top + 1 && content.height > 0
+    const beside = tabs.height > tabs.width
+    const clearOfTabs = beside ? notice.left >= tabs.right - 1 && notice.bottom <= innerHeight + 1 : notice.bottom <= tabs.top + 1
+    return content.bottom <= notice.top + 1 && clearOfTabs && content.height > 0
   }), { message: "Persistent review must reserve space between the journal and navigation" }).toBe(true)
   await page.screenshot({ path: test.info().outputPath("review-receipt-journal.png") })
   await page.getByRole("button", { name: "일지 꾸미기 열기", exact: true }).click()

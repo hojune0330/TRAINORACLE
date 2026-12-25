@@ -704,7 +704,7 @@ describe("plan schedule preview", () => {
     const user = userEvent.setup()
     render(<PlanSchedulePreview startDate="2026-08-17" sessions={sessions} />)
 
-    await user.click(screen.getByText("훈련 구분·약어"))
+    await user.click(screen.getByText("약어"))
     await user.click(screen.getByRole("button", { name: "주요 훈련 MAIN 일정표 구분 설명 보기" }))
     expect(screen.getByText(/준비 목표를 가장 직접적으로 다루는 훈련/u)).toBeVisible()
 

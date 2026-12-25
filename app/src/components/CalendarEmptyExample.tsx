@@ -28,6 +28,11 @@ export function CalendarEmptyExample({ today, expanded, onExpand, onCalendar, on
         <p className="calendar-example-label">예시 · 내 기록에 저장되지 않아요</p>
       </div>
     </header>
+    {hasRealRecords && <p role="status">내 기록도 도착했어요.</p>}
+    <div className="calendar-guidance-actions">
+      <button type="button" onClick={onCalendar}>내 달력</button>
+      {onWrite && <button type="button" onClick={onWrite}>내 첫 기록 남기기 <ArrowRight size={16} aria-hidden="true" /></button>}
+    </div>
     {expanded ? <MonthCalendar category="journal" month={month} today={today} selectedDate={date ?? undefined}
       onMonthChange={setMonth} onToday={value => { setMonth(value.slice(0, 7)); setDate(null) }}
       onSelectDate={openDate} trainingColors
@@ -38,11 +43,6 @@ export function CalendarEmptyExample({ today, expanded, onExpand, onCalendar, on
           return <span key={value}><small>{["일", "월", "화", "수", "목", "금", "토"][index]}</small><strong>{Number(value.slice(-2))}</strong>{item && <CalendarTrainingMark tone={item.tone} label={item.label} />}</span>
         })}<span className="calendar-example-preview__cta">예시 둘러보기 <ArrowRight size={16} aria-hidden="true" /></span>
       </button>}
-    {hasRealRecords && <p role="status">내 기록도 도착했어요.</p>}
-    <div className="calendar-guidance-actions">
-      {onWrite && <button type="button" onClick={onWrite}>내 첫 기록 남기기 <ArrowRight size={16} aria-hidden="true" /></button>}
-      <button type="button" onClick={onCalendar}>내 달력</button>
-    </div>
     {date && <PlanDayReader date={date} sessions={[]} canPrevious canNext onPrevious={() => openDate(isoShift(date, -1))}
       onNext={() => openDate(isoShift(date, 1))} onClose={() => setDate(null)} notice={<p>예시 · 내 기록에 저장되지 않아요</p>}>
       <section className="calendar-journal-detail"><h3>{calendarDayLabel(date)}</h3><p>{examples.find(item => item.date === date)?.detail ?? "이날은 예시 기록이 없어요. 실제 달력에서는 날짜를 눌러 기록을 남길 수 있어요."}</p></section>

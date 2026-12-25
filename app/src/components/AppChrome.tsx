@@ -49,6 +49,11 @@ export function useMeasuredTabBarHeight() {
       const boundsHeight = nav.getBoundingClientRect().height
       if (boundsHeight <= 0) return
       const style = window.getComputedStyle(nav)
+      // Beside the content the dock covers none of its height.
+      if (style.getPropertyValue("--dock-side").trim() === "1") {
+        shell.style.setProperty(APP_SHELL_TAB_BAR_HEIGHT, "0px")
+        return
+      }
       // Consumers add the OS safe area once. Keep every other part of the
       // footer's flex footprint, including its padding, borders and outer gap.
       const safeArea = Number.parseFloat(style.getPropertyValue("--app-shell-tab-bar-safe-area")) || 0

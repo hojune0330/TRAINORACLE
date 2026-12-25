@@ -60,8 +60,10 @@ describe("batch2 purpose-first plan journey", () => {
     await waitFor(() => expect(loadPlanBetaState()?.activePlan.candidateKind).toBe(expectedKind))
   })
 
-  it("keeps import at entry and result, not every question, without losing explicit activation", async () => {
+  it("keeps import at entry, not every question or the result, without losing explicit activation", async () => {
     render(<PlanBeta />)
+    expect(screen.getByRole("button", { name: "개인 계획 파일 불러오기" })).not.toBeVisible()
+    fireEvent.click(screen.getByText("다른 방법"))
     expect(screen.getByRole("button", { name: "개인 계획 파일 불러오기" })).toBeVisible()
     fireEvent.click(screen.getByRole("button", { name: "800m" }))
     fireEvent.click(screen.getByRole("button", { name: "기록 없이" }))

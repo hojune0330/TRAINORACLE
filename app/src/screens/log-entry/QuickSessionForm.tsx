@@ -59,18 +59,18 @@ type PainStatus = NonNullable<PostSessionEntry["painCheckStatus"]>
 
 const GENERIC_OUTCOMES: readonly { readonly value: Outcome; readonly label: string; readonly ink: string }[] = [
   { value: "COMPLETED", label: "운동을 마쳤어요", ink: "운동 완료" },
-  { value: "PARTIAL", label: "하던 운동을 일부만 했어요", ink: "일부 완료" },
+  { value: "PARTIAL", label: "일부만 했어요", ink: "일부 완료" },
   { value: "LIGHT_ACTIVITY", label: "가볍게 움직였어요", ink: "가벼운 운동" },
   { value: "RESTED", label: "오늘은 쉬었어요", ink: "휴식" },
-  { value: "SKIPPED", label: "하려던 운동을 건너뛰었어요", ink: "건너뜀" },
+  { value: "SKIPPED", label: "건너뛰었어요", ink: "건너뜀" },
 ]
 
 const PLANNED_OUTCOMES: readonly { readonly value: Outcome; readonly label: string; readonly ink: string }[] = [
   { value: "COMPLETED", label: "계획대로 마쳤어요", ink: "계획대로 완료" },
-  { value: "PARTIAL", label: "일부만 했거나 내용을 바꿨어요", ink: "계획 일부 변경" },
-  { value: "LIGHT_ACTIVITY", label: "계획 대신 가볍게 움직였어요", ink: "가벼운 운동으로 변경" },
-  { value: "RESTED", label: "계획 대신 쉬었어요", ink: "휴식으로 변경" },
-  { value: "SKIPPED", label: "계획한 훈련을 건너뛰었어요", ink: "계획 건너뜀" },
+  { value: "PARTIAL", label: "일부만 했거나 바꿨어요", ink: "계획 일부 변경" },
+  { value: "LIGHT_ACTIVITY", label: "가볍게 움직였어요", ink: "가벼운 운동으로 변경" },
+  { value: "RESTED", label: "쉬었어요", ink: "휴식으로 변경" },
+  { value: "SKIPPED", label: "건너뛰었어요", ink: "계획 건너뜀" },
 ]
 
 const RPE_OPTIONS = [
@@ -558,7 +558,7 @@ function QuickSessionFormEditor({
   const taskTitle = step === "activity"
     ? activityQuestion === "outcome" ? `${savedDateLabel(date)} 운동은 어떻게 됐나요?` : "언제 했나요?"
     : step === "effort"
-      ? effortQuestion === "rpe" ? "몸에는 어느 정도로 느껴졌나요?" : "운동 후 불편하거나 아픈 곳이 있나요?"
+      ? effortQuestion === "rpe" ? "얼마나 힘들었나요?" : "불편하거나 아픈 곳이 있나요?"
       : step === "review" ? "이 내용으로 남길까요?"
         : step === "exercise" ? "실제로 한 운동"
           : step === "memo" ? "오늘 남길 말"
@@ -665,7 +665,7 @@ function QuickSessionFormEditor({
             {choosePlan && planLink && <button className="plan-text-action" type="button" onClick={() => {
               if (draft.current() && !draft.hasChanges()) choosePlan()
             }}>계획과 따로 기록하기</button>}
-            <InfoDisclosure purpose="actions" title="메모·운동 내용 먼저 쓰기">
+            <InfoDisclosure purpose="actions" title="다른 방법">
               <div className="quick-log__choices app-choice-group">
                 <button className="app-choice-control" type="button" onClick={() => setStep("memo")}>메모 먼저 쓰기<FilePenLine aria-hidden="true" /></button>
                 <button className="app-choice-control" type="button" onClick={() => setStep("exercise")}>달리기·근력 등 운동 추가<ChevronRight aria-hidden="true" /></button>
@@ -674,7 +674,6 @@ function QuickSessionFormEditor({
           </section>
         )}
         {step === "activity" && activityQuestion === "slot" && <section>
-          {planLink && <p>계획은 {planLink.sessionSlot === "AM" ? "오전" : "오후"}이에요. 실제로 한 시간대를 골라 주세요.</p>}
           <div className="quick-log__choices app-choice-group track-answers">
             {[...ACTIVITY_SLOTS].sort((a, b) => Number(b.value === planLink?.sessionSlot) - Number(a.value === planLink?.sessionSlot)).map(item =>
               <JournalStepAnswer key={item.value} {...item} selected={slot === item.value} onChoose={() => selectSlot(item.value)} />
@@ -693,13 +692,13 @@ function QuickSessionFormEditor({
                 </div>
               ))}
             </div>
-            <button data-auto-advance className="quick-log__unknown" type="button" aria-pressed={effortAnswered && rpe === 0} onClick={() => selectRpe(0)}>모르겠어요 · 비워 둘게요</button>
+            <button data-auto-advance className="quick-log__unknown" type="button" aria-pressed={effortAnswered && rpe === 0} onClick={() => selectRpe(0)}>모르겠어요</button>
             <InfoDisclosure title="숫자별 느낌"><dl className="quick-log__rpe-guide">{RPE_OPTIONS.map(item => <div key={item.value}><dt>{item.value}</dt><dd>{item.detail}</dd></div>)}</dl></InfoDisclosure>
           </section>
         )}
         {step === "effort" && effortQuestion === "pain" && (
               <section>
-                <p>이 확인은 몸 상태를 남기기 위한 것이며 의료 판단이 아니에요.</p>
+                <p>의료 판단이 아니에요.</p>
                 <div className="quick-log__safety-actions">
                   <button data-auto-advance type="button" aria-pressed={painStatus === "NO_SIGNAL_REPORTED"} onClick={selectNoPain}>없어요</button>
                   <button data-auto-advance type="button" aria-pressed={painStatus === "SIGNAL_REPORTED"} onClick={selectPain}>있어요</button>
@@ -712,19 +711,22 @@ function QuickSessionFormEditor({
                 )}
               </section>
         )}
-        {step === "review" && outcome !== null && <section>
+        {step === "review" && outcome !== null && <section className="quick-log__review">
           {!performed(outcome) && performed(savedEntry?.activityOutcome ?? null) && <p>쉬거나 건너뛴 기록으로 바꾸면 운동 시간·거리·힘든 정도·몸 상태 응답은 제외돼요.</p>}
             <ExerciseLogSummary log={exerciseLog} />
-            {(performed(outcome) || exerciseLog.plannedRepetitions || exerciseLog.plannedSegments || Object.keys(plannedInputs.values).length > 0) && <PlannedRepetitionEditor entryId={entryId} date={date} link={planLink} value={exerciseLog} onChange={setExerciseLog} inputs={plannedInputs} />}
           {plannedInputs.invalidKeys.length > 0 && <p className="quick-log__error">구간 기록 {plannedInputs.invalidKeys.length}곳의 숫자를 확인해 주세요. 확인 전에는 저장되지 않아요.</p>}
           {inheritedMemo.text.trim() !== "" && <p>{inheritedMemo.needsPrivateSetup
             ? "글은 아직 저장 전이에요. 비밀 메모 보관을 먼저 준비해요."
             : "저장 버튼을 누르면 글도 함께 저장돼요."}</p>}
           {performed(outcome) && painStatus === "SIGNAL_REPORTED" && painLevelsRequireReview(painSignals) && <PainReviewBanner />}
-          <div className="quick-log__choices">
+          <InfoDisclosure purpose="actions" title="더 적기" className="quick-log__more"
+            defaultOpen={Boolean(inheritedMemo.text.trim() || exerciseLog.components.length > 0 || exerciseLog.plannedRepetitions || exerciseLog.plannedSegments || Object.keys(plannedInputs.values).length > 0)}>
+          {(performed(outcome) || exerciseLog.plannedRepetitions || exerciseLog.plannedSegments || Object.keys(plannedInputs.values).length > 0) && <PlannedRepetitionEditor entryId={entryId} date={date} link={planLink} value={exerciseLog} onChange={setExerciseLog} inputs={plannedInputs} />}
+          <div className="quick-log__choices quick-log__extras">
             {(performed(outcome) || exerciseLog.components.length > 0) && <button type="button" onClick={() => setStep("exercise")}>운동 추가·수정<ChevronRight aria-hidden="true" /></button>}
             <button type="button" onClick={() => setStep("memo")}>{inheritedMemo.text ? "글 수정" : "글 추가"}<FilePenLine aria-hidden="true" /></button>
           </div>
+          </InfoDisclosure>
           {outcome === "PARTIAL" && planLink && <fieldset>
             <legend>무엇이 달랐나요? · 선택</legend>
             <div className="quick-log__choices quick-log__change-choices app-choice-group">
@@ -737,7 +739,7 @@ function QuickSessionFormEditor({
           {exerciseEditor && <p role="status">작성 중인 운동이 있어요. 반영 여부를 확인해 주세요.</p>}
           {proposedProgress !== null && <label className="quick-log__plan-confirm">
             <input type="checkbox" checked={includeProgress} onChange={event => setRequestedProgress(event.target.checked ? progressIdentity : null)} />
-            계획에도 {progressLabel} 표시 남기기
+            계획에도 {progressLabel} 표시
           </label>}
         </section>}
         {step === "exercise" && <section>

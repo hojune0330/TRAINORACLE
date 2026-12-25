@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test"
+import { openFold } from "./fold"
 import type { Page } from "@playwright/test"
 import { completeDetailedPlan } from "./plan-flow"
 import { closeActiveDayReader, openActiveDayReader, openSessionRecords } from "./active-plan-flow"
@@ -43,7 +44,8 @@ test("retries a selected plan save and keeps the plan after reload", async ({ pa
   await page.getByRole("navigation", { name: "주 탭" }).getByRole("button", { name: "훈련", exact: true }).click()
   await expect(page.getByRole("heading", { name: /9일 훈련 계획/u })).toBeVisible()
   await expect(page.getByRole("button", { name: "다음 계획안 만들기" })).toHaveCount(0)
-  await page.getByText("계획 정보와 유의사항", { exact: true }).click()
+  await openFold(page, "더보기")
+  await page.getByText("유의사항", { exact: true }).click()
   await expect(page.getByText("각 훈련을 마친 뒤 완료·휴식·건너뜀·통증 확인 중 하나를 기록해 주세요."))
     .toBeVisible()
 })

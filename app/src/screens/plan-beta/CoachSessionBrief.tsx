@@ -1,5 +1,4 @@
 import type { ReactNode } from "react"
-import { InfoDisclosure } from "../../components/InfoDisclosure"
 import { CalendarDays, ChevronDown } from "lucide-react"
 import type { PlanSession } from "@impl/plan-generator/types"
 import type { InstantPlanRecommendation } from "../../domain/instant-plan-contract"
@@ -7,7 +6,8 @@ import { dose } from "../../domain/coach-decision"
 import { compactWorkoutName, notationTime, sessionWorkoutName } from "../../domain/workout-notation"
 import { isValidIsoDate, isoShift } from "../../domain/dates"
 import { resolveCatalogBinding } from "@impl/prescription/catalog-session-binding"
-import { sessionSlotLabel } from "./labels"
+import { EXECUTION_STOP_CUE, sessionExecutionSteps, sessionSlotLabel } from "./labels"
+import { InfoDisclosure } from "../../components/InfoDisclosure"
 import { companionStampUrl } from "../../domain/training-companions"
 import "./coach-brief.css"
 
@@ -25,13 +25,19 @@ export function firstBriefSession(sessions: readonly PlanSession[]) {
   return { session, total: result.totals.seconds, effort: session.prescription.rpe, pose } as const
 }
 
-export function CoachSessionBrief({ brief, recommendation, startDate, children }: {
+export function CoachSessionBrief({ brief, recommendation, startDate, schedule, children }: {
   brief: NonNullable<ReturnType<typeof firstBriefSession>>
   recommendation: InstantPlanRecommendation
   startDate: string
+  schedule: ReactNode
   children: ReactNode
 }) {
   const { session, total, effort } = brief
+  const steps = sessionExecutionSteps(session, true).filter(step => step.role !== "TOTAL_DURATION")
+  const work = steps.filter(step => step.role === "MAIN" || step.role === "RECOVERY")
+  const support = steps.filter(step => !work.includes(step))
+  const stopCue = steps.some(step => step.detail.endsWith(EXECUTION_STOP_CUE))
+  const copy = (line: string) => line.endsWith(EXECUTION_STOP_CUE) ? line.slice(0, -EXECUTION_STOP_CUE.length).trimEnd() : line
   const main = dose(session)
   const name = compactWorkoutName(sessionWorkoutName(session))
   const duration = total.minimum === total.maximum ? time(total.maximum) : time(total.minimum) + "~" + time(total.maximum)
@@ -59,12 +65,19 @@ export function CoachSessionBrief({ brief, recommendation, startDate, children }
         <span>훈련 자세히</span>
         <ChevronDown size={17} aria-hidden="true" />
       </summary>
-      {session.role !== "QUALITY" && <p>힘든 정도 {rpe}/10</p>}
-      {children}
-      <InfoDisclosure purpose="actions" title="훈련 날짜">
+      {work.length > 0 ? work.map((step, i) => <p key={i}>{copy(step.detail)}</p>)
+        : <p>힘든 정도 {rpe}/10</p>}
+      {(support.length > 0 || stopCue && session.role === "QUALITY") && <InfoDisclosure purpose="actions"
+        title={support.length === 0 ? "주의사항" : session.role === "QUALITY" ? "준비와 정리, 주의사항" : "준비와 정리"}>
+        {support.map((step, i) => <p key={i}>{step.title}: {copy(step.detail)}</p>)}
+        {stopCue && session.role === "QUALITY" && <p>통증이나 어지럼이 있거나 자세가 무너지면 멈추세요.</p>}
+      </InfoDisclosure>}
+      <InfoDisclosure purpose="actions" title="날짜별 훈련">
         <p>{recommendation.periodLabel}, {recommendation.sessionCount}회</p>
-        <p>{when} {sessionSlotLabel(session.slot)}</p>
+        {session.role !== "QUALITY" && <p>{when} {sessionSlotLabel(session.slot)}</p>}
+        {schedule}
       </InfoDisclosure>
+      {children}
     </details>
   </section>
 }

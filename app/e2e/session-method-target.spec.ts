@@ -1,10 +1,11 @@
 import { expect, test } from "@playwright/test"
-import { completeDetailedPlan, openPlanOptions } from "./plan-flow"
+import { completeDetailedPlan, openPlanOptions, openPlanChanges } from "./plan-flow"
 import { expectActivePlanHeading } from "./active-plan-flow"
 
 test.use({ serviceWorkers: "block" })
 
 async function openWorkoutOptions(page: import("@playwright/test").Page): Promise<void> {
+  await openPlanChanges(page)
   const entry = page.getByRole("group", { name: "계획 확인·변경" })
     .getByRole("button", { name: "훈련 조절", exact: true })
   if (await entry.getAttribute("aria-expanded") !== "true") await entry.click()

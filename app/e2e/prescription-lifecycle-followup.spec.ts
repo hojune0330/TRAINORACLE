@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test"
+import { openFold } from "./fold"
 import { loadCatalogReductionFixture } from "./fixtures/catalog-cycle-reduction-loader"
 import { JOURNAL_STORAGE_KEY } from "../src/domain/journal-storage-keys"
 import { closeActiveDayReader, openActiveDayReader, openSessionRecords } from "./active-plan-flow"
@@ -81,7 +82,7 @@ for (const outcome of ["PARTIAL", "COMPLETED"] as const) test(`edited MAIN -> ${
   await expect(journalDay.getByRole("heading", { level: 2 })).toHaveText("2026년 10월 6일 화요일")
   await openSessionRecords(journalSession)
   await journalSession.getByRole("button", { name: "이 훈련 일지 쓰기", exact: true }).click()
-  await page.getByRole("button", { name: outcome === "PARTIAL" ? "일부만 했거나 내용을 바꿨어요" : "계획대로 마쳤어요", exact: true }).click()
+  await page.getByRole("button", { name: outcome === "PARTIAL" ? "일부만 했거나 바꿨어요" : "계획대로 마쳤어요", exact: true }).click()
   await page.getByRole("button", { name: "오전", exact: true }).focus()
   await page.keyboard.press("Enter")
   await page.getByRole("button", { name: /^힘든 정도 7\/10,/ }).click()
@@ -152,6 +153,7 @@ test("first numeric pace plan routes its primary action to explicit record confi
   await page.getByText("훈련 자세히", { exact: true }).click()
   const firstMain = page.getByRole("region", { name: "선택한 계획 요약", exact: true })
     .getByRole("region", { name: "첫 주요 훈련", exact: true })
+  await firstMain.getByText("훈련 방법", { exact: true }).click()
   await expect(firstMain.getByText("200m를 약 30.4초에 10회.", { exact: true })).toBeVisible()
   await expect(firstMain.getByText("기준: 800m 2:01.5 · 계획에 저장된 기준 기록 · 경기 평균 페이스", { exact: true })).toBeVisible()
   await expect(page.locator(".plan-prescription-basis__pending")).toContainText("기준 확인이 아직 끝나지 않았어요")
@@ -165,6 +167,7 @@ test("first numeric pace plan routes its primary action to explicit record confi
   await expect.poll(() => storedPlan(page)).toBeNull()
   await page.getByRole("button", { name: "이 일정으로 시작", exact: true }).click()
   await expect(page.getByRole("heading", { name: "9일 훈련 계획", exact: true })).toBeVisible()
+  await openFold(page, "더보기")
   await page.getByRole("button", { name: "페이스·훈련 구성", exact: true }).click()
   await expect(page.getByText("내 기록으로 페이스 계산 · 훈련 1회", { exact: true })).toBeVisible()
   const main = (await storedPlan(page)).activePlan.sessions.find((s: { prescription: { kind: string } }) => s.prescription.kind === "PACE_TARGET")

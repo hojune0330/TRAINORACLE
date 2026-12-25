@@ -530,7 +530,7 @@
 }
 
 .plan-flow-code-help__trigger {
-  min-width: 44px;
+  min-width: var(--app-touch-min);
   max-width: 100%;
   white-space: normal;
   overflow-wrap: anywhere;
@@ -1590,10 +1590,6 @@
 
 .plan-heading-row h1 {
   min-width: 0;
-}
-
-.plan-intake .plan-heading-row h1.active-content-scroll-target {
-  scroll-margin-block-start: var(--space-8);
 }
 
 .active-plan__edit-heading {
@@ -3151,6 +3147,7 @@
 }
 
 .plan-session-guidance summary {
+  min-width: var(--app-touch-min);
   width: fit-content;
   min-height: var(--app-touch-min);
   color: var(--ink-3);

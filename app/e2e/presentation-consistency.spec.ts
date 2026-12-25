@@ -12,13 +12,20 @@ test.beforeEach(async ({ page, baseURL }) => {
 test("desktop results expand without changing diary width or navigation", async ({ page }, info) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   const shell = page.locator(".app-shell")
+  const tabs = page.getByRole("navigation", { name: "주 탭" })
+  const journal = tabs.getByRole("button", { name: "일지", exact: true })
+  await journal.click()
+  await expect(journal).toHaveAttribute("aria-current", "page")
+  // The tab lights up a moment before Home gives way to the journal, so wait for the journal itself.
+  await expect(page.getByRole("heading", { name: "지난 일지", exact: true })).toBeVisible()
   const originalWidth = (await shell.boundingBox())!.width
   await page.getByRole("navigation", { name: "주 탭" }).getByRole("button", { name: "오라클", exact: true }).click()
-  await expect(page.getByRole("heading", { name: "내 훈련", exact: true, level: 2 })).toBeVisible()
+  await expect(page.getByRole("heading", { name: "첫 운동을 남겨 보세요", exact: true, level: 2 })).toBeVisible()
   expect((await shell.boundingBox())!.width).toBeGreaterThan(originalWidth)
   await page.screenshot({ path: info.outputPath("analysis-desktop.png"), fullPage: true })
   await page.getByRole("navigation", { name: "오라클 메뉴" }).getByRole("button", { name: "오라클 나가기" }).click()
-  await page.getByRole("navigation", { name: "주 탭" }).getByRole("button", { name: "일지", exact: true }).click()
+  await expect(journal).toHaveAttribute("aria-current", "page")
+  await expect(page.getByRole("heading", { name: "지난 일지", exact: true })).toBeVisible()
   expect((await shell.boundingBox())!.width).toBe(originalWidth)
   await expect(shell).not.toHaveClass(/app-shell--results/)
 })

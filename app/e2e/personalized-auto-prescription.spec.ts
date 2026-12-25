@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test"
 import type { Locator, Page } from "@playwright/test"
-import { completeDetailedPlan, completeQuickPlan, openPlanOptions } from "./plan-flow"
+import { completeDetailedPlan, completeQuickPlan, openPlanOptions, openPlanChanges } from "./plan-flow"
 import { expectActivePlanHeading, openActiveSessionDetails } from "./active-plan-flow"
 import { undersizedInteractiveTargets } from "./touch-audit"
 
@@ -59,6 +59,7 @@ async function reachExperiencedFiveKCandidates(
 }
 
 async function openWorkoutOptions(page: Page): Promise<void> {
+  await openPlanChanges(page)
   const entry = page.getByRole("group", { name: "계획 확인·변경" })
     .getByRole("button", { name: "훈련 조절", exact: true })
   if (await entry.getAttribute("aria-expanded") !== "true") await entry.click()
@@ -117,6 +118,7 @@ async function assertTouchTargets(page: Page, root = page.locator("body")): Prom
 }
 
 async function assertEvidenceHelpDoesNotOverlap(page: Page): Promise<void> {
+  await openPlanChanges(page)
   await page.getByRole("group", { name: "계획 확인·변경" })
     .getByRole("button", { name: "추천 근거", exact: true }).click()
   const strip = page.locator(".plan-source-strip")
@@ -274,6 +276,7 @@ test("keeps youth and adult 5K eligibility and dose identical", async ({ browser
     await seedRecords(page, currentRecords)
     await openPlan(page)
     await reachExperiencedFiveKCandidates(page, divisionName)
+    await openPlanChanges(page)
     await page.getByRole("group", { name: "계획 확인·변경" })
       .getByRole("button", { name: "추천 근거", exact: true }).click()
     await expect(page.getByText(new RegExp(`참가 부문: ${divisionName.source}`, "u"))).toBeVisible()

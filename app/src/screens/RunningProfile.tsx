@@ -77,7 +77,7 @@ export function RunningProfile({ stage, today, onStageChange, onBack, onClose }:
   React.useEffect(() => {
     const unregister = registerUnsavedDraftGuard({ isUnsafe: () => dirty.current,
       onBlocked: () => setMessage("아직 계정에 저장하지 않은 응답이 있어요."),
-      confirmDiscard: () => window.confirm("저장하지 않은 응답을 지우고 나갈까요?"),
+      discardQuestion: () => "저장하지 않고 나갈까요?",
       discard: () => { dirty.current = false },
     })
     const beforeUnload = (event: BeforeUnloadEvent) => { if (dirty.current) { event.preventDefault(); event.returnValue = "" } }

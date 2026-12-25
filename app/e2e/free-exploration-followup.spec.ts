@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test"
+import { openFold } from "./fold"
 import { completeDetailedPlan } from "./plan-flow"
 
 test.use({ serviceWorkers: "block" })
@@ -15,6 +16,7 @@ test.beforeEach(async ({ page, baseURL }) => {
 test("keeps unsaved guest writing on cancelled task exit and browser back", async ({ page }, testInfo) => {
   await page.getByRole("button", { name: "운동 내용도 기록하기" }).click()
   await page.getByRole("button", { name: "오늘은 쉬었어요" }).click()
+  await openFold(page, "더 적기")
   await page.getByRole("button", { name: "글 추가", exact: true }).click()
   await page.getByRole("radio", { name: "나만의 메모", exact: true }).check()
   const input = page.getByLabel("일지 내용", { exact: true })
@@ -41,6 +43,7 @@ test("keeps unsaved guest writing on cancelled task exit and browser back", asyn
   await expect(page.getByRole("heading", { name: "오늘 운동은 어떻게 됐나요?" })).toBeVisible()
   await page.getByRole("button", { name: "오늘은 쉬었어요", exact: true }).click()
   await expect(page.getByRole("heading", { name: "이 내용으로 남길까요?" })).toBeVisible()
+  await openFold(page, "더 적기")
   await page.getByRole("button", { name: "글 수정", exact: true }).click()
   await expect(input).toHaveValue("synthetic private draft for navigation")
   expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toContain("synthetic private draft for navigation")
@@ -74,12 +77,14 @@ test("does not ask to discard a blank or successfully saved guest journal", asyn
   await page.getByRole("button", { name: "완료", exact: true }).click()
   await expect(page.getByRole("navigation", { name: "주 탭" })).toBeVisible()
   await home.click()
+  await expect(page.locator("dialog[open]")).toHaveCount(0)
   expect(dialogs).toEqual([])
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem("to-local-journal.journal.v2") ?? "[]"))).toHaveLength(1)
 })
 
 test("keeps personal mode when another analysis topic has no personal evidence", async ({ page }) => {
   await page.getByRole("navigation", { name: "주 탭" }).getByRole("button", { name: "오라클", exact: true }).click()
+  await page.getByText("다른 분석 보기", { exact: true }).click()
   await page.getByRole("button", { name: "경기·계획·훈련 비교하기", exact: true }).click()
   await page.getByRole("button", { name: /^훈련 구성 ·/u }).click()
   await page.getByRole("button", { name: "내 기록", exact: true }).click()

@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test"
 import { undersizedInteractiveTargets } from "./touch-audit"
-import { completeDetailedPlan } from "./plan-flow"
+import { completeDetailedPlan, openPlanChanges } from "./plan-flow"
 
 test.use({ serviceWorkers: "block" })
 
@@ -43,6 +43,7 @@ test("missing-record journey resumes the same choices and explicitly binds a non
   await evidence.getByRole("button", { name: /개인 최고.*18분 31초/u }).click()
   await evidence.getByRole("button", { name: "이 기록으로 개인 페이스 적용" }).click()
   await expect(page.getByRole("heading", { name: "계획이 준비됐어요", exact: true })).toBeFocused()
+  await openPlanChanges(page)
   await page.getByRole("button", { name: "훈련 조절", exact: true }).click()
   await expect(evidence.getByRole("status")).toBeVisible()
   await expect(evidence.getByRole("status")).toHaveText("선택한 기록으로 상세 훈련 수치를 계산했어요.")

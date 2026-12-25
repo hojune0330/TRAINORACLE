@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { afterEach, expect, it, vi } from "vitest"
+import { InstallShortcutProvider } from "../components/InstallShortcut"
 import { More } from "./More"
 
 afterEach(cleanup)
@@ -88,13 +89,34 @@ it("does not repeat a destination name as a heading or supporting description", 
   expect(screen.queryByRole("heading", { name: "일지 꾸미기", level: 2 })).toBeNull()
 })
 
+it("lets people tell every destination apart by its picture, not only by its words", () => {
+  const open = vi.fn()
+  const { container } = render(<InstallShortcutProvider><More onBack={open} onOpenMinji={open} onOpenGuide={open} onOpenPlan={open} onOpenRecords={open}
+    onOpenPaceCalculator={open} onOpenAnalysis={open} onOpenRecordReading={open} onOpenRunningProfile={open} onOpenOracleLibrary={open}
+    onOpenRewards={open} onOpenMinigame={open} onOpenContent={open} /></InstallShortcutProvider>)
+  const pictures = [...container.querySelectorAll(".menu-action .category-icon svg")]
+    .map(icon => icon.getAttribute("class")!.split(" ").find(name => name.startsWith("lucide-")))
+  expect(pictures).toHaveLength(17)
+  expect(new Set(pictures).size).toBe(pictures.length)
+})
+
+it("keeps the app shortcut inside the management list", () => {
+  render(<InstallShortcutProvider><More onBack={vi.fn()} onOpenMinji={vi.fn()} onOpenGuide={vi.fn()} /></InstallShortcutProvider>)
+  const manage = screen.getByRole("button", { name: "관리" })
+  expect(manage).toHaveAttribute("aria-expanded", "false")
+  fireEvent.click(manage)
+  expect(within(screen.getByRole("region", { name: "관리" })).getByTestId("install-shortcut-menu")).toBeVisible()
+})
+
 it("shows learning and decoration destinations directly in More", () => {
   const entries = [
     ["페이스 계산기", "onOpenPaceCalculator"],
-    ["경기 기록 추가·수정", "onOpenRecords"],
+    ["경기 기록 관리", "onOpenRecords"],
+    ["훈련 계획", "onOpenPlan"],
+    ["운동 분석", "onOpenAnalysis"],
     ["운동 가져오기", "onOpenImport"],
     ["러닝 취향", "onOpenRunningProfile"],
-    ["최고기록으로 풀이하기", "onOpenRecordReading"],
+    ["최고기록 풀이", "onOpenRecordReading"],
     ["오라클 읽을거리", "onOpenOracleLibrary"],
     ["훈련법 읽기", "onOpenContent"],
     ["일지 꾸미기", "onOpenRewards"],
@@ -111,17 +133,18 @@ it("shows learning and decoration destinations directly in More", () => {
     fireEvent.click(button)
     expect(actions[key]).toHaveBeenCalledOnce()
   }
-  expect(within(screen.getByRole("region", { name: "배우기" })).getByRole("button", { name: "일지 예시 보기" })).toBeVisible()
+  expect(within(screen.getByRole("region", { name: "훈련" })).getByRole("button", { name: "일지 예시 보기" })).toBeVisible()
   expect(within(screen.getByRole("region", { name: "배우기" })).queryByRole("button", { name: "게임 라운지" })).toBeNull()
-  expect(within(screen.getByRole("region", { name: "취향·꾸미기" })).getByRole("button", { name: "일지 꾸미기" })).toBeVisible()
-  expect(within(screen.getByRole("region", { name: "게임·페이스" })).getAllByRole("button").map(button => button.getAttribute("aria-label"))).toEqual(["게임 라운지", "페이스 계산기"])
-  expect(screen.getAllByRole("region")[0]).toHaveAccessibleName("게임·페이스")
-  expect(screen.getAllByRole("region")[1]).toHaveAccessibleName("취향·꾸미기")
+  const play = within(screen.getByRole("region", { name: "놀이" }))
+  expect(play.getByRole("button", { name: "일지 꾸미기" })).toBeVisible()
+  expect(play.getByRole("button", { name: "게임 라운지" })).toBeVisible()
+  expect(screen.getAllByRole("region")[0]).toHaveAccessibleName("훈련")
+  expect(screen.getAllByRole("region")[1]).toHaveAccessibleName("분석")
   const automaticEntry = screen.getByRole("button", { name: "운동 가져오기" })
   expect(automaticEntry.parentElement?.firstElementChild).toBe(automaticEntry)
   expect(automaticEntry).toHaveAccessibleName("운동 가져오기")
   expect(screen.queryByRole("button", { name: "워치 파일 가져오기" })).toBeNull()
-  for (const name of ["러닝 취향", "최고기록으로 풀이하기", "게임 라운지"]) {
+  for (const name of ["러닝 취향", "최고기록 풀이", "게임 라운지"]) {
     expect(screen.getByRole("button", { name })).toHaveTextContent(new RegExp(`^${name}$`))
     expect(screen.getByRole("button", { name })).not.toHaveAccessibleDescription()
   }

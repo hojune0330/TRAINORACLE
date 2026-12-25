@@ -22,7 +22,7 @@ function Harness({ source = "example", months = 6, selectedMonth, evidenceExpand
   const report = buildOracleReport({ source: selection.source, months: selection.months, today: scenario.today,
     entries: selection.source === "example" ? selectedScenario.entries : entries })
   return <OracleReport report={report} view={view} selection={selection} readState={readState}
-    hasSavedEntries={report.scopedEntryCount > 0} onSelectionChange={next => { setSelection(next); onChange(next) }}
+    hasSavedEntries={entries.length > 0} onSelectionChange={next => { setSelection(next); onChange(next) }}
     onOpenDay={onOpenDay} onRetry={onRetry} onWriteLog={vi.fn()} onWriteRecovery={vi.fn()} onOpenImport={vi.fn()} />
 }
 
@@ -84,7 +84,7 @@ describe("common calendar-month Oracle report", () => {
     expect(screen.getByRole("heading", { name: demo.insights.hero.headline })).toBeVisible()
     const totalLabel = screen.getByText("누적 거리")
     expect(totalLabel.nextElementSibling).toHaveTextContent(`${demo.distance.totalKm} km`)
-    expect(screen.getByText("근거를 볼 월")).toBeVisible()
+    expect(screen.getByText("근거를 볼 월")).toHaveClass("sr-only")
     expect(screen.getByRole("group", { name: "근거를 볼 월 선택" })).toHaveAccessibleDescription("근거를 볼 월")
     expect(container.querySelector(".oracle-report__interpretation")).toHaveTextContent(`거리 기록 ${demo.distance.includedSourceCount}건을 합산했어요.`)
     expect(container.querySelector(".oracle-report__interpretation")).not.toHaveTextContent("가장 많아요")
@@ -102,8 +102,61 @@ describe("common calendar-month Oracle report", () => {
     const report = buildOracleReport({ source: "my", months: 3, today: "2026-09-15", entries })
     render(<OracleReport report={report} view="summary" selection={{ source: "my", months: 3, metric: "DISTANCE_KM" }}
       onSelectionChange={vi.fn()} readState="ready" hasSavedEntries />)
+    fireEvent.click(screen.getByText("자세히 보기"))
     expect(screen.getByRole("heading", { level: 2, name: report.insights.hero.headline })).toBeVisible()
     expect(screen.getByText("누적 거리").nextElementSibling).toHaveTextContent("20 km")
+  })
+
+  it("keeps left-out records in sight while the details stay behind one line, and opens them for a chosen month", () => {
+    const entry = (id: string, date: string, provenance: "EXPLICIT" | undefined): JournalEntry => ({ id, kind: "post-session", date, savedAt: `${date}T08:00:00Z`, syncState: "local",
+      system: "base", title: "", memo: "", distanceKm: "8", durationMin: "", avgPace: "", rpe: 0, ...(provenance ? { fieldProvenance: { distanceKm: { provenance } } } : {}) })
+    const report = buildOracleReport({ source: "my", months: 3, today: "2026-09-15", entries: [entry("kept", "2026-08-20", "EXPLICIT"), entry("left-out", "2026-08-21", undefined)] })
+    expect(report.distance.excludedSourceCount).toBe(1)
+    const show = (selectedMonth?: string) => <OracleReport report={report} view="summary" selection={{ source: "my", months: 3, metric: "DISTANCE_KM", selectedMonth }}
+      onSelectionChange={vi.fn()} readState="ready" hasSavedEntries />
+    const { rerender } = render(show())
+    const details = screen.getByText("자세히 보기").closest("details")
+    expect(details).not.toHaveAttribute("open")
+    expect(screen.getByRole("status")).toHaveTextContent("집계 제외 · 거리 1건")
+    expect(screen.getByText("집계 기준")).not.toBeVisible()
+    rerender(show("2026-08"))
+    expect(details).toHaveAttribute("open")
+    expect(screen.getByRole("heading", { name: "8월 근거" })).toBeVisible()
+  })
+
+  it("puts this month beside the same dates last month and its months before the counted evidence", () => {
+    const at = (date: string, distanceKm: string): JournalEntry => ({ id: date, kind: "post-session", date, savedAt: `${date}T08:00:00Z`, syncState: "local",
+      system: "base", title: "", memo: "", distanceKm, durationMin: "", avgPace: "", rpe: 0, fieldProvenance: { distanceKm: { provenance: "EXPLICIT" } } })
+    const show = (entries: readonly JournalEntry[], months: 3 | 6 = 3) => <OracleReport view="summary" selection={{ source: "my", months, metric: "DISTANCE_KM" }}
+      report={buildOracleReport({ source: "my", months, today: "2026-09-15", entries })} onSelectionChange={vi.fn()} readState="ready" hasSavedEntries />
+    const now = () => screen.getByRole("region", { name: "이번 달과 지난달 거리" })
+    const { rerender, container } = render(show([at("2026-09-10", "12"), at("2026-08-15", "8"), at("2026-08-16", "20")]))
+    expect(now()).toHaveTextContent("9월 15일까지 달린 거리12 km8월 15일까지는 8 km, 지금은 4 km 더 달렸어요.")
+    expect(now()).toAppearBefore(screen.getByRole("group", { name: "근거를 볼 월 선택" }))
+    expect(screen.getByRole("group", { name: "근거를 볼 월 선택" })).toAppearBefore(screen.getByLabelText("기간 핵심 수치"))
+    // An unclassified training type is not a problem with the distance shown here.
+    expect(container.querySelector(".oracle-report__partial")).toBeNull()
+    rerender(show([at("2026-09-10", "5"), at("2026-08-15", "8")]))
+    expect(now()).toHaveTextContent("지금은 3 km 적어요.")
+    rerender(show([at("2026-09-10", "8"), at("2026-08-15", "8")]))
+    expect(now()).toHaveTextContent("8월 15일까지와 같은 거리예요.")
+    rerender(show([at("2026-09-10", "8")]))
+    expect(now()).toHaveTextContent("8월 15일까지는 거리 기록이 없어요.")
+    rerender(show([at("2026-08-10", "8")]))
+    expect(now()).toHaveTextContent("아직 없어요8월 15일까지는 8 km였어요.")
+    rerender(show([at("2026-07-10", "8")]))
+    expect(screen.queryByRole("region", { name: "이번 달과 지난달 거리" })).toBeNull()
+  })
+
+  it("offers the longer period directly when only the recent months are empty", () => {
+    const changed = vi.fn()
+    render(<Harness source="my" months={3} entries={[{ ...scenario.entries.find(entry => entry.kind === "post-session")!, date: "2026-05-10" }]} onChange={changed} />)
+    expect(screen.getByRole("heading", { name: "이 기간은 비어 있어요" })).toBeVisible()
+    expect(screen.queryByRole("region", { name: "첫 운동 기록" })).toBeNull()
+    fireEvent.click(screen.getByRole("button", { name: "최근 6개월 보기" }))
+    expect(changed).toHaveBeenLastCalledWith(expect.objectContaining({ source: "my", months: 6 }))
+    expect(screen.queryByRole("heading", { name: "이 기간은 비어 있어요" })).toBeNull()
+    expect(screen.queryByRole("button", { name: "최근 6개월 보기" })).toBeNull()
   })
 
   it("keeps the selected month and expanded evidence unchanged when reselecting the active source", () => {
@@ -189,10 +242,10 @@ describe("common calendar-month Oracle report", () => {
     expect(screen.getByRole("heading", { name: "거리 · 월별 중앙값" })).toBeVisible()
   })
 
-  it("shows only three recent evidence rows before the explicit full-list disclosure", () => {
+  it("keeps evidence rows behind one line until the full list is asked for", () => {
     render(<Harness />)
     const list = screen.getByRole("region", { name: "리포트 근거" })
-    expect(list.querySelectorAll(":scope > ul > li")).toHaveLength(3)
+    expect(list.querySelectorAll(":scope > ul > li")).toHaveLength(0)
     expect(list.querySelector(".oracle-report__all-evidence")).not.toHaveAttribute("open")
     fireEvent.click(screen.getByText(/반영 기록 \d+개 모두 보기/u))
     expect(list.querySelector(".oracle-report__all-evidence")).toHaveAttribute("open")
@@ -211,7 +264,7 @@ describe("common calendar-month Oracle report", () => {
 
   it("renders confirmed empty and metric-specific missing states with useful actions", () => {
     const { unmount } = render(<Harness source="my" entries={[]} />)
-    expect(screen.getByText("아직 이 기간에 남긴 기록이 없어요")).toBeVisible()
+    expect(screen.getByRole("region", { name: "첫 운동 기록" })).toBeVisible()
     expect(screen.getByRole("button", { name: "예시 결과 보기" })).toBeVisible()
     unmount()
     render(<Harness source="my" view="monthly" entries={scenario.entries.filter(entry => entry.kind === "evening")} />)

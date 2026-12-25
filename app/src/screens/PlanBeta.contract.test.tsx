@@ -68,6 +68,8 @@ async function openPlanBasis() {
 
 async function openRefinementGroup(group: RefinementGroup): Promise<HTMLElement> {
   const user = userEvent.setup()
+  const more = await screen.findByText("일정 보고 바꾸기")
+  if (!more.closest("details")!.open) await user.click(more)
   const trigger = await screen.findByRole("button", {
     name: group === "schedule" ? "일정·운동 시간" : "훈련 조절",
   })
@@ -490,6 +492,7 @@ describe("plan beta user flow", () => {
     const user = userEvent.setup()
     render(<PlanBeta />)
 
+    await user.click(screen.getByText("다른 방법"))
     await user.click(screen.getByRole("button", { name: "훈련표 표기 읽기" }))
     expect(screen.getByRole("heading", { name: "훈련표 표기 읽기" })).toBeVisible()
     expect(screen.getByText("훈련 표기 읽기", { selector: ".plan-eyebrow" })).toBeVisible()
@@ -513,6 +516,7 @@ describe("plan beta user flow", () => {
     const user = userEvent.setup()
     render(<PlanBeta />)
 
+    await user.click(screen.getByText("다른 방법"))
     await user.click(screen.getByRole("button", { name: "훈련표 표기 읽기" }))
     await user.type(screen.getByRole("textbox", { name: "훈련표 표기" }), "10×400m")
     await user.click(screen.getByRole("button", { name: "표기 풀어보기" }))
