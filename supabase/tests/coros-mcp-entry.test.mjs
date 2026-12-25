@@ -1,4 +1,7 @@
 import test from 'node:test'
+import { createCorosMcpStore } from '../functions/_shared/coros-mcp-store.mjs'
+import { createCorosMcpOAuth } from '../functions/_shared/coros-mcp-oauth.mjs'
+import { createCorosMcpReadClient } from '../functions/_shared/coros-mcp.mjs'
 import assert from 'node:assert/strict'
 import { createCorosHandler,corosCallback,projectCorosRecords } from '../functions/_shared/coros-mcp-entry.mjs'
 
@@ -61,6 +64,29 @@ test('only configured exact native origins support preflight and authenticated r
    assert.equal(rejected.headers.get('access-control-allow-origin'),null)
  }
 })
+test('Edge window without DOM supports store, OAuth and MCP; a document always blocks them', async t => {
+  for (const name of ['window', 'Deno', 'document']) {
+    const descriptor = Object.getOwnPropertyDescriptor(globalThis, name)
+    t.after(() => {
+      if (descriptor) Object.defineProperty(globalThis, name, descriptor)
+      else delete globalThis[name]
+    })
+  }
+  globalThis.window = globalThis
+  globalThis.Deno = { env: { get: () => undefined } }
+  const rpc = async () => assert.fail('unexpected database call')
+  await createCorosMcpStore({ client: { rpc }, service: { rpc }, ownerId, sessionId,
+    key: Buffer.alloc(32, 1).toString('base64'), revision: 1 })
+  const h = harness()
+  const state = await h.begin()
+  assert.equal((await h.complete(state)).status, 200)
+  assert.equal((await h.post({ action: 'sync' })).status, 200)
+  globalThis.document = {}
+  await assert.rejects(createCorosMcpStore(), /SERVER_ONLY/)
+  assert.throws(() => createCorosMcpOAuth({}), /SERVER_ONLY/)
+  assert.throws(() => createCorosMcpReadClient({}), /SERVER_ONLY/)
+})
+
 test('real wiring with synthetic OAuth/MCP, one exchange, exact seven-day read, zero raw personal fields, disconnect',async()=>{
  const h=harness(),state=await h.begin(),before=h.calls.length
  h.mock.auth={ownerId,sessionId:otherSession};assert.equal((await h.complete(state)).status,400)

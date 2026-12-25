@@ -1,3 +1,5 @@
+import { isCorosServerRuntime } from './coros-runtime.mjs'
+
 // Server-only OAuth lifecycle; SQL/AES adapter is supplied separately by coros-mcp-store.
 import {
   corosMcpEndpoints, validateCorosMcpDiscovery, createCorosMcpPkce,
@@ -70,7 +72,7 @@ function tokenResponse(value, previous, requestedAt, requestedScope) {
 export function createCorosMcpOAuth({ store, redirectUris, fetchImpl = fetch,
   enabled = false, now = () => Date.now(), timeoutMs = 10000, transactionTtlMs = 300000,
   maxResponseBytes = 65536 } = {}) {
-  if (typeof window !== 'undefined' || typeof document !== 'undefined') throw fail('SERVER_ONLY')
+  if (!isCorosServerRuntime()) throw fail('SERVER_ONLY')
   if (typeof store?.atomic !== 'function' || typeof fetchImpl !== 'function' || typeof now !== 'function'
       || !Array.isArray(redirectUris) || !redirectUris.length || !Number.isInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 30000
       || !Number.isInteger(transactionTtlMs) || transactionTtlMs < 1000 || transactionTtlMs > 600000
@@ -83,7 +85,7 @@ export function createCorosMcpOAuth({ store, redirectUris, fetchImpl = fetch,
     } catch { throw fail('INVALID_CONFIG') }
   }))
   function guard() {
-    if (enabled !== true || typeof window !== 'undefined' || typeof document !== 'undefined') throw fail('DISABLED')
+    if (enabled !== true || !isCorosServerRuntime()) throw fail('DISABLED')
   }
   async function boundary(fn) {
     try { guard(); return await fn() }
