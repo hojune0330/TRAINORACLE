@@ -1,4 +1,5 @@
 import {test} from 'node:test';
+import './account-native-origin.test.mjs';
 import assert from 'node:assert/strict';
 import {createAccountDataRightsHandler} from '../functions/_shared/account-data-rights-handler.mjs';
 import {encryptAccountJournalDocument} from '../functions/_shared/account-journal-crypto.mjs';

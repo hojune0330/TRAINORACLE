@@ -4,7 +4,12 @@ import { importJournalKeyring } from '../_shared/account-journal-handler.mjs';
 
 // Reuses server encryption material; no new key, provider or service-role access.
 Deno.serve((request: Request)=>createAccountDataRightsHandler({
-  allowedOrigins:(Deno.env.get('TRAINORACLE_JOURNAL_ALLOWED_ORIGINS')??'').split(',').map(v=>v.trim()).filter(Boolean),
+  allowedOrigins: [
+    ...(Deno.env.get('TRAINORACLE_JOURNAL_ALLOWED_ORIGINS') ?? '').split(','),
+    Deno.env.get('TRAINORACLE_CANONICAL_ORIGIN') ?? '',
+    ...(Deno.env.get('TRAINORACLE_JOURNAL_NATIVE_ENABLED') === 'true'
+      ? ['capacitor://localhost', 'https://localhost'] : []),
+  ].map((origin: string) => origin.trim()).filter(Boolean),
   getMaterial:()=>importJournalKeyring(Deno.env.get('TRAINORACLE_JOURNAL_KEYRING_JSON')),
   authenticate:async(token: string)=>{
     const client=createClient(Deno.env.get('SUPABASE_URL')??'',Deno.env.get('SUPABASE_ANON_KEY')??'',{
