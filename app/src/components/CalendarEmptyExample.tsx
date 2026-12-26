@@ -1,7 +1,7 @@
 import { useState } from "react"
 import { ArrowRight } from "lucide-react"
 import { MonthCalendar, calendarDayLabel } from "./MonthCalendar"
-import { CalendarTrainingMark } from "./CalendarTrainingMark"
+import { JournalTrainingMark } from "./JournalTrainingMark"
 import { isoShift, isoToDate } from "../domain/dates"
 import { PlanDayReader } from "../screens/plan-beta/PlanDayReader"
 import { ContextualIllustration } from "./ContextualIllustration"
@@ -11,15 +11,20 @@ import { AppHeading } from "./AppHeading"
 export function CalendarEmptyExample({ today, expanded, onExpand, onCalendar, onWrite, hasRealRecords, illustrationAllowed = true }: {
   today: string; expanded: boolean; onExpand: () => void; onCalendar: () => void; onWrite?: () => void; hasRealRecords: boolean; illustrationAllowed?: boolean;
 }) {
-  const start = isoShift(today, -isoToDate(today).getDay())
+  const start = isoShift(today, -6)
   const [month, setMonth] = useState(today.slice(0, 7))
   const [date, setDate] = useState<string | null>(null)
   const openDate = (value: string) => { setDate(value); setMonth(value.slice(0, 7)) }
   const examples = [
-    { date: start, tone: "base" as const, label: "조깅", detail: "조깅한 날의 일지예요. 실제 기록에는 시간·거리와 직접 남긴 내용이 표시돼요." },
-    { date: isoShift(start, 2), tone: "recovery" as const, label: "회복", detail: "가벼운 활동을 기록한 날이에요. 회복 운동과 아무 기록 없는 날은 다르게 보여요." },
-    { date: isoShift(start, 4), tone: "off" as const, label: "휴식", detail: "쉬었다고 직접 기록한 날이에요. 훈련하지 않아도 일지를 남길 수 있어요." },
+    { date: start, tone: "base" as const, label: "조깅", record: { effort: 3, amount: "8km" }, detail: "편하게 8km를 달린 날이에요." },
+    { date: isoShift(start, 2), tone: "unknown" as const, label: "강한 훈련", record: { effort: 8, amount: "6km" }, detail: "힘든 훈련을 한 날이에요. 힘들수록 막대가 높아요." },
+    { date: isoShift(start, 3), tone: "off" as const, label: "휴식", detail: "쉬었다고 남긴 날이에요." },
+    { date: isoShift(start, 5), tone: "base" as const, label: "긴 달리기", record: { effort: 4, amount: "14km" }, detail: "천천히 오래 달린 날이에요." },
   ]
+  const mark = (value: string) => {
+    const item = examples.find(example => example.date === value)
+    return item ? <JournalTrainingMark tone={item.tone} label={item.label} {...("record" in item && { record: item.record })} /> : null
+  }
   return <section className="calendar-empty-example" aria-label="일지 달력 예시">
     <header>
       {illustrationAllowed && !hasRealRecords && <ContextualIllustration image="empty-journal" size="small" />}
@@ -33,14 +38,14 @@ export function CalendarEmptyExample({ today, expanded, onExpand, onCalendar, on
       <button type="button" onClick={onCalendar}>내 달력</button>
       {onWrite && <button type="button" onClick={onWrite}>내 첫 기록 남기기 <ArrowRight size={16} aria-hidden="true" /></button>}
     </div>
-    {expanded ? <MonthCalendar category="journal" month={month} today={today} selectedDate={date ?? undefined}
+    {expanded ? <MonthCalendar category="journal" presentation="journal-archive" month={month} today={today} selectedDate={date ?? undefined}
       onMonthChange={setMonth} onToday={value => { setMonth(value.slice(0, 7)); setDate(null) }}
-      onSelectDate={openDate} trainingColors
+      onSelectDate={openDate} trainingColors legendContext="journal"
       dayDescription={value => `예시 · ${examples.find(item => item.date === value)?.label ?? "기록 없는 날"}`}
-      renderDay={value => { const item = examples.find(item => item.date === value); return item ? <CalendarTrainingMark tone={item.tone} label={item.label} /> : null }} />
+      renderDay={mark} />
       : <button type="button" className="calendar-example-preview" onClick={onExpand} aria-label="예시 둘러보기">
-        {Array.from({ length: 7 }, (_, index) => { const value = isoShift(start, index); const item = examples.find(example => example.date === value)
-          return <span key={value}><small>{["일", "월", "화", "수", "목", "금", "토"][index]}</small><strong>{Number(value.slice(-2))}</strong>{item && <CalendarTrainingMark tone={item.tone} label={item.label} />}</span>
+        {Array.from({ length: 7 }, (_, index) => { const value = isoShift(start, index)
+          return <span key={value}><small>{["일", "월", "화", "수", "목", "금", "토"][isoToDate(value).getDay()]}</small><strong>{Number(value.slice(-2))}</strong>{mark(value)}</span>
         })}<span className="calendar-example-preview__cta">예시 둘러보기 <ArrowRight size={16} aria-hidden="true" /></span>
       </button>}
     {date && <PlanDayReader date={date} sessions={[]} canPrevious canNext onPrevious={() => openDate(isoShift(date, -1))}

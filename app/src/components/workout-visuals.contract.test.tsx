@@ -17,13 +17,20 @@ const post = (overrides: Partial<PostSessionEntry>): PostSessionEntry => ({ id: 
 const mark = (overrides: Partial<PostSessionEntry>) => render(<JournalTrainingMark {...journalCalendarMarks(post(overrides))[0]!} />).container
 
 describe("a saved record in a calendar", () => {
-  it.each([[{ distanceKm: "10", durationMin: "52", rpe: 6 }, "10km"], [{ durationMin: "52", rpe: 6 }, "52분"], [{ rpe: 6 }, "6점"]] as const)(
+  it.each([[{ distanceKm: "10", durationMin: "52", rpe: 6 }, "10km"], [{ durationMin: "52", rpe: 6 }, "52분"], [{ rpe: 6 }, "힘듦 6"], [{ distanceKm: "42.195", rpe: 6 }, "42.2km"]] as const)(
     "%o is one bar as high as it felt, with %s below", (entry, amount) => {
       const drawn = mark(entry), bars = drawn.querySelectorAll<HTMLElement>(".workout-sign i")
       expect(bars).toHaveLength(1)
       expect(bars[0]!.style.getPropertyValue("--effort")).toBe("6")
       expect(drawn.querySelector(".calendar-training-mark__amount")).toHaveTextContent(new RegExp(`^${amount}$`, "u"))
     })
+
+  it("is a check, not one more planned block, beside the plan", () => {
+    const { container } = render(<JournalTrainingMark {...journalCalendarMarks(post({ distanceKm: "10", rpe: 6 }))[0]!} done />)
+    expect(container.querySelector(".workout-sign")).toBeNull()
+    expect(container.querySelector(".calendar-training-mark__done")).not.toBeNull()
+    expect(container).toHaveTextContent("10km")
+  })
 
   it("never draws an effort nobody answered", () => {
     const drawn = mark({ distanceKm: "10" })

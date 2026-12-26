@@ -147,6 +147,9 @@
   gap: var(--space-1);
 }
 
+.oracle-explore__bar-track { position: relative; }
+.oracle-explore__goal { position: absolute; inset-block: -4px; min-width: 6px; border: 2px solid var(--ink); border-radius: 4px; box-sizing: border-box; }
+.oracle-explore__bar-row[data-plain][data-plain] { grid-template-columns: minmax(0, 1fr) auto; }
 .oracle-explore__bar-row {
   display: grid;
   grid-template-columns: minmax(0, 4fr) minmax(0, 8fr) minmax(0, 5fr);

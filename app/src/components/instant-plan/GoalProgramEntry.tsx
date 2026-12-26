@@ -89,7 +89,7 @@ export function GoalProgramEntry({ today, readToday, onPreview, onBack, disabled
               setError(null); setTooClose(false)
             }} />
         </div>}
-        {mode === "DEADLINE" && <p className="instant-plan__hint">대회 전 훈련량은 자동으로 줄이지 않아요.</p>}
+        {mode === "DEADLINE" && <p className="instant-plan__hint">강한 훈련은 대회 3일 전까지만 넣어요. 훈련량은 자동으로 줄이지 않아요.</p>}
       </fieldset>
       {error && <p id={`${id}-error`} role="alert">{error}</p>}
       {tooClose && <button type="button" className="instant-plan__button" disabled={disabled} onClick={() => preview(true)}>

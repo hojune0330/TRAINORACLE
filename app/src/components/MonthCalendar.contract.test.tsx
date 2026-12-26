@@ -52,19 +52,19 @@ describe("shared civil-date calendar", () => {
     expect(scroll).toHaveBeenCalledOnce()
     bounds.mockRestore()
   })
-  it("uses an explicit journal legend without changing the plan MAIN explanation", () => {
+  it("explains the pictures of a diary or a picture calendar, and role colours only where they are drawn", () => {
     const props = { month: "2026-10", today: "2026-10-18", onMonthChange: vi.fn(), onSelectDate: vi.fn(),
       dayDescription: () => "", renderDay: () => null, trainingColors: true }
     const view = render(<MonthCalendar {...props} legendContext="journal" />)
-    fireEvent.click(screen.getByText("색 안내"))
-    const legend = screen.getByRole("list", { name: "달력 색상 범례" })
+    fireEvent.click(screen.getByText("보는 법"))
+    const legend = screen.getByRole("list", { name: "그림 읽는 법" })
     expect(legend).toHaveAttribute("data-context", "journal")
-    expect(legend).toHaveTextContent("LT · VO₂ · GLY · ATP-PC · MIX")
-    expect(legend).toHaveTextContent("건너뜀")
-    expect(legend).toHaveTextContent("직접 고른 종류를 확인할 수 없는 훈련 기록")
-    expect(legend).not.toHaveTextContent("플라이오 · 플라이오 포함")
-    expect(screen.getByText(/‘플라이오 포함’은 기존 종류의 색을 유지해요/)).toBeVisible()
-    expect(legend).not.toHaveTextContent("계획의 메인 운동")
+    expect(legend).toHaveTextContent("높을수록 힘든 훈련힘든 정도 1~10")
+    expect(legend).toHaveTextContent("컨디션과 메모")
+    expect(legend).not.toHaveTextContent("넓을수록")
+    expect(screen.queryByRole("list", { name: "달력 색상 범례" })).toBeNull()
+    view.rerender(<MonthCalendar {...props} legendContext="plan" pictures />)
+    expect(screen.getByRole("list", { name: "그림 읽는 법" })).toHaveTextContent("넓을수록 긴 훈련일지를 남긴 날")
     view.rerender(<MonthCalendar {...props} legendContext="plan" />)
     expect(screen.getByRole("list", { name: "달력 색상 범례" })).toHaveTextContent("주요 훈련계획의 메인 운동")
   })

@@ -4,7 +4,7 @@
     --board: var(--ink);
     --board-text: var(--surface);
     --board-quiet: #aab4c8;
-    --board-line: #33405a;
+    --board-line: #62718f;
     --board-bar: #7384a6;
     --board-accent: #35d0a5;
     display: grid;
@@ -206,6 +206,9 @@
   .home-bars { border: 0; padding: 0; }
   .home-bars__area { height: 72px; }
 }
+@media screen and (min-width: 600px) and (max-width: 899px) {
+  .home-hub :is(.home-board__amount, .workout-board__amount):not([data-long]) { font-size: clamp(40px, 6.6vw, 56px); }
+}
 @media screen and (min-width: 900px) {
   .app-shell .home-hub {
     --track-gutter: 32px;
@@ -225,7 +228,16 @@
   .home-bars__area { height: 48px; }
   .home-hub .home-board__amount:not([data-long]) { font-size: 56px; }
   .home-hub[data-start] .home-board__amount:not([data-long]) { font-size: 46px; }
-  .app-shell .home-hub[data-start] .home-hub__header { padding-block: 0; }
+  .app-shell .home-hub .home-hub__header { padding-block: 0; }
+  .app-shell .home-hub[data-planned] { gap: 10px; }
+  .home-hub[data-planned] > .home-hub__header + .app-heading + .home-hub__training { margin-top: -10px; }
+  .home-hub[data-planned] .home-board__body { padding-block: 0 8px; }
+  .home-hub[data-planned] .workout-board__title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; }
+  .home-hub[data-planned] .workout-board__amount.workout-board__amount { font-size: 36px; }
+  .home-hub[data-planned] .home-board__body .workout-profile { margin-top: 0; }
+  .home-hub[data-planned] .workout-profile__bars { height: calc(var(--top, 10) * 4px); }
+  .home-hub[data-planned] .workout-profile__bars i { height: calc(var(--effort) * 4px); }
+  .app-shell .home-hub[data-planned] .home-board__actions { padding-top: 8px; }
   .app-shell .home-hub[data-start] :is(.home-events .home-events__choices button, .home-hub__record-options .home-hub__workout-entry) { min-height: 44px; }
   .app-shell .home-hub[data-start] { gap: 10px; padding-bottom: 10px; }
   .home-hub[data-start] > .home-hub__header + .app-heading + .home-hub__training { margin-top: -10px; }

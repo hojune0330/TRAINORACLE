@@ -16,7 +16,7 @@
 .month-calendar__overflow-help { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-block: var(--space-2); padding-inline: var(--space-2); color: var(--ink-2); font-size: var(--fs-caption); }
 .month-calendar__overflow-help button { min-height: var(--app-touch-min); padding: var(--space-2); border: 1px solid var(--line); border-radius: var(--r-action); background: var(--surface); color: var(--brand); font: inherit; cursor: pointer; }
 .month-calendar__grid { width: 100%; min-width: calc(7 * max(var(--app-touch-min), 2.75em)); table-layout: fixed; border-collapse: separate; border-spacing: 0 var(--space-1); font-size: inherit; }
-.month-calendar__grid th { padding: var(--space-2) 0; font-size: var(--fs-caption); font-weight: 600; color: var(--ink-3); }
+.month-calendar__grid th { padding: var(--space-2) 0; font-size: 14px; font-weight: 600; color: var(--ink-3); }
 .month-calendar__grid [data-weekday="0"] .month-calendar__number,
 .month-calendar__grid th[data-weekday="0"] { color: var(--err); }
 .month-calendar__grid [data-weekday="6"] .month-calendar__number,
@@ -44,6 +44,7 @@
 .month-calendar__event[data-kind="recovery"], .month-calendar__event[data-kind="off"] { color: var(--ink-3); }
 .month-calendar__empty { padding: var(--space-4) 0; color: var(--ink-3); font-size: var(--fs-body); }
 .plan-training-flow > .month-calendar { margin-top: var(--space-3); }
+@media (max-width: 400px) { .plan-training-flow > .month-calendar > .month-calendar__toolbar { padding-inline: 8px; } }
 .month-calendar__event[data-kind="race"] { color: var(--ink-blue); font-weight: 650; }
 .month-calendar__event[data-kind="journal"] { color: var(--ink-2); }
 @media (max-width: 350px) {
@@ -80,14 +81,21 @@
 .calendar-training-mark { border-radius: var(--r-action); }
 .month-calendar__events:has(.calendar-training-mark) { gap: 2px; }
 .month-calendar__events > .calendar-training-mark { margin-inline: 1px; }
-.calendar-color-guide { margin-top: var(--space-1); font-size: var(--fs-caption); }
+.calendar-color-guide { margin-top: var(--space-1); font-size: 14px; }
 .calendar-color-guide summary { display: flex; align-items: center; gap: var(--space-1); width: fit-content; min-height: var(--app-touch-min); cursor: pointer; color: var(--ink-2); }
 .calendar-color-guide summary:focus-visible { outline: 2px solid var(--focus-ring); }
 .calendar-color-guide ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: var(--space-3); padding: var(--space-3); margin: var(--space-1) 0; list-style: none; background: var(--surface); border-radius: var(--r-task-surface); }
 .calendar-color-guide li { display: flex; align-items: center; gap: var(--space-1); min-width: 0; }
 .calendar-color-guide__swatch { display: grid; place-items: center; flex: 0 0 32px; height: 32px; border: 1px solid var(--line-2); border-radius: var(--r-action); }
-.calendar-color-guide li > span:last-child { display: grid; gap: var(--space-1); }
-.calendar-color-guide small { font-size: var(--fs-caption); color: var(--ink-2); }
+.calendar-color-guide li > span:last-child { display: grid; gap: 0; }
+.calendar-color-guide ul[data-context="journal"] { grid-template-columns: repeat(auto-fit, minmax(136px, 1fr)); gap: var(--space-2) var(--space-3); }
+.calendar-color-guide ul[data-context="journal"] > li:has(> .calendar-color-guide__blocks) { grid-column: 1 / -1; }
+.calendar-color-guide__blocks { display: flex; flex: 0 0 48px; align-items: end; justify-content: center; gap: 6px; height: 32px; padding-bottom: 2px; border-bottom: 1px solid var(--line-2); color: var(--brand); }
+.calendar-color-guide__blocks:has(> svg) { align-items: center; border-bottom: 0; }
+.calendar-color-guide__blocks .workout-sign { --sign-width: 12px; height: 28px; }
+.calendar-color-guide__blocks[data-width] .workout-sign:last-child { --sign-width: 26px; }
+.calendar-color-guide li strong { font-size: 15px; }
+.calendar-color-guide small { font-size: 14px; color: var(--ink-2); }
 .calendar-color-guide summary { width: auto; padding: var(--space-2); border-radius: var(--r-action); background: var(--surface-2); font-weight: 600; }
 .calendar-color-guide summary > svg:last-child { margin-left: auto; }
 .calendar-color-guide[open] summary > svg:last-child { transform: rotate(180deg); }
@@ -212,7 +220,7 @@
   font-weight: 500;
 }
 .month-calendar[data-presentation="journal-archive"] .month-calendar__grid tbody tr + tr td {
-  border-top: var(--bw-line) solid color-mix(in srgb, var(--line) 45%, transparent);
+  border-top: var(--bw-line) solid var(--line);
 }
 /* A definite table-cell height lets the button fill the resolved row height;
    intrinsic record content still grows the row, including at enlarged text. */

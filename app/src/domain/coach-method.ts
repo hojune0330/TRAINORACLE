@@ -2,7 +2,7 @@ import type { PlanGenerationSuccess, PlannedEnergyIntent, PlanSession } from "@i
 import { canonicalJsonFingerprint } from "@impl/plan-generator/candidate-identity"
 import { isVerifiedPlanCandidate } from "@impl/plan-generator/adaptation"
 import { isInitialCandidatePair } from "@impl/plan-generator/support-only-candidate-pair"
-import { ALL_WORKOUT_CATALOG, calculateCatalogWorkout, type WorkoutCalculationInputs } from "@impl/prescription/all-workout-calculator"
+import { ALL_WORKOUT_CATALOG, calculateCatalogWorkout, type CalculatedWorkout, type WorkoutCalculationInputs } from "@impl/prescription/all-workout-calculator"
 import { canonicalPaceDistance } from "@impl/prescription/record-pace"
 import { bindCatalogSession, resolveCatalogBinding } from "@impl/prescription/catalog-session-binding"
 import { replaceCandidateCatalogWorkout } from "./catalog-plan-binding"
@@ -41,23 +41,34 @@ export function availableCoachMethods(profile: MethodProfile) {
 const focusFamilies: Partial<Record<PlannedEnergyIntent, string>> = { BASE_INTENT: "BASE", LT_INTENT: "LT", VO2_INTENT: "VO2",
   GLY_INTENT: "GLY", ATP_PC_INTENT: "ATP-PC", MIXED_INTENT: "MIX", RECOVERY_INTENT: "REC" }
 
-/** One reviewed workout of a method for this runner, so the menu can show what the method looks like. Not a dose. */
+/** One reviewed workout of a method for this runner, so the menu can show what the method looks like. Not a dose.
+ * The shortest one, because choosing a method also starts from its shortest one. */
 export const methodExample = (method: CoachMethod, profile: MethodProfile) =>
-  exampleWorkout(entry => entry.methodGroup === coachMethods[method].group && !entry.requirements.length, profile)
+  exampleWorkouts(entry => entry.methodGroup === coachMethods[method].group && !entry.requirements.length, profile)
+    .reduce<CalculatedWorkout | null>((best, next) =>
+      best && best.totals.seconds!.maximum <= next.totals.seconds!.maximum ? best : next, null)
+
+/** The method a plan already uses on its focus days, with the session that shows it. */
+export function planMethod(sessions: readonly PlanSession[], focus: PlannedEnergyIntent) {
+  const days = sessions.filter(session => session.role !== "REST" && session.plannedEnergyIntent === focus)
+  const method = days.length ? methodChoices(focus).find(key => days.every(session => sameMethod(session, key))) : undefined
+  return method && { method, session: days[0]! }
+}
 
 /** The same for a kind of training. Speed work may need a place first, which does not change how it looks. */
 export const focusExample = (focus: PlannedEnergyIntent, profile: MethodProfile = {}) =>
-  exampleWorkout(entry => entry.family === focusFamilies[focus], profile)
+  exampleWorkouts(entry => entry.family === focusFamilies[focus], profile)[0] ?? null
 
-function exampleWorkout(fits: (entry: (typeof ALL_WORKOUT_CATALOG)[number]) => boolean, profile: MethodProfile) {
+function exampleWorkouts(fits: (entry: (typeof ALL_WORKOUT_CATALOG)[number]) => boolean, profile: MethodProfile): CalculatedWorkout[] {
+  const found: CalculatedWorkout[] = []
   for (const entry of ALL_WORKOUT_CATALOG) {
     if (!fits(entry) || !entry.reviewRef || entry.hold
       || profile.experienceBand && !entry.experience.includes(profile.experienceBand)) continue
     const experience = profile.experienceBand ?? "EXPERIENCED"
     const workout = calculateCatalogWorkout(entry.id, { eventDistanceM: profile.eventDistanceM ?? entry.eventDistances[0]!, experience, availableSeconds: null, confirmedRequirements: [...entry.requirements], fiveK: null, segmentPaces: [] })
-    if (workout?.totals.seconds && !workout.unavailable.length) return workout
+    if (workout?.totals.seconds && !workout.unavailable.length) found.push(workout)
   }
-  return null
+  return found
 }
 
 export function shortAlternatives(intake: PlanBetaIntake) {

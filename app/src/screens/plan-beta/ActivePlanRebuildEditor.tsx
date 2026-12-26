@@ -13,6 +13,7 @@ import { planErrorMessage } from "./plan-feedback"
 import { PlanSchedulePreview } from "./PlanSchedulePreview"
 import { planCourseDays, courseDateLabel } from "./PlanCourseMap"
 import { PlanStrip, longestSession } from "../../components/WorkoutPicture"
+import { easyDurationRows } from "./plan-duration-options"
 import { AppHeading } from "../../components/AppHeading"
 import { candidateLabel } from "./labels"
 import { resolveDetailedPlanTemplateOptions } from "./plan-template-options"
@@ -245,6 +246,7 @@ export function ActivePlanRebuildEditor({ state, onCancel, onApplied, onManageRe
           disabled={busy || uncertain || !!draft.personalSchedule && !!scheduleProblem(generated.intake, c.sessions)} onClick={() => setCandidateId(c.candidateId)}>
           <strong>{candidateLabel(c.kind, c.selectedEnergyIntent, true).title}</strong>
           {c.candidateId === candidateId && <Check className="plan-rebuild__check" size={18} aria-hidden="true" />}
+          <span className="plan-rebuild__times">{easyDurationRows(c.sessions).map(row => <span key={row.key}>{row.title} <b>{row.minutesLabel}</b></span>)}</span>
           <PlanStrip sessions={c.sessions} longest={longest} days={planCourseDays(c.sessions, length, start).map(day =>
             ({ day: day.day, name: courseDateLabel(day), label: String(day.date === null ? day.day : Number(day.date.slice(8))) }))} />
         </button>)}

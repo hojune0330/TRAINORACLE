@@ -193,7 +193,7 @@
 .home-weekly__compare dt { font-size:var(--fs-body-sm); color:var(--ink-2); }
 .home-weekly__compare dd { margin:0; font-variant-numeric:tabular-nums; }
 .home-weekly__compare i { display:block; height:12px; min-width:3px; border-radius:2px; background:var(--brand); forced-color-adjust:none; }
-.home-weekly__compare dl > div + div i { background:var(--line-2); }
+.home-weekly__compare dl > div + div i { background:#8391a6; }
 .home-weekly__coverage { margin-top:var(--space-3) !important; }
 .home-weekly__period { display:grid; gap:var(--space-1); padding-top:var(--space-3); margin-top:var(--space-3); border-top:1px solid var(--line); }
 .home-weekly__period h3 { margin:0 !important; }

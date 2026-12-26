@@ -2,6 +2,7 @@
 .workout-profile { display: grid; gap: 6px; margin-top: 8px; }
 .workout-profile__bars { display: flex; align-items: end; gap: 2px; height: calc(var(--top, 10) * 6.5px); border-bottom: 2px solid var(--board-line, var(--line-2)); }
 .workout-profile__bars[data-dense] { gap: 1px; }
+.workout-profile__bars:not([data-dense]) i[data-part="work"] { min-width: 4px; }
 .workout-profile__bars i, .workout-sign i { flex: var(--time) 1 0; height: calc(var(--effort) * 10%); border-radius: 2px 2px 0 0; forced-color-adjust: none; }
 .workout-profile__bars i { height: calc(var(--effort) * 6.5px); min-width: 2px; background: var(--board-line, var(--line-2)); }
 .workout-profile__bars i:is([data-part="work"], [data-part="rise"], [data-part="fall"]) { background: var(--board-accent, var(--brand)); }
@@ -15,8 +16,10 @@
 .workout-sign { --sign: var(--brand); --sign-quiet: #8391a6; display: inline-flex; flex: none; align-items: end; justify-content: center; width: calc(var(--sign-width, 36px) * var(--share, 1)); height: 20px; }
 .workout-sign i { min-width: 0; background: var(--sign-quiet); border-radius: 1px 1px 0 0; }
 .workout-sign i:is([data-part="work"], [data-part="rise"], [data-part="fall"]) { min-width: 2px; background: var(--sign); }
+.workout-sign i[data-part="ready"] { min-width: 2px; }
 .workout-sign i[data-part="rest"] { min-width: 1px; height: 8%; min-height: 3px; }
-.workout-sign[data-dense] i[data-part="work"] { min-width: 1px; }
+/* Many repeats in a narrow place: thinner bars, never wider than the day they belong to. */
+.workout-sign[data-dense] i:is([data-part="work"], [data-part="rise"], [data-part="fall"]) { min-width: 1px; }
 
 .workout-board {
   --board: var(--ink);
@@ -70,14 +73,24 @@
 .app-shell .plan-date-rail .plan-date-rail__roles > span:has(.workout-sign) { padding: 4px 0 0; background: none; }
 .app-shell .plan-date-rail .workout-sign { --sign-width: 40px; height: 22px; border-bottom: 1px solid var(--line-2); }
 .calendar-training-mark[data-sign] .workout-sign { --sign-width: 100%; width: calc(100% * var(--share, 1)); max-width: 64px; }
-@media (max-width: 767px) {
-  /* The class is doubled so these win whatever order the style files load in. */
+@media all {
+  /* The class is doubled so these win whatever order the style files load in. One look at every width. */
   .app-shell .calendar-training-mark.calendar-training-mark[data-sign] { grid-template-columns: minmax(0, 1fr); justify-items: center; margin-inline: 0; border: 0; background: none; padding: 2px 0; }
-  .app-shell .calendar-training-mark.calendar-training-mark[data-sign] :is(.calendar-training-mark__slot, .calendar-training-mark__role) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .app-shell .calendar-training-mark.calendar-training-mark[data-sign] .calendar-training-mark__role,
+  .app-shell .calendar-training-mark.calendar-training-mark[data-done] .calendar-training-mark__slot,
+  .app-shell .month-calendar__events:not(:has(> [data-sign]:not([data-done]) ~ [data-sign]:not([data-done]))) .calendar-training-mark[data-sign] .calendar-training-mark__slot { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .app-shell .calendar-training-mark.calendar-training-mark[data-sign] .calendar-training-mark__label { max-width: 100%; text-align: center; }
   .app-shell .plan-training-flow[data-presentation="prescription-calendar"] .month-calendar__grid td[data-in-range] button[data-date] { min-height: 92px; padding-inline: 2px; text-align: center; }
   .app-shell .plan-training-flow[data-presentation="prescription-calendar"] .month-calendar__date-heading { justify-content: center; min-height: 32px; }
+  .app-shell .plan-training-flow[data-presentation="prescription-calendar"] .calendar-training-mark[data-sign] :is(.prescription-calendar__calendar-name--full, .prescription-calendar__amount--full) { display: none; }
+  .app-shell .plan-training-flow[data-presentation="prescription-calendar"] .calendar-training-mark[data-sign] .prescription-calendar__amount--short { display: block; font: 600 14px/1.25 var(--sans); letter-spacing: -.03em; }
 }
+.app-shell .calendar-example-preview .calendar-training-mark[data-sign] .workout-sign { --sign-width: 14px; width: 14px; height: 26px; }
+.app-shell .calendar-example-preview .calendar-training-mark__amount { font: 700 14px/1.3 var(--sans); }
+/* Morning and afternoon are named only on a day that has both. */
+.app-shell .month-calendar .calendar-training-mark[data-sign] .calendar-training-mark__slot { font-size: 14px; text-align: center; }
+.calendar-training-mark__done { color: var(--brand); }
+.app-shell .month-calendar .calendar-training-mark__amount > span { white-space: nowrap; }
 
 /* Choosing by picture. */
 .workout-tiles { display: grid; gap: 10px; min-width: 0; }
@@ -99,10 +112,11 @@
 
 /* A whole plan as one row of signs. */
 .plan-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(28px, 1fr)); gap: 10px 4px; }
+.plan-strip:not([data-row]) { grid-template-columns: repeat(7, minmax(0, 1fr)); }
 .plan-strip[data-row] { gap: 0 3px; }
 .plan-strip > span { display: grid; grid-template-rows: 26px auto; justify-items: center; align-items: end; grid-auto-flow: row; min-width: 0; }
 .plan-strip > span:has(.workout-sign + .workout-sign) { grid-template-rows: 26px 26px auto; }
-.plan-strip > span[data-rest]::before { content: ""; width: 100%; height: 2px; background: var(--line-2); }
+.plan-strip > span[data-rest]::before { content: ""; width: 100%; height: 2px; background: #8391a6; }
 .plan-strip .workout-sign { --sign-width: 100%; height: 24px; border-bottom: 2px solid var(--line-2); }
 .plan-strip small { color: var(--ink-2); font: 600 14px/1.6 var(--sans); font-variant-numeric: tabular-nums; }
 

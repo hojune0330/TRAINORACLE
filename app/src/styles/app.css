@@ -1169,9 +1169,8 @@ button, input, textarea, select { font: inherit; letter-spacing: inherit; }
 }
 .journal-then-now__heading small,
 .journal-then-now__heading > span {
-  font-family: var(--mono);
-  font-size: var(--fs-mono-xs);
-  color: var(--ink-3);
+  font: 500 14px/1.4 var(--sans);
+  color: var(--ink-2);
 }
 .journal-then-now__heading h2 { margin: 3px 0 0; font-size: var(--fs-h3); letter-spacing: 0; }
 .journal-then-now__pair {
@@ -1200,22 +1199,20 @@ button, input, textarea, select { font: inherit; letter-spacing: inherit; }
   cursor: pointer;
   animation: journal-comparison-enter 180ms var(--ease-out-strong) both;
 }
-.journal-then-now__card time { font-family: var(--mono); font-size: var(--fs-mono-xs); color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.journal-then-now__card time { font: 500 14px/1.4 var(--sans); color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .journal-then-now__card strong { font-size: var(--fs-body); line-height: 1.4; }
-.journal-then-now__card span { color: var(--ink-3); font-size: var(--fs-caption); }
-.journal-then-now__card .journal-then-now__values { align-self: end; line-height: 1.45; }
+.journal-then-now__card span { color: var(--ink-2); font-size: 15px; }
+.journal-then-now__card .journal-then-now__values { display: grid; align-self: end; line-height: 1.45; word-break: keep-all; }
 .journal-then-now__card .journal-then-now__label {
   color: var(--brand);
-  font-family: var(--mono);
-  font-size: var(--fs-mono-xs);
-  font-weight: 700;
+  font: 700 14px/1.4 var(--sans);
 }
 .journal-then-now__controls { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; margin-top: 5px; }
 .journal-then-now__controls button { width: 44px; height: 44px; border: 0; background: transparent; color: var(--ink); cursor: pointer; }
 .journal-then-now__controls button:disabled { opacity: 0.25; }
 .journal-then-now__controls svg { width: 16px; height: 16px; }
 .journal-then-now__controls span { text-align: center; font-family: var(--mono); font-size: 9px; color: var(--ink-3); letter-spacing: 0; }
-.journal-then-now > p { margin: 2px 0 0; color: var(--ink-3); font-size: var(--fs-caption); line-height: 1.5; }
+.journal-then-now > p { margin: 8px 0 0; color: var(--ink); font-size: 15px; line-height: 1.5; }
 
 @media (max-width: 360px) {
   .journal-then-now__pair { grid-template-columns: 1fr; }

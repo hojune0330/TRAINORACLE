@@ -27,7 +27,7 @@ export function CalendarJournalBadge({ entries, date }: { entries: readonly Jour
   const ordered = [...day].sort((a, b) => Number(b.kind === "race") - Number(a.kind === "race"))
   return <>
     {ordered.slice(0, 3).map(entry => journalCalendarMarks(entry).map((mark, index) =>
-      <JournalTrainingMark key={`${entry.id}-${index}`} {...mark} slot={mark.slot ? `일지 · ${mark.slot}` : "일지"} />))}
+      <JournalTrainingMark key={`${entry.id}-${index}`} {...mark} done slot={mark.slot ? `일지 · ${mark.slot}` : "일지"} />))}
     {day.length > 3 && <span className="month-calendar__event">일지 +{day.length - 3}</span>}
   </>
 }

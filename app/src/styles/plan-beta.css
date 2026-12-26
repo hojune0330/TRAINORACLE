@@ -3339,7 +3339,7 @@
 
 .plan-choice-note--muted {
   color: var(--ink-3);
-  font-size: var(--fs-caption);
+  font-size: 14px;
   display: flex;
   align-items: center;
   gap: var(--space-1);

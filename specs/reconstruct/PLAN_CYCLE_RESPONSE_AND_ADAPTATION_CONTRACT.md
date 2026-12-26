@@ -643,4 +643,12 @@ catalog-lower-dose.ts의 명시된 기존 반복형에만 확장한다. 기존 �
 구현: [날짜 배치](../../impl/src/plan-generator/quality-days.ts), [지난 본운동 날짜](../../app/src/domain/third-main.ts).
 합성 재현: [이어지는 계획의 간격](../../app/src/domain/main-frame-spacing.contract.test.ts).
 
+### 14.18 대회 날짜에 맞춘 한 달 계획 (2026-12-26 로컬 구현)
+
+1. 계획의 마지막 날이 대회 날이면 본운동은 대회 3일 전까지만 넣는다.
+2. 두 번째 본운동이 그보다 늦으면 앞으로 옮긴다. 본운동 사이 3일을 못 지키면 뺀다.
+3. 시작일만 고른 계획은 그대로다. 예전에 저장한 계획은 저장할 때의 날짜로 확인한다.
+
+구현: [날짜 배치](../../impl/src/plan-generator/quality-days.ts), [한 달 계획](../../app/src/domain/goal-training-program.ts).
+
 [DRAFT_COMPLETE]

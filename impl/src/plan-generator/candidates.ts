@@ -8,7 +8,7 @@ import {
   rebindCandidatePairIdentity,
 } from "./candidate-identity"
 import { makeCandidateSessions, type CandidateSessionBuildInput } from "./session-builder"
-import { plannedQualityDays, previousQualityDays } from "./quality-days"
+import { plannedQualityDays, qualityDaysBeforeRace, previousQualityDays } from "./quality-days"
 import type {
   CanonicalPlanGenerationRequest,
   PlanBetaCode,
@@ -310,11 +310,13 @@ function supportedEventDistance(value: number): SupportedPlanEventDistanceM | nu
 export type MainLayout = "CURRENT" | "BEFORE_FRAME_SPACING"
 
 function balancedQualityDays(request: CanonicalPlanGenerationRequest, layout: MainLayout): Pick<CandidateSessionBuildInput, "qualityDays" | "convertedEasyDay"> {
-  const { availableTrainingDays, experienceBand, firstQualityOnly, earliestMainDay, thirdMainDay } = request.profile
-  const days = layout === "CURRENT"
+  const { availableTrainingDays, experienceBand, firstQualityOnly, earliestMainDay, latestMainDay, thirdMainDay } = request.profile
+  const planned = layout === "CURRENT"
     ? plannedQualityDays(availableTrainingDays, experienceBand, request.selectedEnergyIntent, request.requestedFrameLength,
       earliestMainDay, thirdMainDay)
     : previousQualityDays(availableTrainingDays, experienceBand, request.selectedEnergyIntent)
+  const days = layout === "CURRENT" && latestMainDay !== undefined
+    ? qualityDaysBeforeRace(planned, availableTrainingDays, latestMainDay, earliestMainDay) : planned
   if (firstQualityOnly !== true || days[1] === undefined) return { qualityDays: days }
   return { qualityDays: Object.freeze(days.slice(0, 1)), convertedEasyDay: days[1] }
 }

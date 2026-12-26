@@ -27,11 +27,24 @@ export function WorkoutProfile({ shape, label }: { readonly shape: WorkoutShape;
   </span>
 }
 
+/** Twenty bars in the width of a fingertip read as a bar code. A sign keeps the rhythm with fewer repeats
+ *  in the same time; how many there really are is written next to it and drawn on the board. */
+const SIGN_REPEATS = 5
+function signBars(bars: readonly ShapeBar[]): readonly ShapeBar[] {
+  const works = bars.flatMap((bar, index) => bar.part === "work" ? [index] : [])
+  if (works.length <= SIGN_REPEATS + 1 || bars.some(bar => bar.part === "rise" || bar.part === "fall")) return bars
+  const first = works[0]!, last = works.at(-1)!, step = works[1]! - first
+  if (works.some((index, order) => index !== first + order * step)) return bars
+  const kept = bars.slice(first, first + (SIGN_REPEATS - 1) * step + 1), seconds = (part: readonly ShapeBar[]) => part.reduce((sum, bar) => sum + bar.seconds, 0)
+  const stretch = seconds(bars.slice(first, last + 1)) / seconds(kept)
+  return [...bars.slice(0, first), ...kept.map(bar => ({ ...bar, seconds: bar.seconds * stretch })), ...bars.slice(last + 1)]
+}
+
 /** The same picture as a small sign beside a name or a date. The words next to it carry the meaning. */
 export function WorkoutSign({ shape, share = 1 }: { readonly shape: WorkoutShape; readonly share?: number }) {
-  const main = shape.bars.reduce((sum, bar) => sum + (bar.part === "ready" ? 0 : bar.seconds), 0)
-  return <span className="workout-sign" aria-hidden="true" data-dense={shape.bars.filter(bar => bar.part === "work").length > 10 || undefined} style={{ "--share": share } as CSSProperties}>
-    {shape.bars.map((bar, index) => <i key={index} data-part={bar.part} data-walk={bar.walk}
+  const bars = signBars(shape.bars), main = bars.reduce((sum, bar) => sum + (bar.part === "ready" ? 0 : bar.seconds), 0)
+  return <span className="workout-sign" aria-hidden="true" data-dense={bars.filter(bar => bar.part === "work").length > 6 || undefined} style={{ "--share": share } as CSSProperties}>
+    {bars.map((bar, index) => <i key={index} data-part={bar.part} data-walk={bar.walk}
       // Getting ready may be longer than the work itself; in a sign it only frames the work.
       style={barStyle(bar, bar.part === "ready" && main > 0 ? Math.min(bar.seconds, main * .3) : bar.seconds)} />)}
   </span>
