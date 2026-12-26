@@ -4,7 +4,7 @@ import { completeDetailedPlan, openPlanChanges } from "./plan-flow"
 
 test.use({ serviceWorkers: "block" })
 
-test("missing-record journey resumes the same choices and explicitly binds a non-divisible record", async ({ page }, testInfo) => {
+test("missing-record journey resumes the same choices and explicitly binds a non-divisible record", async ({ page, context }, testInfo) => {
   const errors: string[] = []
   page.on("pageerror", error => errors.push(error.message))
   await page.clock.setFixedTime(new Date("2026-09-04T03:00:00Z"))
@@ -38,6 +38,19 @@ test("missing-record journey resumes the same choices and explicitly binds a non
   }).toBe(true)
   await expect(evidence.getByRole("button", { name: /개인 최고.*18분 31초/u })).toHaveAttribute("aria-pressed", "false")
   await expect(evidence.getByRole("button", { name: "이 기록으로 개인 페이스 적용" })).toHaveCount(0)
+  const other = await context.newPage()
+  await other.clock.setFixedTime(new Date("2026-09-04T03:00:00Z"))
+  await other.goto("/?app=1")
+  const key = "trainoracle.athlete-records.v1"
+  const stored = await other.evaluate(key => localStorage.getItem(key), key)
+  if (!stored) throw new Error("Missing saved race result")
+  await other.evaluate(key => localStorage.removeItem(key), key)
+  await expect(evidence.getByText(/이 종목의 경기 기록이 없어요/u)).toBeVisible()
+  await other.evaluate(({ key, stored }) => localStorage.setItem(key, stored), { key, stored })
+  await expect(evidence.getByRole("button", { name: /개인 최고.*18분 31초/u })).toHaveAttribute("aria-pressed", "false")
+  await expect(evidence.getByRole("button", { name: "이 기록으로 개인 페이스 적용" })).toHaveCount(0)
+  await expect(page.getByLabel("계획 시작 날짜")).toHaveValue("2026-09-10")
+  await other.close()
   await page.screenshot({ path: testInfo.outputPath("record-return.png") })
   expect(await undersizedInteractiveTargets(evidence)).toEqual([])
   await evidence.getByRole("button", { name: /개인 최고.*18분 31초/u }).click()

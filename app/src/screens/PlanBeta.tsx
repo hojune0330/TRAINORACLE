@@ -65,7 +65,7 @@ import {
 } from "./plan-beta/plan-selection"
 import type { CandidateSelection } from "./plan-beta/plan-selection"
 import { planErrorMessage } from "./plan-beta/plan-feedback"
-import { cacheConfirmedAthleteRecords } from "../domain/athlete-records"
+import { activeAthleteRecordsStorageKey, cacheConfirmedAthleteRecords } from "../domain/athlete-records"
 import { readEligibleAccountPaceRecords } from "../domain/account/eligible-account-pace-records"
 import { ACCOUNT_ATHLETE_RECORD_EVENT, readAccountAthleteRecordsState } from "../domain/account/account-athlete-record-service"
 import { InstantPlanEntryForm } from "../components/instant-plan/InstantPlanEntryForm"
@@ -638,8 +638,20 @@ function LegacyPlanBeta({
       if (current.confirmed && current.ownerId) cacheConfirmedAthleteRecords(current.records, current.ownerId)
       setAthleteRecords([...readEligibleAccountPaceRecords()])
     }
+    // Refresh the picker, never the selected pace or a plan already under review.
+    // A storage event is not an account confirmation and must not refill the cache.
+    const readChoices = () => setAthleteRecords([...readEligibleAccountPaceRecords()])
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === null || event.key === activeAthleteRecordsStorageKey()) readChoices()
+    }
+    const offOwner = onLocalJournalScopeChange(readChoices)
     window.addEventListener(ACCOUNT_ATHLETE_RECORD_EVENT, refresh)
-    return () => window.removeEventListener(ACCOUNT_ATHLETE_RECORD_EVENT, refresh)
+    window.addEventListener("storage", onStorage)
+    return () => {
+      offOwner()
+      window.removeEventListener(ACCOUNT_ATHLETE_RECORD_EVENT, refresh)
+      window.removeEventListener("storage", onStorage)
+    }
   }, [])
   const [recordsOpen, setRecordsOpen] = React.useState(false)
   const [recordReturnCount, setRecordReturnCount] = React.useState(0)
