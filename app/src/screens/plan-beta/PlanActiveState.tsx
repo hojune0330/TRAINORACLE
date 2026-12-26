@@ -40,7 +40,7 @@ import { listPermittedActivePlanEditTargets } from "../../domain/active-plan-edi
 import { prepareCurrentActivePlanEdit, applyActivePlanEdit, type ActivePlanEditSelection } from "../../domain/active-plan-edit-store"
 import { useEligibleAccountPaceRecords } from "../../hooks/useEligibleAccountPaceRecords"
 import { areCatalogPaceSourcesCurrent } from "../../domain/account/eligible-account-pace-records"
-import { LOCAL_JOURNALS_CHANGED } from "../../domain/journal-change-events"
+import { LOCAL_JOURNALS_CHANGED, watchJournalEvents } from "../../domain/journal-change-events"
 import { localJournalScopeGeneration, onLocalJournalScopeChange } from "../../domain/account/local-journal-ownership"
 import { localAccountScopeIsCurrent, localAccountScopeSnapshot } from "../../domain/account/local-account-scope"
 import type { InstantPlanUnavailableReason } from "../../domain/instant-plan-contract"
@@ -141,8 +141,8 @@ export function PlanActiveState({
       setError(null); setRetry(null); setExecutionMessage(null); refreshEditContext()
     })
     const events = [LOCAL_JOURNALS_CHANGED, "trainoracle:account-journals-changed", "storage", "focus"]
-    events.forEach(event => window.addEventListener(event, refreshEditContext))
-    return () => { unsubscribe(); events.forEach(event => window.removeEventListener(event, refreshEditContext)) }
+    const offEvents = watchJournalEvents(events, refreshEditContext)
+    return () => { unsubscribe(); offEvents() }
   }, [])
   const closeEditor = () => { setEditing(null); setEditTarget(undefined) }
   const editApplied = (next: typeof state, replaced = false) => {

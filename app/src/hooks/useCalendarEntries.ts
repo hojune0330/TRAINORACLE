@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useReducer } from "react"
 import { loadEntries, loadJournalEntriesSnapshot } from "../domain/journal-store"
 import { activeLocalAccount, localJournalScopeGeneration, onLocalJournalScopeChange } from "../domain/account/local-journal-ownership"
-import { LOCAL_JOURNALS_CHANGED } from "../domain/journal-change-events"
+import { journalStorageListener, LOCAL_JOURNALS_CHANGED } from "../domain/journal-change-events"
 import { accountJournalProjectionStatus } from "../domain/account/account-journal-projection"
 import { accountAuthState, ACCOUNT_AUTH_STATE_EVENT } from "../domain/account/account-auth-state"
 import { accountFeatureEnabled } from "../domain/account/config"
@@ -23,14 +23,15 @@ export function useCalendarSnapshot(enabled = true): CalendarSnapshot {
     const unsubscribe = onLocalJournalScopeChange(refresh)
     window.addEventListener(LOCAL_JOURNALS_CHANGED, refresh)
     window.addEventListener("trainoracle:account-journals-changed", refresh)
-    window.addEventListener("storage", refresh)
+    const storage = journalStorageListener(refresh)
+    window.addEventListener("storage", storage)
     window.addEventListener("focus", refresh)
     window.addEventListener(ACCOUNT_AUTH_STATE_EVENT, refresh)
     return () => {
       unsubscribe()
       window.removeEventListener(LOCAL_JOURNALS_CHANGED, refresh)
       window.removeEventListener("trainoracle:account-journals-changed", refresh)
-      window.removeEventListener("storage", refresh)
+      window.removeEventListener("storage", storage)
       window.removeEventListener("focus", refresh)
       window.removeEventListener(ACCOUNT_AUTH_STATE_EVENT, refresh)
     }

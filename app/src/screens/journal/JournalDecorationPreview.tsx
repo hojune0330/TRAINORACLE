@@ -21,7 +21,7 @@ import {
 import { onLocalJournalScopeChange } from "../../domain/account/local-journal-ownership"
 import { LOCAL_JOURNALS_CHANGED } from "../../domain/journal-change-events"
 import { loadEntries } from "../../domain/journal-store"
-import { JOURNAL_STORAGE_PROBE_KEY } from "../../domain/journal-local-storage"
+import { journalStorageListener } from "../../domain/journal-change-events"
 import "./journal-decoration-preview.css"
 
 function readTrustedDecorationState(): DecorationState | null {
@@ -73,7 +73,7 @@ export function useJournalDecorationSnapshot(): DecorationState | null {
   const [state, setState] = React.useState<DecorationState | null>(readTrustedDecorationState)
   React.useEffect(() => {
     const refresh = () => setState(readTrustedDecorationState())
-    const storage = (event: StorageEvent) => { if (event.key !== JOURNAL_STORAGE_PROBE_KEY) refresh() }
+    const storage = journalStorageListener(refresh)
     refresh()
     window.addEventListener("storage", storage)
     window.addEventListener(DECORATION_STATE_EVENT, refresh)
@@ -132,7 +132,7 @@ function useActiveSavedDates(): ReadonlySet<string> {
     // Reading journals probes storage writability. Echoing that internal probe
     // into another read makes two tabs continually wake each other up.
     // Keep all real keys, clear(), and same-tab/account events responsive.
-    const storage = (event: StorageEvent) => { if (event.key !== JOURNAL_STORAGE_PROBE_KEY) refresh() }
+    const storage = journalStorageListener(refresh)
     refresh()
     window.addEventListener("storage", storage)
     window.addEventListener(LOCAL_JOURNALS_CHANGED, refresh)

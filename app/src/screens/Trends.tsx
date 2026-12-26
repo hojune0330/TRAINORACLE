@@ -12,7 +12,7 @@ import { RecordStartActions } from "../components/RecordStartActions"
 import { useAthleteRecordsSnapshot } from "../hooks/useAthleteRecordsSnapshot"
 import { paceClock, paceEventLabel } from "../domain/pace-tools"
 import { athleteRecordAuthorityCopy } from "../domain/athlete-record-display"
-import { LOCAL_JOURNALS_CHANGED } from "../domain/journal-change-events"
+import { journalStorageListener, LOCAL_JOURNALS_CHANGED } from "../domain/journal-change-events"
 import { onLocalJournalScopeChange } from "../domain/account/local-journal-ownership"
 import { useLocalToday } from "../hooks/useLocalToday"
 import { ImportedRecordPreview } from "./trends/ImportedRecordPreview"
@@ -104,17 +104,18 @@ export function Trends({ onBack, onWriteLog, onOpenImport, onOpenRecords, onWrit
   const [entryRevision, setEntryRevision] = React.useState(0)
   React.useEffect(() => {
     const refresh = () => setEntryRevision(value => value + 1)
+    const storage = journalStorageListener(refresh)
     const unsubscribe = onLocalJournalScopeChange(() => { refresh(); setSelectedMonth(undefined); setSelectedDay(undefined); setEvidenceExpanded(false) })
     window.addEventListener("trainoracle:account-journals-changed", refresh)
     window.addEventListener(LOCAL_JOURNALS_CHANGED, refresh)
     window.addEventListener(ACCOUNT_PLAN_EVENT, refresh)
-    window.addEventListener("storage", refresh)
+    window.addEventListener("storage", storage)
     return () => {
       unsubscribe()
       window.removeEventListener("trainoracle:account-journals-changed", refresh)
       window.removeEventListener(LOCAL_JOURNALS_CHANGED, refresh)
       window.removeEventListener(ACCOUNT_PLAN_EVENT, refresh)
-      window.removeEventListener("storage", refresh)
+    window.removeEventListener("storage", storage)
     }
   }, [])
   const entries = React.useMemo(() => loadEntries(), [entryRevision])
