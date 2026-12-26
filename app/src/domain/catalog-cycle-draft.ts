@@ -6,7 +6,7 @@ import { confirmedEffort } from "./cycle-effort"
 import { FIELD_PROVENANCE } from "./field-provenance"
 import type { JournalEntry } from "./journal-schema"
 import { parseDurationMin } from "./numeric-input"
-import { validWeekMinutes } from "./plan-week-limit"
+import { busiest, validWeekMinutes, type DayTime } from "./plan-week-limit"
 import { readArchivedOriginalPlans } from "./plan-beta-store"
 import { localAccountScopeSnapshot } from "./account/local-account-scope"
 import { currentConfirmedAccountJournalVersions } from "./account/account-journal-projection"
@@ -46,18 +46,16 @@ function editedTimeLimits(current: PlanBetaStateV3, originals: readonly PlanBeta
   return Array.from(limits.values()).sort((a, b) => a.day - b.day || a.slot.localeCompare(b.slot))
 }
 
-/** Only structured comparison rows enter the key. Private text is never retained. */
-// This is the time the athlete entered for a complete seven-day plan. A
-// missing day is not zero, a duplicate is not a second session, and a
-// calendar match is not evidence of a link to the selected plan.
+// Compare the busiest actual seven days with the same window used by the
+// planner. Never extrapolate a week from missing or merely date-matched logs.
 function loggedWeek(state: PlanBetaStateV3, response: PlanCycleResponse, entries: readonly JournalEntry[]) {
-  if (state.intake.requestedFrameLength !== 7 || state.intake.personalSchedule?.otherTrainingDates ||
+  if (state.intake.personalSchedule?.otherTrainingDates ||
     state.intake.secondSessionMode !== "SINGLE_SESSION_ONLY" || response.painReview ||
     response.rejectedLinkCount || response.duplicateCount || response.conflictCount ||
     response.historyReadIncomplete || state.activePlan.selectionActor !== "SELF") return
   const sessions = state.activePlan.sessions.filter(s => s.role !== "REST")
   if (!sessions.length || sessions.length !== response.rows.length) return
-  let milliseconds = 0
+  const days: DayTime[] = []
   for (const session of sessions) {
     const row = response.rows.find(r => r.day === session.day && r.slot === session.slot)
     if (!row || row.source !== "ACTIVE" || !confirmedEffort(row) || row.reportedChange) return
@@ -69,12 +67,15 @@ function loggedWeek(state: PlanBetaStateV3, response: PlanCycleResponse, entries
       entry.objectiveDataState === "CONFLICT" || entry.objectiveDataState === "REVIEW_REQUIRED") return
     const duration = parseDurationMin(entry.durationMin)
     if (duration === null || duration > 24 * 60) return
-    milliseconds += Math.round(duration * 60_000)
+    days.push({ day: session.day, seconds: duration * 60 })
   }
-  const minutes = Math.floor(milliseconds / 60_000)
+  const { frame } = state.activePlan
+  const length = frame.projectionLengthDays ?? Math.ceil(frame.lengthDays)
+  const minutes = Math.floor(Math.round(busiest(days, length).seconds * 1000) / 60_000)
   return validWeekMinutes(minutes) ? minutes : undefined
 }
 
+/** Only structured comparison rows enter the key. Private text is never retained. */
 export function readCatalogCycleDraftSource(predecessor: PlanBetaStateV3 | AdjustedCyclePredecessor,
   adjustedEvidence?: AdjustedCycleEvidence): {
   readonly response: PlanCycleResponse

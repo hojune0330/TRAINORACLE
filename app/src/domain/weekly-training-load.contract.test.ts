@@ -121,6 +121,26 @@ it("uses confirmed minutes once, rechecks corrections and carries the accepted l
   expect(busiestWeek(saved.activePlan.sessions, 7)).toBeLessThanOrEqual(115 * 60)
 })
 
+it.each([9, 10] as const)("uses the busiest fully recorded seven days of a %s-day plan without inflating a week", async length => {
+  const choices = { trainingFocus: "BASE_INTENT", availableDayCount: 5, requestedFrameLength: length } as const
+  const first = await save(draft(choices))
+  vi.setSystemTime(new Date("2027-01-" + (4 + length) + "T03:00:00Z"))
+  const rows = linkedEvidence(first, 3, "2027-01-" + (3 + length) + "T12:00:00Z", "EASY")
+    .map((r, i) => ({ ...r, durationMin: String(i === 0 ? 20 : 37),
+      fieldProvenance: { ...r.fieldProvenance, durationMin: { provenance: FIELD_PROVENANCE.explicit } } }))
+  const peaks = Array.from({ length: length - 6 }, (_, offset) => rows
+    .filter(r => Number(r.date.slice(-2)) >= 4 + offset && Number(r.date.slice(-2)) <= 10 + offset)
+    .reduce((sum, r) => sum + Number(r.durationMin), 0))
+  const limit = Math.max(...peaks)
+  expect(limit).toBeLessThan(rows.reduce((sum, r) => sum + Number(r.durationMin), 0))
+  localStorage.setItem(JOURNAL_STORAGE_KEY, JSON.stringify(rows))
+  const next = draft({ ...choices, startDate: todayISO() }, first)
+  expect(next.cycleSummary?.weekMinutes).toEqual(limit)
+  expect(weekLimit(next.generated)).toBeUndefined()
+  localStorage.setItem(JOURNAL_STORAGE_KEY, JSON.stringify(rows.slice(1)))
+  expect(readCatalogCycleDraftSource(first)?.weekMinutes).toBeUndefined()
+})
+
 it("only offers a real shorter run for repeated difficulty with the same easy workout, never on one report", async () => {
   const first = await save(draft({ trainingFocus: "BASE_INTENT", availableDayCount: 3 }))
   const at = "2027-01-10T12:00:00Z"

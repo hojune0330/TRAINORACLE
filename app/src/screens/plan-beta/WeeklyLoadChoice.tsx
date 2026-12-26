@@ -24,7 +24,7 @@ export function WeeklyLoadChoice({ plan, intake, start, previous, onApply }: {
   return <details className="plan-candidate-disclosure plan-load" open={previous && previous * 60 < maximum ? true : undefined}>
     <summary>{current ? "7일 최대 " + current + "분" : previous ? "지난 훈련 시간에 맞추기" : "일주일 훈련 시간 맞추기"}</summary>
     <div className="plan-load__ask">
-      <p>{previous ? "지난 계획에 직접 기록한 시간은 " + previous + "분이에요. " : ""}
+      <p>{previous ? "지난 계획에서 가장 많이 뛴 7일은 " + previous + "분이에요. " : ""}
         이번 계획은 {intake.requestedFrameLength > 7 ? "가장 긴 7일이 " : "7일에 "}최대 {duration(maximum)}이에요.</p>
       <div className="plan-load__minutes">
         <label>7일 합계 <input inputMode="numeric" value={value} maxLength={5}

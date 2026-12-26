@@ -320,6 +320,50 @@ test("an experienced runner may opt in to a single long day without changing the
   expect(new Date(Date.parse(startDate!) + (days[0]!.day - 1) * 86400000).getUTCDate()).toBe(date)
 })
 
+test("a runner can preview a weekly budget and reopen the reduced schedule without losing training days", async ({ page }) => {
+  test.setTimeout(90000)
+  page.setDefaultTimeout(12000)
+  await openTraining(page, 1)
+  await enterPlanWithoutRecord(page, "10000")
+  for (const name of [/빠른 훈련과 쉬운 훈련/u, /^5일/u, /통증은 없고 몸 상태는 평소와 같아요/u]) {
+    await page.getByRole("button", { name }).press("Enter")
+  }
+  await openPlanChanges(page)
+  await page.getByText("일주일 훈련 시간 맞추기", { exact: true }).click()
+  const field = page.getByRole("textbox", { name: /7일 합계/u })
+  const budget = page.locator("details.plan-load").filter({ has: field })
+  const initial = (await budget.locator("p").first().innerText()).match(/최대 (\d+)분/u)
+  expect(initial).toBeTruthy()
+  const minutes = Number(initial![1]) - 5
+  await field.fill("5")
+  await budget.getByRole("button", { name: "비교", exact: true }).click()
+  await expect(budget.getByRole("status")).toContainText("맞출 수 없어요")
+  await field.fill(String(minutes))
+  await budget.getByRole("button", { name: "비교", exact: true }).click()
+  const confirm = budget.getByRole("button", { name: /계획으로 바꾸기/u })
+  await expect(confirm).toBeVisible()
+  expect(await read(page)).toBeNull()
+  await confirm.click()
+  await openPlanChanges(page)
+  await expect(page.getByText("7일 최대 " + minutes + "분", { exact: true })).toBeVisible()
+  expect(await read(page)).toBeNull()
+  await page.getByRole("button", { name: "이 일정으로 시작", exact: true }).click()
+  await expect(page.locator(".active-plan")).toBeVisible()
+  await openTraining(page, 1)
+  await expect(page.locator(".active-plan")).toBeVisible()
+  const saved = await read(page)
+  const days = saved.activePlan.sessions.filter(s => s.role !== "REST")
+  expect(days).toHaveLength(5)
+  expect(days.filter(s => s.role === "QUALITY")).toHaveLength(2)
+  expect(saved.intake.requestedFrameLength).toBe(9)
+  for (const start of [1, 2, 3]) {
+    const actual = days.filter(s => s.day >= start && s.day < start + 7)
+      .reduce((sum, s) => sum + (s.prescription.kind === "RPE_TIME_RANGE"
+        ? Math.round(60 * s.prescription.durationMinutes.maximum) : Infinity), 0)
+    expect(actual).toBeLessThanOrEqual(60 * minutes)
+  }
+})
+
 test("a third hard day opens only for a runner who already trains that way", async ({ page }) => {
   test.setTimeout(90000)
   await openTraining(page, 1)
