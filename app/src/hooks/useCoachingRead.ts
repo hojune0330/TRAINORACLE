@@ -11,6 +11,12 @@ export function useCoachingRead() {
   return useSyncExternalStore(subscribeCoachAccess, allowed, () => false)
 }
 
+// A pending session or a failed permission check is not a guest.
+export const isHostedCoachGuest = () => accountFeatureEnabled() && accountAuthState() === "GUEST"
+export function useHostedCoachGuest() {
+  return useSyncExternalStore(subscribeCoachAccess, isHostedCoachGuest, () => false)
+}
+
 // Distinguish permission to request the user's own history from a complete
 // snapshot usable for a decision. A failed request must remain retryable.
 export const canRequestCoachHistory = () => accountFeatureEnabled()

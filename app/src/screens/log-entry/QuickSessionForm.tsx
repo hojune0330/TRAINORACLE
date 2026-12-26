@@ -2,7 +2,7 @@ import React from "react"
 import { JournalWritingDecorationPreview } from "../journal/JournalDecorationPreview"
 import { QuickPlanChoice, useQuickPlanChoice } from "./QuickPlanChoice"
 import { captureCoachScope } from "../../domain/coach-scope"
-import { useCoachingRead } from "../../hooks/useCoachingRead"
+import { isHostedCoachGuest, useCoachingRead, useHostedCoachGuest } from "../../hooks/useCoachingRead"
 import { SavedPlanFeedback } from "./SavedPlanFeedback"
 import { FormInputDraftBoundary, useFormInputDraft, useRecoveredFormInput } from "./useFormInputDraft"
 import { InfoDisclosure } from "../../components/InfoDisclosure"
@@ -166,6 +166,7 @@ function QuickSessionFormEditor({
   targetDate,
   initialEntry,
   plannedSessionLink,
+  onPlanLogin,
   onChoosePlan,
   choiceCurrent,
 }: {
@@ -178,6 +179,7 @@ function QuickSessionFormEditor({
   readonly targetDate?: string
   readonly initialEntry?: PostSessionEntry
   readonly plannedSessionLink?: PlannedSessionLink
+  readonly onPlanLogin?: (() => void) | undefined
   readonly onChoosePlan?: ((value?: PlannedSessionLink) => void) | undefined
   readonly choiceCurrent?: (() => boolean) | undefined
 }) {
@@ -189,6 +191,7 @@ function QuickSessionFormEditor({
   const [savedEntry, setSavedEntry] = React.useState<PostSessionEntry | null>(initial ?? null)
   const [linkMode, setLinkMode] = React.useState<"selected" | "blocked" | "separate">("selected")
   const readable = useCoachingRead()
+  const guest = useHostedCoachGuest()
   const pendingLink = !savedEntry && linkMode !== "separate" ? plannedSessionLink : undefined
   const linkCurrent = () => choiceCurrent ? choiceCurrent() : captureCoachScope() !== null
   const blocked = !!pendingLink && (linkMode === "blocked" || !readable || !linkCurrent())
@@ -618,8 +621,36 @@ function QuickSessionFormEditor({
 
   const question = ["outcome", "slot", "rpe", "pain", "review"].indexOf(activeQuestion) + 1
   const rest = step === "review" && !performed(outcome)
-  const choosePlan = !blocked && linkMode !== "separate" && firstQuestion && !savedEntry && !recovered
-    && !outcome && !exerciseEditor && !hasExerciseLog(exerciseLog) && !inheritedMemo.text ? onChoosePlan : undefined
+  const fresh = firstQuestion && !savedEntry && !recovered && !outcome && !exerciseEditor
+    && !hasExerciseLog(exerciseLog) && !inheritedMemo.text && !saving
+  const choosePlan = !blocked && linkMode !== "separate" && fresh ? onChoosePlan : undefined
+  const writeSeparate = () => {
+    if (!draft.current()) return
+    const { plannedRepetitions: _reps, plannedSegments: _segments, ...rest } = exerciseLog
+    setExerciseLog(rest)
+    plannedInputs.clear()
+    setPlanExecutionChange(null)
+    setRequestedProgress(null)
+    setLinkMode("separate")
+  }
+  if (fresh && blocked && guest && linkMode === "selected" && !choiceCurrent && onPlanLogin) {
+    return <div className="quick-log" ref={formStart}>
+      <TopBar onBack={goBack} onExit={navigation.exit}>빠르게 기록</TopBar>
+      {navigation.dialog}
+      <section className="quick-log__stage">
+        <h1>일지만 남길까요?</h1>
+        <p>계획과 비교하려면 계정에 저장한 훈련이 필요해요. 지금 계획은 로그인해도 자동으로 옮겨지지 않아요.</p>
+      </section>
+      <div className="quick-log__stage">
+        <button className="quick-log__primary" type="button" onClick={() => {
+          if (isHostedCoachGuest()) writeSeparate()
+        }}>계획과 따로 기록하기</button>
+        <button className="quick-log__secondary" type="button" onClick={() => {
+          if (draft.current() && !draft.hasChanges() && isHostedCoachGuest()) onPlanLogin()
+        }}>로그인</button>
+      </div>
+    </div>
+  }
   const progress = question > 0 && step !== "saved"
     ? <RunProgress course={rest ? "rest" : "log"} current={rest ? 2 : question} /> : null
   const effortButton = (item: typeof RPE_OPTIONS[number]) => (
@@ -634,14 +665,7 @@ function QuickSessionFormEditor({
       <FormFinalizationRecovery recovery={finalization} onBack={draft.back(onBack)} />
       {blocked && <div role="alert">
         <p>훈련 연결을 확인할 수 없어요. 따로 기록하면 계획에 연결된 구간과 반복 기록은 제외돼요.</p>
-        <button className="plan-text-action" type="button" onClick={() => {
-          const { plannedRepetitions: _reps, plannedSegments: _segments, ...rest } = exerciseLog
-          setExerciseLog(rest)
-          plannedInputs.clear()
-          setPlanExecutionChange(null)
-          setRequestedProgress(null)
-          setLinkMode("separate")
-        }}>계획과 따로 기록하기</button>
+        <button className="plan-text-action" type="button" onClick={writeSeparate}>계획과 따로 기록하기</button>
       </div>}
       {choosePlan && !planLink && <QuickPlanChoice date={date} onPick={value => {
         if (draft.current() && !draft.hasChanges()) choosePlan(value)

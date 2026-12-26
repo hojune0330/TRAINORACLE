@@ -3,6 +3,8 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest"
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react"
 import { markAccountJournalFullListConfirmed, resetAccountJournalProjection, setAccountJournalProjectionStatus } from "../../domain/account/account-journal-projection"
 import { setActiveLocalAccount } from "../../domain/account/local-journal-ownership"
+import { setAccountAuthState } from "../../domain/account/account-auth-state"
+import { createPlannedSessionLogDraft } from "../../domain/planned-session-link"
 import { rememberStorageConsentRevision } from "../../domain/account/storage-consent-revision"
 import { stateFixture } from "../../domain/plan-beta-store.test-fixture"
 import { QuickSessionForm } from "./QuickSessionForm"
@@ -51,6 +53,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup()
   setActiveLocalAccount(null)
+  setAccountAuthState("RESOLVING")
   resetAccountJournalProjection(null)
   localStorage.clear()
   vi.unstubAllEnvs()
@@ -59,6 +62,32 @@ afterEach(() => {
 
 const click = (name: string | RegExp) => fireEvent.click(screen.getByRole("button", { name }))
 const context = () => screen.queryByLabelText("기록할 훈련의 원래 계획")
+it("offers login or a separate log only to a confirmed guest, without linking the device plan", () => {
+  setActiveLocalAccount(null)
+  resetAccountJournalProjection(null)
+  setAccountAuthState("RESOLVING")
+  const onPlanLogin = vi.fn()
+  const draft = createPlannedSessionLogDraft(state, state.activePlan.sessions[0]!, state.generatedAt)!
+  render(<QuickSessionForm plannedSessionLink={draft.link} targetDate={draft.date} onPlanLogin={onPlanLogin} />)
+  expect(screen.queryByText("일지만 남길까요?")).toBeNull()
+  act(() => setAccountAuthState("FAILED"))
+  expect(screen.queryByText("일지만 남길까요?")).toBeNull()
+  act(() => setAccountAuthState("GUEST"))
+  expect(screen.getByRole("heading", { name: "일지만 남길까요?" })).toBeVisible()
+  expect(screen.queryByText("운동을 마쳤어요")).toBeNull()
+  expect(screen.queryByText("계획대로 마쳤어요")).toBeNull()
+  expect(screen.queryByText(/훈련 연결을 확인할 수 없어요/)).toBeNull()
+  click("로그인")
+  expect(onPlanLogin).toHaveBeenCalledOnce()
+  expect(save).not.toHaveBeenCalled()
+  click("계획과 따로 기록하기")
+  click("오늘은 쉬었어요")
+  click("이대로 저장")
+  expect(save).toHaveBeenCalledOnce()
+  expect(save.mock.calls[0]![0]).not.toHaveProperty("plannedSessionLink")
+  expect(service.mutate).not.toHaveBeenCalled()
+})
+
 async function select() {
   render(<QuickSessionForm targetDate={date} />)
   fireEvent.click(await screen.findByRole("button", { name: /이 훈련 일지 쓰기/ }))
