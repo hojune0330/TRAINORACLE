@@ -7,9 +7,11 @@ import { initializeCanonicalJournalFixture } from "../test/canonical-journal-fix
 import { setActiveLocalAccount } from "./account/local-journal-ownership"
 import { isoShift } from "./dates"
 import { generateGoalTrainingProgram, validateGoalTrainingProgram } from "./goal-training-program"
-import { generatePlanFromDraft, selectPlanForActivation } from "./plan-beta-flow"
+import { linkedEvidence } from "./coach-observation.test-fixture"
+import { JOURNAL_STORAGE_KEY } from "./journal-storage-keys"
+import { generatePlanFromDraft, generateReplacementPlanFromDraft, selectPlanForActivation } from "./plan-beta-flow"
 import { parsePlanBetaState, planBetaStateV3Schema, type PlanBetaIntake, type PlanBetaStateV3 } from "./plan-beta-schema"
-import { savePlanBetaState } from "./plan-beta-store"
+import { archiveAndClearActivePlan, savePlanBetaState } from "./plan-beta-store"
 import { spreadTrainingDays } from "./plan-training-days"
 
 // Plans saved before 2026-12-25 put the second hard day on the last date.
@@ -73,6 +75,49 @@ describe("hard days across consecutive plans", () => {
     expect(gaps([...dates(first), ...dates(second)])).toEqual([4, 3, 3])
     // The plan after that returns to its usual dates.
     expect(mains(await next(intake("2027-01-18", 7, every(7)), second))).toEqual([2, 6])
+  })
+
+  const restart = (state: PlanBetaStateV3, on: string, days = every(7)) => {
+    vi.setSystemTime(new Date(on + "T09:00:00Z"))
+    expect(savePlanBetaState(state).ok).toBe(true)
+    const plan = generateReplacementPlanFromDraft(intake(on, 7, days), "NO_KNOWN_RISK")
+    if (plan.kind !== "generated") throw Error(JSON.stringify(plan))
+    return plan.generated.candidates[0].sessions.filter(s => s.role === "QUALITY").map(s => s.day)
+  }
+
+  it("waits three days when today's hard session is done and the runner starts over today", async () => {
+    const first = await next(intake("2027-01-04", 7, every(7)))
+    expect(mains(first)[0]).toBe(2)
+    const done = { ...first, progress: [{ sessionDay: 2, sessionSlot: "AM" as const, state: "COMPLETED" as const }] }
+    expect(restart(done, "2027-01-05")[0]).toBe(4)
+  })
+
+  it("reads the same from the journal alone, and does not wait for a session that was not done", async () => {
+    const first = await next(intake("2027-01-04", 7, every(7)))
+    expect(restart(first, "2027-01-05")[0]).toBe(2)
+    const entry = linkedEvidence(first, 7, "2027-01-05T08:00:00Z").find(e => e.plannedSessionLink?.sessionDay === 2)!
+    localStorage.setItem(JOURNAL_STORAGE_KEY, JSON.stringify([entry]))
+    expect(restart(first, "2027-01-05")[0]).toBe(4)
+  })
+
+  it("remembers the last hard day after starting over twice", async () => {
+    const first = await next(intake("2027-01-04", 7, every(7)))
+    vi.setSystemTime(new Date("2027-01-06T03:00:00Z"))
+    expect(archiveAndClearActivePlan(first).ok).toBe(true)
+    // A plan that starts on the same day holds no hard day of its own before it.
+    const second = await next(intake("2027-01-06", 7, every(7)))
+    expect(second.intake.startDate).toBe("2027-01-06")
+    expect(restart(second, "2027-01-06")[0]).toBe(3)
+    expect(dates(first)[0]).toBe("2027-01-05")
+  })
+
+  it("asks for other dates when the only hard day of a first-only plan would come too soon", async () => {
+    const first = await next(intake("2027-01-04", 7, every(7)))
+    vi.setSystemTime(new Date("2027-01-06T03:00:00Z"))
+    expect(savePlanBetaState(first).ok).toBe(true)
+    const plan = (days: Days) => generateReplacementPlanFromDraft(intake("2027-01-06", 7, days, { firstQualityOnly: true }), "NO_KNOWN_RISK")
+    expect(plan(every(7))).toEqual({ kind: "rejected", code: "CYCLE_SCHEDULE_REVIEW" })
+    expect(plan([1, 3, 5, 7]).kind).toBe("generated")
   })
 
   it("does not wait for a hard day the athlete skipped", async () => {

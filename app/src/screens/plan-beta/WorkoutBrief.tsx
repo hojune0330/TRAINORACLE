@@ -10,10 +10,14 @@ import { catalogPicture, sessionPicture, type SessionPicture } from "../../domai
 import { EXECUTION_STOP_CUE, sessionExecutionSteps } from "./labels"
 import "./coach-brief.css"
 
+/** Two notes of the catalog are stored as codes. The runner reads them in words. */
+const CODES: Readonly<Record<string, string>> = { HIGH_OUTPUT_CONTROLLED: "짧게 빠르게, 동작이 무너지거나 속도가 떨어지면 중단", CONTROLLED_DECELERATION: "천천히 속도 줄이기" }
+
 const EFFORT = /힘든 정도\(RPE\) ([0-9]+(?:–[0-9]+)?)\/10/gu
 
 /** The reviewed wording, minus what the picture and the ruler already show. */
-function mainWording(detail: string, complete: boolean) {
+function mainWording(source: string, complete: boolean) {
+  const detail = source.replace(/\b[A-Z]+_[A-Z_]+\b/gu, code => CODES[code] ?? "")
   if (complete) return [...new Set(detail.split(" · ").map(part => part.trim()).filter(part => part && !/[0-9]|걷기|조깅/u.test(part)))].join(", ")
   const levels = new Set([...detail.matchAll(EFFORT)].map(match => match[1]))
   return detail.replace(EFFORT, levels.size > 1 ? "힘든 정도 $1" : "").replace(/끝낸 뒤 /gu, "").replace(" 실제 힘든 정도(RPE)는 따로 기록해요.", "")

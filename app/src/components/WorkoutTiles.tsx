@@ -1,4 +1,4 @@
-import { useId, useState, type ReactNode } from "react"
+import { useEffect, useId, useRef, useState, type ReactNode } from "react"
 import { Check, ChevronDown, TriangleAlert } from "lucide-react"
 import type { WorkoutShape } from "../domain/workout-shape"
 import { WorkoutSign } from "./WorkoutPicture"
@@ -28,13 +28,15 @@ export function WorkoutTiles({ label, tiles, value, onChoose, disabled, days }: 
   /** Smaller tiles for a row of dates. */
   readonly days?: boolean
 }) {
-  const id = useId(), [all, setAll] = useState(false)
+  const id = useId(), [all, setAll] = useState(false), grid = useRef<HTMLDivElement>(null)
+  // The button that opened the rest is gone, so the keyboard goes on from the first new tile.
+  useEffect(() => { if (all) grid.current?.querySelectorAll("button")[FIRST]?.focus() }, [all])
   const short = !days && !all && tiles.length > FIRST + 1
   const head = tiles.slice(0, FIRST), chosen = tiles.find(tile => tile.value === value)
   const shown = !short ? tiles : !chosen || head.includes(chosen) ? head : [chosen, ...head.slice(0, FIRST - 1)]
   return <div className="workout-tiles" data-days={days || undefined}>
     <span className="workout-tiles__label" id={id}>{label}</span>
-    <div className="workout-tiles__grid" role="group" aria-labelledby={id}>
+    <div ref={grid} className="workout-tiles__grid" role="group" aria-labelledby={id}>
       {shown.map(({ value: key, name, amount, shape, sign, said, needs }) => <button key={key} type="button" className="workout-tile" data-value={key}
         aria-pressed={key === value} disabled={disabled} onClick={() => { if (key !== value) onChoose(key) }}>
         {(sign || shape) && <span className="workout-tile__sign">{sign ?? <WorkoutSign shape={shape!} />}</span>}

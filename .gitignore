@@ -8,6 +8,9 @@
 .env.*
 !.env.example
 
+# Private coaching material used only on the owner's machine
+cases.local.json
+
 # Logs and temporary files
 *.log
 *.tmp

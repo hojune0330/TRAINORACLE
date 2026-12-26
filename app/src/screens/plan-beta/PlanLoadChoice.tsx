@@ -1,4 +1,4 @@
-import { useId, useState } from "react"
+import { useId, useRef, useState } from "react"
 import { todayISO } from "../../domain/journal-store"
 import type { LongRunOption } from "../../domain/catalog-condition-review"
 import { isoShift } from "../../domain/dates"
@@ -47,7 +47,9 @@ export function PlanLoadChoice({ startDate, mains, longRun, disabled }: {
   readonly longRun?: LongRunChoice | undefined
   readonly disabled: boolean
 }) {
-  const id = useId()
+  const id = useId(), section = useRef<HTMLElement>(null)
+  // These questions close themselves. Keep the keyboard here instead of at the top of the page.
+  const stay = () => section.current?.focus({ preventScroll: true })
   const [asking, setAsking] = useState(false)
   const [answers, setAnswers] = useState<Answers>({})
   const [refused, setRefused] = useState(false)
@@ -66,12 +68,12 @@ export function PlanLoadChoice({ startDate, mains, longRun, disabled }: {
     if (!mains || !complete) return
     const recentTraining = { ...answers, answeredOn: todayISO() } as RecentTraining
     const ready = carriesThreeHardDays(recentTraining)
-    setAsking(false); setRefused(!ready)
+    stay(); setAsking(false); setRefused(!ready)
     mains.onChange({ thirdMainDay: ready, recentTraining })
   }
   const option = picked && longRun?.options.find(o => o.day === picked.day && o.slot === picked.slot && o.pairId === picked.pairId)
   const dates = longRun?.day === undefined ? [...longRun?.options ?? []].sort((a, b) => a.day - b.day) : []
-  return <section className="plan-load" aria-label="훈련량 고르기">
+  return <section ref={section} tabIndex={-1} className="plan-load" aria-label="훈련량 고르기">
     {mains && <div className="plan-load__row">
       <h3 id={`${id}-mains`}>본운동</h3>
       <div className="app-choice-group" role="group" aria-labelledby={`${id}-mains`}>
@@ -113,8 +115,8 @@ export function PlanLoadChoice({ startDate, mains, longRun, disabled }: {
     {option && <div className="plan-load__ask" role="group" aria-label="롱런 확인">
       <p>{notationTime(option.seconds, "PLAIN")} 동안 쉬지 않고 달려요. 최근에도 이만큼 달려 봤나요?</p>
       <button type="button" className="plan-load__confirm" disabled={disabled}
-        onClick={() => { setPicked(null); longRun?.onAdd(option) }}>네, 넣을게요</button>
-      <button type="button" className="plan-text-action" onClick={() => setPicked(null)}>아직이에요</button>
+        onClick={() => { stay(); setPicked(null); longRun?.onAdd(option) }}>네, 넣을게요</button>
+      <button type="button" className="plan-text-action" onClick={() => { stay(); setPicked(null) }}>아직이에요</button>
     </div>}
   </section>
 }

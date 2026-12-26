@@ -27,11 +27,16 @@ describe("hard-day spacing across plans", () => {
     }
   })
 
-  it.each(FRAMES)("never adds or removes a hard day in a %s-day plan", frame => {
+  it.each(FRAMES)("never adds a hard day in a %s-day plan, and drops one only to keep the distance", frame => {
     for (const days of availabilities(Math.ceil(frame))) {
       const count = previousQualityDays(days, "DEVELOPING", "LT_INTENT").length
       expect(place(days, frame)).toHaveLength(count)
-      expect(place(days, frame, 3)).toHaveLength(count)
+      for (const earliest of [2, 3, 4]) {
+        const placed = place(days, frame, earliest), later = days.filter(day => day >= earliest)
+        const fits = count === 1 || later.some(start => later.some(day => day - start >= MAIN_SPACING_DAYS))
+        expect(placed, days.join()).toHaveLength(fits ? count : 1)
+        if (later.length) expect(placed[0], days.join()).toBeGreaterThanOrEqual(earliest)
+      }
     }
   })
 
@@ -55,8 +60,9 @@ describe("hard-day spacing across plans", () => {
     // No date suits both sides, so the hard day already behind wins.
     expect(place([1, 2, 4, 5, 7], 7, 3)).toEqual([4, 7])
     expect(place([1, 2, 7], 7, 3)).toEqual([7])
-    // Two hard days do not fit after day 3, so the dates stay.
-    expect(place([1, 2, 5, 7], 7, 3)).toEqual([2, 5])
+    // Two hard days do not fit after day 3, so one is left out.
+    expect(place([1, 2, 5, 7], 7, 3)).toEqual([5])
+    expect(place([1, 2, 3], 7, 4)).toEqual([3])
   })
 
   it.each(FRAMES)("keeps three days through six %s-day plans after one that ended with a hard day", frame => {

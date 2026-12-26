@@ -29,18 +29,22 @@ export const thirdMainAllowed = (intake: Calendar & Pick<Partial<PlanBetaIntake>
 const startOf = (plan: PlanBetaStateV3) => plan.intake.startDate ?? plan.generatedAt.slice(0, 10)
 
 /** Hard days that took place or are still planned before `before`. A plan ends
- * where the next one starts; skipped and rested days are not load. */
-export function hardDatesBefore(plans: readonly PlanBetaStateV3[], before: string): string[] {
-  const ordered = [...plans].filter(plan => startOf(plan) < before)
+ * where the next one starts, but a session already done on that very day is load
+ * too. Skipped and rested days are not. */
+export function hardDatesBefore(plans: readonly PlanBetaStateV3[], before: string,
+  done: (plan: PlanBetaStateV3, session: PlanBetaStateV3["activePlan"]["sessions"][number]) => boolean = () => false): string[] {
+  const ordered = [...plans].filter(plan => startOf(plan) <= before)
     .sort((a, b) => startOf(a).localeCompare(startOf(b)) || a.generatedAt.localeCompare(b.generatedAt))
   const dates = new Set<string>()
   for (const [index, plan] of ordered.entries()) {
     const following = ordered[index + 1]
     const end = following ? startOf(following) : before
-    for (const { day, slot, role } of plan.activePlan.sessions) {
-      const date = isoShift(startOf(plan), day - 1)
-      if (role === "QUALITY" && date < end && !plan.progress.some(p => p.sessionDay === day && p.sessionSlot === slot
-        && (p.state === "SKIPPED" || p.state === "RESTED"))) dates.add(date)
+    for (const session of plan.activePlan.sessions) {
+      if (session.role !== "QUALITY") continue
+      const date = isoShift(startOf(plan), session.day - 1)
+      const state = plan.progress.find(p => p.sessionDay === session.day && p.sessionSlot === session.slot)?.state
+      if (date < end ? state !== "SKIPPED" && state !== "RESTED"
+        : date === end && (state === "COMPLETED" || done(plan, session))) dates.add(date)
     }
   }
   return [...dates].sort()

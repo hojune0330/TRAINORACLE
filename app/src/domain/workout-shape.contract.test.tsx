@@ -129,15 +129,24 @@ describe("the drawn workout", () => {
   it.each([...bound])("%s says the whole main work once, in plain words", (id, session) => {
     render(<CoachSessionBrief brief={firstBriefSession([session])!} startDate="2026-10-01" />)
     const brief = screen.getByRole("region", { name: "이번 훈련" })
-    expect(brief.textContent).not.toMatch(/RPE|undefined|null|NaN|,\s*[,→)]|\(\s/u)
+    expect(brief.textContent).not.toMatch(/[A-Z]_[A-Z]|RPE|undefined|null|NaN|,\s*[,→)]|\(\s/u)
     const shape = workoutShape(stepsOf(session).steps, 7)
     // Whatever the big value cannot say must be written out under the fold.
     if (!shape.complete) expect(within(brief).getByText("본운동", { selector: "dt" }).nextElementSibling?.textContent, id).toMatch(/[0-9]/u)
     else expect(within(brief).getByRole("heading", { level: 3 })).toHaveTextContent(shape.amount!)
   })
 
+  it("leaves out no run-up, easing-off or rest", () => {
+    for (const [id, session] of bound) {
+      const { steps } = stepsOf(session), main = steps.filter(step => step.phase === "main"), shape = workoutShape(steps, 7)
+      if (main.some(step => step.kind === "BUILDUP" || step.kind === "PREPARATION")) expect(shape.complete, id).toBe(false)
+      if (main.some(step => step.kind === "RECOVERY")) expect(shape.breaks.length, id).toBeGreaterThan(0)
+    }
+  })
+
   it.each([["P-LT-B", "10분씩 2회", ["사이 1분 조깅"]], ["P-LT-C", "20분", []], ["X-VO2-09", "2, 3, 4, 3, 2분", ["사이 2분 조깅"]],
-    ["X-LT-07", "4분씩 6회", ["3회씩 2세트", "사이 45초 조깅", "세트 사이 3분 걷거나 서서 쉬기"]], ["X-LT-10", null, []]] as const)("%s leads with %s", (id, amount, breaks) => {
+    ["X-LT-07", "4분씩 6회", ["3회씩 2세트", "사이 45초 조깅", "세트 사이 3분 걷거나 서서 쉬기"]], ["X-VO2-12", "1분씩 12회", ["사이 30초~2분 조깅"]],
+    ["P-RHYTHM-TS", "1분씩 9회", ["3회씩 3세트", "사이 1분 조깅", "세트 사이 4분 조깅"]], ["X-LT-10", null, []]] as const)("%s leads with %s", (id, amount, breaks) => {
     expect(workoutShape(stepsOf(bound.get(id)!).steps, 7)).toMatchObject({ amount, breaks })
   })
 })
