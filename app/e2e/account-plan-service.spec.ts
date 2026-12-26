@@ -11,11 +11,43 @@ async function load(page: Page) {
   await page.goto("/__account_record_test__")
   await page.evaluate(async () => { const path = "/e2e/fixtures/account-plan-service.ts"; (await import(/* @vite-ignore */ path)).setup() })
 }
+async function loadAccountUi(page: Page) {
+  const origin = "http://127.0.0.1:4381"
+  const env = {
+    VITE_ACCOUNT_PUBLIC_ENABLED: "true", VITE_KILL_ACCOUNT: "false",
+    VITE_SUPABASE_URL: "https://synthetic.invalid", VITE_SUPABASE_ANON_KEY: "sb_publishable_synthetic_plan_ui_test_only",
+    VITE_PRIVACY_POLICY_URL: "https://synthetic.invalid/privacy", VITE_PRIVACY_POLICY_VERSION: "2026-11-04",
+    VITE_TERMS_OF_SERVICE_URL: "https://synthetic.invalid/terms", VITE_TERMS_OF_SERVICE_VERSION: "2026-11-04",
+  }
+  // Feed the real config resolver only on this page, not the shared Vite server.
+  await page.route(url => url.origin === origin && url.pathname === "/src/domain/account/config.ts", async route => {
+    const response = await route.fetch()
+    await route.fulfill({ response, body: `${await response.text()}\nObject.assign(import.meta.env, ${JSON.stringify(env)})` })
+  })
+  // Keep the shared record server's auth and function transport. Supply only its missing consent RPC.
+  await page.route(url => url.origin === origin && url.pathname === "/src/domain/account/supabase-client.ts"
+    && !url.searchParams.has("record-base"), route => route.fulfill({ contentType: "application/javascript", body: `
+      import { supabase as recordClient } from "/src/domain/account/supabase-client.ts?record-base"
+      export async function supabase() {
+        return { ...await recordClient(), rpc: async (name, input) => {
+          const userId = "11111111-1111-4111-8111-111111111111"
+          if (name !== "get_account_storage_consent" || input?.expected_user_id_input !== userId)
+            throw Error("Unexpected account request")
+          return { data: { userId, revision: 1, purposeVersion: "2026-10-05", healthStorage: true,
+            journalTextStorage: true, operationsReady: true, decidedAt: "2026-10-05T00:00:00.000Z",
+            liveErasedAt: null, backupStatus: null }, error: null }
+        } }
+      }
+    ` }))
+  await page.goto("/__account_record_test__")
+}
 let server: ReturnType<typeof mockRecordServer<AccountPlanDocument>>
 let collection: Awaited<ReturnType<typeof mockPlanCollectionServer>>
-test.beforeEach(async ({ context, page }) => {
+test.beforeEach(async ({ context, page }, testInfo) => {
   server = mockRecordServer<AccountPlanDocument>(); await server.install(context)
-  collection = await mockPlanCollectionServer(); await collection.install(context); await load(page)
+  collection = await mockPlanCollectionServer(); await collection.install(context)
+  if (testInfo.tags.includes("@account-ui")) await loadAccountUi(page)
+  else await load(page)
 })
 
 test("native encrypted buffer, progress and current pointer recover on a fresh device without overwriting originals", async ({ page, browser }) => {
@@ -148,7 +180,7 @@ test("partitioned native pending survives reload and reuses its exact operation 
   expect(await page.evaluate(() => window.accountCollectionHarness.service.snapshot().status)).toBe("READY")
 })
 
-test("actual PlanBeta selection, progress, archive and Home/journal projections use the account pointer", async ({ page }) => {
+test("actual PlanBeta selection, progress, archive and Home/journal projections use the account pointer", { tag: "@account-ui" }, async ({ page }) => {
   test.setTimeout(60_000)
   const errors: string[] = []; page.on("pageerror", e => errors.push(e.message))
   await page.evaluate(() => localStorage.setItem("trainoracle.plan-beta.v1", "SYNTHETIC_DEVICE_ORIGINAL"))
@@ -173,14 +205,20 @@ test("actual PlanBeta selection, progress, archive and Home/journal projections 
   await expect.poll(() => page.evaluate(() => !!window.accountPlanUi.draft())).toBe(true)
   await page.evaluate(() => window.accountPlanUi.journal())
   await page.getByText("계획과 비교", { exact: true }).click()
-  await expect(page.getByText(/이 일지와 연결된 현재 계획/u)).toBeVisible()
+  const method = page.locator(".journal-original-plan__method")
+  await expect(method.getByRole("heading", { name: "당시 계획한 훈련 방법", exact: true })).toBeVisible()
+  await expect(method.getByText("계획", { exact: true })).toBeVisible()
+  const workout = method.locator(".workout-board__title")
+  await expect(workout).toHaveText(/\S/u)
+  const activeWorkout = await workout.innerText()
   await page.evaluate(() => window.accountPlanUi.plan())
   await page.getByRole("button", { name: "현재 계획 보관", exact: true }).click()
   await page.getByRole("button", { name: "보관하고 현재 계획 끝내기", exact: true }).click()
   await expect.poll(() => page.evaluate(() => window.accountPlanUi.service.snapshot().currentPlan)).toBeNull()
   await page.evaluate(() => window.accountPlanUi.journal())
   await page.getByText("계획과 비교", { exact: true }).click()
-  await expect(page.getByText(/그때 보관한 계획/u)).toBeVisible()
+  await expect(method.getByText("그때 보관한 계획", { exact: true })).toBeVisible()
+  await expect(workout).toHaveText(activeWorkout, { useInnerText: true })
   expect(await page.evaluate(() => localStorage.getItem("trainoracle.plan-beta.v1"))).toBe("SYNTHETIC_DEVICE_ORIGINAL")
   expect(collection.calls.filter(c => c.request.action === "commit")).toHaveLength(3)
   expect(errors).toEqual([])

@@ -5,7 +5,7 @@ import { createServer, type ViteDevServer } from "vite"
 import type { AccountJournalRecord } from "../src/domain/account/account-journal-record-schema"
 import type { AccountAthleteRecordDocument } from "../src/domain/account/account-athlete-record-schema"
 import { mockPlanCollectionServer } from "./fixtures/account-plan-collection-server"
-import { closeActiveDayReader, expectActivePlanHeading, openActivePlanCards, openActiveSessionDetails } from "./active-plan-flow"
+import { closeActiveDayReader, expectActivePlanHeading, openActivePlanCards, openMemo } from "./active-plan-flow"
 import { completeQuickPlan, openPlanOptions, refinePlan, openPlanChanges } from "./plan-flow"
 
 const origin = "http://127.0.0.1:4497"
@@ -504,14 +504,23 @@ test("TCX account acknowledgement -> report -> pace plan saved/reopened -> confi
     await next.getByRole("heading", { name: "9일 훈련 계획", exact: true }).scrollIntoViewIfNeeded()
     await next.screenshot({ path: testInfo.outputPath("account-plan-reopened.png") })
     await openActivePlanCards(next)
+    const trainingDay = next.getByRole("group", { name: "훈련 날짜 선택", exact: true })
+      .getByRole("button", { name: "9월 23일 수요일 선택", exact: true })
+    await trainingDay.click()
+    await expect(trainingDay).toHaveAttribute("aria-pressed", "true")
+    const workout = next.getByRole("button", { name: "9월 23일 수요일 오전 훈련 내용 보기", exact: true })
+    await expect(workout).toBeVisible()
+    await expect(workout).toContainText(/1km씩 5회|5 × 1km/u)
     // Compact workout notation rounds to one decimal; the canonical stored
     // prescription and comparison arithmetic above/below retain 222.25 seconds.
     const displayedPrescription = /5 × 1km · 222\.3초\/1km · 5K 경기 평균 페이스/u
-    expect(await next.locator(".plan-session-metric").allTextContents()).toEqual(expect.arrayContaining([
-      expect.stringMatching(displayedPrescription),
-    ]))
-    const active = await openActiveSessionDetails(next, /1000m마다 3분 42\.3초/u)
+    await expect(workout).toHaveAccessibleDescription(displayedPrescription)
+    await workout.click()
+    const active = next.locator(".plan-day-reader[open]")
+    await expect(active.getByRole("heading", { level: 2 })).toContainText("9월 23일 수요일")
+    await openMemo(active)
     const memo = active.getByRole("article", { name: "훈련 메모 미리보기" })
+    await expect(memo).toBeVisible()
     await expect(memo).toContainText("5 × 1000m")
     await expect(memo).toContainText("1000m마다 3분 42.3초")
     await expect(memo).toContainText("2분 30초 조깅")

@@ -1,4 +1,5 @@
 import React from "react"
+import { useHostedCoachGuest } from "../../hooks/useCoachingRead"
 import {
   AlertTriangle,
   Check,
@@ -125,6 +126,7 @@ export function ActivePlan({
   readonly onEditSession?: (session: PlanSession) => void
 }) {
   const [hasPendingSuccessor, setHasPendingSuccessor] = React.useState(false)
+  const guest = useHostedCoachGuest()
   const [readerRequest, setReaderRequest] = React.useState<PlanReaderRequest>()
   const calendarEntries = useCalendarEntries()
   const today = useLocalToday()
@@ -464,6 +466,7 @@ export function ActivePlan({
             {canWrite && <button className="active-plan__journal-action" type="button" onClick={() => leave ? leave(() => onWriteSessionLog(session)) : onWriteSessionLog(session)}>
               <Pencil size={16} aria-hidden="true" />이 훈련 일지 쓰기
             </button>}
+            {canWrite && guest && <p className="plan-caption">로그인 전에는 일지만 따로 남길 수 있어요.</p>}
           </>
         }}
         renderSessionFooter={(session) => {

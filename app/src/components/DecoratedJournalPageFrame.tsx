@@ -583,6 +583,8 @@ function EditableDecorationPlacement({
               data-testid={`journal-decoration-edit-text-${index}`}
               onClick={(event) => {
                 event.stopPropagation()
+                // 연필로 편집한 뒤의 첫 탭을 편집 전 탭과 묶지 않는다.
+                lastTapRef.current = 0
                 onEditText()
               }}
             ><Pencil aria-hidden="true" size={15} /></button>

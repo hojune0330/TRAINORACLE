@@ -34,6 +34,7 @@ import type { GameLoungeNavigationState } from "./screens/treadmill/GameLounge"
 import { LogEntry } from "./screens/LogEntry"
 import { DeferredMobileScreens } from "./DeferredMobileScreens"
 import { accountFeatureEnabled } from "./domain/account/config"
+import { isHostedCoachGuest } from "./hooks/useCoachingRead"
 import { hasGarminCallback } from "./domain/account/garmin-integration"
 import { hasPendingWearableReturn } from "./domain/account/wearable-oauth-handoff"
 import { hasCorosMcpCallback } from "./domain/account/coros-mcp-integration"
@@ -354,10 +355,10 @@ export function AppShell({ multiPlanRuntime, systemStatus }: {
   const importReturnRef = React.useRef<RecordingOrigin | null>(null)
   const connectionAccountReturn = React.useRef<RecordingOrigin | null>(null)
   // The destination may survive sign-in; owner-bound drafts and reader state may not.
-  const connectionAccountRequested = React.useRef(false)
+  const accountDestination = React.useRef<"connection" | "plan" | null>(null)
   const [importMethod, setImportMethod] = React.useState<ImportMethod>("automatic")
   React.useEffect(() => {
-    if (!v.accountOpen) { connectionAccountReturn.current = null; connectionAccountRequested.current = false }
+    if (!v.accountOpen) { connectionAccountReturn.current = null; accountDestination.current = null }
   }, [v.accountOpen])
   const importReviewSession = React.useRef<ImportReviewSession>({ scope: localJournalScopeGeneration(), review: null, position: null })
   const importedListPosition = React.useRef<ReaderPosition | null>(null)
@@ -730,7 +731,7 @@ export function AppShell({ multiPlanRuntime, systemStatus }: {
     const scope = () => {
       domainVisit.current = null; domainVisits.current.clear(); pendingDomainExit.current = null; domainPopDecision.current = null; domainPositions.current.clear()
       setPublishedDock(null)
-      if (recordingOrigin.current && !connectionAccountRequested.current) { setV(INITIAL_VIEW_STATE); setUtilityView(null) }
+      if (recordingOrigin.current && !accountDestination.current) { setV(INITIAL_VIEW_STATE); setUtilityView(null) }
       recordingOrigin.current = null
       coachingDayOrigin.current = null
       trainingContentOrigin.current = null
@@ -1531,23 +1532,26 @@ export function AppShell({ multiPlanRuntime, systemStatus }: {
     setV(s => ({ ...s, tab: "home", accountOpen: true }))
     })
   }
-  const openConnectionAccount = () => runViewTransition("push", () => {
+  const openReturnAccount = (destination: "connection" | "plan") => runViewTransition("push", () => {
+    if (destination === "plan" && !isHostedCoachGuest()) return
     setAccountEntryMode("login")
     setAccountSurface(activeLocalAccount() ? "manage" : "auth")
     connectionAccountReturn.current = captureRecordingOrigin(false)
-    connectionAccountRequested.current = true
+    accountDestination.current = destination
     setUtilityView(null)
-    setV(s => ({ ...s, tab: "home", accountOpen: true, importOpen: false }))
+    setV(s => ({ ...(destination === "plan" ? viewForTab("home") : s), tab: "home", accountOpen: true, importOpen: false }))
   })
   const closeAccount = () => runViewTransition("pop", () => {
     if (runBtiLogin.current || initialAccountIntent === "run-bti") {
       closeRunBtiEntry(); setInitialAccountIntent(null)
     }
     setOracleEntry({ requested: false, invitation: null }); clearOracleInvitationReturn()
-    const origin = connectionAccountReturn.current, returnToConnection = connectionAccountRequested.current
-    connectionAccountReturn.current = null; connectionAccountRequested.current = false
+    const origin = connectionAccountReturn.current, destination = accountDestination.current ?? (initialAccountIntent === "plan" ? "plan" : null)
+    if (destination === "plan") setInitialAccountIntent(null)
+    connectionAccountReturn.current = null; accountDestination.current = null
     if (origin && origin.owner === activeLocalAccount()) { restoreRecordingOrigin(origin); return }
-    if (returnToConnection) {
+    if (destination === "plan") { setV(viewForTab("plan")); return }
+    if (destination === "connection") {
       setImportMethod("automatic"); setUtilityView(null)
       setV({ ...viewForTab("log"), importOpen: true })
       return
@@ -1575,11 +1579,18 @@ export function AppShell({ multiPlanRuntime, systemStatus }: {
       setAccountSurface(event.returnIntent === "account" ? "manage" : "data-rights")
       return
     }
-    if (event.returnIntent === "connection" || connectionAccountRequested.current) {
+    if (event.returnIntent === "plan" || accountDestination.current === "plan") {
+      // A guest plan never becomes the signed-in runner's pending log.
+      connectionAccountReturn.current = null; accountDestination.current = null
+      recordingOrigin.current = null
+      setV(viewForTab("plan"))
+      return
+    }
+    if (event.returnIntent === "connection" || accountDestination.current === "connection") {
       // Restore the original reader only for its same owner. A new owner gets
       // the connection entrance, never another owner's draft or an auto-save.
       const origin = connectionAccountReturn.current
-      connectionAccountReturn.current = null; connectionAccountRequested.current = false
+      connectionAccountReturn.current = null; accountDestination.current = null
       if (origin && origin.owner === event.userId && activeLocalAccount() === event.userId) {
         runViewTransition("replace", () => restoreRecordingOrigin(origin))
       } else openImportWithMethod("automatic")
@@ -1651,11 +1662,11 @@ export function AppShell({ multiPlanRuntime, systemStatus }: {
     )
   } else if (v.tab === "home" && v.accountOpen && accountEnabled) {
     screen = (
-      <ConnectionAccountBackBoundary enabled={connectionAccountRequested.current || Boolean(runBtiLogin.current) || initialAccountIntent === "run-bti"} onBack={closeAccount}>
+      <ConnectionAccountBackBoundary enabled={!!accountDestination.current || Boolean(runBtiLogin.current) || initialAccountIntent === "run-bti" || initialAccountIntent === "plan"} onBack={closeAccount}>
       <DeferredMobileScreens.Account
         initialAuthMode={accountEntryMode}
         surface={loungeEntryIntent().requested ? "manage" : accountSurface}
-        returnIntent={connectionAccountRequested.current ? "connection" : runBtiLogin.current ? "run-bti" : accountSurface === "manage" ? "account" : accountSurface === "data-rights" ? "data-rights" : initialAccountIntent}
+        returnIntent={accountDestination.current ?? (runBtiLogin.current ? "run-bti" : accountSurface === "manage" ? "account" : accountSurface === "data-rights" ? "data-rights" : initialAccountIntent)}
         onAdmissionReady={accountAdmissionReady}
         loungeRequested={loungeEntryIntent().requested}
         onOpenJournal={() => goTab("journal")}
@@ -1897,7 +1908,7 @@ export function AppShell({ multiPlanRuntime, systemStatus }: {
         initialMethod={importMethod}
         onMethodChange={setImportMethod}
         ownerId={activeLocalAccount()}
-        onOpenAccount={accountEnabled ? openConnectionAccount : undefined}
+        onOpenAccount={accountEnabled ? () => openReturnAccount("connection") : undefined}
         onOpenJournalRecord={openGarminJournalRecord}
         onBack={closeImport}
         onOpenLog={() => goTab("journal")}
@@ -1929,6 +1940,8 @@ export function AppShell({ multiPlanRuntime, systemStatus }: {
             ? () => runViewTransition("pop", () => setV(viewForJournalReturn(v)))
             : () => runViewTransition("pop", () => setV(s => ({ ...s, entryType: "choose" })))}
         onOpenImport={openImport}
+        onPlanLogin={accountEnabled && v.journalDraft?.plannedSessionLink && !v.journalDraft.initialEntry
+          ? () => openReturnAccount("plan") : undefined}
         onWritePlanned={v.entryType === "choose" && v.journalDraft === undefined && recordingOrigin.current && !oracleInputRef.current
           ? draft => runViewTransition("push", () => setV(current => viewForPlannedSessionDraft(current, draft))) : undefined}
         onContinueDetailed={(entry) => runViewTransition("replace", () => setV((state) => viewForJournalDraft(state, entry.date, entry)))}
