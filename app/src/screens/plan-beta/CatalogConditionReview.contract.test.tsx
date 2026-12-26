@@ -1,6 +1,7 @@
 import { initializeCanonicalJournalFixture } from "../../test/canonical-journal-fixture"
 import React from "react"
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react"
+import { chooseTile, chosenTile } from "../../test/workout-tiles"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { generatePlanFromDraft, selectPlanForActivation } from "../../domain/plan-beta-flow"
 import { parsePlanBetaState } from "../../domain/plan-beta-schema"
@@ -46,8 +47,8 @@ describe("condition review to explicit detail application", () => {
     const view = render(<PlanCandidates {...initial} />)
     fireEvent.click(screen.getByRole("button", { name: /공간 확인하고 상세 훈련 보기/u }))
     expect(screen.getByRole("region", { name: "다른 훈련으로 바꾸기" })).toBeVisible()
-    expect(screen.getByRole("combobox", { name: "바꿀 일정" })).toHaveValue(`${offer.day}:${offer.slot}`)
-    expect(screen.getByRole("combobox", { name: "훈련 구성" })).toHaveValue(offer.catalogId)
+    expect(chosenTile("바꿀 날")).toBe(`${offer.day}:${offer.slot}`)
+    expect(chosenTile("훈련")).toBe(offer.catalogId)
     expect(screen.getByRole("checkbox", { name: spaceLabel })).not.toBeChecked()
     expect(screen.getByRole("button", { name: "이 구성으로 바꾸기" })).toBeDisabled()
     expect(screen.queryByRole("spinbutton")).toBeNull()
@@ -188,7 +189,7 @@ describe("condition review to explicit detail application", () => {
     const initial = { generated: source.generated, intake: source.intake, records: [], onChange, startDate: "2026-10-02" }
     const view = render(<CatalogWorkoutPicker {...initial} />)
     fireEvent.click(screen.getByText("다른 훈련으로 바꾸기", { exact: true }))
-    fireEvent.change(screen.getByRole("combobox", { name: "훈련 구성" }), { target: { value: "P-ATP-A" } })
+    chooseTile("훈련", "P-ATP-A")
     const time = screen.getByRole("spinbutton")
     fireEvent.change(time, { target: { value: "7.25" } })
     fireEvent.click(screen.getByRole("checkbox", { name: spaceLabel }))
@@ -272,7 +273,7 @@ describe("condition review to explicit detail application", () => {
     const source = fixture()
     render(<CatalogWorkoutPicker generated={source.generated} intake={source.intake} records={[]} onChange={vi.fn()} startDate="2026-10-02" />)
     fireEvent.click(screen.getByText("다른 훈련으로 바꾸기", { exact: true }))
-    fireEvent.change(screen.getByRole("combobox", { name: "훈련 구성" }), { target: { value: "P-ATP-A" } })
+    chooseTile("훈련", "P-ATP-A")
     fireEvent.change(screen.getByRole("spinbutton"), { target: { value: "7.25" } })
     fireEvent.click(screen.getByRole("checkbox", { name: spaceLabel }))
     expect(screen.getByRole("button", { name: "이 구성으로 바꾸기" })).toBeEnabled()

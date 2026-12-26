@@ -2,7 +2,7 @@ import React from "react"
 import { unresolvedPlanMains } from "../../domain/plan-main-readiness"
 import { formatPaceSeconds } from "@impl/prescription/record-pace"
 import { InitialRecordPaceOffer } from "./InitialRecordPaceOffer"
-import { ArrowLeft, CalendarDays, BookOpen, SlidersHorizontal, ShieldCheck, X } from "lucide-react"
+import { ArrowLeft, CalendarDays, BookOpen, Check, Gauge, SlidersHorizontal, ShieldCheck, Target, X } from "lucide-react"
 import type {
   PlanGenerationSuccess,
 } from "@impl/plan-generator/types"
@@ -15,18 +15,14 @@ import type { PlanAthleteEvidence } from "../../domain/plan-beta-flow"
 import type { AthleteRecord } from "../../domain/athlete-records"
 import type { CandidatePrescriptionBinding } from "../../domain/plan-candidate-prescription"
 import { deriveRecordCurrentness } from "../../domain/pace-target-evidence"
-import {
-  candidateDurationSummary,
-  candidateLabel,
-  candidateSharedSessionSummary,
-  ENERGY_INTENT_LABELS,
-} from "./labels"
-import { EasyTrainingTimes } from "./EasyTrainingTimes"
 import { DIVISION_LABELS } from "./plan-intake-meta"
 import { CandidateSection } from "./CandidateSection"
+import { PlanStrip, longestSession } from "../../components/WorkoutPicture"
+import { courseDateLabel, planCourseDays } from "./PlanCourseMap"
 import { PlanSchedulePreview } from "./PlanSchedulePreview"
 import type { CandidateSelection } from "./plan-selection"
 import { PaceEvidenceFlow } from "./PaceEvidenceFlow"
+import { RecordQuestion } from "./RecordQuestion"
 import { RacePlacementNotice } from "./RacePlacementNotice"
 import { comparePlanMainWork } from "../../domain/plan-main-comparison"
 import { MainWorkComparison } from "./MainWorkComparison"
@@ -51,6 +47,10 @@ import { describeProposal, explainScheduleProblem, reviewPlanFit } from "../../d
 import { CatalogScheduleReview } from "./CatalogScheduleReview"
 import { CatalogCycleSummary } from "./CatalogCycleSummary"
 import { CoachMethodChoice, type CoachChoice } from "./CoachMethodChoice"
+import { PlanLoadChoice, type MainCountChoice } from "./PlanLoadChoice"
+import { addLongRun, withoutLongRun } from "../../domain/long-run-plan"
+import { isLongRun } from "../../domain/long-run"
+import type { ThirdMainDecision } from "../../domain/third-main"
 import { CoachSessionBrief, firstBriefSession } from "./CoachSessionBrief"
 import { previewShorterEasyDays } from "../../domain/coach-method"
 import { notationTime } from "../../domain/workout-notation"
@@ -86,6 +86,7 @@ export function PlanCandidates({
   comparisonRecordId,
   prescriptionBinding,
   recordConfirmationPending,
+  onUseRecord,
   onSelectRecord,
   onCompareRecord,
   onConfirmRecord,
@@ -101,6 +102,7 @@ export function PlanCandidates({
   recordReturnCount,
   targetRaceDate,
   onRefine,
+  onAddRecordDate,
   onBack,
   onSelect,
   adjustmentActions = {},
@@ -113,6 +115,7 @@ export function PlanCandidates({
   cycleSummary = null,
   onRebuildCycle,
   coachChoice,
+  loadChoice,
   onReviewSchedule,
   onCloseDraft,
   initialMain,
@@ -130,6 +133,8 @@ export function PlanCandidates({
   readonly comparisonRecordId: string | null
   readonly prescriptionBinding: Omit<CandidatePrescriptionBinding, "generated">
   readonly recordConfirmationPending: boolean
+  /** Chooses a record and confirms it in one explicit answer. */
+  readonly onUseRecord?: (recordId: string) => void
   readonly onSelectRecord: (recordId: string) => void
   readonly onCompareRecord: (recordId: string | null) => void
   readonly onConfirmRecord: () => void
@@ -146,6 +151,8 @@ export function PlanCandidates({
   readonly targetRaceDate?: string
   /** 결과 화면에서 항목 하나를 열어 다듬기. 없으면 다듬기 패널을 숨긴다. */
   readonly onRefine?: (step: IntakeStep) => void
+  /** Reopens the record entry at its date. Offered only for a record that has none. */
+  readonly onAddRecordDate?: (() => void) | undefined
   readonly onBack: () => void
   readonly onSelect: (selection: CandidateSelection) => void
   readonly adjustmentActions?: Readonly<Record<string, (() => void) | undefined>>
@@ -158,6 +165,13 @@ export function PlanCandidates({
   readonly cycleSummary?: CatalogCycleSuccessorSummary | null
   readonly onRebuildCycle?: () => void
   readonly coachChoice?: CoachChoice | undefined
+  /** Hard days per plan and the long run. Absent while something else decides them. */
+  readonly loadChoice?: {
+    readonly earliestLongRun: number
+    readonly onLongRunChange: (next: PlanGenerationSuccess) => void
+    readonly thirdMain?: ThirdMainDecision | undefined
+    readonly onMainCountChange?: MainCountChoice["onChange"]
+  } | undefined
   readonly onReviewSchedule?: (() => void) | undefined
   readonly onCloseDraft?: (() => void) | undefined
   readonly initialMain?: InitialMainCandidateReview
@@ -304,14 +318,49 @@ export function PlanCandidates({
   const projection = projectInstantRecommendation(selectedCandidate, startDate)
   const reason = projection && !scheduleMessage && describeProposal(selectedCandidate, fit, startDate)
   const recommendation = projection && reason ? { ...projection, reason } : projection
-  const brief = canSelect && !saveError ? firstBriefSession(visibleDefaultSessions) : undefined
+  // The plan already uses the record that was just entered. Only its confirmation is left.
+  const awaitingRecord = recordConfirmationPending && prescriptionBinding.kind === "bound"
+    && selectedCandidate.sessions.every(({ prescription: p }) => p.kind !== "PACE_TARGET" || p.selectedAnchor?.performanceSeconds === selectedRecord?.performanceSeconds)
+    && !scheduleMessage && unresolvedMains.length === 0 && hasValidStartDate && !detailedEvidencePending && !targetDraftPending && !methodDraftPending && !catalogDraftPending
+    && !initialMainPending && !initialApplying && !selectionUnavailable && unreviewedConditions.length === 0
+  // Only a goal was given. The runner decides whether to train by feel or at that goal's speed.
+  const goalRecord = detailedEvidencePending && !recordConfirmationPending && selectedRecordId === null && instantEntry?.kind === "GOAL_ONLY"
+    && !scheduleMessage && hasValidStartDate && !targetDraftPending && !methodDraftPending && !catalogDraftPending
+    && !initialMainPending && !initialApplying && !selectionUnavailable && unreviewedConditions.length === 0
+    ? athleteRecords.find(record => record.purpose === "RACE_GOAL" && record.eventDistanceM === instantEntry.eventDistanceM
+      && record.performanceSeconds === instantEntry.performanceSeconds) : undefined
+  const settleRecord = (use: () => void) => { confirmationRequested.current = true; use() }
+  const recordQuestion = saveError ? undefined : awaitingRecord && selectedRecord
+    ? <RecordQuestion record={selectedRecord} answers={[
+      { label: selectedRecord.purpose === "RACE_GOAL" ? "이 목표가 맞아요" : "이 기록이 맞아요", icon: Check, onClick: () => settleRecord(onConfirmRecord) },
+      { label: "다른 기록", onClick: () => reveal("record") }]} />
+    : goalRecord && onChangeMethod && onUseRecord ? <RecordQuestion record={goalRecord} answers={[
+      { label: "힘든 정도로 연습", icon: Gauge, onClick: () => settleRecord(() => onChangeMethod(null)) },
+      { label: "목표 속도로 연습", icon: Target, onClick: () => settleRecord(() => onUseRecord(goalRecord.id)) }]} /> : undefined
+  const brief = (canSelect || awaitingRecord) && !saveError ? firstBriefSession(visibleDefaultSessions) : undefined
   const overview = recommendation && <PlanCandidateOverview compact recommendation={recommendation}
     candidate={selectedCandidate} startDate={startDate} />
   const instantAdjustment = recommendation === null ? undefined : adjustmentActions[recommendation.id]
+  const frameDays = Math.ceil(selectedCandidate.frame.projectionLengthDays ?? selectedCandidate.frame.lengthDays)
+  // The whole plan in one row, so nobody starts a schedule they have not seen.
+  const strip = <PlanStrip sessions={visibleDefaultSessions} longest={longestSession(visibleDefaultSessions)}
+    days={planCourseDays(visibleDefaultSessions, frameDays, startDate)
+      .map(day => ({ day: day.day, name: courseDateLabel(day), label: String(day.date === null ? day.day : Number(day.date.slice(8))) }))} />
   const conditionContext = JSON.stringify([intake, startDate, accountScope])
-  const showLongRun = !!coachChoice && !!onCatalogChange && !instantAdjustment && !saveError && canSelect && canRevise && !dateMismatch
-  const longRuns = React.useMemo(() => showLongRun ? longRunOptions(generated, intake, selectedCandidate.kind) : [],
-    [showLongRun, generated, intake, selectedCandidate.kind])
+  const showLoad = !!loadChoice && !instantAdjustment && !saveError && canSelect && canRevise && !dateMismatch
+  const earliestLongRun = loadChoice?.earliestLongRun ?? 1
+  const longRunDay = visibleDefaultSessions.find(isLongRun)?.day
+  const longRuns = React.useMemo(() => {
+    if (!showLoad) return []
+    const options = longRunOptions(generated, intake, selectedCandidate.kind, earliestLongRun)
+    // Best days first. Next to hard days only a few make sense.
+    return generated.candidates[0].sessions.some(s => s.role === "QUALITY") ? options.slice(0, 3) : options
+  }, [showLoad, generated, intake, selectedCandidate.kind, earliestLongRun])
+  const withoutLong = React.useMemo(() => showLoad && longRunDay !== undefined ? withoutLongRun(generated) : null,
+    [showLoad, longRunDay, generated])
+  const changeLongRun = (next: PlanGenerationSuccess | null) => {
+    if (next && showLoad && localAccountScopeIsCurrent(accountScope)) loadChoice?.onLongRunChange(next)
+  }
   const conditionReview = React.useMemo(() => !initialMainActive && onCatalogChange && instantAdjustment === undefined && reviewedConditionContext !== conditionContext && unreviewedConditions.length === 0
     ? findCatalogConditionReview(generated, intake) : null, [initialMainActive, generated, intake, onCatalogChange, instantAdjustment, reviewedConditionContext, conditionContext, unreviewedConditions.length])
   const detailedOptions = workoutOpened || intake.selectedDetailedTemplateRef !== null
@@ -420,7 +469,7 @@ export function PlanCandidates({
       </fieldset>
     </section>
     <section id={`${purposeId}-basis`} hidden={visiblePurpose !== "basis"} aria-labelledby={`${purposeId}-basis-entry`}>
-      <h2>추천 근거</h2>
+      <h2 className="sr-only">추천 근거</h2>
       {instantEntry?.kind === "GOAL_ONLY" && <dl className="instant-plan__summary"><div>
         <dt>내 목표</dt><dd>{instantEntry.eventDistanceM}m {formatRecordTime(instantEntry.performanceSeconds)} · 목표 기록이며 현재 실력을 뜻하지 않아요.</dd>
       </div></dl>}
@@ -472,8 +521,7 @@ export function PlanCandidates({
     {generated.racePlacement.kind !== "NO_TARGET_RACE" && <RacePlacementNotice state={generated.racePlacement} />}
     <CandidateComparison candidates={generated.candidates} />
     <div ref={optionsRef} tabIndex={-1} role="region" aria-label="다른 계획 비교" className="plan-candidate-list">
-      <h2>비교할 계획을 고르고 일정을 확인해요</h2>
-      {generated.candidates.map(candidate => <CandidateSection key={candidate.kind} candidate={candidate}
+      {generated.candidates.map(candidate => <CandidateSection key={candidate.kind} candidate={candidate} longest={longestSession(generated.candidates.flatMap(c => c.sessions))}
         startDate={startDate} detailedTargets={intake.selectedDetailedTemplateRef === null ? [] : listDetailedSessionTargets(generated)}
         detailedTarget={candidateSessionTargets[candidate.kind] ?? detailedSessionTarget}
         onChangeSessionTarget={onChangeCandidateSessionTarget === undefined ? undefined : target => onChangeCandidateSessionTarget(candidate.kind, target)}
@@ -509,15 +557,17 @@ export function PlanCandidates({
         <p className="instant-plan__hint">{fit.choice.message.replace("다른 안은", "이 안은")}</p>}
       {!recommendation && scheduleMessage && <p role="alert">{scheduleMessage}</p>}
       {instantEntry?.kind === "CURRENT_RECORD" && intake.selectedDetailedTemplateRef === null
-        && selectedRecord && deriveRecordCurrentness(selectedRecord, new Date()) !== "CURRENT" && (
+        && selectedRecord && deriveRecordCurrentness(selectedRecord, new Date()) !== "CURRENT" && (<>
         <p className="plan-copy" role="status">
-          {selectedRecord.achievedOn === null ? "기록 날짜가 없어" : "현재 페이스 기준으로 쓰기에는 오래된 기록이라"}
-          {" 이 기록으로는 개인 페이스를 적용하지 않았어요. 입력한 기록은 보관하고, 시간·힘든 정도 기준 계획으로 시작할 수 있어요."}
+          {selectedRecord.achievedOn === null ? "기록 날짜가 없어 개인 페이스는 넣지 않았어요."
+            : "오래된 기록이라 개인 페이스는 넣지 않았어요. 기록은 보관해요."}
         </p>
-      )}
+        {selectedRecord.achievedOn === null && onAddRecordDate && canRevise && <button type="button"
+          className="plan-text-action plan-record-date" onClick={onAddRecordDate}><CalendarDays size={18} aria-hidden="true" />기록 날짜 넣기</button>}
+      </>)}
       {recommendation && <InstantPlanRecommendationView recommendation={recommendation}
         showSupportingDetails={false}
-        moreOpen={moreOpen || needsReview}
+        moreOpen={moreOpen || needsReview && !recordQuestion}
         onMoreToggle={setMoreOpen}
         calendar={<PlanSchedulePreview
           presentation="prescription-calendar"
@@ -530,17 +580,14 @@ export function PlanCandidates({
           allowMemoExport={false}
           timelineHeading="전체 훈련표"
         />}
-        executionSummary={brief ? <CoachSessionBrief brief={brief} recommendation={recommendation}
-          startDate={startDate} schedule={overview}>
-          {cycleSummary && !cycleSummary.painReview && !cycleSummary.reviewCount &&
-            <CatalogCycleSummary summary={cycleSummary} startDate={startDate} embedded />}
-        </CoachSessionBrief> : <details className="instant-plan__disclosure" key={recommendation.id + startDate}>
+        executionSummary={<>{brief ? <CoachSessionBrief brief={brief} startDate={startDate}
+          cycleSummary={cycleSummary?.painReview || cycleSummary?.reviewCount ? null : cycleSummary} /> : <details className="instant-plan__disclosure" key={recommendation.id + startDate}>
           <summary>{canSelect && !saveError ? workoutSummary ?? recommendation.title : "훈련 자세히"}</summary>
           <p>{recommendation.periodLabel}, {recommendation.sessionCount}회</p>
           {overview}
           {!scheduleMessage && cycleSummary && !cycleSummary.painReview && !cycleSummary.reviewCount &&
-            <CatalogCycleSummary summary={cycleSummary} startDate={startDate} embedded />}
-        </details>}
+            <CatalogCycleSummary summary={cycleSummary} startDate={startDate} />}
+        </details>}{strip}</>}
         periodInSummary
         methodChoice={!instantAdjustment && !saveError && <>
           {onReviewSchedule && !scheduleMessage && intake.personalSchedule?.days.some(d => d.maxMinutes === undefined) &&
@@ -550,12 +597,13 @@ export function PlanCandidates({
             choice={{ ...(selectedCandidate === generated.candidates[0] && coachChoice),
               onChoose: method => coachChoice.onChoose(method, selectedCandidate) }}
             intake={intake} conflict={!!scheduleMessage && issue?.kind === "TIME" && !dateMismatch}
-            longRun={{ startDate, options: longRuns, onSelect: option => {
-              setConditionRequest(previous => ({ ...option, startDate, accountScope, revision: (previous?.revision ?? 0) + 1 }))
-              reveal("catalog")
-            } }}
             disabled={!canRevise || !canReviewConfiguration || !!dateMismatch} />}
         </>}
+        choices={showLoad && loadChoice && <PlanLoadChoice key={accountScope} startDate={startDate} disabled={!canReviewConfiguration}
+            mains={loadChoice.onMainCountChange && { onChange: loadChoice.onMainCountChange, decision: loadChoice.thirdMain,
+              answers: intake.recentTraining, count: visibleDefaultSessions.filter(s => s.role === "QUALITY").length }}
+            longRun={{ day: longRunDay, options: longRuns, onAdd: option => changeLongRun(addLongRun(generated, intake, option, earliestLongRun)),
+              onRemove: withoutLong ? () => changeLongRun(withoutLong) : undefined }} />}
         afterStart={<>
           {onCatalogChange && intake.selectedDetailedTemplateRef === null && <InitialRecordPaceOffer
             generated={generated} records={athleteRecords} disabled={!canRevise || recordConfirmationPending || catalogDraftPending || initialMainPending || methodDraftPending || targetDraftPending}
@@ -599,6 +647,7 @@ export function PlanCandidates({
             ? isRealStartDate ? "시작 날짜가 지났어요. 일정·운동 시간에서 오늘 또는 이후 날짜를 다시 골라 주세요."
               : "일정·운동 시간에서 시작 날짜를 골라 주세요."
             : "훈련 조절에서 기준 기록이나 변경한 내용을 확인해 주세요." } : { kind: "READY" }}
+        question={recordQuestion}
         startLabel={instantAdjustment ? "처방 훈련 확인" : "이 일정으로 시작"}
         onStart={() => {
           if (!canSelect || !localAccountScopeIsCurrent(accountScope)) return
@@ -629,7 +678,7 @@ export function PlanCandidates({
           reveal("catalog")
         } : undefined}
         anchorLabel={prescriptionBinding.kind === "bound" && selectedRecord
-          ? `${selectedEventLabel} ${formatRecordTime(selectedRecord.performanceSeconds)}` : undefined}
+          ? `${selectedEventLabel} ${formatRecordTime(selectedRecord.performanceSeconds)}${selectedRecord.purpose === "RACE_GOAL" ? " (목표)" : ""}` : undefined}
         goalLabel={instantEntry?.kind === "GOAL_ONLY" ? `${instantEntry.eventDistanceM}m ${formatRecordTime(instantEntry.performanceSeconds)}` : undefined}
       />}
       {!recommendation && <>
@@ -647,50 +696,29 @@ export function PlanCandidates({
   )
 }
 
+/** The verified main workouts are the very same ones, on the same days. */
+function sameMainWork(candidates: PlanGenerationSuccess["candidates"]) {
+  const [a, b] = candidates.map(({ sessions }) => sessions.filter(session => session.role === "QUALITY")
+    .map(({ day, slot, prescription }) => prescription.kind === "RPE_TIME_RANGE" && prescription.catalogWorkout
+      ? `${day}:${slot}:${prescription.catalogWorkout.calculationFingerprint}` : null))
+  return !!a?.length && a.every(value => value !== null) && a.join() === b?.join()
+}
+
 function CandidateComparison({
   candidates,
 }: {
   readonly candidates: PlanGenerationSuccess["candidates"]
 }) {
-  const sharedCandidate = candidates[0]
-  const selectedIntentLabel = ENERGY_INTENT_LABELS[sharedCandidate.selectedEnergyIntent].title
   const comparison = comparePlanMainWork(candidates[0], candidates[1])
 
   return (
     <section className="plan-candidate-comparison" aria-label="두 계획 핵심 비교">
-      <h2>운동 시간을 비교하고 골라요</h2>
       <p className="plan-candidate-comparison__intro">
-        {comparison.easyDurationOnly
-          ? "일부 기초·회복 운동의 시간만 달라요. 주요 훈련과 그에 붙는 회복 운동은 그대로예요."
-          : comparison.hasUnsupportedCatalog
-          ? "운동 시간부터 비교해 보세요. 세부 훈련 방법이 같은지는 각 일정에서 확인해야 해요."
-          : comparison.sameMainValues
-          ? `두 계획의 주요 훈련 수치는 같아요. 훈련 목표는 ${selectedIntentLabel}이에요.`
-          : "일정이나 주요 훈련이 달라요. 시간뿐 아니라 날짜별 훈련 방법도 확인해 주세요."}
+        {comparison.easyDurationOnly || sameMainWork(candidates) ? "본운동은 같고 쉬운 훈련 시간만 달라요."
+          : comparison.hasUnsupportedCatalog ? "본운동도 다를 수 있어요. 일정을 펼쳐 확인해 주세요."
+          : comparison.sameMainValues ? "본운동은 같아요." : "일정이나 본운동이 달라요."}
       </p>
-      {comparison.easyDurationOnly && <div className="plan-candidate-comparison__shared">
-        <strong>두 계획의 공통 일정</strong>
-        <span>{candidateSharedSessionSummary(sharedCandidate)}</span>
-      </div>}
-      <div className="plan-candidate-comparison__options">
-        {candidates.map((candidate) => {
-          const hasCatalog = candidate.sessions.some(s => s.prescription.kind === "RPE_TIME_RANGE" && s.prescription.catalogWorkout)
-          const label = candidateLabel(candidate.kind, candidate.selectedEnergyIntent, hasCatalog)
-          return (
-            <article key={candidate.candidateId}>
-              <strong>{label.title}</strong>
-              <EasyTrainingTimes sessions={candidate.sessions.filter(session => session.day >= 1 && session.day <= Math.ceil(candidate.frame.projectionLengthDays ?? candidate.frame.lengthDays))} />
-              <small>{candidateDurationSummary(candidate)}</small>
-            </article>
-          )
-        })}
-      </div>
-      <MainWorkComparison comparison={comparison} />
-      <p className="plan-candidate-comparison__note">
-        {comparison.easyDurationOnly
-          ? "범위의 앞 숫자는 최소 시간, 뒤 숫자는 최대 시간이에요. 두 안 모두 그 범위 안에서 정한 시간이므로, B가 항상 실제 운동 시간이 더 짧다는 뜻은 아니에요."
-          : "시간이 같아도 운동 방법과 강도는 다를 수 있어요."}
-      </p>
+      {!comparison.hasUnsupportedCatalog && <MainWorkComparison comparison={comparison} />}
     </section>
   )
 }

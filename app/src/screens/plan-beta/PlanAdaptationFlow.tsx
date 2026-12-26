@@ -1,5 +1,5 @@
 import React from "react"
-import { ArrowLeft, SlidersHorizontal } from "lucide-react"
+import { ArrowLeft, ClipboardList } from "lucide-react"
 import type { AthleteRecord } from "../../domain/athlete-records"
 import {
   recordPurposeLabel,
@@ -37,6 +37,8 @@ import { localAccountScopeSnapshot, localAccountScopeIsCurrent } from "../../dom
 import { usePlanEvidenceHistory } from "../../hooks/usePlanEvidenceHistory"
 import { PlanEvidenceHistoryNotice } from "../../components/PlanEvidenceHistoryNotice"
 import { InfoDisclosure } from "../../components/InfoDisclosure"
+import { CategoryCard } from "../../components/CategoryCard"
+import "./plan-next.css"
 import { resolveCurrentCycleContext } from "../../domain/plan-current-cycle-context"
 import { readOriginalPlanAdaptationContext } from "../../domain/plan-adaptation-ui-context"
 import { isPlanFrameCompletionEligible } from "../../domain/plan-successor-activation"
@@ -285,10 +287,8 @@ export function PlanAdaptationFlow({
 
   return (
     <section className="plan-adaptation" aria-label="다음 계획 조정">
-      <button
+      <CategoryCard category="training" icon={ClipboardList} title={entryLabel}
         className="plan-adaptation__entry"
-        type="button"
-        aria-label={entryLabel}
         aria-expanded={step !== "closed"}
         aria-busy={!pendingReady || busy}
         disabled={!history.mayLoad || !pendingReady || busy}
@@ -298,15 +298,7 @@ export function PlanAdaptationFlow({
           setPendingState(null)
           setPendingRevision(value => value + 1)
         }}
-      >
-        <SlidersHorizontal aria-hidden="true" size={18} />
-        <span>
-          <strong>{entryLabel}</strong>
-          <small>{matchingPending !== null ? "선택해 둔 다음 계획 확인"
-            : availability.kind === "available" ? "현재 계획은 바꾸지 않고 다음 주기 계획안만 확인"
-              : "현재 계획은 그대로 두고 수행 기록 확인"}</small>
-        </span>
-      </button>
+      />
 
       {history.mayLoad && step !== "closed" && (canRead || step === "cycle") && (
         <div ref={activeStepRef} className="plan-adaptation__panel active-content-scroll-target" aria-live="polite">
@@ -320,19 +312,19 @@ export function PlanAdaptationFlow({
               </p>}
               {canUseRecord && <PlanChoice
                 title="최근 기록이 좋아졌어요"
-                detail="계획 시작 뒤 달성한 같은 종목 PB 또는 SB를 확인해요."
+                detail="계획을 시작한 뒤 세운 같은 종목 기록"
                 selected={false}
                 onClick={() => chooseReason("PB_SB")}
               />}
               {canRequest && <PlanChoice
                 title="다음 계획을 조정하고 싶어요"
-                detail="다음 주기의 훈련량만 비교해요."
+                detail="훈련량만 비교해요."
                 selected={false}
                 onClick={() => chooseReason("EXPLICIT_REQUEST")}
               />}
               <PlanChoice
                 title="이번 주기 수행 기록을 볼래요"
-                detail="계획과 기록한 힘든 정도를 비교해요."
+                detail="계획과 실제 힘든 정도"
                 selected={false}
                 onClick={() => setStep("cycle")}
               />
@@ -345,23 +337,23 @@ export function PlanAdaptationFlow({
                 <p className="plan-adaptation__notice" role="status">{unavailableMessage(availability.code)}</p>
               )}
               {cycleResponse.historyReadIncomplete && <PlanEvidenceHistoryNotice status={history.status} onRetry={history.retry} />}
-              {canRead && history.journalReadComplete ? <PlanCycleEvidence response={cycleResponse} />
+              {canRead && history.journalReadComplete ? <PlanCycleEvidence response={cycleResponse} sessions={state.activePlan.sessions} />
                 : <p role="status">일지를 아직 모두 불러오지 못했어요. 조회가 끝나면 비교가 나타나요.</p>}
               {availability.kind === "unavailable" && onPrepareNextFrame && canPrepareOrdinary && pendingReady && !pendingFailed && matchingPending === null && <PlanChoice
                 title="다음 주기 계획 만들기"
-                detail="연결된 수행 기록을 확인해 상세 훈련을 이어가요. 시작하기 전까지 현재 계획은 그대로예요."
+                detail="시작하기 전까지 지금 계획은 그대로예요."
                 selected={false}
                 disabled={busy}
                 onClick={() => void prepareOrdinary()}
               />}
               {availability.kind === "unavailable" && currentContext.kind === "current" && <InfoDisclosure title="어떤 계획을 기준으로 하나요?">
                 <p>{state.version === 3
-                  ? "같은 조건의 상세 훈련을 이어가요. 같은 목적의 훈련이 반복해서 계획보다 힘들었다면, 줄일 수 있는 구성을 확인해 다음 계획안을 만들어요. 줄일 수 없으면 이유를 알려드려요."
-                  : "현재 화면의 계획과 수행 여부를 기준으로 다음 주기를 이어가요. 변경 이력이 있는 이 계획의 상세 훈련을 그대로 복사하거나 자동으로 줄이지는 않아요."}</p>
+                  ? "같은 조건으로 이어가요. 힘든 날이 있었어도 훈련량을 자동으로 바꾸지 않아요."
+                  : "지금 계획과 수행 여부를 기준으로 이어가요. 바꾼 훈련을 그대로 복사하거나 자동으로 줄이지는 않아요."}</p>
                 <p>{currentContext.origin.kind === "unavailable"
-                  ? "변경 전 계획을 모두 확인하지 못했어요. 지금 계획은 보존하며, 확인하지 못한 이전 구성은 새 계획의 근거로 사용하지 않아요."
+                  ? "변경 전 계획을 모두 확인하지 못했어요. 확인하지 못한 구성은 새 계획에 쓰지 않아요."
                   : currentContext.origin.changeCount > 0
-                    ? `이번 주기에 계획을 바꾼 기록 ${currentContext.origin.changeCount}건을 원래 계획까지 확인했어요.`
+                    ? `계획을 바꾼 기록 ${currentContext.origin.changeCount}개를 원래 계획까지 확인했어요.`
                     : "현재 주기의 계획을 확인했어요."}</p>
               </InfoDisclosure>}
               {canRead && history.journalReadComplete && cycleResponse.recommendation === "REDUCE_OR_REVIEW"
@@ -369,14 +361,14 @@ export function PlanAdaptationFlow({
                 && state.activePlan.candidateKind === "BALANCED" && (
                 <PlanChoice
                   title="훈련량을 줄인 계획안 확인"
-                  detail="현재 계획은 그대로 두고 지금 제공할 수 있는 보수적인 다음 계획안만 비교해요."
+                  detail="지금 계획은 그대로 두고 비교만 해요."
                   selected={false}
                   onClick={() => chooseReason("EXPLICIT_REQUEST")}
                 />
               )}
               {availability.kind === "available" && <PlanChoice
                 title="현재 기준 유지"
-                detail="새 계획안을 저장하지 않고 현재 계획과 다음 계획 기준을 유지해요. 다른 훈련법으로 자동 교체하지 않아요."
+                detail="아무것도 바꾸지 않아요."
                 selected={false}
                 onClick={() => {
                   setMessage("현재 기준을 유지해요. 강도·양·횟수와 훈련법은 바꾸지 않았습니다.")
@@ -390,13 +382,13 @@ export function PlanAdaptationFlow({
             <DecisionStep title="새 기록을 확인해 주세요" onBack={() => setStep("reason")}>
               {records.length === 0 ? (
                 <p className="plan-adaptation__notice" role="status">
-                  계획 시작 뒤 달성한 같은 종목 PB 또는 SB가 아직 없어요. 현재 계획은 그대로 유지됩니다.
+                  계획을 시작한 뒤 세운 같은 종목 PB나 SB가 아직 없어요.
                 </p>
               ) : records.map((item) => (
                 <PlanChoice
                   key={item.id}
-                  title={`${item.eventDistanceM}m · ${recordPurposeLabel(item.purpose)}`}
-                  detail={`${item.achievedOn} 달성 · 이 기록을 조정 이유로 확인`}
+                  title={`${item.eventDistanceM}m ${recordPurposeLabel(item.purpose)}`}
+                  detail={`${item.achievedOn} 달성`}
                   selected={record?.id === item.id}
                   onClick={() => {
                     setRecord(item)
@@ -411,7 +403,7 @@ export function PlanAdaptationFlow({
             <DecisionStep title="현재 몸 상태를 확인해 주세요" onBack={() => setStep(reason === "PB_SB" ? "record" : "reason")}>
               <PlanChoice
                 title="통증은 없고 몸 상태는 평소와 같아요"
-                detail="저장된 통증·안전 확인 상태와 현재 계획이 중지되어 있는지 함께 확인해요."
+                detail="저장된 통증 기록도 함께 확인해요."
                 selected={currentCheck === "NO_KNOWN_RISK"}
                 onClick={() => {
                   setCurrentCheck("NO_KNOWN_RISK")
@@ -420,7 +412,7 @@ export function PlanAdaptationFlow({
               />
               <PlanChoice
                 title="통증·부상·몸 이상이 있거나 잘 모르겠어요"
-                detail="다음 계획안을 만들지 않고 현재 계획을 그대로 유지해요."
+                detail="다음 계획안을 만들지 않아요."
                 selected={currentCheck === "REVIEW_REQUIRED"}
                 onClick={() => {
                   const operationAt = new Date()
@@ -450,17 +442,17 @@ export function PlanAdaptationFlow({
                     ? "훈련량을 조금 줄인 다음 계획"
                     : "기본 훈련량 범위로 돌아간 다음 계획"}
                 detail={reason === "PB_SB"
-                  ? "PB·SB 뒤에도 강도·양·횟수를 함께 올리지 않고 현재 제공할 수 있는 기존 계획안만 비교해요."
+                  ? "강도, 양, 횟수를 한꺼번에 올리지 않아요."
                   : state.activePlan.candidateKind === "BALANCED"
-                    ? "현재 제공할 수 있는 보수적인 계획안이 있을 때만 바뀐 세션을 비교해요."
-                    : "이전에 줄여 둔 쉬운 훈련 시간을 원래 계획안 범위로 되돌려 비교해요. 강도와 횟수는 올리지 않아요."}
+                    ? "바뀌는 훈련을 먼저 보여드려요."
+                    : "줄여 둔 쉬운 훈련 시간만 되돌려요. 강도와 횟수는 올리지 않아요."}
                 selected={false}
                 onClick={() => void prepareCandidate()}
               />
               <PlanChoice
                 disabled={busy}
                 title="현재 계획과 같은 기준 유지"
-                detail="새 계획안을 만들지 않고 현재 계획과 다음 계획 기준을 유지해요."
+                detail="새 계획안을 만들지 않아요."
                 selected={false}
                 onClick={() => {
                   setMessage("같은 기준을 선택했어요. 새 계획안은 만들지 않았고 현재 계획도 그대로예요.")

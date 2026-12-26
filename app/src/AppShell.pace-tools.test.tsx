@@ -43,7 +43,7 @@ it("keeps semantic stages in Back without adding entries while typing", async ()
   expect(JSON.stringify(window.history.state)).not.toContain("121.5")
 })
 
-it("closes the whole pace tool from track guidance and returns to the opener", async () => {
+it("closes the whole pace tool from the split times and returns to the opener", async () => {
   render(<AppShell />)
   fireEvent.change(screen.getByRole("textbox", { name: "남겨 둔 입력" }), { target: { value: "보존" } })
   fireEvent.click(screen.getByRole("button", { name: "페이스 도구 열기" }))
@@ -51,12 +51,9 @@ it("closes the whole pace tool from track guidance and returns to the opener", a
   fireEvent.change(screen.getByRole("textbox", { name: "분" }), { target: { value: "2" } })
   fireEvent.change(screen.getByRole("textbox", { name: "초" }), { target: { value: "1.5" } })
   fireEvent.click(screen.getByRole("button", { name: "페이스 보기" }))
-  const trackAction = screen.getByRole("button", { name: /트랙 안내/u })
-  expect(trackAction).toHaveTextContent("트랙 안내")
-  expect(screen.getByText("트랙 안내: 레인 계산은 아직 준비 중이에요.", { exact: true })).toBeVisible()
-  fireEvent.click(trackAction)
-  expect(screen.getByRole("heading", { name: "트랙 안내" })).toBeVisible()
-  expect(window.history.state).toMatchObject({ trainoracleOverlay: { depth: 4, kind: "pace", stage: "track" } })
+  fireEvent.click(screen.getByRole("button", { name: "구간 시간" }))
+  expect(screen.getByRole("heading", { name: "구간별 통과 시간" })).toBeVisible()
+  expect(window.history.state).toMatchObject({ trainoracleOverlay: { depth: 4, kind: "pace", stage: "splits" } })
 
   fireEvent.click(screen.getByRole("button", { name: "페이스 도구 닫기" }))
   await waitFor(() => expect(screen.getByRole("heading", { name: "출발 화면" })).toBeVisible())

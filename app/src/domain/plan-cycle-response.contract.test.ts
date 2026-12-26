@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest"
+import { describe, expect, it, vi } from "vitest"
 import { FIELD_PROVENANCE } from "./field-provenance"
 import type { JournalEntry } from "./journal-schema"
 import { createPlannedSessionLogDraft } from "./planned-session-link"
@@ -6,6 +6,10 @@ import { derivePlanCycleResponse } from "./plan-cycle-response"
 import { stateFixture } from "./plan-beta-store.test-fixture"
 import { planBetaStateV3Schema } from "./plan-beta-schema"
 import { deriveCandidateId } from "@impl/plan-generator/candidate-identity"
+
+// Lowering after two hard sessions is off in the product. These tests keep the
+// retained calculation working, so they turn it on.
+vi.mock("./repeated-above-policy", () => ({ LOWER_AFTER_REPEATED_ABOVE: true }))
 
 function linkedEntry(day: number, rpe: number): Extract<JournalEntry, { readonly kind: "post-session" }> {
   const state = stateWithTwoSessions()

@@ -59,7 +59,7 @@ describe("easy duration options", () => {
     expect(JSON.stringify(sessions)).toBe(before)
     expect(rows.map(({ sessionCount }) => sessionCount)).toEqual([2, 1, 1])
     expect(rows[0]).toMatchObject({
-      title: "저강도 달리기",
+      title: "이지런",
       minutesLabel: "30분~45분",
       sessionCount: 2,
       daysLabel: "1일차 오전 · 3일차 오후",

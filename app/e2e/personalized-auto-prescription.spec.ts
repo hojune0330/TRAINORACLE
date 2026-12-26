@@ -1,13 +1,14 @@
 import { expect, test } from "@playwright/test"
 import type { Locator, Page } from "@playwright/test"
 import { completeDetailedPlan, completeQuickPlan, openPlanOptions, openPlanChanges } from "./plan-flow"
-import { expectActivePlanHeading, openActiveSessionDetails } from "./active-plan-flow"
+import { expectActivePlanHeading, openActiveSessionDetails, openMemo } from "./active-plan-flow"
 import { undersizedInteractiveTargets } from "./touch-audit"
 
 test.use({ serviceWorkers: "block" })
 const appPath = process.env.PLAYWRIGHT_APP_PATH ?? "/"
 const fiveKNotation = /5 × 1000m/u
-const fiveKCardNotation = /5 × 1km @ \d+(?:\.\d+)?s\/1km · 5K RP · r150s Jog/u
+// A row says what to run; the workout's own screen has the pace and the recovery.
+const fiveKCardNotation = /1km씩 5회/u
 const fiveKNumericNotation = /5 × 1km(?: · \d+(?:\.\d+)?초| @ \d+(?:\.\d+)?s)\/1km/u
 const currentRecords = [
   {
@@ -70,6 +71,7 @@ async function openCandidateDetails(page: Page, candidate: Locator): Promise<Loc
   await candidate.getByRole("button", { name: /훈련 내용 보기$/u }).filter({ hasText: fiveKCardNotation }).click()
   const reader = page.locator(".plan-day-reader[open]")
   await expect(reader).toBeVisible()
+  await openMemo(reader)
   return reader
 }
 

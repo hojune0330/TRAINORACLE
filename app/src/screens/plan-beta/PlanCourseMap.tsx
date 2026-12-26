@@ -1,7 +1,7 @@
 import { TriangleAlert } from "lucide-react"
 import type { PlanSession } from "@impl/plan-generator/types"
 import { resolveCatalogBinding } from "@impl/prescription/catalog-session-binding"
-import { CalendarRoleIcon } from "../../components/CalendarTrainingMark"
+import { SessionSign, longestSession } from "../../components/WorkoutPicture"
 import { CALENDAR_TRAINING_LABELS, plannedCalendarTone } from "../../domain/calendar-training-presentation"
 import { isValidIsoDate, isoShift, isoToDate } from "../../domain/dates"
 import { sessionLabel, sessionSlotLabel } from "./labels"
@@ -52,6 +52,7 @@ export function PlanCourseMap({ days, selectedDay, panelId, onSelect }: {
   readonly panelId: string
   readonly onSelect: (day: number) => void
 }) {
+  const longest = longestSession(days.flatMap(day => day.sessions))
   return <div className="plan-course-map" role="group" aria-label="날짜별 훈련 미리보기" data-length={days.length}>
     {days.map(day => <button key={day.day} type="button" className="plan-course-map__day"
       aria-pressed={day.day === selectedDay} aria-controls={panelId} aria-label={dayDescription(day)}
@@ -62,7 +63,7 @@ export function PlanCourseMap({ days, selectedDay, panelId, onSelect }: {
         : day.sessions.map(session => {
           const tone = plannedCalendarTone(session)
           return <span key={session.slot} className="plan-course-map__role" data-tone={tone}>
-            {sessionCalculationUnavailable(session) ? <TriangleAlert size={14} aria-hidden="true" /> : <CalendarRoleIcon tone={tone} />}
+            {sessionCalculationUnavailable(session) ? <TriangleAlert size={14} aria-hidden="true" /> : <SessionSign session={session} longest={longest} />}
             {tone === "off" ? null : CALENDAR_TRAINING_LABELS[tone]}
           </span>
         })}

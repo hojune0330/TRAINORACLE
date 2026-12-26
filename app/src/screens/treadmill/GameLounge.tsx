@@ -1,5 +1,5 @@
 import React from 'react'
-import { ArrowLeft, ChevronRight, Check, Gamepad2, Search, Trophy } from 'lucide-react'
+import { ArrowLeft, ChevronRight, Check, Gamepad2, Search, Trophy, ChevronDown } from 'lucide-react'
 import { GAME_CATALOG, loungeGame } from './game-catalog'
 import type { LoungeGameId, LoungePlay } from './game-catalog'
 import { SoloParty } from './SoloParty'
@@ -165,7 +165,8 @@ export function GameLounge({ onBack, backLabel, renderTour, onJournalSaved, navi
         {game.friends ? <fieldset className="game-lounge__players"><legend>누구와 할까요?</legend>{(['solo', 'friends'] as const).map(value => <label key={value} data-selected={play === value}><input type="radio" name="lounge-players" value={value} checked={play === value} onChange={() => setPlay(value)} /><span><strong>{value === 'solo' ? '혼자 하기' : '친구와 하기'}</strong></span><Check size={20} aria-hidden="true" /></label>)}</fieldset>
           : null}
         {game.id==='defense'&&<fieldset className="game-lounge__map-choice"><legend>방어할 지역</legend>{(['starlight','forest'] as TDMapId[]).map(id=><button key={id} aria-pressed={tdMap===id} onClick={()=>setTdMap(id)}>{id==='starlight'?'별빛 릴레이 숲':'기존 숲길 관문'}<small>{id==='starlight'?'넓은 전장 · 이동과 확대 · 14지점':'첫 지도 · 8지점'}</small></button>)}</fieldset>}
-        <section className="game-lounge__how"><h2>이렇게 하면 돼요</h2><ol>{game.rules.map(rule => <li key={rule}>{rule}</li>)}</ol><p className="game-lounge__goal"><strong>이번 판 목표</strong>{game.outcome}</p></section>
+        <p className="game-lounge__short">{game.short.map(line => <span key={line}>{line}</span>)}</p>
+        <details key={game.id} className="game-lounge__how"><summary>자세한 방법<ChevronDown size={18} aria-hidden="true" /></summary><ol>{game.rules.map(rule => <li key={rule}>{rule}</li>)}</ol><p className="game-lounge__goal"><strong>이번 판 목표</strong>{game.outcome}</p></details>
         {(game.id==='defense'||game.id==='tour')&&<div className="game-lounge__fantasy"><img src={`${import.meta.env.BASE_URL}game/fantasy-world-v1/panorama.webp`} alt="부유섬과 수정 다리, 별빛 숲의 관문"/><div><strong>별빛 릴레이 숲</strong><button onClick={()=>{setTourEntry('starlight');setRoute('tour')}}>판타지 러닝 코스</button></div></div>}
         {game.id === 'defense' && errors.map(error => <p role="alert" key={error} className="game-lounge__error">{error}</p>)}
       </div>

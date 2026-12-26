@@ -4,6 +4,7 @@ import { recentReviewSignal } from "./recent-pain-review"
 import { readMainEffort } from "./main-effort-review"
 import { assessMainResponse, type CoachDecision } from "./coach-decision"
 import type { PlanBetaState } from "./plan-beta-schema"
+import { LOWER_AFTER_REPEATED_ABOVE } from "./repeated-above-policy"
 import { collectPlanJournalEvidence, type PlanJournalEvidenceRow, type PlanJournalHistory } from "./plan-journal-evidence"
 import { canReviewLowerMain, comparableEffort, confirmedEffort, cycleEffortSignal, effortLabel, groupCycleEffort, mainConfirmationGap,
   needsCyclePainReview, type CycleEffort } from "./cycle-effort"
@@ -147,7 +148,7 @@ export function readPlanCycleFeedback(
     : mainGap && !main ? "MAINTAIN_AND_REVIEW"
     : signal === "REPEATED_MATCH" && !matchedGroup ? "MAINTAIN_AND_REVIEW"
     : signal === "REPEATED_MATCH" ? "MAINTAIN_OR_VARY_METHOD"
-    : main || legacyReview ? "REDUCE_OR_REVIEW"
+    : main || legacyReview ? LOWER_AFTER_REPEATED_ABOVE ? "REDUCE_OR_REVIEW" : "MAINTAIN_AND_REVIEW"
     : signal === "MIXED_SIGNAL" || signal === "REPEATED_HIGHER_EFFORT" ? "MAINTAIN_AND_REVIEW"
     : "MAINTAIN"
   const headline: Record<PlanCycleResponse["signal"], string> = {
@@ -169,7 +170,8 @@ export function readPlanCycleFeedback(
     : mainGap !== null ? mainGap
     : missing ? `${missing.day}일 차 ${missing.slot === "AM" ? "오전" : "오후"} 본운동에 연결된 일지가 없어요. 그날의 기록을 확인해 주세요.`
     : feedback ? feedback.note
-    : main ? `${effortLabel(main)} ${main.comparable}회 중 ${main.above}회가 목표보다 힘들었어요. 같은 방식으로 양을 줄일 수 있는지 확인해요.`
+    : main ? `${effortLabel(main)} ${main.comparable}회 중 ${main.above}회가 목표보다 힘들었어요. ${LOWER_AFTER_REPEATED_ABOVE
+      ? "같은 방식으로 양을 줄일 수 있는지 확인해요." : "양은 그대로 두고, 다음에는 조금 천천히 시작해요."}`
     : signal === "SEPARATE_MATCHES" ? "서로 다른 목적의 훈련이 한 번씩 맞았어요. 같은 훈련이 반복된 건 아니에요."
     : signal === "REPEATED_MATCH" && recommendation === "MAINTAIN_AND_REVIEW" ? "느낌은 목표에 맞았어요. 실제로 마친 구간을 먼저 확인해요."
     : repeated.some(e => e.role === "QUALITY") ? "본운동을 계획대로 마쳤는지 모두 확인되지 않아 양을 바꾸지 않아요."

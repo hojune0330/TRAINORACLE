@@ -2,5 +2,7 @@
   grid-template-columns: min(22%, 64px) minmax(0, 1fr) 18px;
   align-items: center;
 }
+/* The same tile as its neighbours in the menu, one row wide. */
+.more-screen__list--tools .menu-action.run-bti-entry { grid-template-columns: 44px minmax(0, 1fr) 18px; gap: var(--space-2); min-height: 60px; padding: var(--space-2) 10px; border: 0; border-radius: var(--r-action); background: var(--surface); }
 .run-bti-entry__character { width: 100%; aspect-ratio: 1; background: center / contain no-repeat; }
 .run-bti-entry small { word-break: keep-all; overflow-wrap: anywhere; }

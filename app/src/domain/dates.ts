@@ -55,10 +55,20 @@ export function dowOf(iso: string): string {
   return DOW_EN[isoToDate(iso).getDay()] ?? ""
 }
 
+/** "수요일" */
+export function weekdayName(iso: string): string {
+  return `${"일월화수목금토"[isoToDate(iso).getDay()]}요일`
+}
+
+/** "12월 23일" */
+export function monthDay(iso: string): string {
+  const day = isoToDate(iso)
+  return `${day.getMonth() + 1}월 ${day.getDate()}일`
+}
+
 /** "12월 23일 수요일" */
 export function koreanDay(iso: string): string {
-  const day = isoToDate(iso)
-  return `${day.getMonth() + 1}월 ${day.getDate()}일 ${"일월화수목금토"[day.getDay()]}요일`
+  return `${monthDay(iso)} ${weekdayName(iso)}`
 }
 
 /** "2026 summer" — 시즌 라벨 (월 기준 단순 계산) */

@@ -1,7 +1,7 @@
 import { initializeCanonicalJournalFixture } from "../../test/canonical-journal-fixture"
 import React from "react"
 import { afterEach, beforeEach, expect, it, vi } from "vitest"
-import { act, cleanup, render, screen, waitFor } from "@testing-library/react"
+import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { PlanBeta } from "../PlanBeta"
 import { ACCOUNT_PLAN_EVENT } from "../../domain/account/account-plan-service"
@@ -65,7 +65,7 @@ it("real account history progress does not close an open cycle review; actual pl
   await act(async () => { expect(await loadHistory.mock.results[0]!.value).toBe(true) })
   expect(service.snapshot().historyLoaded).toBe(true)
   expect(screen.getByRole("heading", { name: "이번 주기 기록 요약" })).toBeVisible()
-  expect(screen.getByText("현재 계획에 연결된 훈련 1건")).toBeVisible()
+  expect(within(screen.getByRole("list", { name: /비교$/u })).getAllByRole("listitem")).toHaveLength(1)
   expect(service.snapshot().currentPlan?.planId).toBe(current.planId)
   expect(server.commits).toHaveLength(0)
 

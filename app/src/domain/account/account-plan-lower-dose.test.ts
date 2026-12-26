@@ -19,6 +19,10 @@ import { accountLowerDoseSelection, accountRetainedLimit, joinAccountPlanCollect
   splitAccountPlanCollection, validateAccountPlanCollectionUpdate, validateLowerDoseJournalFacts,
   validateReducedLimitJournalFacts } from "./account-plan-collection-schema"
 
+// Lowering after two hard sessions is off in the product. Accounts can still hold
+// plans that were lowered before, so these tests turn it on to build them.
+vi.mock("../repeated-above-policy", () => ({ LOWER_AFTER_REPEATED_ABOVE: true }))
+
 const started = new Date("2026-09-01T03:00:00.000Z")
 const selected = new Date("2026-09-11T03:00:00.000Z")
 const savedAt = "2026-09-10T03:00:00.000Z"

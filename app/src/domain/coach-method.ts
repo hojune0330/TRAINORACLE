@@ -38,6 +38,28 @@ export function availableCoachMethods(profile: MethodProfile) {
       canonicalPaceDistance(d) === canonicalPaceDistance(profile.eventDistanceM!)))))
 }
 
+const focusFamilies: Partial<Record<PlannedEnergyIntent, string>> = { BASE_INTENT: "BASE", LT_INTENT: "LT", VO2_INTENT: "VO2",
+  GLY_INTENT: "GLY", ATP_PC_INTENT: "ATP-PC", MIXED_INTENT: "MIX", RECOVERY_INTENT: "REC" }
+
+/** One reviewed workout of a method for this runner, so the menu can show what the method looks like. Not a dose. */
+export const methodExample = (method: CoachMethod, profile: MethodProfile) =>
+  exampleWorkout(entry => entry.methodGroup === coachMethods[method].group && !entry.requirements.length, profile)
+
+/** The same for a kind of training. Speed work may need a place first, which does not change how it looks. */
+export const focusExample = (focus: PlannedEnergyIntent, profile: MethodProfile = {}) =>
+  exampleWorkout(entry => entry.family === focusFamilies[focus], profile)
+
+function exampleWorkout(fits: (entry: (typeof ALL_WORKOUT_CATALOG)[number]) => boolean, profile: MethodProfile) {
+  for (const entry of ALL_WORKOUT_CATALOG) {
+    if (!fits(entry) || !entry.reviewRef || entry.hold
+      || profile.experienceBand && !entry.experience.includes(profile.experienceBand)) continue
+    const experience = profile.experienceBand ?? "EXPERIENCED"
+    const workout = calculateCatalogWorkout(entry.id, { eventDistanceM: profile.eventDistanceM ?? entry.eventDistances[0]!, experience, availableSeconds: null, confirmedRequirements: [...entry.requirements], fiveK: null, segmentPaces: [] })
+    if (workout?.totals.seconds && !workout.unavailable.length) return workout
+  }
+  return null
+}
+
 export function shortAlternatives(intake: PlanBetaIntake) {
   const days = intake.personalSchedule?.days
   if (!days || intake.trainingFocus === "RECOVERY_INTENT") return []

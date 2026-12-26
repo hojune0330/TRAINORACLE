@@ -109,6 +109,7 @@ test("shows provenance-safe trends without leaking private memo signals", async 
   await distance.getByRole("button", { name: "6개월", exact: true }).click()
   await expect(distance.getByRole("button", { name: "6개월", exact: true })).toHaveAttribute("aria-pressed", "true")
   await expect(distance.getByRole("group", { name: "근거를 볼 월 선택" }).getByRole("button")).toHaveCount(6)
+  await distance.locator("summary", { hasText: /^반영한 기록 \d+개$/u }).click()
   await expect(distance.getByRole("region", { name: "리포트 근거" }).getByText(/^8 km$/u)).toBeVisible()
 
   const monthly = distance

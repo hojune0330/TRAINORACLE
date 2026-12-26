@@ -181,7 +181,7 @@ describe("buildOraclePersonalResult", () => {
     expect(result.actionLabel).toBe("계획에서 훈련 기록하기")
   })
 
-  it("wraps two linked above-range RPE results with the approved reduction-review response", () => {
+  it("wraps two linked above-range RPE results without suggesting a smaller plan", () => {
     const result = buildOraclePersonalResult({
       topicId: "priority",
       entries: [linkedEntry(1, 9), linkedEntry(2, 9)],
@@ -189,7 +189,8 @@ describe("buildOraclePersonalResult", () => {
       today: "2026-09-21",
     })
     expect(result.status).toBe("ready")
-    expect(result.summary).toBe("다음 계획에서 훈련량을 줄일지 검토해요.")
+    expect(result.summary).toBe("차이가 난 훈련을 보고 다음 계획을 검토해요.")
+    expect(JSON.stringify(result)).not.toMatch(/줄일|줄여|줄인/u)
     expect(result.rows.map((row) => row.value)).toEqual([9, 9])
     expect(result.source).toContain("연결 2건")
     expect(result.notice).toBeUndefined()

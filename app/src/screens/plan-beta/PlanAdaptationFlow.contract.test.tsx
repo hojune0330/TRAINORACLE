@@ -169,10 +169,9 @@ describe("next-frame adaptation flow", () => {
     expect(await screen.findByText("이전 계획의 기록 연결을 확인하지 못했어요")).toBeVisible()
     expect(screen.queryByText("현재 계획과 연결해 비교할 일지가 없어요")).toBeNull()
     view.rerender(<PlanAdaptationFlow {...props} onLoadHistory={() => ({ kind: "loaded", plans: f.archivedPlans })} />)
-    expect(screen.getByText("현재 계획에 연결된 훈련 1건")).toBeVisible()
-    await user.click(screen.getByText("훈련별 비교 근거 1건"))
+    expect(within(screen.getByRole("list", { name: /비교$/u })).getAllByRole("listitem")).toHaveLength(1)
     expect(screen.getByText("변경 전 계획의 같은 훈련 기준")).toBeVisible()
-    expect(screen.getByText(/실제 힘든 정도 3\/10 · 직접 입력/u)).toBeVisible()
+    expect(screen.getByRole("img", { name: /^힘든 정도 목표 .+, 이날 3$/u })).toBeVisible()
     expect(screen.queryByRole("button", { name: "이 다음 계획 선택하기" })).toBeNull()
   })
 
@@ -352,7 +351,7 @@ describe("next-frame adaptation flow", () => {
     expect(result.rows[0]).toMatchObject({ actualRpe: 7, plannedRpe: null, comparison: "NO_PLANNED_RPE" })
   })
 
-  it("requires an explicit request and safety confirmation after repeated higher-effort evidence", async () => {
+  it("shows repeated higher-effort evidence without offering less training, and still needs an explicit request", async () => {
     const user = userEvent.setup()
     const { state } = await createBoundActivePlan()
     const sessions = state.activePlan.sessions.filter(item => item.prescription.kind === "RPE_TIME_RANGE").slice(0, 2)
@@ -364,11 +363,13 @@ describe("next-frame adaptation flow", () => {
     render(<PlanAdaptationFlow state={state} onLoadEntries={() => entries} onPrepare={onPrepare} />)
     await openAdaptation(user)
     await user.click(screen.getByRole("button", { name: /이번 주기 수행 기록을 볼래요/u }))
-    expect(screen.getByText("반복 기록의 RPE가 계획보다 높았어요")).toBeVisible()
-    await user.click(screen.getByText("훈련별 비교 근거 2건"))
+    expect(screen.getByText("반복 기록의 힘든 정도가 계획보다 높았어요")).toBeVisible()
     expect(screen.getAllByText("계획보다 높음")).toHaveLength(2)
     expect(onPrepare).not.toHaveBeenCalled()
-    await user.click(screen.getByRole("button", { name: /훈련량을 줄인 계획안 확인/u }))
+    expect(screen.queryByRole("button", { name: /훈련량을 줄인 계획안 확인/u })).toBeNull()
+    expect(screen.getByRole("button", { name: /현재 기준 유지/u })).toBeVisible()
+    await user.click(screen.getByRole("button", { name: "이전 단계" }))
+    await user.click(screen.getByRole("button", { name: /다음 계획을 조정하고 싶어요/u }))
     expect(screen.getByRole("heading", { name: "현재 몸 상태를 확인해 주세요" })).toBeVisible()
     expect(onPrepare).not.toHaveBeenCalled()
     await user.click(screen.getByRole("button", { name: /통증은 없고 몸 상태는 평소와 같아요/u }))
@@ -453,10 +454,10 @@ describe("next-frame adaptation flow", () => {
     if (changedSection === null) throw new Error("Changed-session section missing")
     const changedSessions = within(changedSection).getAllByRole("listitem")
     expect(changedSessions).toHaveLength(3)
-    expect(within(changedSection).getByText(/DAY 1 오전 · 저강도 달리기/u)).toBeVisible()
-    expect(within(changedSection).getByText(/DAY 5 오전 · 저강도 달리기/u)).toBeVisible()
-    expect(within(changedSection).getByText(/DAY 7 오전 · 저강도 달리기/u)).toBeVisible()
-    expect(within(changedSection).queryByText(/DAY 9 오전 · 강한 유산소 반복 · VO₂ 훈련/u)).not.toBeInTheDocument()
+    expect(within(changedSection).getByText(/1일째 오전 이지런/u)).toBeVisible()
+    expect(within(changedSection).getByText(/5일째 오전 이지런/u)).toBeVisible()
+    expect(within(changedSection).getByText(/7일째 오전 이지런/u)).toBeVisible()
+    expect(within(changedSection).queryByText(/9일째/u)).not.toBeInTheDocument()
     const metadataTokens = [...changedSection.querySelectorAll(".plan-adaptation__metadata-token")]
       .map((token) => token.textContent)
     expect(metadataTokens).toContain("35min")
@@ -465,7 +466,7 @@ describe("next-frame adaptation flow", () => {
     }
     const unchangedSection = screen.getByRole("heading", { name: "그대로인 것" }).parentElement
     if (unchangedSection === null) throw new Error("Unchanged-session section missing")
-    expect(within(unchangedSection).getByText(/훈련 날짜와 세션 역할, 선택한 훈련 의도/u)).toBeVisible()
+    expect(within(unchangedSection).getByText(/훈련 날짜와 종류, 지금 계획과 진행 기록은 그대로/u)).toBeVisible()
     expect(screen.getByRole("heading", { name: "이유와 기록 출처" })).toBeVisible()
     expect(screen.getByRole("heading", { name: "불확실한 점" })).toBeVisible()
     expect(screen.queryByRole("list", { name: "날짜별 계획 미리보기" })).not.toBeInTheDocument()

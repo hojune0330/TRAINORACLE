@@ -24,6 +24,10 @@ import { prepareInstantIntake } from "../screens/plan-beta/instant-plan-intake"
 import { divisionForGoal, eventGroupForDistance } from "../screens/plan-beta/plan-intake-navigation"
 import { isoShift } from "./dates"
 
+// Lowering after two hard sessions is off in the product. These tests keep the
+// retained calculation working, so they turn it on.
+vi.mock("./repeated-above-policy", () => ({ LOWER_AFTER_REPEATED_ABOVE: true }))
+
 beforeEach(async () => {
   localStorage.clear(); sessionStorage.clear(); setActiveLocalAccount(null)
   await initializeCanonicalJournalFixture()

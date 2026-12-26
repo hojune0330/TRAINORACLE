@@ -1,6 +1,7 @@
 import React from "react"
 import { CalendarCheck, CheckCircle2, Flag, HeartPulse, PencilLine, Watch } from "lucide-react"
 import { CategoryCard } from "../../components/CategoryCard"
+import { SessionSign } from "../../components/WorkoutPicture"
 import { useTaskFlowBack } from "../../hooks/useTaskFlowBack"
 import { requestBrowserBackLayer } from "../../navigation/browserNavigation"
 import "./EntryChooser.css"
@@ -87,7 +88,7 @@ export function EntryChooser({ onBack, onPick, onOpenImport, onWritePlanned, tar
 
       <div className="entry-chooser__options app-choice-group">
         {planned && !choosingManual && <CategoryCard variant="row" className="entry-chooser__option entry-chooser__today" category="training" icon={CalendarCheck}
-          title="오늘 훈련 기록" description={`${sessionSlotLabel(planned.session.slot)} ${sessionLabel(planned.session)}`} data-testid="entry-choice-planned"
+          title="오늘 훈련 기록" description={<><SessionSign session={planned.session} /><span>{sessionSlotLabel(planned.session.slot)} {sessionLabel(planned.session)}</span></>} data-testid="entry-choice-planned"
           onClick={() => onWritePlanned?.(planned.draft)} />}
         {onOpenImport && !choosingManual && <>
           <CategoryCard variant="row" className="entry-chooser__option" category="record" icon={Watch}

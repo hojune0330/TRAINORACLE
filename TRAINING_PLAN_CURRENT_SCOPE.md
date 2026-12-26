@@ -77,7 +77,8 @@ canonical_promotion: false
 | 추천·설명 | 적격 방법 탐색·중복 변형 묶기·다른 방법 선택, [원본과 설명 버전 확인](app/src/domain/session-explanation.ts#L8) | [기존 추천 호출](app/src/screens/plan-beta/plan-template-options.ts#L132)의 목적·문맥 우선순위는 모두 0. 앞뒤 부하·회복·개인 효과를 계산한 최적 추천으로 설명하지 않음 |
 | 현재 계획 직접 수정 | [전체 계산 계약 §8](specs/reconstruct/ALL_WORKOUT_CALCULATION_AND_BINDING_CONTRACT.md#8-저장한-계획에서-앞으로-할-훈련의-명시적-교체), [편집 정책](app/src/domain/active-plan-edit-policy.ts#L17)의 시간·교환·카탈로그·페이스 참고 변경 | 임의 용량 생성, 이미 기록한 슬롯 변경, 동일 날 고강도 추가 승인 |
 | 수행 편차 후 남은 일정 | [재계획 계약 §18](specs/reconstruct/PLAN_EXECUTION_DEVIATION_AND_REPLAN_CONTRACT.md#18-rt6-오너-승인-남은-일정-변경의-첫-공개-범위), [정책](app/src/domain/execution-replan-policy.ts#L7)의 REDUCE/REPLACE/MOVE_LATER | 무제한 현재 주기·중주기 자동 재설계 |
-| 다음 주기 상세 구성 | [주기 응답 계약 §14](specs/reconstruct/PLAN_CYCLE_RESPONSE_AND_ADAPTATION_CONTRACT.md#14-owner-directed-detailed-successor-preview-2026-10-01), [상세 후속안](app/src/domain/catalog-cycle-successor.ts#L299): 같은 목적의 완전한 근거에서 높은 RPE 2회 이상이면 검토된 같은 방법군의 낮은 용량 제안 | 단일/누락/충돌/통증 관측으로 감량하거나 쉬웠다는 기록으로 자동 증량. 적격 낮은 구성이 없으면 유지와 검토 이유를 제시 |
+| 다음 주기 상세 구성 | [주기 응답 계약 §14](specs/reconstruct/PLAN_CYCLE_RESPONSE_AND_ADAPTATION_CONTRACT.md#14-owner-directed-detailed-successor-preview-2026-10-01), [상세 후속안](app/src/domain/catalog-cycle-successor.ts#L299): 이전 상세 훈련의 양을 이어감. 높은 RPE 2회 이상이면 양은 그대로 두고 조금 천천히 시작하도록 안내(2026-12-25 오너 결정, §14.14) | 단일/누락/충돌/통증 관측으로 감량하거나 쉬웠다는 기록으로 자동 증량. 횟수 두 번으로 선수를 평가 |
+| 본운동 3번, 롱런 | [주기 응답 계약 §14.15와 §14.16](specs/reconstruct/PLAN_CYCLE_RESPONSE_AND_ADAPTATION_CONTRACT.md#1415-본운동-3번은-석-달-넘게-그만큼-해-온-사람에게만-2026-12-25-로컬-구현). 선수가 직접 고르고 최근 석 달 조건이 맞을 때만 [3번](app/src/domain/third-main.ts), 직접 고른 날에 [롱런 60분](app/src/domain/long-run-plan.ts) | 자동으로 3번으로 늘리기, 선수의 답을 측정값으로 부르기, 60분이 넘는 롱런 |
 | 목표·장기 주기 | 10km 3마이크로사이클 묶음과 [18프레임 위치·계보](app/src/domain/periodization-lineage.ts#L4) | 목표별 달성 보장·개인 능력 추정·단계별 증량·자동 테이퍼. [목표 프로그램 후속 결정](specs/reconstruct/GOAL_THREE_MICROCYCLE_PROGRAM_CONTRACT.md#2026-10-11-후속-오너-결정)의 새 수치는 검토 대기 |
 | 안전·규칙 | D9 ACTIVE/UNKNOWN 실행 차단과 [활성화 불가 미리보기](impl/src/plan-generator/generator.ts#L156), 기존 노출·가용일 검사 | D1~D8 전체와 분류기 연결. 아래 §5의 미정 입력·임계값을 임의로 채우지 않음 |
 
@@ -176,7 +177,7 @@ PACE_TARGET 경로의 기록이며, §0의 별도 카탈로그 RP 9개를 차단
 | 규칙 | 먼저 확보할 입력/결정 | 연결 전 검증할 반례 |
 |---|---|---|
 | RULE_SPEC_D1_D9.D-1 | training-week 경계, 그룹/소스 MAIN 한도, 경기 노출 어댑터 | 월요일을 강제하거나 9.5일 원장의 2~3회를 주간 한도로 대체하지 않음 |
-| RULE_SPEC_D1_D9.D-2 | 전 MAIN 시각, 후보 시각, SOURCE_DEFINED 간격 정책. 임계값 TBD | 오전/오후와 주기 경계를 넘는 간격, 미정 정책에 임의의 72시간 부여 금지 |
+| RULE_SPEC_D1_D9.D-2 | 전 MAIN 시각, 후보 시각, SOURCE_DEFINED 간격 정책. 2026-12-25 오너 답으로 날짜 기준 3일을 기본 간격으로 쓴다. [본운동 배치](impl/src/plan-generator/quality-days.ts)가 계획 안과 다음 계획 첫 본운동까지 적용한다. 경기 일정에 따른 예외와 시각 단위 임계값은 TBD | 오전/오후와 주기 경계를 넘는 간격, 날짜 3일을 72시간 판정으로 바꾸거나 예외를 임의로 추가하지 않음 |
 | RULE_SPEC_D1_D9.D-3 | 주간 강도 분류와 그룹/소스 밀도 한도 | 기록 없는 날을 휴식 확정으로 바꾸거나 노출/구간을 중복 집계하지 않음 |
 | RULE_SPEC_D1_D9.D-4 | 분류기의 epocStatus·template_match_confidence와 출처 | 제공자 점수를 그대로 동일한 분류기 필드로 취급하지 않음 |
 | RULE_SPEC_D1_D9.D-5 | 심각도·신호 출처와 raw verdict 매핑 | 심각도 등급과 OK/WARN/ERROR를 혼동하지 않음 |

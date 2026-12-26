@@ -1,5 +1,6 @@
 // Opt-in audit only: excluded from Playwright's default test filename pattern.
 import { expect, test, type Locator, type Page, type TestInfo } from "@playwright/test"
+import { chooseTile, chosenTile, openAllTiles, tileValues } from "./workout-tiles"
 import { mkdir, readFile, writeFile } from "node:fs/promises"
 import path from "node:path"
 import { execFileSync } from "node:child_process"
@@ -103,19 +104,19 @@ async function picker(page: Page, e: Evidence) {
   const root = page.locator(".catalog-workout-picker")
   if (!await root.count()) { e.numeric.push({ kind: "catalog-picker-not-present", reason: "existing detailed lane or no eligible non-rest session" }); return }
   await click(page, e, root.locator(":scope > summary"), "open-catalog")
-  const address = root.getByRole("combobox", { name: "바꿀 일정", exact: true })
-  const addresses = await address.locator("option").evaluateAll(nodes => nodes.map(n => (n as HTMLOptionElement).value))
+  const address = async () => (await chosenTile(root, "바꿀 날").getAttribute("data-value"))!
+  const addresses = await tileValues(root, "바꿀 날")
   if (e.persona.focusIndex === 1 || e.persona.focusIndex === 6) {
-    await address.selectOption(addresses[e.persona.n % addresses.length]!)
+    await chooseTile(root, "바꿀 날", addresses[e.persona.n % addresses.length]!)
   }
-  const select = root.getByRole("combobox", { name: "훈련 구성", exact: true })
+  const select = root.getByRole("group", { name: "훈련", exact: true })
   if (!await select.count()) {
     await expect(root.getByRole("status")).toContainText("맞는 대체 훈련이 아직 없어요")
-    await expect(address).toBeEnabled()
+    await expect(chosenTile(root, "바꿀 날")).toBeEnabled()
     e.numeric.push({ kind: "no-eligible-catalog-configuration", text: await root.innerText() })
     return
   }
-  const initialSelection = await select.inputValue()
+  const initialSelection = await chosenTile(root, "훈련").getAttribute("data-value")
   const initialRecord = root.getByRole("combobox", { name: "참고 페이스에 사용할 5km 기록" })
   const initialRecordValue = await initialRecord.count() ? await initialRecord.inputValue() : null
   const inputSnapshot = () => root.locator("input,select").evaluateAll(nodes => nodes.map(node => ({
@@ -124,20 +125,21 @@ async function picker(page: Page, e: Evidence) {
     checked: node instanceof HTMLInputElement ? node.checked : null,
   })))
   const initialInputs = await inputSnapshot()
-  const options = await select.locator("option").evaluateAll(nodes => nodes.map(n => ({ id: (n as HTMLOptionElement).value, name: n.textContent })))
+  await openAllTiles(root, "훈련")
+  const options = await select.getByRole("button").evaluateAll(nodes => nodes.map(n => ({ id: (n as HTMLElement).dataset["value"]!, name: n.textContent })))
   const catalog = JSON.parse(await readFile(path.join(REPO, "impl/src/prescription/all-workout-catalog.json"), "utf8")).rows as { id: string; eventDistances: number[]; experience: string[] }[]
   const incompatible = options.filter(o => {
     const entry = catalog.find(r => r.id === o.id)
     return entry && (!entry.eventDistances.includes(e.persona.event) || !entry.experience.includes(e.persona.experience))
   })
-  e.steps.push({ phase: "catalog-pool", detail: { address: await address.inputValue(), options, incompatible } })
+  e.steps.push({ phase: "catalog-pool", detail: { address: await address(), options, incompatible } })
   if (incompatible.length) add(e, "INCOMPATIBLE_POOL", incompatible)
 
   // Prefer a compatible distance configuration so numeric gaps are actually exercised.
   const compatible = options.filter(o => !incompatible.includes(o))
   const candidates = compatible.filter(o => /X-|P-INTRO/u.test(o.id))
   const choice = (candidates.length ? candidates : compatible.length ? compatible : options)[e.persona.catalogChoiceIndex % (candidates.length || compatible.length || options.length)]!
-  await select.selectOption(choice.id)
+  await chooseTile(root, "훈련", choice.id)
   const record = root.getByRole("combobox", { name: "참고 페이스에 사용할 5km 기록" })
   if (await record.count() && e.persona.record !== "none") await record.selectOption(`synthetic-record-${e.persona.n}`)
   const pending = root.getByRole("spinbutton", { includeHidden: true })
@@ -146,7 +148,7 @@ async function picker(page: Page, e: Evidence) {
   const missingCount = await pending.count()
   const hidden = missingCount > 0 && !await pending.first().isVisible()
   e.numeric.push({ kind: "catalog-preview", choice: choice.id, missingCount, hidden,
-    applyEnabled: await apply.isEnabled(), text: await root.innerText(), address: await address.inputValue() })
+    applyEnabled: await apply.isEnabled(), text: await root.innerText(), address: await address() })
   if (hidden && !await apply.isEnabled()) add(e, "HIDDEN_REQUIRED_NUMERIC", { choice: choice.id, missingCount, text: await root.innerText() })
   if (missingCount) await audit(page, e, "numeric-gap")
 
@@ -158,7 +160,7 @@ async function picker(page: Page, e: Evidence) {
     // Probe silent finalization in selected journeys; remaining journeys recover and apply explicitly.
     if (e.persona.n % 8 === 1) {
       e.phase = "finalize-with-unapplied-draft"
-      const expectedAddress = await address.inputValue()
+      const expectedAddress = await address()
       await click(page, e, start, e.phase)
       const raw = await page.evaluate(() => localStorage.getItem("trainoracle.plan-beta.v1"))
       if (raw) {
@@ -206,9 +208,9 @@ async function picker(page: Page, e: Evidence) {
 
   // Re-selecting the same applied session must not erase its input basis.
   if (addresses.length > 1) {
-    const selectedAddress = await address.inputValue()
-    await address.selectOption(addresses.find(a => a !== selectedAddress)!)
-    await address.selectOption(selectedAddress)
+    const selectedAddress = await address()
+    await chooseTile(root, "바꿀 날", addresses.find(a => a !== selectedAddress)!)
+    await chooseTile(root, "바꿀 날", selectedAddress)
     const restored = await root.getByRole("spinbutton", { includeHidden: true }).evaluateAll(nodes => nodes.map(n => (n as HTMLInputElement).value))
     const restoredRecord = await record.count() ? await record.inputValue() : null
     if (submitted.some(s => s.value !== "") && restored.some(v => v === "")

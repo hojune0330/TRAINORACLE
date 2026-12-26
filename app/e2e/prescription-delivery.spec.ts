@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test"
 import { readFile } from "node:fs/promises"
+import { openMemo } from "./active-plan-flow"
 
 test.use({ serviceWorkers: "block" })
 for (const width of [320, 360, 1280]) {
@@ -18,8 +19,11 @@ for (const width of [320, 360, 1280]) {
     await expect(day.getByText(/고르게 유지/).first()).toBeVisible()
     for (const slot of ["오전", "오후"]) {
       await day.getByRole("navigation", { name: "오전·오후 바로가기" }).getByRole("button", { name: slot, exact: true }).click()
-      await expect(day.getByRole("group", { name: new RegExp(`^10월 26일 월요일 ${slot} 세션`) })
-        .getByRole("article", { name: "훈련 메모 미리보기" })).toBeVisible()
+      const session = day.getByRole("group", { name: new RegExp(`^10월 26일 월요일 ${slot} 세션`) })
+      // The picture says it first; the full wording is one tap away.
+      await expect(session.locator(".workout-board .workout-profile")).toBeVisible()
+      await openMemo(session)
+      await expect(session.getByRole("article", { name: "훈련 메모 미리보기" })).toBeVisible()
       await expect(day.getByRole("article", { name: "훈련 메모 미리보기" })).toHaveCount(1)
     }
     await day.getByRole("navigation", { name: "오전·오후 바로가기" }).getByRole("button", { name: "오전", exact: true }).click()
@@ -91,7 +95,7 @@ for (const width of [320, 360, 1280]) {
     const detail = page.getByRole("dialog", { name: "크루즈 인터벌", exact: true })
     await detail.getByRole("tab", { name: "이유·근거", exact: true }).click()
     await expect(detail.getByRole("heading", { name: "목적", exact: true })).toBeVisible()
-    await expect(detail.getByText("코치 계획과 비교하기 · 출시 예정")).toBeVisible()
+    await expect(detail.getByText(/출시 예정/u)).toHaveCount(0)
     await expect(detail.getByRole("button", { name: /코치 계획과 비교/ })).toHaveCount(0)
     const explanation = detail.locator("summary", { hasText: "근거와 설명 버전" }).first()
     await explanation.focus()
@@ -107,6 +111,7 @@ for (const width of [320, 360, 1280]) {
       await page.evaluate(() => { document.documentElement.style.fontSize = "" })
     }
     await detail.getByRole("tab", { name: "방법", exact: true }).click()
+    await openMemo(detail)
     await expect(detail.getByRole("article", { name: "훈련 메모 미리보기" })).toBeVisible()
     if (width === 320) {
       await page.evaluate(() => { document.documentElement.style.fontSize = "200%" })

@@ -449,7 +449,7 @@ function EveningCheckinEditor({ onBack, onExit, onDone, targetDate, initialEntry
             {sleepText !== "" && <button type="button" className="quick-log__secondary" onClick={() => updateSleepText("")}>시간 입력 안 함</button>}
           </FormSec>
 
-          <FormSec compact lb="수면 질 · 선택">
+          <FormSec compact lb="수면 질">
             <div className="app-choice-group" role="group" aria-label="수면 질" style={{ display: "flex", flexWrap: "wrap" }}>
               {SLEEP_QUALITY_LABELS.map((label, index) => (
                 <button key={label} type="button" className="app-choice-control" aria-label={`수면 질 ${index + 1} ${label}`}
@@ -486,7 +486,7 @@ function EveningCheckinEditor({ onBack, onExit, onDone, targetDate, initialEntry
           </div>
         }
 
-        {step === "metrics" && <FormSec compact lb="체중 · 안정시 심박 · 선택">
+        {step === "metrics" && <FormSec compact lb="체중과 안정시 심박">
           <div className="evening-checkin__metrics">
             <div>
               <label htmlFor="evening-weight">체중 (kg)</label>
@@ -503,7 +503,7 @@ function EveningCheckinEditor({ onBack, onExit, onDone, targetDate, initialEntry
           </div>
         </FormSec>}
 
-        {step === "memo" && !homeInline && <FormSec compact lb="오늘의 한 줄 · 선택">
+        {step === "memo" && !homeInline && <FormSec compact lb="오늘의 한 줄">
           <PurposeScopedMemoField
             controller={note}
             fieldId="evening-note"

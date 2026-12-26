@@ -1,8 +1,10 @@
 import React from "react"
 import { initializeCanonicalJournalFixture } from "../test/canonical-journal-fixture"
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
+import { chooseTile, chosenTile, tileOf } from "../test/workout-tiles"
 import { afterEach, beforeEach, expect, it, vi } from "vitest"
 import { generatePlanCandidates } from "@impl/plan-generator/generator"
+import { sessionWorkoutNotation } from "./workout-notation"
 import { evaluatePlanSafety, generatePlanFromDraft } from "./plan-beta-flow"
 import { createPlanFormation } from "./plan-beta-formation"
 import { LT_PILOT_MULTI_PLAN_RUNTIME_V3 } from "./lt-pilot-runtime-v3"
@@ -14,7 +16,6 @@ import type { PlanMutationLockManager } from "./plan-mutation-lock"
 import { setActiveLocalAccount } from "./account/local-journal-ownership"
 import { PlanBeta } from "../screens/PlanBeta"
 import { AdjustedPrescriptionV3 } from "../screens/plan-beta/AdjustedPrescriptionV3"
-import { nextTrainingPrescriptionLabel } from "../screens/home/TrainingHome"
 import historicalLtPilot from "./lt-pilot-e8cad36c-v6.test-fixture.json"
 
 const NOW = new Date("2026-09-28T12:00:00.000Z")
@@ -147,7 +148,7 @@ it("preserves exact time and effort on home and details with historical raw-RPE 
   const session = prepared.candidate.sessions.find(item => item.prescription.kind === "ADJUSTED_METHOD_V3")!
   const explanation = entry.seed.preparations.find(item => item.address.day === session.day && item.address.slot === session.slot)!.explanation
   const before = JSON.stringify({ session, explanation })
-  const homeText = nextTrainingPrescriptionLabel(session)
+  const homeText = sessionWorkoutNotation(session, "PLAIN")
   const effortText = "힘들지만 정해진 구간 동안 고르게 유지하는 노력 · 본운동 체감 제안 힘든 정도 6–7/10"
   const view = render(<AdjustedPrescriptionV3 session={session} explanation={explanation} />)
   expect(homeText).toBe("20분 · 힘들지만 정해진 구간 동안 고르게 유지하는 노력 · 본운동 체감 제안 힘든 정도 6–7/10")
@@ -200,12 +201,11 @@ it("opens the current catalog workout flow from the first plan result action wit
   expect(localStorage.getItem(activePlanBetaStorageKey())).toBeNull()
   fireEvent.click(screen.getByText("일정 보고 바꾸기"))
   fireEvent.click(screen.getByRole("button", { name: "훈련 조절" }))
-  const address = screen.getByRole("combobox", { name: "바꿀 일정" })
-  expect(address).toBeVisible()
-  expect(address).toHaveValue("5:AM")
-  fireEvent.change(screen.getByRole("combobox", { name: "훈련 구성" }), { target: { value: "P-LT-B" } })
-  expect(screen.getByRole("combobox", { name: "훈련 구성" })).toHaveValue("P-LT-B")
-  expect(screen.getByText("준비·회복·정리 포함 약 50분 20초")).toBeVisible()
+  expect(tileOf("바꿀 날", "5:AM")).toBeVisible()
+  expect(chosenTile("바꿀 날")).toBe("5:AM")
+  chooseTile("훈련", "P-LT-B")
+  expect(chosenTile("훈련")).toBe("P-LT-B")
+  expect(screen.getByText("총 50분 20초")).toBeVisible()
   expect(screen.getByRole("button", { name: "이 구성으로 바꾸기" })).toBeDisabled()
   fireEvent.click(screen.getByRole("checkbox", { name: /준비·회복·정리까지 최대/u }))
   expect(screen.getByRole("button", { name: "이 구성으로 바꾸기" })).toBeEnabled()

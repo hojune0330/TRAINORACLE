@@ -24,7 +24,7 @@ const ENTRY = {
   syncState: "synced", system: "base", title: "", distanceKm: "3", durationMin: "20", avgPace: "", rpe: 3, memo: "",
   fieldProvenance: { distanceKm: { provenance: "EXPLICIT" } },
 } satisfies JournalEntry
-const dayButton = () => screen.getByRole("button", { name: "2026년 10월 12일 기록 1개 보기 · 훈련 1" })
+const dayButton = () => screen.getByRole("button", { name: "2026년 10월 12일 기록 1개 보기 · 훈련 1, 3km" })
 
 beforeEach(async () => {
   localStorage.clear(); setActiveLocalAccount(null); resetAccountJournalProjection(null); setAccountAuthState("GUEST")

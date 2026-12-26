@@ -1,5 +1,6 @@
 import React from "react"
 import { AppHeading } from "../../components/AppHeading"
+import { ChoiceButtons } from "../../components/ChoiceButtons"
 import { isoShift, isoToDate, isValidIsoDate } from "../../domain/dates"
 import { scheduleIntakeProblem, type PersonalSchedule } from "../../domain/plan-schedule"
 import type { PlanBetaIntake } from "../../domain/plan-beta-store"
@@ -9,6 +10,8 @@ type Frame = PlanBetaIntake["requestedFrameLength"]
 type Day = PersonalSchedule["days"][number]
 type Slot = Day["slot"] | "BOTH" | ""
 type Row = { date: string; slot: Slot; minutes: string; am: string; pm: string }
+const SLOTS = [["AM", "오전"], ["PM", "오후"], ["ANY", "한 번, 시간 자유"], ["BOTH", "오전과 오후 두 번"]] as const
+const FRAMES = [["7", "7일"], ["9", "9일"], ["9.5", "9.5일"], ["10", "10일"]] as const
 type Props = {
   initial?: PersonalSchedule
   startDate: string
@@ -24,6 +27,8 @@ function dateLabel(date: string) {
   const local = isoToDate(date)
   return `${local.getMonth() + 1}월 ${local.getDate()}일 ${"일월화수목금토"[local.getDay()]}요일`
 }
+
+const shortDate = (date: string) => `${date.slice(5).replace("-", "/")} ${dateLabel(date).slice(-3, -2)}`
 
 function validLimit(value: string) {
   return value === "" || (/^[1-9][0-9]*$/u.test(value) && Number(value) <= 1440)
@@ -56,6 +61,7 @@ export function PersonalScheduleEditor({ initial, startDate, minStartDate, frame
   const [expanded, setExpanded] = React.useState(false)
   const [editingDate, setEditingDate] = React.useState("")
   const [other, setOther] = React.useState(() => initial?.otherTrainingDates ?? [])
+  const [otherOpen, setOtherOpen] = React.useState(other.length > 0)
   const [rows, setRows] = React.useState<Row[]>(() => initial?.days.map(day => ({
     date: day.date, slot: day.slot !== "ANY" ? day.slot
       : day.date === isoShift(initial.startDate, 9) ? "AM" : doubleAllowed ? "BOTH" : "ANY",
@@ -129,18 +135,8 @@ export function PersonalScheduleEditor({ initial, startDate, minStartDate, frame
     }
     return <div className="precision-intake__header" role="group" aria-label={prefix}>
       {!day && <strong>{prefix}</strong>}
-      <label className="active-plan-session-editor__field">시간대
-        <select aria-label={prefix + " 시간대"} value={slot ?? ""} disabled={disabled}
-          onChange={event => update({ slot: event.target.value as Slot })}>
-          <option disabled value="">{slot === undefined && !onlyMorning ? "날짜별로 다름" : "시간대 선택"}</option>
-          <option value="AM">오전</option>
-          {!onlyMorning && <>
-            <option value="PM">오후</option>
-            <option value="ANY">한 번, 시간 자유</option>
-            <option value="BOTH">오전과 오후 두 번</option>
-          </>}
-        </select>
-      </label>
+      <ChoiceButtons title={slot === undefined && !onlyMorning ? "시간대, 지금은 날짜별로 달라요" : "시간대"} label={prefix + " 시간대"}
+        options={onlyMorning ? SLOTS.slice(0, 1) : SLOTS} value={slot} disabled={disabled} onChoose={value => update({ slot: value })} />
       {limit("minutes", "하루 최대(분)", minutes)}
       {day?.slot === "BOTH" && <>
         {limit("am", "오전 최대(분)", day.am)}
@@ -155,11 +151,8 @@ export function PersonalScheduleEditor({ initial, startDate, minStartDate, frame
       <input type="date" min={minStartDate} value={start} disabled={disabled} aria-invalid={!dates.length}
         onChange={event => setStart(event.target.value)} />
     </label>
-    <label className="active-plan-session-editor__field">기간
-      <select value={frame} disabled={disabled} onChange={event => setFrame(Number(event.target.value) as Frame)}>
-        {[7, 9, 9.5, 10].map(value => <option key={value} value={value}>{value}일</option>)}
-      </select>
-    </label>
+    <ChoiceButtons even title="기간" options={FRAMES} value={String(frame)} disabled={disabled}
+      onChoose={value => setFrame(Number(value) as Frame)} />
     <div className="precision-intake__question-nav">
       <span aria-live="polite">앱 훈련 {count}일</span>
       <button type="button" className="plan-text-action" disabled={disabled || !dates.length || count === length || other.length > 0}
@@ -174,43 +167,32 @@ export function PersonalScheduleEditor({ initial, startDate, minStartDate, frame
         return <button key={date} type="button" className="plan-day-choice app-choice-control" disabled={disabled || reserved}
           aria-label={dateLabel(date) + (reserved ? " 외부 훈련" : "")} aria-pressed={selectedDay}
           onClick={() => setRows(selectedDay ? rows.filter(row => row.date !== date) : [...rows, add(date)])}>
-          {date.slice(5).replace("-", "/")} {reserved ? "외부" : dateLabel(date).slice(-3, -2)}
+          {reserved ? `${date.slice(5).replace("-", "/")} 외부` : shortDate(date)}
         </button>
       })}
     </div>
     <p className="precision-intake__required">앱 훈련은 3~6일{!other.length && " 또는 매일"}{lastMorning && " (마지막 날은 오전만 가능)"}</p>
     {outside.map(row => <button key={row.date} className="plan-text-action" type="button" disabled={disabled}
       onClick={() => setRows(rows.filter(item => item !== row))}>{row.date} 선택 해제</button>)}
-    <label className="active-plan-session-editor__field">팀 훈련 등 외부 훈련일
-      <select aria-label="외부 훈련일 추가" value="" disabled={disabled || !canAddOther} onChange={event => {
-        const date = event.target.value
-        if (canAddOther && otherChoices.includes(date)) setOther([...other, date].sort())
-      }}>
-        <option value="" disabled>{canAddOther ? "날짜 추가 (선택 사항)"
-          : !otherChoices.length ? "남은 날짜가 없어요" : "앱 훈련일이 3일 이상 필요해요"}</option>
-        {dates.map(date => <option key={date} value={date} disabled={!otherChoices.includes(date)}>
-          {dateLabel(date)}{other.includes(date) ? " (외부 훈련)" : !otherChoices.includes(date) ? " (앱 훈련)" : ""}
-        </option>)}
-      </select>
-    </label>
-    {other.length > 0 && <div className="precision-intake__support" role="group" aria-label="외부 훈련일">
-      {other.map(date => <button key={date} type="button" className="plan-text-action" disabled={disabled}
-        aria-label={date + " 외부 훈련 해제"} onClick={() => setOther(other.filter(item => item !== date))}>
-        {dates.includes(date) ? dateLabel(date) : date} 해제
-      </button>)}
-    </div>}
+    <details className="precision-intake__outside" open={otherOpen} onToggle={event => setOtherOpen(event.currentTarget.open)}>
+      <summary>팀 훈련이 따로 있는 날{other.length > 0 && ` ${other.length}일`}</summary>
+      <div className="plan-choice-list--days app-choice-group" role="group" aria-label="외부 훈련일 추가">
+        {[...other.filter(date => !dates.includes(date)), ...dates].map(date => {
+          const chosen = other.includes(date), free = canAddOther && otherChoices.includes(date)
+          return <button key={date} type="button" className="plan-day-choice app-choice-control" data-value={date}
+            disabled={disabled || (!chosen && !free)} aria-pressed={chosen}
+            aria-label={date + (chosen ? " 외부 훈련 해제" : " 외부 훈련 추가")}
+            onClick={() => setOther(chosen ? other.filter(item => item !== date) : [...other, date].sort())}>{shortDate(date)}</button>
+        })}
+      </div>
+    </details>
     {count > 0 && <>
       {fields()}
       <button type="button" className="app-choice-control" aria-expanded={expanded} disabled={disabled}
         onClick={() => setExpanded(!expanded)}>날짜별 설정</button>
       {expanded && editing && <>
-        <label className="active-plan-session-editor__field">수정할 날짜
-          <select value={editing.date} disabled={disabled} onChange={event => setEditingDate(event.target.value)}>
-            {selected.map(row => <option key={row.date} value={row.date}>
-              {dateLabel(row.date)}{!row.slot && " (시간대 미선택)"}
-            </option>)}
-          </select>
-        </label>
+        <ChoiceButtons title="수정할 날짜" value={editing.date} disabled={disabled} onChoose={setEditingDate}
+          options={selected.map(row => [row.date, shortDate(row.date) + (row.slot ? "" : ", 시간대 고르기")] as const)} />
         {fields(editing)}
       </>}
     </>}
@@ -218,8 +200,8 @@ export function PersonalScheduleEditor({ initial, startDate, minStartDate, frame
     {frame === 7 && count === 2 && other.length > 0 && <button type="button" className="plan-text-action"
       disabled={disabled} onClick={() => setFrame(9)}>9일 중에서 고르기</button>}
     <div className="precision-intake__footer">
-      <button type="button" className="app-choice-control" disabled={disabled} onClick={onCancel}>취소</button>
-      <button type="button" className="app-choice-control app-choice-control--primary" disabled={disabled || !schedule || !!problem}
+      <button type="button" className="plan-text-action" disabled={disabled} onClick={onCancel}>취소</button>
+      <button type="button" className="instant-plan__button" disabled={disabled || !schedule || !!problem}
         onClick={() => { if (schedule && !problem) onApply(schedule, frame, twice) }}>이 일정으로 정하기</button>
     </div>
   </section>

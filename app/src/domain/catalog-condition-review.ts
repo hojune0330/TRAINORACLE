@@ -5,6 +5,7 @@ import { isVerifiedPlanCandidate } from "@impl/plan-generator/adaptation"
 import { isInitialCandidatePair } from "@impl/plan-generator/support-only-candidate-pair"
 import type { PlanBetaIntake } from "./plan-beta-store"
 import { replaceCandidateCatalogWorkout } from "./catalog-plan-binding"
+import { isLongRun, longRunDays } from "./long-run"
 import { scheduleProblem } from "./plan-schedule"
 
 const SPACE_REQUIREMENT = "ACCELERATION_AND_DECELERATION_SPACE"
@@ -26,11 +27,12 @@ export type CatalogConditionRequest = CatalogConditionReview & {
 
 export type LongRunOption = CatalogConditionReview & { readonly seconds: number; readonly candidateKind: ChoiceKind }
 
-// Discover a single replacement, not a week of long runs. A hypothetical
-// answer is local to this search: only the editor may confirm and apply it.
+// Discover a single replacement, not a week of long runs, best day first. A
+// hypothetical answer is local to this search: only the runner may confirm it.
+// Next to hard days the long run needs its own room; see long-run.ts.
 export function longRunOptions(generated: PlanGenerationSuccess, intake: PlanBetaIntake,
-  candidateKind: ChoiceKind = generated.candidates[0].kind): LongRunOption[] {
-  if (intake.trainingFocus !== "BASE_INTENT" || intake.selectedDetailedTemplateRef ||
+  candidateKind: ChoiceKind = generated.candidates[0].kind, earliest = 1): LongRunOption[] {
+  if (intake.trainingFocus === "RECOVERY_INTENT" || intake.selectedDetailedTemplateRef ||
     intake.firstQualityOnly || intake.personalSchedule?.otherTrainingDates ||
     intake.secondSessionMode !== "SINGLE_SESSION_ONLY") return []
   const entry = ALL_WORKOUT_CATALOG.find(e => e.id === "X-BASE-03")
@@ -40,8 +42,9 @@ export function longRunOptions(generated: PlanGenerationSuccess, intake: PlanBet
       c.eventDistanceM === intake.eventDistanceM && isVerifiedPlanCandidate(c) &&
       c.sessions.every(s => {
         if (s.role === "REST") return true
+        if (s.role === "QUALITY") return s.plannedEnergyIntent === intake.trainingFocus
         const binding = s.prescription.kind === "RPE_TIME_RANGE" && s.prescription.catalogWorkout
-        return s.role === "EASY" && s.plannedEnergyIntent === "BASE_INTENT" && !!binding &&
+        return s.role === "EASY" && !isLongRun(s) && s.plannedEnergyIntent === "BASE_INTENT" && !!binding &&
           !binding.acceptedDurationSeconds && !binding.inputs.confirmedRequirements.length && !binding.inputs.fiveK &&
           !binding.inputs.segmentPaces.length && !binding.inputs.paceReferences?.length &&
           !binding.inputs.segmentSeconds?.length && !binding.inputs.recoverySeconds?.length
@@ -52,8 +55,10 @@ export function longRunOptions(generated: PlanGenerationSuccess, intake: PlanBet
   const seconds = calculation?.totals.seconds?.maximum
   if (!seconds || calculation?.unavailable.length || calculation?.unresolved.length) return []
   const options: LongRunOption[] = []
-  for (const { day, slot, role } of generated.candidates[0].sessions) {
-    if (role !== "EASY" || (slot !== "AM" && slot !== "PM")) continue
+  const { sessions } = generated.candidates[0]
+  for (const day of longRunDays(sessions, intake.requestedFrameLength, earliest)) {
+    const slot = sessions.find(s => s.day === day && s.role === "EASY")?.slot
+    if (slot !== "AM" && slot !== "PM") continue
     const proposal = replaceCandidateCatalogWorkout(generated, { day, slot }, entry.id, inputs, true)
     const selected = proposal?.candidates.find(c => c.kind === candidateKind)
     if (!selected || scheduleProblem(intake, selected.sessions)) continue

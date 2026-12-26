@@ -3,9 +3,9 @@ import { initializeCanonicalJournalFixture } from "../test/canonical-journal-fix
 import { sessionLabel } from "../screens/plan-beta/labels"
 import { eventGroupForDistance, SUPPORTED_PLAN_EVENTS, withQuickDefaults } from "../screens/plan-beta/plan-intake-navigation"
 import { plannedCalendarTone } from "./calendar-training-presentation"
-import { EXAMPLE_CYCLE, EXAMPLE_WORKOUT } from "./example-cycle"
+import { EXAMPLE_CYCLE, EXAMPLE_EASY, EXAMPLE_WORKOUT } from "./example-cycle"
 import { generatePlanFromDraft } from "./plan-beta-flow"
-import { sessionWorkoutNotation } from "./workout-notation"
+import { sessionPicture } from "./workout-shape"
 
 beforeEach(async () => { localStorage.clear(); await initializeCanonicalJournalFixture() })
 
@@ -17,5 +17,6 @@ it.each(SUPPORTED_PLAN_EVENTS.map(event => event.distanceM))("shows exactly what
   expect([...sessions].sort((a, b) => a.day - b.day).map(plannedCalendarTone)).toEqual(EXAMPLE_CYCLE)
   const main = sessions.find(session => session.day === EXAMPLE_WORKOUT.day)!
   expect(sessionLabel(main)).toBe(EXAMPLE_WORKOUT.name)
-  expect(sessionWorkoutNotation(main, "PLAIN")).toBe(EXAMPLE_WORKOUT.notation)
+  expect(sessionPicture(main)?.shape).toEqual(EXAMPLE_WORKOUT.shape)
+  expect(sessionPicture(sessions.find(session => session.day === 1)!)?.shape).toEqual(EXAMPLE_EASY)
 })

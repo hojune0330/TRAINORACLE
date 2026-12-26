@@ -6,11 +6,12 @@ import { homeSessionKey } from "./home-session-records"
 import type { HomePlan } from "./home-view-model"
 import type { StructuredJournalObservation } from "./journal-observation"
 import type { JournalEntry } from "./journal-schema"
+import { sessionPicture, type WorkoutShape } from "./workout-shape"
 
 export type HomeCycleDay = {
   readonly date: string
   /** Planned work only, morning first. Empty means rest. */
-  readonly work: readonly { readonly key: string; readonly tone: CalendarTrainingTone }[]
+  readonly work: readonly { readonly key: string; readonly tone: CalendarTrainingTone; readonly shape: WorkoutShape | null }[]
 }
 
 const CYCLE_DAYS = 10
@@ -28,7 +29,7 @@ export function homeCycle(plan: HomePlan | null, today: string): readonly HomeCy
     work: plan.activePlan.sessions
       .filter(session => session.day === from + index && session.role !== "REST")
       .sort((a, b) => a.slot.localeCompare(b.slot))
-      .map(session => ({ key: homeSessionKey(session), tone: plannedCalendarTone(session) })),
+      .map(session => ({ key: homeSessionKey(session), tone: plannedCalendarTone(session), shape: sessionPicture(session)?.shape ?? null })),
   }))
 }
 

@@ -9,7 +9,7 @@ test("shows the seven initial plan events from 800m through marathon", async ({ 
   await page.goto("/?app=1")
   await page.getByRole("navigation", { name: "주 탭" }).getByRole("button", { name: "훈련", exact: true }).click()
   const choices = page.getByRole("group", { name: "어떤 종목을 준비하세요?" }).getByRole("button")
-  await expect(choices).toHaveText(["800m", "1500m", "3000m", "5km", "10km", "하프 마라톤", "마라톤"])
+  await expect(choices).toHaveText(["5km", "10km", "하프 마라톤", "마라톤", "800m", "1500m", "3000m"])
   await page.screenshot({
     path: testInfo.outputPath("supported-plan-events.png"),
     fullPage: true,
@@ -31,12 +31,12 @@ test("creates a mobile marathon beta plan without inventing pace numbers", async
   await openPlanOptions(page, true)
 
   await expect(page.getByRole("heading", { name: "계획이 준비됐어요" })).toBeVisible()
-  await expect(page.getByText("마라톤").first()).toBeVisible()
+  await expect(page.getByRole("region", { name: "마라톤 · 9일 훈련", exact: true })).toBeVisible()
   const candidateA = page.getByRole("article", { name: "계획 A" })
   await candidateA.getByText("계획안 A 세부 정보", { exact: true }).click()
-  const summary = page.getByRole("region", { name: "선택한 계획 요약", exact: true })
-  await expect(summary.getByText("주요 훈련 없음 · 훈련 5회", { exact: true })).toBeVisible()
-  await expect(summary.getByRole("heading", { name: "첫 주요 훈련", exact: true })).toHaveCount(0)
+  // No main workout: the first picture is the easy run itself.
+  await expect(page.getByRole("region", { name: "이번 훈련", exact: true }).getByRole("heading", { name: /^이지런/u })).toBeVisible()
+  await expect(page.getByRole("heading", { name: "첫 주요 훈련", exact: true })).toHaveCount(0)
   await expect(page.getByText(/@(?:10km|하프|마라톤).*RP/u)).toHaveCount(0)
   await expect.poll(() => page.locator(".app-scroll-region").evaluate(
     (element) => element.scrollWidth <= element.clientWidth,

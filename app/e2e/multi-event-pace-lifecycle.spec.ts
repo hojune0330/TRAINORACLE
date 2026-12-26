@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test"
+import { chooseTile, chosenTile } from "./workout-tiles"
 import { openFold } from "./fold"
 import { openActiveDayReader, openSessionRecords } from "./active-plan-flow"
 import { openPlanEntryTools } from "./plan-entry-options"
@@ -104,8 +105,8 @@ async function openRecords(page: Page, active: boolean) {
   await expect(page.getByRole("heading", { name: "내 경기 기록", exact: true })).toBeVisible()
 }
 async function enterRecord(page: Page, event: number, extra: Extra) {
-  await page.getByRole("combobox", { name: "기록 역할" }).selectOption(extra.purpose)
-  await page.getByRole("combobox", { name: "종목 거리" }).selectOption(String(event))
+  await page.getByRole("group", { name: "기록 역할", exact: true }).locator(`[data-value="${extra.purpose}"]`).click()
+  await page.getByRole("group", { name: "종목 거리", exact: true }).locator(`[data-value="${String(event)}"]`).click()
   await page.getByRole("button", { name: "시간 입력", exact: true }).click()
   const fields = timeFields(extra.seconds)
   await page.getByRole("textbox", { name: "기록 분", exact: true }).fill(fields.minutes)
@@ -126,7 +127,7 @@ async function chooseLongEventRacePace(page: Page, event: number, recordId: stri
   await page.getByRole("group", { name: "계획 확인·변경" })
     .getByRole("button", { name: "훈련 조절", exact: true }).click()
   const picker = page.getByRole("region", { name: "다른 훈련으로 바꾸기" })
-  await picker.getByRole("combobox", { name: "훈련 구성" }).selectOption(catalogId)
+  await chooseTile(picker, "훈련", catalogId)
   await picker.locator("summary", { hasText: "기록으로 구간 페이스 정하기" }).click()
   await picker.getByRole("combobox", { name: "1000m 구간의 기준" }).selectOption(recordId)
   const longer = picker.getByRole("checkbox", { name: /준비·회복·정리까지/u })
@@ -136,8 +137,11 @@ async function chooseLongEventRacePace(page: Page, event: number, recordId: stri
 }
 async function confirmNumeric(page: Page, sourceId: string) {
   const confirmation = page.getByRole("button", { name: "기준 기록 확인하기", exact: true })
-  if (await confirmation.isVisible()) {
-    await confirmation.click()
+  const question = page.getByRole("region", { name: "기준 기록 확인", exact: true })
+  const goal = question.getByRole("button", { name: "목표 속도로 연습", exact: true })
+  if (await goal.isVisible()) return goal.click()
+  if (await confirmation.isVisible() || await question.isVisible()) {
+    await confirmation.or(question.getByRole("button", { name: "다른 기록", exact: true })).click()
     const all = await stored<AthleteRecord[]>(page, RECORDS)
     const source = all.find(row => row.id === sourceId)!
     expect(source).toBeDefined()
@@ -180,8 +184,8 @@ async function assertBoundSuccessor(page: Page, persona: Persona, source: Athlet
     if (session.prescription.kind !== "RPE_TIME_RANGE") throw Error("Expected an inherited catalog MAIN")
     const catalogId = session.prescription.catalogWorkout!.catalogId
     // Only switch the inspected occurrence, never select a record or apply an editor draft.
-    await picker.getByRole("combobox", { name: "바꿀 일정", exact: true }).selectOption(address)
-    await expect(picker.getByRole("combobox", { name: "훈련 구성", exact: true })).toHaveValue(catalogId)
+    await chooseTile(picker, "바꿀 날", address)
+    await expect(chosenTile(picker, "훈련")).toHaveAttribute("data-value", catalogId)
     const references = picker.locator("details", { has: page.locator("summary", { hasText: /^기록으로 구간 페이스 정하기$/ }) })
     await references.locator(":scope > summary").click()
     const distances = [...new Set(mainRows.map(row => row.distance))]
@@ -440,18 +444,17 @@ for (const persona of personas) test(`${persona.id} ${persona.name}`, async ({ p
       await page.locator("[data-plan-edit-button]").click()
       await page.getByRole("button", { name: "훈련 내용 바꾸기", exact: true }).click()
       const editor = page.getByRole("region", { name: "훈련 내용 바꾸기", exact: true })
-      await editor.getByLabel("수정할 훈련").selectOption(`${choice.source.day}:${choice.source.slot}`)
+      await chooseTile(editor, "바꿀 훈련", `${choice.source.day}:${choice.source.slot}`)
       await editor.getByRole("checkbox", { name: "이 훈련은 아직 시작하지 않았어요." }).check()
-      if (choice.action === "DURATION") await editor.getByLabel("새 최대 시간 · 분").fill(String(choice.maximumMinutes))
+      if (choice.action === "DURATION") await editor.getByRole("group", { name: /길어도 몇 분까지 할까요/u }).getByRole("button").last().click()
       else {
-        await editor.getByRole("combobox", { name: "훈련 구성", exact: true }).selectOption(choice.catalogId!)
+        await chooseTile(editor, "훈련", choice.catalogId!)
         await editor.getByRole("button", { name: "이 구성으로 바꾸기", exact: true }).click()
       }
-      await editor.getByRole("button", { name: "변경안 미리보기", exact: true }).click()
-      await expect(editor.getByRole("heading", { name: "변경안 미리보기" })).toBeVisible()
+      await expect(editor.getByRole("heading", { name: "이렇게 바뀌어요" })).toBeVisible()
       expect(await plan(page)).toEqual(updated.state)
       await editor.getByRole("checkbox", { name: "지금 통증이나 몸 상태 이상이 없어요." }).check()
-      await editor.getByRole("button", { name: "변경안 적용하기", exact: true }).click()
+      await editor.getByRole("button", { name: "이렇게 바꾸기", exact: true }).click()
       await expect(editor).toHaveCount(0)
       const after = await plan(page)
       expect(after.activePlan.candidateId).not.toBe(updated.state.activePlan.candidateId)
@@ -506,9 +509,9 @@ for (const persona of personas) test(`${persona.id} ${persona.name}`, async ({ p
       nextDate.setUTCDate(nextDate.getUTCDate() + 10)
       await page.clock.setFixedTime(nextDate)
       await page.reload(); await tab(page)
-      const nextPlan = page.getByRole("button", { name: "다음 계획 시작하기", exact: true })
-      if (await nextPlan.getAttribute("aria-expanded") !== "true") await nextPlan.click()
       await page.getByRole("button", { name: "다음 계획안 만들기", exact: true }).click()
+      // The days between the plans are asked about first.
+      await page.getByRole("button", { name: "비슷한 양으로 계속 뛰었어요", exact: true }).click()
       await page.getByRole("button", { name: /통증은 없고 몸 상태는 평소와 같아요/ }).click()
       const previewKeys = [PLAN, HISTORY, JOURNAL, RECORDS]
       const previewStorage = await page.evaluate(keys => keys.map(key => localStorage.getItem(key)), previewKeys)

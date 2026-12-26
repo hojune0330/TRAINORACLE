@@ -55,21 +55,21 @@ function openManagerReading(id: string) {
   showAllTopics()
   fireEvent.click(screen.getByRole("button", { name: topic.title }))
 }
-it("keeps guide gestures inside the current article while preserving ordinary article swipes", () => {
+it("keeps guide gestures inside the current article while preserving ordinary article swipes", async () => {
   render(<OracleProfileExperience {...props({ initialView: "library", readTopic: id => {
     const evidence = buildOracleContentReading(id, { today: "2026-10-26" })
     return { state: "EDUCATION", facts: [], paragraphs: evidence.paragraphs, limitations: evidence.limitations, evidence }
   } })} />)
   fireEvent.click(within(openTopics()).getByRole("radio", { name: "훈련법" }))
-  fireEvent.click(screen.getByRole("button", { name: "운동과 회복의 순서" }))
-  const guide = within(dialog()).getByRole("region", { name: "계속 달리기와 나누어 달리기" })
-  fireEvent.touchStart(guide, { touches: [{ clientX: 240, clientY: 180 }] })
-  fireEvent.touchEnd(guide, { changedTouches: [{ clientX: 100, clientY: 185 }] })
-  expect(within(dialog()).getByRole("heading", { name: "운동과 회복의 순서" })).toBeVisible()
-  const article = guide.closest("article")!
-  fireEvent.touchStart(article, { touches: [{ clientX: 240, clientY: 180 }] })
-  fireEvent.touchEnd(article, { changedTouches: [{ clientX: 100, clientY: 185 }] })
+  fireEvent.click(screen.getByRole("button", { name: "이만큼 쉬는 이유" }))
+  const guide = await within(dialog()).findByRole("region", { name: "같은 거리, 다른 회복 구성" })
+  fireEvent.touchStart(guide, { touches: [{ clientX: 100, clientY: 180 }] })
+  fireEvent.touchEnd(guide, { changedTouches: [{ clientX: 240, clientY: 185 }] })
   expect(within(dialog()).getByRole("heading", { name: "이만큼 쉬는 이유" })).toBeVisible()
+  const article = guide.closest("article")!
+  fireEvent.touchStart(article, { touches: [{ clientX: 100, clientY: 180 }] })
+  fireEvent.touchEnd(article, { changedTouches: [{ clientX: 240, clientY: 185 }] })
+  expect(within(dialog()).getByRole("heading", { name: "운동과 회복의 순서" })).toBeVisible()
 })
 it("moves the current domain destination between reading and preferences without losing the topic or draft", () => {
   const onOpenTraining = vi.fn()

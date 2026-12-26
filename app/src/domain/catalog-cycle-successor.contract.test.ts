@@ -20,6 +20,10 @@ import { createPlannedSessionLogDraft } from "./planned-session-link"
 import { nextFrameWindow } from "./plan-schedule"
 import { todayISO } from "./journal-store"
 
+// Lowering after two hard sessions is off in the product. These tests keep the
+// retained calculation working, so they turn it on.
+vi.mock("./repeated-above-policy", () => ({ LOWER_AFTER_REPEATED_ABOVE: true }))
+
 // These integration cases replay both complete, signed cycle snapshots.
 vi.setConfig({ testTimeout: 20000 })
 const evaluatedAt = new Date("2026-10-01T12:00:00Z")

@@ -267,6 +267,7 @@ export function parseProfile(value: unknown): PlanProfile | undefined {
   const allowedKeys = new Set([
     "eventGroup", "eventDistanceM", "experienceBand", "availableTrainingDays",
     "secondSessionMode", "trainingTimePreference", "availableTrainingSlots", "firstQualityOnly",
+    "earliestMainDay", "thirdMainDay",
   ])
   if (!Reflect.ownKeys(value).every((key) => typeof key === "string" && allowedKeys.has(key))) {
     return undefined
@@ -274,6 +275,11 @@ export function parseProfile(value: unknown): PlanProfile | undefined {
 
   const choice = Object.getOwnPropertyDescriptor(value, "firstQualityOnly")
   if (choice && (!choice.enumerable || choice.value !== true)) return undefined
+  const third = Object.getOwnPropertyDescriptor(value, "thirdMainDay")
+  if (third && (!third.enumerable || third.value !== true || choice)) return undefined
+  const earliest = Object.getOwnPropertyDescriptor(value, "earliestMainDay")
+  // The previous hard day can be no later than the day before this plan.
+  if (earliest && (!earliest.enumerable || (earliest.value !== 2 && earliest.value !== 3))) return undefined
   const eventGroup = parseEventGroup(value["eventGroup"])
   const rawEventDistanceM = value["eventDistanceM"]
   const eventDistanceM = parseSupportedEventDistance(rawEventDistanceM)
@@ -299,6 +305,8 @@ export function parseProfile(value: unknown): PlanProfile | undefined {
     experienceBand,
     ...availability,
     ...(choice ? { firstQualityOnly: true as const } : {}),
+    ...(third ? { thirdMainDay: true as const } : {}),
+    ...(earliest ? { earliestMainDay: earliest.value as number } : {}),
     secondSessionMode,
     trainingTimePreference,
   }

@@ -188,8 +188,8 @@ export function JournalArchive({
       ? monthLabel(displayedMonth)
       : "지난 일지"
   const showWriteEntry = Boolean(onWriteLog)
-  const showHeaderBack = !navigation.managed || activeBodyPartId !== null || activeMode === "CYCLE" && activeSection === "JOURNAL"
-    || selectedWeek !== null || selection.selectedMonth !== null
+  // The calendar and bundle switch goes back by itself; without records there is no switch.
+  const showHeaderBack = !navigation.managed || activeBodyPartId !== null || unconfirmedEmpty && activeMode === "CYCLE" || selectedWeek !== null || selection.selectedMonth !== null
 
   return (
     <div ref={calendarRoot} className="journal-archive" data-testid="journal-archive"
@@ -284,7 +284,7 @@ export function JournalArchive({
               {!emptyIllustrationFailed && <img className="journal-archive__empty-illustration"
                 src={`${import.meta.env.BASE_URL}illustrations/journal-empty-v1.png`} alt="" width={64} height={64}
                 onError={() => setEmptyIllustrationFailed(true)} />}
-              <span><strong>꾸민 일지 예시</strong></span>
+              <span><strong>일지 예시</strong></span>
               <ChevronRight size={18} aria-hidden="true" />
             </button>
           </div>}

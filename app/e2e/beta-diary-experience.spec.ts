@@ -78,7 +78,7 @@ test(`uses the diary flow with ${hasEarnedHistory ? "previously earned" : "no ba
   await expect(page.getByRole("heading", { name: "기록 묶음" })).toBeVisible()
   await page.getByText("주기 시작일과 표시 기준", { exact: true }).click()
   await expect(page.getByText(/계획을 자동으로 바꾸지 않아요/u)).toBeVisible()
-  const cycleRange = page.getByText(/· (?:9|10)일 구간$/u)
+  const cycleRange = page.getByText(/^(?:9|10)일 구간$/u)
   const previousRange = await cycleRange.textContent()
   await page.getByRole("button", { name: "이전 주기" }).click()
   await expect(cycleRange).not.toHaveText(previousRange ?? "")

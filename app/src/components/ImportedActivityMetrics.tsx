@@ -34,6 +34,12 @@ export function ImportedActivityMetrics({ observation }: { readonly observation:
   </div>
 }
 
+/** A stored number made readable. The stored value itself is never changed. */
+export function shownNumber(value: string, digits = 2) {
+  const number = Number(value)
+  return value.trim() === "" || !Number.isFinite(number) ? value : String(Math.round(number * 10 ** digits) / 10 ** digits)
+}
+
 /** Presentation conversion only: the original value remains in the source table. */
 export function activityDistance(value: number | null | undefined) {
   return value == null ? "미기록" : value >= 1000 ? (value / 1000).toLocaleString("ko-KR", { maximumFractionDigits: 2 }) + " km" : value.toLocaleString("ko-KR", { maximumFractionDigits: 1 }) + " m"

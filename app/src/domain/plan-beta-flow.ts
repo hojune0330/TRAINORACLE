@@ -4,15 +4,18 @@ import { nextFrameWindow, scheduleDayNumbers, scheduleProblem, unprotectedTraini
 import { aboveReducedLimit } from "./cycle-effort"
 import { retainedLimitBlocked, retainedLimitSource } from "./retained-cycle-limit"
 import { fitsShorterWeek } from "./retained-main-schedule"
+import { carryLongRun } from "./long-run-plan"
 import { proposeNextWork } from "./coach-decision"
 import { previewCoachMethod, retainEasyChoice, type CoachMethod, type CoachMethodPreview } from "./coach-method"
 import { captureCoachScope, coachScopeCurrent, coachWriteGuard, type CoachScope } from "./coach-scope"
 import { spreadTrainingDays } from "./plan-training-days"
 import { qualityChoiceMatches } from "./plan-quality-choice"
+import { decideThirdMain, thirdMainAllowed, type ThirdMainDecision } from "./third-main"
 import { limitReplacementRun } from "./first-quality-replacement"
 import { recentReviewSignal } from "./recent-pain-review"
 import { assertNever } from "@impl/shared/assert-never"
 import { bindDefaultCatalogSessions } from "@impl/prescription/catalog-session-binding"
+import { MAIN_SPACING_DAYS } from "@impl/plan-generator/quality-days"
 import { canonicalJsonFingerprint, firstQualityOnlyId, rebindCandidatePairIdentity, reservedDatesMatch, withReservedDates } from "@impl/plan-generator/candidate-identity"
 import { createExplanationReceipt } from "./training-explanation-receipt"
 import { readCatalogCycleDraftSource, type CatalogCycleDraftContext } from "./catalog-cycle-draft"
@@ -118,6 +121,8 @@ export type PlanDraftGeneration =
       readonly cycleDraft?: CatalogCycleDraftContext
       readonly cycleSummary?: CatalogCycleSuccessorSummary
       readonly methodPreview?: CoachMethodPreview
+      /** Present only when the runner chose three hard days. */
+      readonly thirdMain?: ThirdMainDecision
     }
   | {
       readonly kind: "preview_only"
@@ -157,8 +162,33 @@ const PLAN_DRAFT_KEYS = new Set([
   "eventGroup", "eventDistanceM", "competitionDivision", "experienceBand",
   "availableDayCount", "requestedFrameLength", "trainingFocus", "secondSessionMode",
   "trainingTimePreference", "selectedDetailedTemplateRef", "startDate", "targetRaceDate", "personalSchedule",
-  "firstQualityOnly",
+  "firstQualityOnly", "recentTraining", "thirdMainDay",
 ])
+
+// The days between two plans count too. A hard day the athlete skipped or
+// rested through is not load; one that is still ahead is.
+function earliestMainDay(previous: import("./plan-beta-store").PlanBetaStateV3, startDate: string): number | undefined {
+  const from = previous.intake.startDate ?? previous.generatedAt.slice(0, 10)
+  const last = previous.activePlan.sessions.filter(s => s.role === "QUALITY" && !previous.progress.some(p =>
+    p.sessionDay === s.day && p.sessionSlot === s.slot && (p.state === "SKIPPED" || p.state === "RESTED")))
+    .map(s => isoShift(from, s.day - 1)).filter(date => date < startDate).sort().at(-1)
+  return [2, 3].find(day => isoShift(startDate, day - 1 - MAIN_SPACING_DAYS) === last)
+}
+
+/** Null when any part of the history cannot be read, so nothing is assumed about it. */
+function plansSoFar(): readonly import("./plan-beta-store").PlanBetaStateV3[] | null {
+  const current = readPlanBetaStateFromStorage(), archive = readArchivedOriginalPlans()
+  if (archive.kind !== "loaded" || (current.kind !== "loaded" && current.kind !== "missing")) return null
+  const plans = current.kind === "loaded" ? [current.state, ...archive.plans] : archive.plans
+  return plans.filter((plan): plan is import("./plan-beta-store").PlanBetaStateV3 => plan.version === 3)
+}
+
+function thirdMainFor(intake: PlanBetaIntake, startDate: string, previous: import("./plan-beta-store").PlanBetaStateV3 | undefined) {
+  if (!intake.thirdMainDay) return undefined
+  const reason = previous && readCatalogCycleDraftSource(previous)?.response.decision?.reason
+  return decideThirdMain({ intake, startDate, plans: plansSoFar(),
+    lastPlanHard: reason === "REPEATED_ABOVE" || reason === "ABOVE_AT_LIMIT" })
+}
 
 function availabilityFor(intake: PlanBetaIntake): Pick<PlanProfile, "availableTrainingDays" | "availableTrainingSlots" | "firstQualityOnly"> {
   const schedule = intake.personalSchedule
@@ -268,7 +298,7 @@ export function generatePlanFromDraft(
     return { kind: "rejected", code: "CYCLE_START_OVERLAP" }
   }
   const result = generatePlanDraftWithContinuity(draft, currentCheck, prescriptionSelection,
-    detailedSessionTarget, candidateSessionTargets, loadPreviousContinuity(predecessor), startDate)
+    detailedSessionTarget, candidateSessionTargets, loadPreviousContinuity(predecessor), startDate, predecessor)
   if (result.kind !== "generated") return result
   if (predecessor?.intake.trainingFocus !== result.intake.trainingFocus) {
     const code = archivedFocusReview(result.intake)
@@ -328,7 +358,7 @@ export function generatePlanFromDraft(
     // fresh draw is not evidence that a previously reduced dose can increase.
     const reduced = predecessor.activePlan.sessions.some(s => s.role === "QUALITY"
       && s.prescription.kind === "RPE_TIME_RANGE" && s.prescription.catalogWorkout?.catalogId.endsWith("-LOWER"))
-    if ((reduced || assessment?.action === "REVIEW_LOWER") &&
+    if ((reduced || assessment?.reason === "REPEATED_ABOVE") &&
         (summary.status === "INCOMPATIBLE" || summary.rows.some(row => !row.applied))) {
       return { kind: "rejected", code: "CYCLE_SCHEDULE_REVIEW" }
     }
@@ -348,7 +378,7 @@ export function generatePlanFromDraft(
   if (!changedEasy && !source.timeLimits.length) {
     const retained = retainEasyChoice(next.generated, result.intake, predecessor, summary.status !== "INCOMPATIBLE")
     if (!retained) return { kind: "rejected", code: "CYCLE_SCHEDULE_REVIEW" }
-    next = { ...next, generated: retained }
+    next = { ...next, generated: carryLongRun(retained, result.intake, startDate, predecessor, source.response) }
   }
   const decision = proposeNextWork(source.response.decision, predecessor, summary, next.generated.candidates[0].sessions, startDate)
   if (!coachScopeCurrent(scope)) return { kind: "rejected", code: "COACH_ACCESS_REQUIRED" }
@@ -408,7 +438,7 @@ export function generateReplacementPlanFromDraft(
   const before = readPlanBetaStateFromStorage()
   if (before.kind !== "loaded" || before.state.version !== 3) return { kind: "rejected", code: "STALE_BASE" }
   const result = generatePlanDraftWithContinuity(draft, currentCheck, prescriptionSelection,
-    undefined, undefined, undefined, startDate)
+    undefined, undefined, undefined, startDate, before.state)
   if (result.kind !== "generated") return result
   const intake = { ...result.intake, startDate }
   const code = replacementReview(before.state, intake)
@@ -548,6 +578,7 @@ function generatePlanDraftWithContinuity(
   candidateSessionTargets: import("./plan-session-target").CandidateSessionTargets | undefined,
   continuity: PlanContinuityInput | undefined,
   formationStartDate?: string,
+  previous?: import("./plan-beta-store").PlanBetaStateV3,
 ): PlanDraftGeneration {
   if (!hasCanonicalJsonTree(draft)
       || !Reflect.ownKeys(draft).every((key) => typeof key === "string" && PLAN_DRAFT_KEYS.has(key))) {
@@ -587,6 +618,9 @@ function generatePlanDraftWithContinuity(
   }
   const planStart = formationStartDate ?? intake.personalSchedule?.startDate ?? todayISO(evaluatedAt)
   const availability = availabilityFor(effectiveIntake)
+  // A saved first-only choice is checked against its own dates alone.
+  const earliest = previous && !effectiveIntake.firstQualityOnly ? earliestMainDay(previous, planStart) : undefined
+  let thirdMain = thirdMainFor(effectiveIntake, planStart, previous)
   const athleteEvidence = summarizeAthleteEvidence(safety.journalSource, evaluatedAt)
   const request = {
     kind: "PLAN_BETA_GENERATION_REQUEST",
@@ -596,6 +630,8 @@ function generatePlanDraftWithContinuity(
       eventDistanceM: effectiveIntake.eventDistanceM,
       experienceBand: effectiveIntake.experienceBand,
       ...availability,
+      ...(earliest === undefined ? {} : { earliestMainDay: earliest }),
+      ...(thirdMain === "THREE" ? { thirdMainDay: true as const } : {}),
       secondSessionMode: effectiveIntake.secondSessionMode,
       trainingTimePreference: effectiveIntake.trainingTimePreference,
     },
@@ -665,6 +701,7 @@ function generatePlanDraftWithContinuity(
       }
       if (schedule?.otherTrainingDates) bound = bound.map(candidate => withReservedDates(candidate, schedule))
       const candidates = rebindCandidatePairIdentity([bound[0]!, bound[1]!])
+      if (thirdMain === "THREE" && candidates[0].sessions.filter(s => s.role === "QUALITY").length < 3) thirdMain = "NO_ROOM"
       return {
         kind: "generated",
         generated: { ...binding.generated, candidates, pairId: candidates[0].pairId },
@@ -674,6 +711,7 @@ function generatePlanDraftWithContinuity(
         // visible and require an explicit switch before an RPE-only plan is saved.
         intake,
         athleteEvidence,
+        ...(thirdMain ? { thirdMain } : {}),
       }
       }
     case "needs_review_with_reason":
@@ -875,12 +913,16 @@ function completeIntake(
     trainingTimePreference,
     selectedDetailedTemplateRef: selectedDetailedTemplateRef ?? null,
     ...(Object.hasOwn(draft, "firstQualityOnly") ? { firstQualityOnly: draft.firstQualityOnly } : {}),
+    ...(draft.recentTraining === undefined ? {} : { recentTraining: draft.recentTraining }),
     ...(draft.personalSchedule === undefined ? {} : {
       personalSchedule: draft.personalSchedule,
       startDate: draft.startDate ?? draft.personalSchedule?.startDate,
     }),
   })
-  return parsed.success ? parsed.data : null
+  if (!parsed.success) return null
+  // A changed calendar can make the choice impossible. It lapses; the plan does not.
+  return draft.thirdMainDay === true && thirdMainAllowed(parsed.data)
+    ? planIntakeSchema.parse({ ...parsed.data, thirdMainDay: true }) : parsed.data
 }
 
 function normalizeDraftTemplateRef(value: unknown):

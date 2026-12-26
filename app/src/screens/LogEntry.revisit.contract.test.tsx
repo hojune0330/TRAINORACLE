@@ -272,7 +272,7 @@ describe("past journal revisit forms", () => {
     expect(screen.getByRole("heading", { name: "경기 전 점검" })).toBeVisible()
     const selectedDate = container.querySelector(`time[datetime="${DATE}"]`)
     expect(selectedDate).toBeVisible()
-    expect(selectedDate).toHaveTextContent("2026·07·20 MON")
+    expect(selectedDate).toHaveTextContent("2026·07·20 월요일")
     expect(selectedDate).not.toHaveTextContent("오늘")
     expect(screen.getByRole("button", { name: "경기 직전" })).toHaveAttribute("aria-pressed", "true")
     expect(screen.queryByText("오늘의 경기")).not.toBeInTheDocument()

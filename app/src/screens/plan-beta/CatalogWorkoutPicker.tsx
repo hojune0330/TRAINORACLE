@@ -11,11 +11,13 @@ import { todayISO } from "../../domain/journal-store"
 import { replaceCandidateCatalogWorkout } from "../../domain/catalog-plan-binding"
 import { runningShape } from "../../domain/coach-method"
 import { notationTime } from "../../domain/workout-notation"
-import { findCatalogConditionReview, longRunOptions, type CatalogConditionRequest } from "../../domain/catalog-condition-review"
-import { isValidIsoDate, isoShift } from "../../domain/dates"
+import { findCatalogConditionReview, type CatalogConditionRequest } from "../../domain/catalog-condition-review"
+import { isValidIsoDate } from "../../domain/dates"
 import { localAccountScopeIsCurrent, localAccountScopeSnapshot } from "../../domain/account/local-account-scope"
 import { catalogRequirementLabels as requirementLabels, catalogScheduleConditions, isCatalogEnvironmentRequirement } from "../../domain/catalog-schedule-conditions"
 import { CatalogWorkoutDetail } from "./CatalogWorkoutDetail"
+import { WorkoutTiles } from "../../components/WorkoutTiles"
+import { catalogTile, dayTile } from "./workout-tiles"
 import { formatTotalMinutes } from "./labels"
 import "./catalog-workout.css"
 import { CatalogPaceReferences } from "./CatalogPaceReferences"
@@ -66,9 +68,7 @@ export function CatalogWorkoutPicker(props: PickerProps) {
     if (!request || request === handledConditionRequest.current) return
     handledConditionRequest.current = request
     if (disabled || pending || request.startDate !== props.startDate || !localAccountScopeIsCurrent(request.accountScope)) return
-    const current = request.catalogId === "X-BASE-03"
-      ? longRunOptions(generated, props.intake, request.candidateKind).find(o => o.day === request.day && o.slot === request.slot)
-      : findCatalogConditionReview(generated, props.intake)
+    const current = findCatalogConditionReview(generated, props.intake)
     if (!current || current.pairId !== request.pairId || current.day !== request.day
       || current.slot !== request.slot || current.catalogId !== request.catalogId || current.catalogFingerprint !== request.catalogFingerprint) return
     setAddress(`${request.day}:${request.slot}`)
@@ -85,10 +85,8 @@ export function CatalogWorkoutPicker(props: PickerProps) {
   if (!session || session.prescription.kind !== "RPE_TIME_RANGE") return null
   const actualAddress = `${session.day}:${session.slot}`
   const content = <>
-    <label>바꿀 일정<select value={actualAddress} disabled={disabled || pending} onChange={e => { setAddress(e.target.value); setPreferredReview(null); setMessage("") }}>
-      {sessions.map(s => <option key={`${s.day}:${s.slot}`} value={`${s.day}:${s.slot}`}>{props.startDate && isValidIsoDate(props.startDate)
-        ? `${isoShift(props.startDate, s.day - 1)} · ` : ""}{s.day}일차 {s.slot === "AM" ? "오전" : "오후"}</option>)}
-    </select></label>
+    <WorkoutTiles days label="바꿀 날" tiles={sessions.map(s => dayTile(s, props.startDate))} value={actualAddress} disabled={disabled || pending}
+      onChoose={value => { setAddress(value); setPreferredReview(null); setMessage("") }} />
     {pending && <small>변경을 적용하거나 취소하면 다른 날짜를 고를 수 있어요.</small>}
     <CatalogWorkoutEditor key={`${generated.pairId}:${actualAddress}:${resetRevision}`} {...props} session={session}
       environmentReviewRequired={props.reviewedConditionKeys === undefined || props.startDate === undefined ? undefined
@@ -165,6 +163,8 @@ export function CatalogWorkoutEditor({ generated, intake, records, onChange, onS
   }, [decisionDraft, onDraftChange])
   React.useEffect(() => () => onPendingChange?.(false), [onPendingChange])
   const entry = pool.find(e => e.id === choice)
+  const poolKey = pool.map(e => e.id).join()
+  const tiles = React.useMemo(() => poolKey.split(",").filter(Boolean).map(id => catalogTile(id, intake)), [poolKey, intake.eventDistanceM, intake.experienceBand])
   if (session.prescription.kind !== "RPE_TIME_RANGE") return null
   if (!entry) return <p role="status">{pool.length === 0
     ? "이 종목·경험 수준에 맞는 대체 훈련이 아직 없어요. 현재 훈련은 그대로예요."
@@ -219,6 +219,8 @@ export function CatalogWorkoutEditor({ generated, intake, records, onChange, onS
         : bindCatalogSession(session, e.id, immediateInputs) !== null && (canSelect?.(e.id, immediateInputs, false, false) ?? false))
   })
   const alternatives = [...groupEligibleCatalogMethods(eligibleDraws).keys()].filter(key => key !== catalogRecommendationMethodKey(entry))
+  const ready = new Set(eligibleDraws.map(e => e.id))
+  const fiveKRecords = records.filter(r => r.eventDistanceM === 5000 && r.purpose !== "RACE_GOAL" && r.verificationState !== "UNVERIFIED")
   const drawScope = JSON.stringify([session.day, session.slot, intake.eventDistanceM, intake.experienceBand,
     inputs.availableSeconds, inputs.fiveK, eligibleDraws.map(e => e.id)])
   const reset = (id: string) => { setChoice(id); setConfirmed([]); setSeconds({}); setRecoveries({}); setPaceReferences(undefined); setDurationDecision(null) }
@@ -227,21 +229,21 @@ export function CatalogWorkoutEditor({ generated, intake, records, onChange, onS
       : code === "TIME_BUDGET_UNCONFIRMED" ? "미정 구간을 정하면 전체 시간을 계산해요."
         : code === "EXPERIENCE_SCOPE" ? "현재 선택한 훈련 경험에 맞는 다른 구성을 골라 주세요." : "현재 계획의 조건에 맞지 않는 구성이에요."
   return <div className="catalog-workout-picker catalog-workout-picker__editor">
-    <button className="app-choice-control" type="button" disabled={disabled || alternatives.length === 0} onClick={() => {
-      if (!alternatives.length) return
+    <WorkoutTiles label="훈련" value={entry.id} disabled={disabled} onChoose={reset}
+      // What can be used right away comes first, then the smaller amount.
+      tiles={[...tiles].sort((a, b) => Number(ready.has(b.value)) - Number(ready.has(a.value))
+        || (a.amount ?? a.name).localeCompare(b.amount ?? b.name, "ko", { numeric: true }))} />
+    {alternatives.length > 0 && <button className="app-choice-control" type="button" disabled={disabled} onClick={() => {
       const result = drawUnseenCatalogMethod(eligibleDraws, entry, drawHistory.get(drawScope) ?? new Set())
       if (!result) return
       drawHistory.set(drawScope, new Set(result.seen))
       reset(result.entry.id)
-    }}><Shuffle size={17} aria-hidden="true" /> 같은 목적의 다른 훈련</button>
-    {alternatives.length === 0 && <p>지금 바로 바꿀 수 있는 다른 구성이 없어요. 아래 목록에서는 필요한 조건을 확인하고 직접 고를 수 있어요.</p>}
-    <label>훈련 구성<select value={entry.id} disabled={disabled} onChange={e => reset(e.target.value)}>
-      {pool.map(e => <option key={e.id} value={e.id}>{e.name}</option>)}
-    </select></label>
-    {["LT", "VO2", "MIX"].includes(entry.family) && <details><summary>전체 구간의 공통 기록 바꾸기</summary><label>참고 페이스에 사용할 5km 기록<select value={recordId} disabled={disabled} onChange={e => { setRecordId(e.target.value); setPaceReferences([]); setSeconds({}); setDurationDecision(null) }}>
+    }}><Shuffle size={17} aria-hidden="true" /> 같은 목적의 다른 훈련</button>}
+    {preview && <CatalogWorkoutDetail workout={preview} />}
+    {["LT", "VO2", "MIX"].includes(entry.family) && (recordId || fiveKRecords.length > 0) && <details><summary>전체 구간의 공통 기록 바꾸기</summary><label>참고 페이스에 사용할 5km 기록<select value={recordId} disabled={disabled} onChange={e => { setRecordId(e.target.value); setPaceReferences([]); setSeconds({}); setDurationDecision(null) }}>
       <option value="">기록 없이 체감 강도로</option>
       {recordId && !record && <option value={recordId}>이 계획에 저장된 기준 기록</option>}
-      {records.filter(r => r.eventDistanceM === 5000 && r.purpose !== "RACE_GOAL" && r.verificationState !== "UNVERIFIED").map(r => <option key={r.id} value={r.id}>{r.achievedOn} · {formatRecordTime(r.performanceSeconds)}</option>)}
+      {fiveKRecords.map(r => <option key={r.id} value={r.id}>{r.achievedOn} · {formatRecordTime(r.performanceSeconds)}</option>)}
     </select></label><p>구간별로 고른 기준은 해제되고, 적용 가능한 구간에 이 기록을 사용해요.</p></details>}
     <CatalogPaceReferences catalogId={entry.id} inputs={inputs} records={records} disabled={disabled} onChange={(segmentId, value) => {
       setPaceReferences(previous => [...(previous ?? []).filter(r => r.segmentId !== segmentId), ...(value ? [value] : [])])
@@ -259,12 +261,11 @@ export function CatalogWorkoutEditor({ generated, intake, records, onChange, onS
           onChange={e => { (s.kind === "RECOVERY" ? setRecoveries : setSeconds)(previous => ({ ...previous, [s.segmentId]: e.target.value })) }} />
       </label>)}
     </fieldset>}
-    {preview && <CatalogWorkoutDetail workout={preview} />}
     {recordId && !record && configurationChanged && <p role="status">기준 기록을 찾을 수 없어 새 구성의 페이스 계산에 사용하지 않았어요.</p>}
     {stronger && nextRpe && (editingSavedPlan ? <label><input type="checkbox" checked={acceptStronger} disabled={disabled}
       onChange={e => setAcceptStronger(e.target.checked)} />힘든 정도 {session.prescription.rpe.minimum}~{session.prescription.rpe.maximum}/10 → {nextRpe.minimum}~{nextRpe.maximum}/10. 더 힘든 훈련으로 바꾸는 데 동의해요.</label>
       : <p role="status">힘든 정도 {session.prescription.rpe.minimum}~{session.prescription.rpe.maximum}/10 → {nextRpe.minimum}~{nextRpe.maximum}/10. 아래 버튼을 누르면 더 힘든 훈련으로 바뀌어요.</p>)}
-    {longer && preview?.totals.seconds && <label><input type="checkbox" checked={!!acceptLonger} disabled={disabled}
+    {longer && preview?.totals.seconds && !(binding && !pending && acceptLonger) && <label><input type="checkbox" checked={!!acceptLonger} disabled={disabled}
       aria-description={longRunWithoutWalk ? "걷는 구간 없이 이어 달려요." : undefined}
       onChange={e => durationKey !== null && setDurationDecision({ key: durationKey, accepted: e.target.checked })} />준비·회복·정리까지 최대 {formatTotalMinutes(preview.totals.seconds.maximum / 60)} 걸려요. {generated ? "더 짧았던 계획안도 이 시간으로 바꿀게요." : currentSessionMaximum <= originalMaximum ? "현재 계획보다 긴 구성임을 확인하고 동의해요." : "처음 안내한 시간보다 긴 구성임을 확인하고 동의해요."}</label>}
     {longRunWithoutWalk && preview?.totals.seconds && <p role="status">

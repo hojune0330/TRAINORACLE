@@ -343,7 +343,7 @@ describe("AppShell origin-preserving navigation", { timeout: 15000 }, () => {
     await user.click(screen.getByRole("button", { name: "더보기" }))
     await user.click(await screen.findByRole("button", { name: "백업·복원·휴지통" }))
     await user.click(await screen.findByRole("button", { name: "백업 복원" }))
-    expect(await screen.findByRole("heading", { name: "내려받은 백업 되돌리기" })).toBeVisible()
+    expect(await screen.findByRole("heading", { name: "백업 복원" })).toBeVisible()
     await user.click(screen.getByRole("button", { name: "뒤로" }))
     expect(await screen.findByRole("heading", { name: "백업·복원·휴지통" })).toBeVisible()
 

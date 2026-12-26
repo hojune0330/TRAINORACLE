@@ -123,7 +123,7 @@ describe("batch2 purpose-first plan journey", () => {
     fireEvent.click(entries.getByRole("button", { name: "훈련 조절" }))
     expect(screen.queryByRole("region", { name: "일정·운동 시간" })).toBeNull()
     const workout = within(screen.getByRole("region", { name: "훈련 조절" }))
-    expect(workout.getByRole("combobox", { name: "바꿀 일정" })).toBeVisible()
+    expect(workout.getByRole("group", { name: "바꿀 날" })).toBeVisible()
     for (const label of ["목표", "경험", "훈련 종류", "참가 부문"]) {
       expect(workout.getByRole("button", { name: new RegExp(`^${label} 바꾸기`) })).toBeVisible()
     }

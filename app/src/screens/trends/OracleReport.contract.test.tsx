@@ -247,7 +247,7 @@ describe("common calendar-month Oracle report", () => {
     const list = screen.getByRole("region", { name: "리포트 근거" })
     expect(list.querySelectorAll(":scope > ul > li")).toHaveLength(0)
     expect(list.querySelector(".oracle-report__all-evidence")).not.toHaveAttribute("open")
-    fireEvent.click(screen.getByText(/반영 기록 \d+개 모두 보기/u))
+    fireEvent.click(screen.getByText(/^(?:반영한 기록 \d+개|\d+개 모두 보기)$/u))
     expect(list.querySelector(".oracle-report__all-evidence")).toHaveAttribute("open")
     expect(list.querySelectorAll(".oracle-report__all-evidence li").length).toBeGreaterThan(0)
   })

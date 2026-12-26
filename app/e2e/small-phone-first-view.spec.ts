@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from "@playwright/test"
 import { firstQuestion } from "./home"
-import { completeQuickPlan, enterPlanWithoutRecord } from "./plan-flow"
+import { completeQuickPlan, enterPlanWithoutRecord, openPlanChanges } from "./plan-flow"
 
 // The smallest supported phone. Primary actions must be reachable before any scrolling.
 test.use({ serviceWorkers: "block", viewport: { width: 320, height: 568 } })
@@ -58,25 +58,16 @@ test("shows the plan, its total time and the start action together before anythi
   await expect(start).toBeEnabled()
   await page.waitForTimeout(400)
   await expectReachable(page, start)
-  const map = page.getByRole("group", { name: "날짜별 훈련 미리보기" })
-  const days = map.getByRole("button")
-  await expect(days).toHaveCount(9)
-  await expectReachable(page, days.first())
-  const main = page.getByRole("region", { name: "첫 주요 훈련", exact: true })
-  await expectReachable(page, main.getByText(/^\d+분(?: \d+초)?$/u))
-  for (const day of await days.all()) {
-    const box = await day.boundingBox()
-    expect(box!.width).toBeGreaterThanOrEqual(44)
-    expect(box!.height).toBeGreaterThanOrEqual(44)
-  }
+  const brief = page.getByRole("region", { name: "이번 훈련", exact: true })
+  await expectReachable(page, brief.getByRole("heading", { level: 3 }))
+  await expectReachable(page, brief.getByText(/^총 \d+분(?: \d+초)?$/u))
   await page.screenshot({ path: info.outputPath("plan-preview.png") })
 
-  const rest = map.getByRole("button", { name: /휴식/u }).first()
-  // Enlarged text may use more rows, but a day's date and role never spill or split.
-  const spilled = () => map.evaluate(element => [...element.querySelectorAll("button")].filter(day => day.scrollWidth > day.clientWidth + 1
-    || [...day.querySelectorAll<HTMLElement>(".plan-course-map__role")].some(role => role.getBoundingClientRect().height > parseFloat(getComputedStyle(role).lineHeight) * 1.5)).length)
+  // Enlarged text may use more rows, but the board never spills.
+  const spilled = () => brief.evaluate(element => [...element.querySelectorAll<HTMLElement>(".workout-board, .workout-board__title, .workout-board__facts")]
+    .filter(part => part.scrollWidth > part.clientWidth + 1).length)
   expect(await spilled()).toBe(0)
-  await map.evaluate(element => {
+  await brief.evaluate(element => {
     const nodes = [element, ...element.querySelectorAll<HTMLElement>("*")].filter(node => !(node instanceof SVGElement)) as HTMLElement[]
     const sizes = nodes.map(node => parseFloat(getComputedStyle(node).fontSize))
     nodes.forEach((node, index) => node.style.setProperty("font-size", `${sizes[index]! * 2}px`, "important"))
@@ -84,10 +75,17 @@ test("shows the plan, its total time and the start action together before anythi
   expect(await spilled()).toBe(0)
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   await page.screenshot({ path: info.outputPath("plan-preview-double-text.png") })
-  await rest.click()
-  await expect(rest).toHaveAttribute("aria-pressed", "true")
-  await expect(page.getByRole("region", { name: "쉬는 날", exact: true })).toBeVisible()
-  await expect(main).toHaveCount(0)
+  // The other days wait behind one line, each large enough for a thumb.
+  await openPlanChanges(page)
+  const days = page.getByRole("group", { name: "훈련 날짜 선택", exact: true }).getByRole("button")
+  await expect(days).toHaveCount(9)
+  for (const day of await days.all()) {
+    const box = await day.boundingBox()
+    expect(box!.width).toBeGreaterThanOrEqual(44)
+    expect(box!.height).toBeGreaterThanOrEqual(44)
+  }
+  await days.nth(1).click()
+  await expect(days.nth(1)).toHaveAttribute("aria-pressed", "true")
   expect(await storedPlan(page)).toBeNull()
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
 

@@ -1,0 +1,36 @@
+/* What comes after this plan: the one next step, and looking back at the logs. */
+.next-plan { display: grid; gap: 14px; margin-bottom: 20px; }
+.next-plan > h2 { margin: 0; color: var(--ink); font: 700 20px/1.4 var(--sans); word-break: keep-all; }
+.next-plan > p { margin: 0; color: var(--ink-2); font: 500 16px/1.5 var(--sans); word-break: keep-all; }
+
+.plan-adaptation { display: grid; gap: 16px; min-width: 0; margin-top: 12px; }
+.plan-adaptation__entry[aria-expanded="true"] .category-card__chevron { transform: rotate(90deg); }
+.plan-adaptation__step, .plan-adaptation__review, .plan-adaptation__result { display: grid; gap: 14px; min-width: 0; color: var(--ink); font: 500 16px/1.5 var(--sans); word-break: keep-all; overflow-wrap: anywhere; }
+.plan-adaptation__step-head { display: flex; align-items: center; gap: 4px; }
+.plan-adaptation :is(h2, h3, p) { margin: 0; }
+.plan-adaptation__step-head h2, .plan-adaptation__result h2 { font: 700 20px/1.4 var(--sans); }
+.plan-adaptation__back { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 44px; height: 44px; margin-left: -12px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--ink); cursor: pointer; }
+.plan-adaptation__back:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
+.plan-adaptation__notice, .plan-adaptation__review p, .plan-adaptation__result p { color: var(--ink-2); }
+.plan-adaptation__term-help { display: flex; align-items: center; color: var(--ink-2); }
+.plan-adaptation .plan-choice-list { display: grid; gap: 10px; margin: 0; border: 0; }
+.plan-adaptation__review > section { display: grid; gap: 6px; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
+.plan-adaptation__review h3 { font: 700 16px/1.5 var(--sans); }
+.plan-adaptation__changes { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.plan-adaptation__changes li { display: grid; gap: 2px; }
+.plan-adaptation__change-copy { color: var(--ink-2); overflow-wrap: anywhere; }
+.plan-adaptation__metadata-token { white-space: nowrap; }
+
+.plan-cycle { display: grid; gap: 12px; min-width: 0; color: var(--ink); font: 500 16px/1.5 var(--sans); word-break: keep-all; overflow-wrap: anywhere; }
+.plan-cycle > strong { font: 700 17px/1.5 var(--sans); }
+.plan-cycle p { margin: 0; color: var(--ink-2); }
+.plan-cycle small { color: var(--ink-3); font: 500 14px/1.5 var(--sans); }
+.plan-cycle__rows { display: grid; margin: 0; padding: 0; list-style: none; }
+.plan-cycle__rows > li { display: grid; gap: 10px; padding: 16px 0; border-top: 1px solid var(--line); }
+.plan-cycle__head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.plan-cycle__head > span:not(.workout-sign) { flex: 1 1 130px; min-width: 0; color: var(--ink-2); font-size: 15px; }
+.plan-cycle__head strong { display: block; color: var(--ink); font-size: 16px; font-weight: 700; }
+.plan-cycle__head em { color: var(--ink-2); font: 600 15px/1.4 var(--sans); }
+.plan-cycle__head em[data-comparison="WITHIN_RANGE"] { color: var(--brand); }
+.plan-cycle__head em[data-comparison="ABOVE_RANGE"] { color: var(--warn); }
+.plan-cycle__head .workout-sign { --sign-width: 48px; height: 26px; border-bottom: 2px solid var(--line-2); }

@@ -7,8 +7,8 @@ import { isValidIsoDate, isoShift } from "../domain/dates"
 import { CalendarJournalDetails } from "../components/CalendarJournalDetails"
 import { PlanDayReader } from "./plan-beta/PlanDayReader"
 import { CalendarTrainingMark } from "../components/CalendarTrainingMark"
+import { JournalTrainingMark } from "../components/JournalTrainingMark"
 import { calendarMarksDescription, groupJournalCalendarMarks, type CalendarTrainingMarkData } from "../domain/calendar-training-presentation"
-import { calendarRecordDates } from "../domain/calendar-context"
 import { projectJournalMonthCalendar } from "../domain/journal-calendar"
 import { JournalDecorationPreview, useJournalDecorationPreviews } from "./journal/JournalDecorationPreview"
 import { onLocalJournalScopeChange } from "../domain/account/local-journal-ownership"
@@ -49,7 +49,6 @@ export function JournalMonthCalendar({ month, onOpenDay, onMonthChange, entries 
   React.useEffect(() => onLocalJournalScopeChange(() => {
     restoredReturn.current = null; setReaderDate(null); setInternalDate(undefined)
   }), [])
-  const recordDates = React.useMemo(() => calendarRecordDates(entries), [entries])
   const activeDates = React.useMemo(
     () => new Set(entries.map((entry) => entry.date).filter(isValidIsoDate)),
     [entries],
@@ -107,7 +106,7 @@ export function JournalMonthCalendar({ month, onOpenDay, onMonthChange, entries 
           if (!day) return null
           const marks = marksByDate.get(date) ?? []
           if (marks.length) return <>
-            {marks.map((mark, index) => <CalendarTrainingMark key={index} {...mark} />)}
+            {marks.map((mark, index) => <JournalTrainingMark key={index} {...mark} />)}
           </>
           return <>
             {day.kindCounts.postSession > 0 && <CalendarTrainingMark tone="unknown" label={`훈련 ${day.kindCounts.postSession}`} />}
@@ -119,14 +118,6 @@ export function JournalMonthCalendar({ month, onOpenDay, onMonthChange, entries 
         onPrevious={() => openDate(isoShift(readerDate, -1))} onNext={() => openDate(isoShift(readerDate, 1))}
         onClose={() => { if (restoredReturn.current) consumeReturn(); setReaderDate(null) }}
         returnFocusTo={date => calendarRoot.current?.querySelector<HTMLElement>(`button[data-date="${date}"]`) ?? null}>
-        <nav className="calendar-record-jumps" aria-label="기록 있는 날짜 이동">
-          <button type="button" disabled={!recordDates.some(date => date < readerDate)} onClick={() => {
-            const date = recordDates.filter(date => date < readerDate).at(-1); if (date) openDate(date)
-          }}>이전 기록</button>
-          <button type="button" disabled={!recordDates.some(date => date > readerDate)} onClick={() => {
-            const date = recordDates.find(date => date > readerDate); if (date) openDate(date)
-          }}>다음 기록</button>
-        </nav>
         <CalendarJournalDetails date={readerDate} entries={entries} onWriteDate={onWriteDate}
           initialEntryId={restoredReturn.current?.entryId ?? undefined} returnPosition={restoredReturn.current}
           onReturnRestored={consumeReturn} onOpenDay={onOpenDay} />

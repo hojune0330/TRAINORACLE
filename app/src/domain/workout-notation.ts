@@ -173,7 +173,7 @@ function repeated(nodes: Sequence["main"]): boolean {
 export function sequenceWorkoutName(sequence: Sequence, intent?: PlannedEnergyIntent): string {
   if (intent === "LT_INTENT") return repeated(sequence.main) ? "크루즈 인터벌 · Cruise Intervals" : "템포런 · Tempo Run"
   if (intent === "RECOVERY_INTENT") return "회복 운동 · Recovery"
-  if (intent === "BASE_INTENT") return "저강도 달리기 · Easy Run"
+  if (intent === "BASE_INTENT") return "이지런 · Easy Run"
   if (intent === "MIXED_INTENT") return "혼합 훈련 · Mixed Session"
   if (intent === "ATP_PC_INTENT") return "짧은 고출력 훈련 · ATP-PC"
   return repeated(sequence.main) ? "인터벌 · Intervals" : "달리기 · Run"
@@ -219,7 +219,7 @@ export function sessionWorkoutName(session: WorkoutDisplaySession, original = fa
   if (p?.kind === "ADJUSTED_METHOD_V3") return sequenceWorkoutName(p.projection.sequence, session.plannedEnergyIntent)
   if (p?.kind === "ADJUSTED_METHOD") return sequenceWorkoutName(p.snapshot.projection.sequence, session.plannedEnergyIntent)
   if (p?.kind === "PACE_TARGET") return original ? "인터벌 · Intervals" : `${notationDistance(p.repetitionDistanceM)} 반복 달리기`
-  if (session.role === "EASY") return session.plannedEnergyIntent === "RECOVERY_INTENT" ? "회복 운동 · Recovery" : "저강도 달리기 · Easy Run"
+  if (session.role === "EASY") return session.plannedEnergyIntent === "RECOVERY_INTENT" ? "회복 운동 · Recovery" : "이지런 · Easy Run"
   const names: Record<PlannedEnergyIntent, string> = {
     BASE_INTENT: "지구력 훈련 · Endurance", LT_INTENT: "템포 훈련 · LT", VO2_INTENT: "유산소 반복 훈련 · VO₂",
     GLY_INTENT: "고강도 반복 훈련 · GLY", ATP_PC_INTENT: "짧은 고출력 훈련 · ATP-PC",

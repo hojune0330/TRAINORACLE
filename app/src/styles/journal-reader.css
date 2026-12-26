@@ -331,7 +331,6 @@
 .journal-entry-metric[data-last="true"] { border-inline-end: 0; }
 
 .journal-entry-metric__label {
-  min-height: 2.6em;
   color: var(--ink-3);
   font-family: var(--sans);
   font-size: var(--fs-caption);
@@ -451,24 +450,6 @@
   overflow-wrap: break-word;
 }
 
-.journal-day-end {
-  margin: var(--space-3) var(--space-5) 0;
-  display: grid;
-  grid-template-columns: minmax(var(--space-4), 1fr) auto minmax(var(--space-4), 1fr);
-  align-items: center;
-  gap: var(--space-2);
-  color: var(--ink-4);
-  font-family: var(--mono);
-  font-size: var(--fs-mono-xs);
-  letter-spacing: 0.06em;
-}
-
-.journal-day-end::before,
-.journal-day-end::after {
-  content: "";
-  border-top: var(--bw-line) dashed var(--hair);
-}
-
 .journal-empty-state {
   padding: var(--space-8) var(--space-5);
 }
@@ -538,7 +519,6 @@
 
   .journal-day-overview,
   .journal-entry-section,
-  .journal-day-end,
   .journal-detail-actions { margin-inline: var(--space-3); }
 
   .journal-entry-summary {

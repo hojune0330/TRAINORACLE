@@ -72,6 +72,8 @@ import type { InstantPlanEntry } from "../domain/instant-plan-contract"
 import { prepareAccountInstantPlanEntry } from "../domain/account/instant-plan-record-save"
 import { prepareInstantIntake, refreshNoRecordFocus } from "./plan-beta/instant-plan-intake"
 import { confirmedAvailability, nextFrameWindow, nextScheduleDraft, previousSlotsForReview } from "../domain/plan-schedule"
+import { earliestLongRunDay } from "../domain/long-run-plan"
+import { thirdMainDays, type ThirdMainDecision } from "../domain/third-main"
 import { PersonalScheduleEditor } from "./plan-beta/PersonalScheduleEditor"
 import { NextFrameTime } from "./plan-beta/NextFrameTime"
 import { planIntakeSchema, sameStoredContent } from "../domain/plan-beta-schema"
@@ -522,6 +524,7 @@ function LegacyPlanBeta({
   const [instantEntry, setInstantEntry] = React.useState<InstantPlanEntry | undefined>()
   const [instantEntryDirty, setInstantEntryDirty] = React.useState(false)
   const [instantEntryError, setInstantEntryError] = React.useState<string | null>(null)
+  const [recordDateRequested, setRecordDateRequested] = React.useState(false)
   const [activePlanEditing, setActivePlanEditing] = React.useState(false)
   const lastStorageRead = React.useRef(storageRead)
   React.useEffect(() => {
@@ -582,6 +585,9 @@ function LegacyPlanBeta({
   const draftMethod = React.useRef<CoachMethod | undefined>(undefined)
   // A week-wide shortcut must not silently replace a manual edit.
   const uneditedPlan = React.useRef<PlanGenerationSuccess | null>(null)
+  // The generated plan with only its long run added or removed.
+  const longRunPlan = React.useRef<PlanGenerationSuccess | null>(null)
+  const [thirdMain, setThirdMain] = React.useState<ThirdMainDecision | undefined>()
   const chooseDraftMethod = (method?: CoachMethod) => { draftMethod.current = method }
   const [targetRaceDate, setTargetRaceDate] = React.useState("")
   const [racePreview, setRacePreview] = React.useState<
@@ -893,6 +899,7 @@ function LegacyPlanBeta({
         setErrorCode(null)
         setGate(result.gate)
         uneditedPlan.current = result.generated
+        setThirdMain(result.thirdMain)
         setGenerated(result.generated)
         if (result.methodPreview?.kind === "ready") {
           setChosenMethod({ plan: result.generated, method: result.methodPreview.method })
@@ -1327,6 +1334,28 @@ function LegacyPlanBeta({
       currentCheck !== null && !initialConfirmed && !recordConfirmationPending && !generatedIntake.selectedDetailedTemplateRef &&
       prescriptionBinding.kind === "fallback" && (!selectedRecordId || prescriptionBinding.code === "PACE_TARGET_FALLBACK_NO_EXPLICIT_TEMPLATE") &&
       !detailedSessionTarget && !Object.keys(candidateSessionTargets).length && !generatedIntake.firstQualityOnly
+    const untouched = generated === uneditedPlan.current || generated === longRunPlan.current
+    const allowLoad = !stored && !targetRaceDate && currentCheck !== null && !initialConfirmed && !recordConfirmationPending &&
+      !generatedIntake.selectedDetailedTemplateRef && !generatedIntake.firstQualityOnly && prescriptionBinding.kind === "fallback" &&
+      (!selectedRecordId || prescriptionBinding.code === "PACE_TARGET_FALLBACK_NO_EXPLICIT_TEMPLATE") &&
+      !detailedSessionTarget && !Object.keys(candidateSessionTargets).length
+    const changePlan = (next: PlanGenerationSuccess, longRunOnly: boolean) => {
+      if (selectionWrite.current) return
+      if (cycleDraft) {
+        const edited = confirmCycleEdit(cycleDraft, generated, next, generatedIntake)
+        if (!edited) return discardCycle("CYCLE_EVIDENCE_CHANGED")
+        setCycleDraft(edited)
+      }
+      if (longRunOnly && untouched) longRunPlan.current = next
+      else chooseDraftMethod()
+      draftRevision.current += 1
+      if (candidateKindSelection?.pairId === generated.pairId)
+        setCandidateKindSelection({ pairId: next.pairId, kind: candidateKindSelection.kind })
+      setInitialConfirmed(null); setRetrySelection(null); setErrorCode(null)
+      // The main work is unchanged, so what the last plan showed still holds.
+      if (!longRunOnly) setCycleSummary(null)
+      setGenerated(next)
+    }
     const allowMethod = allowFreshEdit && generatedIntake.secondSessionMode === "SINGLE_SESSION_ONLY"
       && !generatedIntake.personalSchedule?.otherTrainingDates
     if (allowFreshEdit && editingSchedule === generated && generatedIntake.personalSchedule) {
@@ -1381,6 +1410,7 @@ function LegacyPlanBeta({
       setMethodRequest(null); setRetrySelection(null); setInitialConfirmed(null); setErrorCode(null)
       setChosenMethod({ plan: preview.plan, method })
       uneditedPlan.current = preview.plan
+      setThirdMain(result.thirdMain)
       chooseDraftMethod(method)
       setCandidateKindSelection({ pairId: preview.plan.pairId, kind: preview.plan.candidates[0].kind })
       rememberChoices("trainingFocus")
@@ -1438,19 +1468,19 @@ function LegacyPlanBeta({
           initialMain={initialMain}
           cycleSummary={cycleSummary}
           onRebuildCycle={() => generateCandidates(generatedIntake)}
-          onCatalogChange={next => {
-            if (selectionWrite.current) return
-            chooseDraftMethod()
-            if (cycleDraft) {
-              const edited = confirmCycleEdit(cycleDraft, generated, next, generatedIntake)
-              if (!edited) return discardCycle("CYCLE_EVIDENCE_CHANGED")
-              setCycleDraft(edited)
-            }
-            draftRevision.current += 1
-            if (candidateKindSelection?.pairId === generated.pairId)
-              setCandidateKindSelection({ pairId: next.pairId, kind: candidateKindSelection.kind })
-            setInitialConfirmed(null); setRetrySelection(null); setErrorCode(null); setCycleSummary(null); setGenerated(next)
-          }}
+          onCatalogChange={next => changePlan(next, false)}
+          loadChoice={allowLoad ? {
+            earliestLongRun: earliestLongRunDay(nextPredecessor, candidateStartDate),
+            onLongRunChange: next => changePlan(next, true),
+            ...(untouched && thirdMainDays(generatedIntake) ? { thirdMain, onMainCountChange: change => {
+              if (selectionWrite.current || !localAccountScopeIsCurrent(draftAccountScope)) return
+              const { thirdMainDay: _wish, ...rest } = generatedIntake
+              const next = { ...rest, ...(change.recentTraining && { recentTraining: change.recentTraining }),
+                ...(change.thirdMainDay && { thirdMainDay: true as const }) }
+              setDraft(next)
+              generateCandidates(next, selectedRecordId)
+            } } : {}),
+          } : undefined}
           adjustmentActions={adjustmentActions}
           intake={generatedIntake}
           athleteEvidence={generatedEvidence}
@@ -1460,7 +1490,7 @@ function LegacyPlanBeta({
           prescriptionBinding={prescriptionBinding}
           instantEntry={instantEntry}
           inputSummary={<details className="plan-input-summary">
-            <summary>선택한 조건·기본값</summary>
+            <summary>내가 고른 조건</summary>
             <PrecisionPlanSummary draft={generatedIntake} origins={inputOrigins}
               startDate={candidateStartDate} targetRaceDate={targetRaceDate} instantEntry={instantEntry} />
           </details>}
@@ -1490,6 +1520,12 @@ function LegacyPlanBeta({
             setRecordsOpen(true)
           }}
           onSelectRecord={selectRecord}
+          onUseRecord={recordId => {
+            setSelectedRecordId(recordId)
+            setComparisonRecordId(null)
+            setRecordConfirmationPending(false)
+            generateCandidates(generatedIntake, recordId)
+          }}
           onCompareRecord={setComparisonRecordId}
           onChangeMethod={changeMethod}
           detailedSessionTarget={detailedSessionTarget}
@@ -1542,6 +1578,12 @@ function LegacyPlanBeta({
             }
           }}
           onRefine={openRefinement}
+          onAddRecordDate={nextPredecessor ? undefined : () => {
+            draftRevision.current += 1
+            setGenerated(null); setGate(null); setErrorCode(null); setRetrySelection(null)
+            setDetailedSessionTarget(null); setCandidateSessionTargets({}); setRecordConfirmationPending(false)
+            setRecordDateRequested(true); setInstantEntryOpen(true)
+          }}
           onSelect={(selection) => {
             void saveCandidate(selection, generated)
           }}
@@ -1560,6 +1602,7 @@ function LegacyPlanBeta({
     {/* Keep unsent values and the current question while a supporting tool is open. */}
     <div className="plan-instant-entry" hidden={recordsOpen || notationReaderOpen}>
     <InstantPlanEntryForm today={todayISO()} readToday={todayISO} initialEntry={instantEntry} startEvent={startEvent} active={!recordsOpen && !notationReaderOpen} savesRecord
+      initialDateOpen={recordDateRequested}
       disabled={instantRecordSaving} isSubmitting={instantRecordSaving} onDraftChange={setInstantEntryDirty} onSubmit={async value => {
       if (instantRecordSaveLock.current) return
       instantRecordSaveLock.current = true; setInstantRecordSaving(true)
@@ -1574,6 +1617,7 @@ function LegacyPlanBeta({
           return
         }
         draftRevision.current += 1
+        setRecordDateRequested(false)
         setInstantEntry(prepared.entry); setInstantEntryError(null); setInstantEntryOpen(false)
         setBodyRecheckRequested(false)
         setAthleteRecords([...readEligibleAccountPaceRecords()]); setSelectedRecordId(prepared.recordId)
@@ -1596,8 +1640,9 @@ function LegacyPlanBeta({
       } finally {
         instantRecordSaveLock.current = false; setInstantRecordSaving(false)
       }
-    }} renderSupport={selectingEvent => <>
+    }} renderSupport={(selectingEvent, chosenEvent) => <>
       {instantEntryError && <p role="alert">{instantEntryError}</p>}
+      {chosenEvent === 10000 && goalProgramEntry}
       <details className="plan-entry-options" open={Boolean(instantEntryError)}>
         <summary>다른 방법{intakeMode === "precision" && <> <span>직접 설정</span></>}</summary>
         <PlanIntakeMode value={intakeMode} disabled={instantRecordSaving} onChange={setIntakeMode} />

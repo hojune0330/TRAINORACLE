@@ -58,7 +58,7 @@ function renderPair(a: PlanCandidate, b: PlanCandidate, onSelectB = vi.fn()) {
   return { a: card("계획 A"), b: card("계획 B"), onSelectA, onSelectB }
 }
 
-it("shows each candidate's actual easy-session duration before opening details, without ranking either plan", () => {
+it("shows each candidate's actual easy-session duration before opening details, without ranking either plan by it", () => {
   const { a, b } = candidatePair()
   const cards = renderPair(
     withSessions(a, [syntheticEasySession(35, 60)]),
@@ -75,9 +75,8 @@ it("shows each candidate's actual easy-session duration before opening details, 
   expect(fixed.closest("details")).toBeNull()
   expect(cards.a.getByRole("heading", { name: "계획 A" })).toBeVisible()
   expect(cards.b.getByRole("heading", { name: "계획 B" })).toBeVisible()
-  expect(cards.a.getByText("먼저 보기")).toBeVisible()
-  expect(cards.b.queryByText("먼저 보기", { exact: true })).toBeNull()
-  expect(cards.a.queryByText("추천", { exact: true })).toBeNull()
+  // Only the plan the caller names is marked; the shorter one is never singled out for its length.
+  expect(cards.a.getByText("추천", { exact: true })).toBeVisible()
   expect(cards.b.queryByText("추천", { exact: true })).toBeNull()
   expect(cards.a.element).not.toHaveAttribute("data-recommended", "true")
   expect(cards.b.element).not.toHaveAttribute("data-recommended", "true")

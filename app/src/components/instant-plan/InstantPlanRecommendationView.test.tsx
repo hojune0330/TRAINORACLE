@@ -35,7 +35,7 @@ describe("InstantPlanRecommendationView", () => {
     const { rerender } = render(<InstantPlanRecommendationView {...props} moreOpen={false} />)
     const more = screen.getByText("일정 보고 바꾸기")
     expect(screen.getByRole("button", { name: "이 일정으로 시작" })).toAppearBefore(more)
-    expect(screen.getByText("이번 일정")).not.toBeVisible()
+    expect(screen.getByRole("region", { name: "이번 일정" })).not.toBeVisible()
     expect(screen.getByText("다른 계획 보기")).not.toBeVisible()
     fireEvent.click(more)
     expect(onStart).not.toHaveBeenCalled()

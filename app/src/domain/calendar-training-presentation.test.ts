@@ -27,6 +27,16 @@ describe("calendar role presentation, never prescription or intensity inference"
     expect(JSON.stringify(entries)).toBe(original)
   })
 
+  it("reads the written amount and effort for the picture only, exactly as written", () => {
+    const [mark] = journalCalendarMarks(post({ distanceKm: "10.5 ", durationMin: "52", rpe: 7 }))
+    expect(mark).toEqual({ tone: "unknown", label: "훈련", slot: undefined, record: { amount: "10.5km", effort: 7 } })
+    expect(calendarMarksDescription([mark!])).toBe("훈련 10.5km 힘든 정도 7")
+    expect(journalCalendarMarks(post({ durationMin: "52" }))[0]!.record).toEqual({ amount: "52분" })
+    for (const rpe of [0, 11]) expect(journalCalendarMarks(post({ rpe }))[0]!.record).toBeUndefined()
+    // Two runs of different length on one day stay two records.
+    expect(groupJournalCalendarMarks([post({ distanceKm: "10" }), post({ id: "b", distanceKm: "5" })])).toHaveLength(2)
+  })
+
   it("keeps legacy raw rest/skipped slots separate without reviving hidden slots, and preserves race stages", () => {
     const rested = post({ activityOutcome: "RESTED", activitySlot: "AM" })
     const skipped = post({ activityOutcome: "SKIPPED", activitySlot: "PM" })

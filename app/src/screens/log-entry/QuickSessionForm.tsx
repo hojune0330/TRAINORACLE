@@ -8,11 +8,11 @@ import { FormInputDraftBoundary, useFormInputDraft, useRecoveredFormInput } from
 import { InfoDisclosure } from "../../components/InfoDisclosure"
 import { accountJournalRecordsEnabled } from "../../domain/account/account-journal-record-service"
 import { FormFinalizationRecovery, useFormFinalization } from "./useFormFinalization"
-import { ChevronRight, FilePenLine, RotateCcw } from "lucide-react"
+import { ChevronRight, FilePenLine, Palette, RotateCcw } from "lucide-react"
 import { JournalStepAnswer } from "./JournalStepAnswer"
 import { EFFORT_BANDS } from "../../components/effort-bands"
 import { RunProgress } from "../../coach/RunProgress"
-import { compactDate, dowOf, isoToDate } from "../../domain/dates"
+import { compactDate, isoToDate, weekdayName } from "../../domain/dates"
 import { derivedProvenance, explicitOrMissing } from "../../domain/field-provenance"
 import {
   newEntryId,
@@ -51,6 +51,10 @@ import { JournalPlanProgressAction } from "./JournalPlanProgressAction"
 import { journalProgressAction, reflectSavedJournalProgress } from "../../domain/journal-plan-progress"
 import { loadVersionedPlanBetaState } from "../../domain/plan-beta-store"
 import "./QuickSessionChanges.css"
+
+function EffortMark({ band }: { readonly band: number }) {
+  return <i className="track-effort" aria-hidden="true">{EFFORT_BANDS.map((name, index) => <i key={name} data-reached={index < band || undefined} />)}</i>
+}
 
 type QuickStep = "activity" | "effort" | "review" | "exercise" | "memo" | "saved"
 type Outcome = NonNullable<PostSessionEntry["activityOutcome"]>
@@ -543,13 +547,13 @@ function QuickSessionFormEditor({
 
   const recordSummary = (
       <section className={`quick-log__paper${step !== "saved" ? " quick-log__paper--review" : ""}`} aria-label="현재까지 답한 내용">
-        {step === "saved" && <div className="quick-log__date">{compactDate(date)} · {dowOf(date)}</div>}
+        {step === "saved" && <div className="quick-log__date">{compactDate(date)} {weekdayName(date)}</div>}
         {step === "saved" && planLink !== undefined && <div className="quick-log__plan-source">계획 {planLink.sessionDay}일차 · {planLink.sessionSlot === "AM" ? "오전" : "오후"}</div>}
         <div className="quick-log__ink-stack" aria-live="polite">
           {outcomeLabel === undefined && <span className="quick-log__empty">누르면 여기에 기록돼요.</span>}
           {outcomeLabel !== undefined && <button type="button" aria-label={`${savedDateLabel(date)} ${outcomeLabel}`} onClick={() => editAnswered(editOutcome)}><span>{savedDateLabel(date)}</span><strong>{outcomeLabel}</strong></button>}
           {slot !== null && performed(outcome) && <button type="button" aria-label={`시간 ${slotLabel}`} onClick={() => editAnswered(editSlot)}><span>시간</span><strong>{slotLabel}</strong></button>}
-          {effortAnswered && performed(outcome) && <button type="button" aria-label={`힘든 정도 ${rpe > 0 ? `${rpe}/10` : "입력 안 함"}`} onClick={() => editAnswered(editEffort)}><span>힘든 정도</span><strong>{rpe > 0 ? `${rpe}/10` : "입력 안 함"}</strong></button>}
+          {effortAnswered && performed(outcome) && <button type="button" aria-label={`힘든 정도 ${rpe > 0 ? `${rpe}/10` : "입력 안 함"}`} onClick={() => editAnswered(editEffort)}><span>힘든 정도</span><strong>{rpe > 0 ? <><EffortMark band={Math.ceil(rpe / 2)} /> {rpe}/10</> : "입력 안 함"}</strong></button>}
           {painStatus !== "UNANSWERED" && performed(outcome) && <button type="button" aria-label={`몸 상태 ${painStatus === "SIGNAL_REPORTED" ? "불편한 곳 있음" : "불편한 곳 없음"}`} onClick={() => editAnswered(editPain)}><span>몸 상태</span><strong>{painStatus === "SIGNAL_REPORTED" ? "불편한 곳 있음" : "불편한 곳 없음"}</strong></button>}
         </div>
       </section>
@@ -592,11 +596,12 @@ function QuickSessionFormEditor({
       : savedReviewMessage !== undefined ? onDone?.(savedEntry, savedReviewMessage) : onDone?.(savedEntry)
     return <div className="quick-log quick-log--saved">
       <JournalSaveResult result={result} onClose={finish} closeLabel="완료" manageBrowserBack={false}
-        onOpenSaved={resultHost?.onOpenSaved} onDecorateSaved={resultHost?.onDecorateSaved}
+        onOpenSaved={resultHost?.onOpenSaved}
         onOpenTrends={resultHost?.onOpenTrends} onRetryReward={resultHost?.onRetryReward}
         summary={recordSummary}
         additionalActions={<InfoDisclosure title="내용 추가·수정" purpose="actions">
           {planLink && progressResult === null && <JournalPlanProgressAction entry={savedEntry} />}
+          {resultHost?.onDecorateSaved && !result.reviewMessage && <button className="quick-log__secondary" type="button" onClick={resultHost.onDecorateSaved}><Palette aria-hidden="true" /><span>일지 꾸미기</span></button>}
           <button className="quick-log__secondary" type="button" onClick={() => editAnswered(() => onContinueDetailed?.(savedEntry))}><FilePenLine aria-hidden="true" /><span>일지 더 쓰기</span></button>
           <button className="quick-log__secondary" type="button" onClick={() => editAnswered(() => { setTaps(0); editOutcome() })}><RotateCcw aria-hidden="true" /><span>방금 기록 수정</span></button>
         </InfoDisclosure>}>
@@ -685,9 +690,7 @@ function QuickSessionFormEditor({
             <div className="quick-log__rpe-scale" role="group" aria-label="힘든 정도 1부터 10까지">
               {EFFORT_BANDS.map((label, index) => (
                 <div className="quick-log__effort-pair" role="group" aria-label={label} key={label}>
-                  <span><i className="track-effort" aria-hidden="true">
-                    {EFFORT_BANDS.map((band, i) => <i key={band} data-reached={i <= index || undefined}/>)}
-                  </i>{label}</span>
+                  <span><EffortMark band={index + 1} />{label}</span>
                   {RPE_OPTIONS.slice(2 * index, 2 * index + 2).map(effortButton)}
                 </div>
               ))}
@@ -728,7 +731,7 @@ function QuickSessionFormEditor({
           </div>
           </InfoDisclosure>
           {outcome === "PARTIAL" && planLink && <fieldset>
-            <legend>무엇이 달랐나요? · 선택</legend>
+            <legend>무엇이 달랐나요?</legend>
             <div className="quick-log__choices quick-log__change-choices app-choice-group">
               {(Object.entries(PLAN_EXECUTION_CHANGE_LABELS) as [PlanExecutionChange, string][]).map(([value, label]) =>
                 <button className="app-choice-control" key={value} type="button" aria-pressed={planExecutionChange === value}

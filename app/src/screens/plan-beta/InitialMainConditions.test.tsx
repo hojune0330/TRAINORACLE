@@ -2,6 +2,8 @@ import { initializeCanonicalJournalFixture } from "../../test/canonical-journal-
 import React from "react"
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { tileOf } from "../../test/workout-tiles"
+import { dayLabel } from "./workout-tiles"
 import { InitialMainConditions } from "./InitialMainConditions"
 import { generatePlanFromDraft } from "../../domain/plan-beta-flow"
 import { applyInitialMainConditions, applyInitialMainManual, reviewInitialMainConditions } from "../../domain/initial-main-conditions"
@@ -49,11 +51,16 @@ describe("grouped initial MAIN environment confirmation", () => {
     expect(checkbox).not.toBeChecked()
     expect(screen.getAllByRole("checkbox")).toHaveLength(1)
     for (const offer of review.offers) {
-      expect(screen.getByRole("heading", { name: `${offer.date} ${offer.slot === "AM" ? "오전" : "오후"} · ${offer.name}` })).toBeVisible()
-      expect(checkbox.closest("label")).toHaveTextContent(offer.date)
+      const tile = tileOf("확인할 훈련", `${offer.day}:${offer.slot}`), when = `${dayLabel(offer.date)} ${offer.slot === "AM" ? "오전" : "오후"}`
+      expect(tile).toBeVisible()
+      expect(tile).toHaveTextContent(when)
+      expect(tile).toHaveTextContent(offer.name)
+      expect(tile).toHaveTextContent(/총 \d+분/u)
+      expect(tile!.querySelector("svg, .workout-sign")).not.toBeNull()
+      expect(checkbox.closest("label")).toHaveTextContent(when)
     }
-    expect(within(screen.getByRole("list", { name: "확인할 주요 훈련" })).getAllByText(/준비·회복·정리 포함 약/u)).toHaveLength(review.offers.length)
-    expect(screen.getByText("상세 훈련 미리보기").closest("details")).not.toHaveAttribute("open")
+    expect(within(screen.getByRole("group", { name: "확인할 훈련" })).getAllByRole("button")).toHaveLength(review.offers.length)
+    expect(screen.getByText("고른 날 자세히").closest("details")).not.toHaveAttribute("open")
     expect(screen.queryByRole("spinbutton")).toBeNull()
     expect(screen.getByRole("button", { name: applyName })).toBeDisabled()
     fireEvent.click(checkbox)
@@ -113,13 +120,15 @@ describe("grouped initial MAIN environment confirmation", () => {
   it("developing GLY has an empty explicit target input and blocks other dates until apply or cancel", () => {
     const input = fixture("GLY_INTENT", "DEVELOPING"), onApply = vi.fn(), onApplyManual = vi.fn(), onPendingChange = vi.fn()
     render(<InitialMainConditions input={input} onApply={onApply} onApplyManual={onApplyManual} onPendingChange={onPendingChange} />)
-    fireEvent.click(screen.getByText(/· 구간 시간 정하기$/u))
-    expect(screen.getByText(/지금 바로 바꿀 수 있는 다른 구성이 없어요/u)).toBeVisible()
+    fireEvent.click(screen.getByText(/구간 시간 정하기$/u))
+    expect(screen.queryByRole("button", { name: "같은 목적의 다른 훈련" })).toBeNull()
     const seconds = screen.getByRole("spinbutton", { name: /200m 운동 구간/u })
     expect(seconds).toHaveValue(null)
     expect(screen.getByRole("button", { name: "이 구성으로 바꾸기" })).toBeDisabled()
     fireEvent.change(seconds, { target: { value: "45" } })
-    expect(screen.getByRole("combobox", { name: "시간을 정할 일정" })).toBeDisabled()
+    const days = within(screen.getByRole("group", { name: "시간을 정할 날" })).getAllByRole("button")
+    expect(days.length).toBeGreaterThan(1)
+    for (const day of days) expect(day).toBeDisabled()
     expect(onPendingChange).toHaveBeenLastCalledWith(true)
     expect(onApplyManual).not.toHaveBeenCalled()
     expect(screen.getByRole("button", { name: "이 구성으로 바꾸기" })).toBeDisabled()
@@ -132,7 +141,7 @@ describe("grouped initial MAIN environment confirmation", () => {
     fireEvent.click(screen.getByRole("button", { name: "변경 취소" }))
     expect(screen.getByRole("spinbutton", { name: /200m 운동 구간/u })).toHaveValue(null)
     expect(onPendingChange).toHaveBeenLastCalledWith(false)
-    expect(screen.getByRole("combobox", { name: "시간을 정할 일정" })).toBeEnabled()
+    for (const day of within(screen.getByRole("group", { name: "시간을 정할 날" })).getAllByRole("button")) expect(day).toBeEnabled()
   })
   it("does not show a condition prompt for stored plans or already eligible GLY; disables while parent is busy", () => {
     const input = fixture(), onApply = vi.fn(), view = render(<InitialMainConditions input={input} onApply={onApply} disabled />)

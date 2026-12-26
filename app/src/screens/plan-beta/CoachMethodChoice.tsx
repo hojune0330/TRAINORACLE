@@ -1,55 +1,40 @@
-import { useLayoutEffect, useRef } from "react"
-import { ChevronDown } from "lucide-react"
+import { useLayoutEffect, useMemo, useRef } from "react"
+import { ChevronDown, Shapes } from "lucide-react"
 import type { PlanGenerationSuccess } from "@impl/plan-generator/types"
-import { availableCoachMethods, coachMethods, shortAlternatives, type CoachMethod, type CoachMethodPreview } from "../../domain/coach-method"
+import { WorkoutTiles } from "../../components/WorkoutTiles"
+import { availableCoachMethods, coachMethods, methodExample, shortAlternatives, type CoachMethod, type CoachMethodPreview } from "../../domain/coach-method"
+import { catalogPicture } from "../../domain/workout-shape"
 import { explainScheduleProblem } from "../../domain/coach-plan-fit"
 import { notationTime } from "../../domain/workout-notation"
 import type { PlanBetaIntake } from "../../domain/plan-beta-schema"
-import type { LongRunOption } from "../../domain/catalog-condition-review"
-import { isoShift } from "../../domain/dates"
-import { sessionSlotLabel } from "./labels"
 
 export type CoachChoice = {
   method?: CoachMethod
   onChoose: (method: CoachMethod, displayed?: PlanGenerationSuccess["candidates"][number]) => void
 }
 
-type LongRunMenu = {
-  startDate: string
-  options: LongRunOption[]
-  onSelect: (option: LongRunOption) => void
-}
-
-export function MethodMenu({ value, onChoose, disabled, longRun, profile }: {
+export function MethodMenu({ value, onChoose, disabled, profile }: {
   profile: Parameters<typeof availableCoachMethods>[0]
   value?: CoachMethod | undefined
   onChoose: CoachChoice["onChoose"]
   disabled?: boolean
-  longRun?: LongRunMenu | undefined
 }) {
-  return <label className="coach-method__select">
-    <select aria-label="원하는 훈련 방식" value={value ?? ""} disabled={disabled}
-      onChange={e => {
-        const key = e.currentTarget.value
-        const oneDay = longRun?.options.find(o => key === "LONG:" + o.day)
-        if (oneDay) longRun?.onSelect(oneDay)
-        else if (Object.hasOwn(coachMethods, key)) onChoose(key as CoachMethod)
-      }}>
-      <option disabled value="">훈련 방식 고르기</option>
-      {availableCoachMethods(profile).map(key => <option value={key} key={key}>{coachMethods[key].label}</option>)}
-      {longRun && longRun.options.length > 0 && <optgroup label="하루만 롱런">
-        {longRun.options.map(o => <option key={o.day} value={"LONG:" + o.day}>
-          {isoShift(longRun.startDate, o.day - 1).slice(5).replace("-", "/")} {sessionSlotLabel(o.slot)} {notationTime(o.seconds, "PLAIN")} 롱런
-        </option>)}
-      </optgroup>}
-    </select>
-    <ChevronDown aria-hidden size={16} />
-  </label>
+  const { eventDistanceM, experienceBand } = profile
+  const tiles = useMemo(() => {
+    const runner = { ...(eventDistanceM !== undefined && { eventDistanceM }), ...(experienceBand !== undefined && { experienceBand }) }
+    return availableCoachMethods(runner).map(key => {
+      const example = methodExample(key, runner)
+      return { value: key, name: coachMethods[key].label, shape: example && catalogPicture(example)?.shape }
+    })
+  }, [eventDistanceM, experienceBand])
+  return <details className="coach-disclosure coach-method__menu">
+    <summary><Shapes size={17} aria-hidden="true" /><span>훈련 방식 고르기</span><ChevronDown size={17} aria-hidden="true" /></summary>
+    <WorkoutTiles label="원하는 훈련 방식" tiles={tiles} value={value} disabled={disabled} onChoose={key => onChoose(key as CoachMethod)} />
+  </details>
 }
 
-export function CoachMethodChoice({ choice, intake, conflict, disabled, longRun }: {
+export function CoachMethodChoice({ choice, intake, conflict, disabled }: {
   choice: CoachChoice
-  longRun?: LongRunMenu | undefined
   intake: PlanBetaIntake
   conflict: boolean
   disabled: boolean
@@ -61,7 +46,7 @@ export function CoachMethodChoice({ choice, intake, conflict, disabled, longRun 
         onClick={() => choice.onChoose("EASY")}>대신 이지런 보기</button>}
     {alternatives.includes("WALK") && <button type="button" className="plan-text-action" disabled={disabled}
       onClick={() => choice.onChoose("WALK")}>걷는 계획 보기</button>}
-    <MethodMenu profile={intake} value={choice.method} onChoose={choice.onChoose} disabled={disabled} longRun={longRun} />
+    <MethodMenu profile={intake} value={choice.method} onChoose={choice.onChoose} disabled={disabled} />
   </div>
 }
 

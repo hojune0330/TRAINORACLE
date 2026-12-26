@@ -5,7 +5,7 @@ import { FormInputDraftBoundary, useFormInputDraft, useRecoveredFormInput } from
 import { accountJournalRecordsEnabled } from "../../domain/account/account-journal-record-service"
 import { FormFinalizationRecovery, useFormFinalization } from "./useFormFinalization"
 import { TermHelp } from "../../components/TermHelp"
-import { compactDate, dowOf } from "../../domain/dates"
+import { compactDate, weekdayName } from "../../domain/dates"
 import { explicitOrMissing } from "../../domain/field-provenance"
 import { parseTargetPaceInput } from "../../domain/journal-schema"
 import {
@@ -319,7 +319,7 @@ function RaceHeader({
 }) {
   return (
     <time dateTime={date} style={{ fontFamily: "var(--sans)", fontSize: "var(--fs-body-sm)", color: "var(--ink-2)", lineHeight: 1.5 }}>
-      {compactDate(date)} {dowOf(date)}{isToday ? " · 오늘" : ""}
+      {compactDate(date)} {weekdayName(date)}{isToday ? ", 오늘" : ""}
     </time>
   )
 }

@@ -71,8 +71,8 @@ it("shows an empty app what a plan looks like, asks for the event and keeps ever
   render(<TrainingHome model={BASE} onOpenPlan={plan} onStartPlan={startPlan} onWriteLog={write} onOpenOracle={vi.fn()} onOpenContent={vi.fn()} onOpenRewards={vi.fn()}
     recordStart={<button>운동 가져오기</button>} inlineMemo={<textarea aria-label="오늘의 메모" />} announcement={<button>소식</button>} />)
   // An example is always called one, for the eye and for a screen reader.
-  expect(screen.getByText("계획 예시")).toBeVisible()
-  expect(screen.getByText("6 × 2분")).toBeVisible()
+  expect(screen.getByText("예시")).toBeVisible()
+  expect(screen.getByText("2분씩 6회")).toBeVisible()
   expect(screen.getByRole("img", { name: /^계획 예시 10일\. 1일 기본, 2일 휴식, 3일 휴식, 4일 주요/ })).toBeVisible()
   const events = within(screen.getByRole("group", { name: "어떤 종목을 준비하세요?" })).getAllByRole("button")
   expect(events.map(event => event.textContent)).toEqual(["5km", "10km", "하프", "마라톤", "800m", "1500m", "3000m"])

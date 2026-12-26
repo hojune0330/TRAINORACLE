@@ -3,6 +3,7 @@ import { ArrowLeft, ArrowRight, Calculator, CalendarDays, Save } from "lucide-re
 import { AppHeading } from "../components/AppHeading"
 import { RunProgress } from "../coach/RunProgress"
 import { CategoryCard } from "../components/CategoryCard"
+import { ChoiceButtons } from "../components/ChoiceButtons"
 import { InfoDisclosure } from "../components/InfoDisclosure"
 import { useActiveContentScroll } from "../hooks/useActiveContentScroll"
 import { useAppOverlayNavigation } from "../components/AppOverlayNavigation"
@@ -45,6 +46,10 @@ const PURPOSE_OPTIONS: ReadonlyArray<readonly [RecordPurpose, string]> = [
 const RECORD_MINUTE_EXAMPLES: Readonly<Record<string, string>> = {
   "800": "2", "1500": "4", "3000": "12", "5000": "20", "10000": "40", "21097.5": "100", "42195": "240",
 }
+
+/** The long unit after the dot is left to the preview below. */
+const short = <Value extends string>(options: readonly (readonly [Value, string])[]) =>
+  options.map(([value, name]) => [value, name.split(" · ")[0]!] as const)
 
 export function AthleteRecords({ onBack, onSaved, backLabel = "계획으로", initialPurpose = "RECENT_RESULT", preserveMountedDraftsOnBack = false }: {
   readonly onBack: () => void
@@ -323,24 +328,14 @@ export function AthleteRecords({ onBack, onSaved, backLabel = "계획으로", in
       <form ref={formRef} className="athlete-record-form" onSubmit={handleStepSubmit}>
         <fieldset disabled={saving || pendingRecord !== null} style={{ display: "contents" }}>
         {entryStep === "event" && <div className="athlete-record-step">
-          <label>
-            <span>종목</span>
-            <select aria-label="종목 거리" value={distanceOption} onChange={(event) => setDistanceOption(event.target.value)}>
-              {DISTANCE_OPTIONS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-            </select>
-          </label>
+          <ChoiceButtons even title="종목" label="종목 거리" options={short(DISTANCE_OPTIONS)} value={distanceOption} onChoose={setDistanceOption} />
           {distanceOption === "CUSTOM" && <label>
             <span>직접 입력 거리 (m)</span>
             <input aria-label="직접 입력 거리 (m)" {...fieldProps("distance")} inputMode="decimal" value={customDistance}
               onChange={(event) => setCustomDistance(event.target.value)} />
             {fieldError("distance")}
           </label>}
-          <label>
-            <span>기록 구분</span>
-            <select aria-label="기록 역할" value={purpose} onChange={(event) => setPurpose(event.target.value as RecordPurpose)}>
-              {PURPOSE_OPTIONS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-            </select>
-          </label>
+          <ChoiceButtons even title="기록 구분" label="기록 역할" options={short(PURPOSE_OPTIONS)} value={purpose} onChoose={setPurpose} />
           {purpose === "SEASON_BEST" && <label>
             <span>시즌 이름</span>
             <input aria-label="시즌 이름" {...fieldProps("season")} value={seasonId}

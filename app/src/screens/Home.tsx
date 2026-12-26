@@ -8,7 +8,7 @@ import { useCalendarSnapshot } from "../hooks/useCalendarEntries"
 import { useLocalToday } from "../hooks/useLocalToday"
 import { readHomePlan } from "../domain/home-plan"
 import { toAnalysisJournalEntry, type AnalysisJournalEntry } from "../domain/safe-export"
-import { compactDate, isoShift } from "../domain/dates"
+import { compactDate, isoShift, isValidIsoDate } from "../domain/dates"
 import { summarizeToDateDistances } from "../domain/cumulative-distance"
 import { projectStructuredJournalObservations } from "../domain/journal-observation"
 import { painLevelsRequireReview } from "../safety/memo-safety"
@@ -128,6 +128,10 @@ export function Home({
     : journalSnapshot.status === "STALE" ? "기록의 최신 상태를 확인하지 못했어요. 지금 보이는 기록은 보관된 내용이에요."
     : null
   const needsPlanReview = accountCurrent?.kind === "evidence_required"
+  const planStart = homePlan?.intake.startDate
+  const planDays = Math.max(0, ...(homePlan?.activePlan.sessions ?? []).map(session => session.day))
+  const planEnded = !needsPlanReview && planDays > 0 && planStart !== undefined
+    && isValidIsoDate(planStart) && isoShift(planStart, planDays - 1) < today
   const safetyNotice = needsPainCheck || painReviewDates.length > 0 || storageMessage !== null || journalReadMessage !== null || needsPlanReview || athleteRecords.message !== null ? (
     <div className="home-hub__notices">
       {athleteRecords.message && <p role="status">{athleteRecords.message}</p>}
@@ -203,6 +207,7 @@ export function Home({
         onOpenPlan={onOpenPlan}
         onStartPlan={onStartPlan}
         cycle={cycle}
+        planEnded={planEnded}
         week={week}
         onOpenNextTraining={openNextTraining}
         onOpenTrainingSession={openTrainingSession}

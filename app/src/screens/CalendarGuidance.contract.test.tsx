@@ -44,14 +44,13 @@ it("does not show sample data during loading or failure, and keeps explicit exam
   expect(screen.queryByLabelText("일지 달력 예시")).toBeNull()
   expect(screen.queryByText("PRIVATE NEVER IN SUMMARY")).toBeNull()
 })
-it("jumps between recorded dates without removing ordinary next-day navigation", () => {
+it("keeps one set of date arrows in the day reader", () => {
   render(<JournalArchive {...props} entries={[entry("2026-07-10"), entry("2026-07-20")]} />)
   fireEvent.click(screen.getByRole("button", { name: /2026년 7월 20일/ }))
   const reader = screen.getByRole("dialog")
-  fireEvent.click(within(reader).getByRole("button", { name: "이전 기록" }))
-  expect(within(reader).getByRole("heading", { name: "2026년 7월 10일 금요일" })).toBeVisible()
+  expect(within(reader).queryByRole("button", { name: /이전 기록|다음 기록/ })).toBeNull()
   fireEvent.click(within(reader).getByRole("button", { name: "크게 보기 다음 날짜" }))
-  expect(within(reader).getByRole("heading", { name: "2026년 7월 11일 토요일" })).toBeVisible()
+  expect(within(reader).getByRole("heading", { name: "2026년 7월 21일 화요일" })).toBeVisible()
 })
 it("preserves the selected recent day when jumping across cycle indices", () => {
   render(<CycleArchive entries={[entry("2026-07-20")]} anchor="2026-09-30" onOpenDay={vi.fn()} />)

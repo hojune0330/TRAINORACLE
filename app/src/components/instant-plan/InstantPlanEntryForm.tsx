@@ -16,6 +16,8 @@ export type InstantPlanEntryFormProps = {
   readonly readToday?: () => string
   /** Initial values only. Remount for a different person's or program's entry. */
   readonly initialEntry?: InstantPlanEntry
+  /** Opens the record date, for someone who came back to add it. */
+  readonly initialDateOpen?: boolean
   /** An event answered before this form opened. Its question is not asked again unless the person goes back to it. */
   readonly startEvent?: InstantPlanEntry["eventDistanceM"]
   /** Supporting tools may hide this mounted form; returning restores the current question. */
@@ -26,17 +28,19 @@ export type InstantPlanEntryFormProps = {
   readonly onDraftChange?: (dirty: boolean) => void
   /** The integrating flow persists an actual/goal record before showing a plan. */
   readonly savesRecord?: boolean
-  readonly renderSupport?: (selectingEvent: boolean) => ReactNode
+  /** chosenEvent: the event answered just now, while its next question is open. */
+  readonly renderSupport?: (selectingEvent: boolean, chosenEvent?: InstantPlanEntry["eventDistanceM"]) => ReactNode
 }
 
 const EVENTS: readonly { value: InstantPlanEntry["eventDistanceM"]; label: string }[] = [
-  { value: 800, label: "800m" },
-  { value: 1500, label: "1500m" },
-  { value: 3000, label: "3000m" },
+  // The same order as on the home screen.
   { value: 5000, label: "5km" },
   { value: 10000, label: "10km" },
   { value: 21097, label: "하프 마라톤" },
   { value: 42195, label: "마라톤" },
+  { value: 800, label: "800m" },
+  { value: 1500, label: "1500m" },
+  { value: 3000, label: "3000m" },
 ]
 
 type Step = "event" | "basis" | "details"
@@ -89,7 +93,7 @@ function entryFromCurrentOrGoal(
 /** Collects facts only. Eligibility, safety, generation and storage belong to the caller. */
 export function InstantPlanEntryForm({
   onSubmit, today, readToday, initialEntry, startEvent, active = true, isSubmitting = false, disabled = false, sourceLabel, onDraftChange, savesRecord = false,
-  renderSupport,
+  initialDateOpen = false, renderSupport,
 }: InstantPlanEntryFormProps) {
   const id = useId()
   const [, refreshDateLimit] = useState(today)
@@ -107,7 +111,7 @@ export function InstantPlanEntryForm({
   // Until its question is opened here, Back belongs to the screen where the event was chosen.
   const [eventAsked, setEventAsked] = useState(initialEntry !== undefined || startEvent === undefined)
   const [basisChosen, setBasisChosen] = useState(initialEntry !== undefined)
-  const [dateOpen, setDateOpen] = useState(false)
+  const [dateOpen, setDateOpen] = useState(initialDateOpen)
   const [customGoalOpen, setCustomGoalOpen] = useState(false)
   const [errors, setErrors] = useState<Errors>({})
   const formValue = JSON.stringify([kind, event, minutes, seconds, achievedOn])
@@ -413,7 +417,7 @@ export function InstantPlanEntryForm({
         </section>
       )}
     </form>
-    {renderSupport?.(step === "event")}
+    {renderSupport?.(step === "event", step === "basis" ? selectedEvent?.value : undefined)}
     </>
   )
 }

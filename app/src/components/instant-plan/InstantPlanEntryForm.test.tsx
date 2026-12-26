@@ -207,8 +207,8 @@ describe("InstantPlanEntryForm", () => {
     render(<InstantPlanEntryForm today={TODAY} onSubmit={onSubmit} />)
     fireEvent.submit(screen.getByRole("form", { name: "계획 시작 정보" }))
     expect(onSubmit).not.toHaveBeenCalled()
-    expect(screen.getByRole("button", { name: "800m" })).toHaveFocus()
-    expect(screen.getByRole("button", { name: "800m" })).toHaveAccessibleDescription("훈련할 종목을 선택해 주세요.")
+    expect(screen.getByRole("button", { name: "5km" })).toHaveFocus()
+    expect(screen.getByRole("button", { name: "5km" })).toHaveAccessibleDescription("훈련할 종목을 선택해 주세요.")
     expect(screen.queryByLabelText("분")).not.toBeInTheDocument()
   })
 

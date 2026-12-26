@@ -186,14 +186,6 @@
     background: var(--surface);
     font-weight: 780;
   }
-  .workout-memo-tool .workout-memo-tool__wording { color: var(--ink-2); font-size: 14px; }
-  .workout-memo-tool .workout-memo-tool__wording select {
-    min-width: 88px;
-    min-height: 44px;
-    border: 1px solid var(--line);
-    border-radius: var(--r-action);
-    font: 650 16px/1.4 var(--sans);
-  }
   .workout-memo-tool .workout-memo-tool__body .workout-track { margin-block: 8px; }
   .workout-memo-tool .workout-memo-tool__body .plan-session-record-action :is(button, a) { width: 100%; }
   .visual-guide .visual-guide__steps { padding: 5px 5px 9px; scroll-snap-type: x proximity; }

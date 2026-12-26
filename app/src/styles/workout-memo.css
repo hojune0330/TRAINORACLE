@@ -9,13 +9,11 @@
 .workout-memo-tool__toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; max-width: 480px; margin-bottom: 12px; }
 .workout-memo-tool__toolbar .workout-memo-tool__layouts { flex: 1 1 200px; margin-bottom: 0; }
 .workout-memo-tool__toolbar .workout-memo-tool__reading-options { margin-bottom: 0; }
-.workout-memo-tool__wording { display: flex; align-items: center; gap: 8px; }
-.workout-memo-tool__wording select { min-height: 44px; max-width: 100%; padding: 8px; border: 1px solid var(--line-2); border-radius: 4px; background: var(--surface); color: var(--ink); font: inherit; }
 .workout-memo-tool__export-entry { display: flex; align-items: center; gap: 8px; min-height: 44px; margin-block: 12px; border: 0; background: transparent; color: var(--ink-2); font: inherit; }
 .workout-memo-tool__export-panel { max-width: 480px; }
 .workout-memo-tool[data-mode="reader"] .plan-session-record-action { margin-block: 4px; }
 .workout-memo-tool__export-panel { display: grid; gap: 12px; }
-.workout-memo-tool__wording select:focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; }
+.workout-memo-tool__wording:focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; }
 .workout-memo-tool[data-mode="reader"] .workout-memo-paper [data-emphasis] dd { font-size: var(--fs-h3); }
 .workout-memo-paper__steps { display: grid; gap: 12px; margin: 0; padding-left: 1.5em; font-weight: 400; }
 .workout-memo-paper__steps li { padding-left: 4px; overflow-wrap: anywhere; }
@@ -68,6 +66,13 @@
 .workout-memo-paper__explanation ul { padding-left: 16px; }
 .workout-memo-paper__explanation summary { min-height: 44px; padding-block: 10px; box-sizing: border-box; cursor: pointer; }
 .workout-memo-paper__explanation a { color: var(--brand); }
+.workout-memo-paper__fold { border-top: 1px solid var(--line); }
+.workout-memo-paper__fold > summary { display: flex; align-items: center; gap: 10px; list-style: none; }
+.workout-memo-paper__fold > summary::-webkit-details-marker { display: none; }
+.workout-memo-paper__fold > summary h4 { margin: 0; }
+.workout-memo-paper__fold > summary svg { flex: none; color: var(--ink-2); }
+.workout-memo-paper__fold > summary svg:last-child { margin-inline-start: auto; }
+.workout-memo-paper__fold[open] > summary svg:last-child { transform: rotate(180deg); }
 .workout-memo-paper[data-layout="compact"] { padding: 16px; }
 .workout-memo-paper[data-layout="compact"] dl { gap: 8px; }
 .workout-memo-paper[data-layout="compact"] dl > div:not([data-emphasis]) { display: grid; grid-template-columns: minmax(0, 64px) minmax(0, 1fr); gap: 8px; align-items: baseline; }

@@ -13,7 +13,7 @@ import { ExerciseLogEditor } from "./ExerciseLogEditor"
 import { accountJournalRecordsEnabled } from "../../domain/account/account-journal-record-service"
 import { FormFinalizationRecovery, useFormFinalization } from "./useFormFinalization"
 import { IndexCard } from "../../components/JournalPrimitives"
-import { compactDate, dowOf, nowClock } from "../../domain/dates"
+import { compactDate, nowClock, weekdayName } from "../../domain/dates"
 import { derivedProvenance, explicitOrMissing, isImportedField } from "../../domain/field-provenance"
 import { IMPORTED_OBJECTIVE_FIELDS } from "../../domain/journal-edit-policy"
 import { PLAN_EXECUTION_CHANGES, PLAN_EXECUTION_CHANGE_LABELS } from "../../domain/journal-schema"
@@ -427,7 +427,7 @@ function PostSessionFormEditor({ onBack, onExit, onDone, targetDate, initialEntr
       {navigation.dialog}
       <FormFinalizationRecovery recovery={finalization} onBack={draft.back(onBack)} />
       <div style={{ padding: "8px 20px 0" }}>
-        <IndexCard date={compactDate(entryDate)} dow={`${dowOf(entryDate)} · ${nowClock()}`} />
+        <IndexCard date={compactDate(entryDate)} dow={`${weekdayName(entryDate)} ${nowClock()}`} />
       </div>
       {planLink !== undefined && (
         <div className="planned-session-link-note" role="status">
@@ -505,7 +505,7 @@ function PostSessionFormEditor({ onBack, onExit, onDone, targetDate, initialEntr
         </section>}
       </div>}
 
-      {task === "outcome" && <FormSec compact lb="운동 결과 · 선택">
+      {task === "outcome" && <FormSec compact lb="운동 결과">
         <div className="journal-progressive-edit app-choice-group track-answers" role="group" aria-label="운동 결과 수정">
           {DETAILED_OUTCOMES.map(([value, label]) => (
             <JournalStepAnswer key={value} value={value} label={label} selected={activityOutcome === value}
@@ -514,7 +514,7 @@ function PostSessionFormEditor({ onBack, onExit, onDone, targetDate, initialEntr
         </div>
         {importedObjective && <p role="note">가져온 활동 값이 있어 휴식·건너뜀으로 변경할 수 없는 기록이에요.</p>}
       </FormSec>}
-      {task === "slot" && recordsPerformance && <FormSec compact lb="운동 시간대 · 선택">
+      {task === "slot" && recordsPerformance && <FormSec compact lb="운동 시간대">
         <div className="journal-progressive-edit app-choice-group track-answers" role="group" aria-label="운동 시간대 수정">
           {DETAILED_SLOTS.map(([value, label]) => (
             <JournalStepAnswer key={value} value={value} label={label} selected={activitySlot === value} onChoose={() => chooseSlot(value)} />
@@ -522,7 +522,7 @@ function PostSessionFormEditor({ onBack, onExit, onDone, targetDate, initialEntr
         </div>
       </FormSec>}
 
-      {task === "content" && recordsPerformance && <FormSec compact lb="강도 시스템" help="energy-system">
+      {task === "content" && recordsPerformance && <FormSec compact lb="훈련 종류" help="energy-system">
         <div className="journal-energy-picker app-choice-group">
           {JOURNAL_ENERGY_SYSTEM_OPTIONS.map((energySystem) => (
             <button
@@ -537,7 +537,6 @@ function PostSessionFormEditor({ onBack, onExit, onDone, targetDate, initialEntr
               <span className={`energy-dot energy-dot--${energySystem.key.toLowerCase().replace("_", "-")}`} aria-hidden="true" />
               <span className="journal-energy-picker__label">
                 <strong>{energySystem.shortLabel}</strong>
-                <small>{energySystem.code}</small>
               </span>
             </button>
           ))}

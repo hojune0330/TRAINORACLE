@@ -12,7 +12,8 @@ import { journalRpeLabel, quickOutcomeLabel } from "../domain/quick-journal"
 import { isImportedField } from "../domain/field-provenance"
 import { bodyPartLabel } from "./body-parts"
 import { parseBodyPartMetadata } from "../domain/body-part-metadata"
-import { CalendarTrainingMark } from "./CalendarTrainingMark"
+import { JournalTrainingMark } from "./JournalTrainingMark"
+import { shownNumber } from "./ImportedActivityMetrics"
 import { calendarMarksDescription, journalCalendarMarks } from "../domain/calendar-training-presentation"
 import { isValidIsoDate } from "../domain/dates"
 import { JournalDecorationPreview, useJournalDecorationPreviews } from "../screens/journal/JournalDecorationPreview"
@@ -26,7 +27,7 @@ export function CalendarJournalBadge({ entries, date }: { entries: readonly Jour
   const ordered = [...day].sort((a, b) => Number(b.kind === "race") - Number(a.kind === "race"))
   return <>
     {ordered.slice(0, 3).map(entry => journalCalendarMarks(entry).map((mark, index) =>
-      <CalendarTrainingMark key={`${entry.id}-${index}`} {...mark} slot={mark.slot ? `일지 · ${mark.slot}` : "일지"} />))}
+      <JournalTrainingMark key={`${entry.id}-${index}`} {...mark} slot={mark.slot ? `일지 · ${mark.slot}` : "일지"} />))}
     {day.length > 3 && <span className="month-calendar__event">일지 +{day.length - 3}</span>}
   </>
 }
@@ -121,7 +122,7 @@ export function CalendarJournalDetails({ entries, date, onOpenDay, onWriteDate, 
   return <section ref={section} className="calendar-journal-detail" aria-label="이날 남긴 기록">
     {day.length > 0 && <h3 className="calendar-journal-detail__heading">
       <span>이날 남긴 기록</span>
-      <small className="calendar-journal-detail__count">{day.length}개</small>
+      {day.length > 1 && <small className="calendar-journal-detail__count">{day.length}개</small>}
       <JournalDecorationPreview item={decorationPreviews.get(date)} />
     </h3>}
     {day.length === 0 ? <>
@@ -129,7 +130,8 @@ export function CalendarJournalDetails({ entries, date, onOpenDay, onWriteDate, 
         <PenLine size={18} aria-hidden="true" />이날 일지 쓰기
       </button>}
     </> : <>
-      <p className="calendar-journal-detail__caption">계획과 별도로 남긴 실제 기록이에요.</p>
+      <p className="calendar-journal-detail__caption">{selectedEntry?.kind === "post-session" && selectedEntry.plannedSessionLink
+        ? "계획에 연결한 실제 기록이에요." : "계획과 별도로 남긴 실제 기록이에요."}</p>
       {day.length > 1 && <div className="calendar-journal-detail__entries app-choice-group" role="group" aria-label="이날 기록 선택">
         {day.map((entry, index) => <button key={entry.id} type="button"
           className="calendar-journal-detail__entry-choice app-choice-control" aria-pressed={selectedEntry?.id === entry.id}
@@ -143,7 +145,7 @@ export function CalendarJournalDetails({ entries, date, onOpenDay, onWriteDate, 
         </button>)}
       </div>}
       {selectedEntry && <article id={selectionPanelId} aria-label="선택한 기록 상세">
-        <h4>{entryHeading(selectedEntry)}<small>기록 {selectedIndex + 1}</small></h4>
+        <h4>{entryHeading(selectedEntry)}{day.length > 1 && <small>기록 {selectedIndex + 1}</small>}</h4>
         <dl>{facts(selectedEntry).map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
         {selectedEntry.kind === "post-session" && selectedEntry.exerciseLog?.components.map(component => <div className="calendar-journal-detail__exercise" key={component.id}>
           <strong>{EXERCISE_KINDS[component.kind]}</strong>
@@ -175,6 +177,10 @@ function slotLabel(entry: Extract<JournalEntry, { kind: "post-session" }>) {
   return "시간대 미기록"
 }
 
+function shownValue(field: string, value: string | number) {
+  return field === "distanceKm" ? shownNumber(String(value)) : field === "durationMin" ? shownNumber(String(value), 1) : value
+}
+
 function entryHeading(entry: JournalEntry): string {
   if (entry.kind === "post-session") return `${slotLabel(entry)} · 훈련 기록`
   if (entry.kind === "race") return entry.stage === "pre" ? "경기 전 기록" : "경기 결과"
@@ -200,16 +206,18 @@ function entrySummary(entry: JournalEntry): string | null {
 
 function summaryFact(entry: JournalEntry, label: string, field: string, value: string | number | null | undefined, suffix = ""): string | null {
   if (value === undefined || value === null || value === "" || entry.fieldProvenance?.[field]?.provenance === "MISSING") return null
-  const source = isImportedField(field, entry.fieldProvenance) ? " · 가져온 값" : entry.fieldProvenance?.[field] === undefined ? " · 입력 출처 미확인" : ""
-  return `${label} ${value}${suffix}${source}`
+  const imported = isImportedField(field, entry.fieldProvenance)
+  const source = imported ? " · 가져온 값" : entry.fieldProvenance?.[field] === undefined ? " · 입력 출처 미확인" : ""
+  return `${label} ${imported ? shownValue(field, value) : value}${suffix}${source}`
 }
 
 function facts(entry: JournalEntry): [string, string][] {
   const result: [string, string][] = []
   const add = (label: string, field: string, value: string | number | undefined, suffix = "") => {
     if (value === undefined || value === "" || entry.fieldProvenance?.[field]?.provenance === "MISSING") return
-    const source = isImportedField(field, entry.fieldProvenance) ? " · 가져온 값" : entry.fieldProvenance?.[field] === undefined ? " · 입력 출처 미확인" : ""
-    result.push([label, `${value}${suffix}${source}`])
+    const imported = isImportedField(field, entry.fieldProvenance)
+    const source = imported ? " · 가져온 값" : entry.fieldProvenance?.[field] === undefined ? " · 입력 출처 미확인" : ""
+    result.push([label, `${imported ? shownValue(field, value) : value}${suffix}${source}`])
   }
   if (entry.kind === "post-session") {
     const outcome = quickOutcomeLabel(entry)

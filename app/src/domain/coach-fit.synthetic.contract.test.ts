@@ -23,6 +23,11 @@ import { linkedEvidence } from "./coach-observation.test-fixture"
 import { JOURNAL_STORAGE_KEY } from "./journal-storage-keys"
 import type { PostSessionEntry } from "./journal-schema"
 
+// Lowering after two hard sessions is off in the product. The accepted weeks run
+// that way first, then once more with the retained calculation turned on.
+const policy = vi.hoisted(() => ({ lower: false }))
+vi.mock("./repeated-above-policy", () => ({ get LOWER_AFTER_REPEATED_ABOVE() { return policy.lower } }))
+
 // Set TRAINORACLE_COACH_REPORT=1 to include synthetic details in a local run.
 // coach-fit-lab-20261221: need-blind.tsv, comparison.json, events-main.json, calendar.json.
 // Second column = historical reference.json cohort only, never the result of this run.
@@ -98,6 +103,7 @@ beforeEach(() => {
   vi.stubGlobal("fetch", vi.fn(() => { throw Error("Offline synthetic comparison") }))
 })
 afterEach(() => {
+  policy.lower = false
   localStorage.clear()
   sessionStorage.clear()
   vi.unstubAllGlobals()
@@ -635,7 +641,9 @@ it.each(["A01", "C04", "C02", "E05"])("keeps %s's selected method across three a
 
 // Freeze the eligible cohort. A new rejection must fail, not shrink our denominator.
 const eligible = ["B02", "B07", "C02", "C03", "C04", "C07", "D02", "D03", "D05", "D07", "E05", "E07", "F01", "F02", "F04", "F05", "F07", "G01", "G02", "G04", "G05", "G07"]
-it.each(eligible)("carries %s through three accepted weeks without recycling earlier effort", async id => {
+it.each(eligible.flatMap(id => [[id, "at the same amount", false], [id, "with lowering on", true]] as const))(
+  "carries %s through three accepted weeks %s without recycling earlier effort", async (id, _label, lower) => {
+  policy.lower = lower
   const runner = cases.find(x => x[0] === id)!
   const first = await run(runner, "exact")
   expect(first.fit).toBe(true)
@@ -690,14 +698,21 @@ it.each(eligible)("carries %s through three accepted weeks without recycling ear
       expect(result.cycleSummary?.decision?.proposed).toBeUndefined()
     }
     if (quality.length) {
-      expect(result.cycleSummary?.decision?.action).toBe(step === 0 ? "REDUCE" : "KEEP")
-      if (step === 1) expect(feedback.decision?.followUp).toEqual({ sessions: quality.length, previousAbove: quality.length, currentAbove: 0 })
-      if (id === "C07" && step === 0) {
+      expect(result.cycleSummary?.decision?.action).toBe(lower && step === 0 ? "REDUCE" : "KEEP")
+      if (!lower) {
+        expect(result.cycleSummary?.reducedCount).toBe(0)
+        expect(result.cycleSummary?.decision?.reason).toBe(step === 0 && quality.length > 1 ? "REPEATED_ABOVE" : "IN_RANGE")
+        const work = (sessions: readonly PlanBetaStateV3["activePlan"]["sessions"][number][]) => sessions
+          .filter(s => s.role === "QUALITY").map(s => s.prescription.kind === "RPE_TIME_RANGE" && s.prescription.catalogWorkout?.catalogId)
+        expect(work(result.generated.candidates[0].sessions)).toEqual(work(quality))
+      }
+      if (lower && step === 1) expect(feedback.decision?.followUp).toEqual({ sessions: quality.length, previousAbove: quality.length, currentAbove: 0 })
+      if (lower && id === "C07" && step === 0) {
         const suggestion = result.cycleSummary?.decision
         expect(suggestion?.frameWork).toEqual({ sessions: 2, fromSeconds: 36 * 60, toSeconds: 32 * 60 })
         expect(suggestion?.next).toMatch(/1월 14일 오후.*8분.*7분.*2회.*1월 17일 오후.*20분.*18분/)
       }
-      if (id === "C07" && step === 1) {
+      if (lower && id === "C07" && step === 1) {
         expect(feedback.decision?.previousChange).toMatch(/01\/14 오후.*8분.*7분.*01\/17 오후.*20분.*18분/)
       }
     }

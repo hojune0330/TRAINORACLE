@@ -77,6 +77,7 @@
 .oracle-v2__reader-close { margin-top: 24px; }
 .oracle-v2 label { display: grid; gap: 6px; margin-block: 12px; }
 .oracle-v2 input, .oracle-v2 select { width: 100%; min-width: 0; min-height: 44px; font: inherit; color: var(--ink); background: var(--surface, var(--paper)); border: 1px solid var(--line); border-radius: 4px; padding: 8px; }
+.oracle-v2__conditions > .choice-buttons { margin-block: 18px; }
 .oracle-v2__condition-row { display: flex; align-items: center; gap: 6px; padding-block: 10px; border-bottom: 1px solid var(--line); }
 .oracle-v2__condition-row > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .oracle-v2__condition-row small { display: block; }

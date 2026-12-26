@@ -17,6 +17,7 @@ import type { MissingDoseField, RecoveryChange } from "./planned-repetition-evid
 import { z } from "zod"
 import { canReviewLowerMain, comparableEffort, confirmedEffort, groupCycleEffort, mainConfirmationGap, needsCyclePainReview, type CycleEffort } from "./cycle-effort"
 import { createPlannedSessionLogDraft } from "./planned-session-link"
+import { LOWER_AFTER_REPEATED_ABOVE } from "./repeated-above-policy"
 import { sessionWorkoutNotation } from "./workout-notation"
 import { personalScheduleSchema, scheduleDayNumbers, sessionUpperSeconds, type PersonalSchedule } from "./plan-schedule"
 import type { EditedTimeLimit } from "./catalog-cycle-draft"
@@ -193,6 +194,8 @@ function maintenanceExplanation(status: CatalogCycleEvidenceStatus, rows: readon
   if (status === "NO_COMPARABLE_RESULTS") return "체감 강도를 비교할 수 있는 기록이 없어 다음 훈련량을 정하지 않았어요. 수행 기록을 확인해 주세요."
   if (status === "MISSING_RESPONSE" || status === "NO_LINKED_RESULTS") return "이 훈련에 연결된 수행 기록이 없어 이전 구성을 유지했어요."
   if (status === "SINGLE_SIGNAL") return "비교할 수 있는 수행 기록이 한 번뿐이라 이전 구성을 유지했어요."
+  if (rows.filter(row => row.comparison === "ABOVE_RANGE").length >= 2)
+    return "목표보다 힘들었지만 양은 그대로예요."
   return rows.some(row => row.comparison === "ABOVE_RANGE")
     ? "계획보다 높은 체감 강도가 반복되지는 않아 이전 구성을 유지했어요."
     : "기록한 체감 강도가 계획 범위 안이거나 낮아 구성을 유지했어요. 훈련량을 자동으로 늘리지는 않아요."
@@ -245,15 +248,25 @@ function sameMainContext(candidate: PlanCandidate, predecessor: PlanBetaStateV3)
     && same(candidate.frame, frame)
 }
 
-function compatibleSchedule(candidate: PlanCandidate, predecessor: PlanBetaStateV3, requestedAfternoons: ReadonlySet<number>): boolean {
+function compatibleSchedule(candidate: PlanCandidate, predecessor: PlanBetaStateV3, requestedAfternoons: ReadonlySet<number>,
+  thirdMain: boolean): boolean {
   const active = predecessor.activePlan
   const counts = (sessions: readonly PlanSession[]) => sessions.reduce<Record<string, number>>((result, s) => {
     const key = `${s.role}:${s.plannedEnergyIntent}`
     result[key] = (result[key] ?? 0) + 1
     return result
   }, {})
+  // The third hard day takes over one easy day, and a lighter plan gives it back.
+  const onlyThirdMain = () => {
+    const main = `QUALITY:${active.selectedEnergyIntent}`, easy = "EASY:BASE_INTENT"
+    const before = counts(active.sessions), after = counts(candidate.sessions)
+    const step = (after[main] ?? 0) - (before[main] ?? 0)
+    return Math.abs(step) === 1 && Math.max(after[main] ?? 0, before[main] ?? 0) === 3
+      && (before[easy] ?? 0) - (after[easy] ?? 0) === step
+      && Object.keys({ ...before, ...after }).every(key => key === main || key === easy || before[key] === after[key])
+  }
   return (candidate.sessions.length === active.sessions.length
-      ? same(counts(candidate.sessions), counts(active.sessions))
+      ? same(counts(candidate.sessions), counts(active.sessions)) || (thirdMain && onlyThirdMain())
       : predecessor.intake.secondSessionMode === "RECOVERY_PM_ALLOWED"
         && onlyRemovedAfternoonRecovery(candidate.sessions, active.sessions, requestedAfternoons))
     && active.candidateId.includes(`:${candidate.mainExposureLedger.countedExposureIds.join("-")}:`)
@@ -388,9 +401,10 @@ export function resolveCatalogCycleSuccessor(input: {
   const schedule = nextSchedule && personalScheduleSchema.safeParse(nextSchedule)
   const requestedAfternoons = new Set(schedule?.success
     ? scheduleDayNumbers(schedule.data).filter((_, i) => schedule.data.days[i]?.slot === "PM") : [])
+  const thirdMain = !!input.nextIntake?.thirdMainDay || !!predecessor.intake.thirdMainDay
   const verified = generated.candidates.every(isVerifiedPlanCandidate) && isInitialCandidatePair(...generated.candidates)
     && generated.pairId === generated.candidates[0].pairId && generated.candidates.every(c => sameMainContext(c, predecessor))
-  const unchanged = verified && generated.candidates.every(c => compatibleSchedule(c, predecessor, requestedAfternoons))
+  const unchanged = verified && generated.candidates.every(c => compatibleSchedule(c, predecessor, requestedAfternoons, thirdMain))
   if (verified && !unchanged) retained = retainedMainSchedule(predecessor, input.nextIntake, generated.candidates)
   const canCompare = unchanged || retained !== null
   const evidence = evidenceFor(input.response, predecessor, day, canCompare)
@@ -417,7 +431,8 @@ export function resolveCatalogCycleSuccessor(input: {
     const purpose = target.plannedEnergyIntent, ordinal = (ordinals.get(purpose) ?? 0) + 1
     ordinals.set(purpose, ordinal)
     const samePurpose = previous.filter(s => s.plannedEnergyIntent === purpose)
-    const source = samePurpose[ordinal - 1]
+    // A newly opened third hard day repeats the first one. It never brings in untried work.
+    const source = samePurpose[ordinal - 1] ?? (thirdMain && ordinal === 3 ? samePurpose[0] : undefined)
     const binding = source ? bindingOf(source) : undefined
     const group = efforts.find(g => g.effort.role === "QUALITY" && g.effort.purpose === purpose)
     const comparisons = group?.observations ?? []
@@ -478,7 +493,7 @@ export function resolveCatalogCycleSuccessor(input: {
     const missing = purposeStatus === "SINGLE_SIGNAL" || purposeStatus === "NO_LINKED_RESULTS"
       ? samePurpose.filter(s => bindingOf(s) && !comparisons.some(r => r.day === s.day && r.slot === s.slot))
       : []
-    const mayReduce = !painReview && purposeStatus === "COMPLETE_RESPONSE" && group && canReviewLowerMain(group.effort)
+    const mayReduce = LOWER_AFTER_REPEATED_ABOVE && !painReview && purposeStatus === "COMPLETE_RESPONSE" && group && canReviewLowerMain(group.effort)
     if (mayReduce) {
       const lower = reviewedLowerSession(base, current, prior)
       if (lower) { chosen = lower.session; reduced = true }

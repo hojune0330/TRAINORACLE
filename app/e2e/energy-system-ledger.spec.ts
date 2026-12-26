@@ -55,7 +55,7 @@ test("keeps explicit energy records separate from legacy defaults across home an
   await detailMenu.getByRole("button", { name: "훈련량", exact: true }).click()
   const distance = page.getByRole("region", { name: "기간별 훈련 리포트", exact: true })
   await expect(distance.getByRole("img", { name: /내 기록.*월별 누적 거리.*8 km/u })).toBeVisible()
-  await expect(distance.getByText(/집계 제외 · 거리 1건 · 훈련 종류 1건/u)).toBeVisible()
+  await expect(distance.getByText(/집계 제외 · 거리 1건$/u)).toBeVisible()
   await distance.locator("summary", { hasText: "집계 기준" }).click()
   await expect(distance.getByText(/거리 합계: 반영 1건 · 제외 1건/u)).toBeVisible()
   await expect(distance.getByText(/기록이 없는 값은 0으로 채우지 않아요/u)).toBeVisible()
@@ -72,6 +72,7 @@ test("keeps explicit energy records separate from legacy defaults across home an
   await expect(analysis.getByText(/일지에서 직접 선택한 주된 목적의 횟수/u)).toBeVisible()
   await analysis.getByRole("button", { name: "6개월", exact: true }).click()
   await expect(analysis.getByRole("button", { name: "6개월", exact: true })).toHaveAttribute("aria-pressed", "true")
+  await analysis.locator("summary", { hasText: /^반영한 기록 1개$/u }).click()
   await expect(analysis.getByRole("region", { name: "리포트 근거" }).getByRole("button", { name: /운동 일지 보기/u })).toHaveCount(1)
   // A new report presentation must not rewrite its original evidence.
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem("to-local-journal.journal.v2") ?? "[]")

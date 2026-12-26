@@ -292,7 +292,7 @@ describe("plan beta user flow", () => {
 
     await user.click(screen.getByRole("button", { name: "날짜 없이 일반 계획 보기" }))
     expectGeneratedCandidates()
-    expect(screen.getByRole("region", { name: "선택한 계획 요약" })).toBeVisible()
+    expect(screen.getByRole("region", { name: "이번 훈련" })).toBeVisible()
     expect(generate.mock.lastCall?.[0].targetRaceDate).toBeUndefined()
     expect(window.localStorage.getItem("trainoracle.plan-beta.v1")).toBeNull()
   })
@@ -473,9 +473,8 @@ describe("plan beta user flow", () => {
       secondSessionMode: "RECOVERY_PM_ALLOWED",
     })
     expect(loadPreviousIntake()).toBeNull()
-    await user.click(await screen.findByRole("button", { name: "다음 계획 준비" }))
-    expect(await screen.findByRole("button", { name: "현재 계획을 먼저 기록해 주세요" }, { timeout: 10_000 }))
-      .toBeDisabled()
+    expect(await screen.findByRole("button", { name: "계획 수정" }, { timeout: 10_000 })).toBeVisible()
+    expect(screen.queryByRole("button", { name: "다음 계획안 만들기" })).not.toBeInTheDocument()
   }, 20_000)
 
   it("explains that a current record is saved only after choosing an event and record basis", async () => {
@@ -900,9 +899,8 @@ describe("plan beta user flow", () => {
     render(<PlanBeta />)
     await act(async () => { await vi.dynamicImportSettled() })
 
-    fireEvent.click(await screen.findByRole("button", { name: "다음 계획 준비" }))
-    expect(await screen.findByRole("button", { name: "현재 계획을 먼저 기록해 주세요" }))
-      .toBeDisabled()
+    expect(await screen.findByRole("button", { name: "계획 수정" })).toBeVisible()
+    expect(screen.queryByRole("button", { name: "다음 계획안 만들기" })).not.toBeInTheDocument()
     expect(screen.getByRole("heading", { name: /9일 훈련 계획/u })).toBeVisible()
     expect(window.localStorage.getItem("trainoracle.plan-beta.v1")).not.toBeNull()
     expect(window.localStorage.getItem("trainoracle.plan-beta.history.v1")).toBeNull()
@@ -925,7 +923,7 @@ describe("plan beta user flow", () => {
     await user.click(await screen.findByRole("radio", { name: "하루씩" }))
     await user.click(screen.getByRole("button", { name: "7월 24일 금요일 선택" }))
     const list = screen.getByRole("list", { name: "날짜별 계획 미리보기" })
-    await user.click(within(list).getByRole("button", { name: "7월 24일 금요일 전체 처방 보기" }))
+    await user.click(within(list).getByRole("button", { name: /^7월 24일 금요일 오[전후] 훈련 내용 보기$/u }))
     const reader = within(await screen.findByRole("dialog", { name: "2026년 7월 24일 금요일" }))
     await user.click(reader.getByText("일지·진행 기록", { exact: true }))
     const progress = reader.getByLabelText(/DAY 1.*진행 기록/u)

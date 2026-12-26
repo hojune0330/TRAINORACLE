@@ -42,7 +42,7 @@ describe("athlete record entry surface", () => {
   it("stores an unknown date without inventing today and preserves the exact half distance", async () => {
     const user = userEvent.setup()
     render(<AthleteRecords onBack={() => undefined} />)
-    await user.selectOptions(screen.getByRole("combobox", { name: "종목 거리" }), "21097.5")
+    await user.click(within(screen.getByRole("group", { name: "종목 거리" })).getByRole("button", { name: "하프마라톤" }))
     await user.click(screen.getByRole("button", { name: "시간 입력" }))
     await fillTime("90", "1.5")
     await user.click(screen.getByRole("button", { name: "날짜 확인" }))
@@ -58,15 +58,17 @@ describe("athlete record entry surface", () => {
     render(<PlanBeta onManageRecords={onManageRecords} />)
 
     const user = userEvent.setup()
-    const tools = screen.getByRole("group", { name: "경기 기록·훈련표 표기" })
-    expect(tools.closest("details")).toBeNull()
+    const tools = screen.getByRole("group", { name: "경기 기록과 훈련표 표기" })
+    // Folded under "다른 방법" on the first screen.
+    expect(tools.closest("details")).toHaveClass("plan-entry-options")
+    await user.click(tools.closest("details")!.querySelector("summary")!)
     expect(onManageRecords).not.toHaveBeenCalled()
     await user.click(within(tools).getByRole("button", {
       name: "내 경기 기록",
     }))
 
     expect(await screen.findByRole("heading", { name: "내 경기 기록" })).toBeVisible()
-    expect(screen.getByRole("combobox", { name: "종목 거리" })).toBeVisible()
+    expect(screen.getByRole("group", { name: "종목 거리" })).toBeVisible()
     expect(screen.queryByRole("textbox", { name: "기록 분" })).toBeNull()
     expect(screen.queryByRole("textbox", { name: "달성일" })).toBeNull()
     expect(screen.queryByRole("button", { name: "기록 저장" })).toBeNull()
@@ -75,7 +77,7 @@ describe("athlete record entry surface", () => {
 
     await user.click(screen.getByRole("button", { name: "계획으로" }))
     expect(screen.getByRole("heading", { name: "어떤 종목을 준비하세요?" })).toBeVisible()
-    expect(screen.getByRole("group", { name: "경기 기록·훈련표 표기" })).toBeVisible()
+    expect(screen.getByRole("group", { name: "경기 기록과 훈련표 표기" })).toBeVisible()
     expect(window.localStorage.getItem(ATHLETE_RECORDS_STORAGE_KEY)).toBeNull()
   })
 
@@ -91,15 +93,15 @@ describe("athlete record entry surface", () => {
     render(<AthleteRecords onBack={() => undefined} />)
 
     expect(screen.getByRole("heading", { level: 1, name: "내 경기 기록" })).toBeVisible()
-    await user.selectOptions(screen.getByRole("combobox", { name: "기록 역할" }), "PERSONAL_BEST")
-    await user.selectOptions(screen.getByRole("combobox", { name: "종목 거리" }), "5000")
+    await user.click(within(screen.getByRole("group", { name: "기록 역할" })).getByRole("button", { name: "개인 최고" }))
+    await user.click(within(screen.getByRole("group", { name: "종목 거리" })).getByRole("button", { name: "5000m" }))
     await user.click(screen.getByRole("button", { name: "시간 입력" }))
     await fillTime("18", "30")
     await user.click(screen.getByRole("button", { name: "날짜 확인" }))
     await user.type(screen.getByRole("textbox", { name: "달성일" }), "2024-03-10")
     await user.click(screen.getByRole("button", { name: "기록 저장" }))
 
-    await user.selectOptions(screen.getByRole("combobox", { name: "기록 역할" }), "RACE_GOAL")
+    await user.click(within(screen.getByRole("group", { name: "기록 역할" })).getByRole("button", { name: "경기 목표" }))
     await user.click(screen.getByRole("button", { name: "시간 입력" }))
     await fillTime("17", "30")
     await user.click(screen.getByRole("button", { name: "목표 확인" }))
@@ -132,7 +134,7 @@ describe("athlete record entry surface", () => {
     const user = userEvent.setup()
     render(<AthleteRecords onBack={() => undefined} />)
 
-    await user.selectOptions(screen.getByRole("combobox", { name: "종목 거리" }), "CUSTOM")
+    await user.click(within(screen.getByRole("group", { name: "종목 거리" })).getByRole("button", { name: "직접 입력" }))
     await user.type(screen.getByRole("textbox", { name: "직접 입력 거리 (m)" }), "59")
     await user.click(screen.getByRole("button", { name: "시간 입력" }))
     expect(screen.getByRole("alert")).toHaveTextContent("종목 거리는 60m 이상")

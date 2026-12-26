@@ -27,7 +27,7 @@ try {
   await page.screenshot({ path: path.join(out, "memo-entry-320.png"), fullPage: true })
   await page.getByRole("button", { name: "간단히", exact: true }).click()
   if (await page.locator(".workout-memo-paper").first().getAttribute("data-layout") !== "compact") throw Error("One-tap compact entry failed")
-  if (!await page.getByRole("combobox", { name: "메모 표현 방식" }).isVisible()) throw Error("Wording requires export controls")
+  if (!await page.getByRole("button", { name: "훈련 표기" }).isVisible()) throw Error("Wording requires export controls")
   if (await page.locator(".workout-memo-paper__total").count()) throw Error("Brief view repeats total time")
   await page.evaluate(() => document.fonts.ready)
   const fonts = await page.evaluate(() => Array.from(document.fonts).map(font => ({ family: font.family, status: font.status })))

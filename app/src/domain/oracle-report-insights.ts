@@ -35,7 +35,7 @@ export function safeOracleReportHeadline(insight: Pick<OracleReportInsight, "rul
     PLAN_REPEATED_MATCH: /^계획과 실제 느낌이 반복해서 맞았어요$/u,
     SAME_EVENT_RACE_CHANGE: /^(?:\d+(?:\.\d+)?(?:e\+?\d+)?m 기록이 \d+(?:\.\d+)?(?:e[+-]?\d+)?초 (?:짧아졌어요|길어졌어요)|\d+(?:\.\d+)?(?:e\+?\d+)?m 두 기록이 같아요)$/u,
     MONTH_PURPOSE_CHANGE: /^월별로 기록한 훈련 목적 구성이 달라졌어요$/u,
-    MONTH_DISTANCE_CHANGE: /^월별 기록 거리가 \d{1,7}(?:\.\d)?km (?:늘었어요|줄었어요)$/u,
+    MONTH_DISTANCE_CHANGE: /^\d{1,2}월엔 \d{1,2}월보다 \d{1,7}(?:\.\d)?km (?:더|덜) 달렸어요$/u,
     ACTIVE_WEEKS: /^완료된 \d{1,2}주 중 \d{1,2}주에 운동을 기록했어요$/u,
     NEUTRAL: /^이 기간에 남긴 훈련$/u,
   }
@@ -113,12 +113,12 @@ export function buildOracleReportInsights(input: Input): { readonly insights: Or
     }
     if (previous.distance.totalKm !== null && recent.distance.totalKm !== null && previous.distance.totalKm !== recent.distance.totalKm) {
       const delta = Math.round((recent.distance.totalKm - previous.distance.totalKm) * 10) / 10
-      candidates.push({ ruleId: "MONTH_DISTANCE_CHANGE", kind: "observation", headline: `월별 기록 거리가 ${Math.abs(delta)}km ${delta > 0 ? "늘었어요" : "줄었어요"}`,
+      candidates.push({ ruleId: "MONTH_DISTANCE_CHANGE", kind: "observation", headline: `${Number(recent.label.slice(5))}월엔 ${Number(previous.label.slice(5))}월보다 ${Math.abs(delta)}km ${delta > 0 ? "더" : "덜"} 달렸어요`,
         observation: `${previous.label} ${previous.distance.totalKm}km → ${recent.label} ${recent.distance.totalKm}km`, evidenceRefs: refs(input.evidence.filter(item => item.distanceIncluded && item.date >= previous.startDate && item.date <= recent.endDate)), coverage: "완료된 최근 두 달 · 인정된 거리 합계", limitations: ["미기록일은 휴식이나 0km로 바꾸지 않았어요.", limitation], action: "trends" })
     }
   }
   if (input.activeWeekCount > 0) candidates.push({ ruleId: "ACTIVE_WEEKS", kind: "strength", headline: `완료된 ${input.completedWeekCount}주 중 ${input.activeWeekCount}주에 운동을 기록했어요`,
-    observation: `선택 기간에 인정된 수행 기록이 있는 날은 ${input.workoutDayCount}일이에요.`, evidenceRefs: refs(input.evidence.filter(item => item.kind === "post-session")), coverage: "선택 기간 안 월요일~일요일이 모두 지난 주만 계산", limitations: ["주당 횟수의 적정성이나 건강 상태를 판정하지 않아요.", "기록이 없는 주의 실제 활동 여부는 알 수 없어요."], action: "journal" })
+    observation: `이 기간에 운동한 날은 ${input.workoutDayCount}일이에요.`, evidenceRefs: refs(input.evidence.filter(item => item.kind === "post-session")), coverage: "월요일부터 일요일까지 끝난 주만 셌어요", limitations: ["주당 횟수의 적정성이나 건강 상태를 판정하지 않아요.", "기록이 없는 주의 실제 활동 여부는 알 수 없어요."], action: "journal" })
   const priority = ["PLAN_REPEATED_HIGHER_EFFORT", "SAME_EVENT_RACE_CHANGE", "MONTH_PURPOSE_CHANGE", "MONTH_DISTANCE_CHANGE", "ACTIVE_WEEKS", "PLAN_REPEATED_MATCH"]
   candidates.sort((a, b) => priority.indexOf(a.ruleId) - priority.indexOf(b.ruleId))
   for (const candidate of candidates) if (safeOracleReportHeadline(candidate) === null) throw new Error("Unrecognized Oracle rule headline")

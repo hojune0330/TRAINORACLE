@@ -30,6 +30,8 @@ import {
 import { isValidIsoDate } from "./dates"
 import { isReservedDay, personalScheduleSchema, scheduleIntakeProblem, scheduleProblem } from "./plan-schedule"
 import { firstQualityOption, qualityChoiceMatches } from "./plan-quality-choice"
+import { recentTrainingSchema } from "./recent-training"
+import { thirdMainAllowed } from "./third-main"
 import { DETAILED_PRESCRIPTION_APPROVALS } from "./detailed-prescription-approvals"
 import { formatElapsedMonths, SEASON_WINDOW_MONTHS } from "./athlete-record-display"
 import { athleteRecordIdSchema } from "./athlete-records"
@@ -125,7 +127,12 @@ export const planIntakeSchema = z.object({
   startDate: selectedStartDateSchema.optional(),
   personalSchedule: personalScheduleSchema.exactOptional(),
   firstQualityOnly: z.literal(true).exactOptional(),
+  recentTraining: recentTrainingSchema.exactOptional(),
+  thirdMainDay: z.literal(true).exactOptional(),
 }).strict().superRefine((intake, context) => {
+  if (intake.thirdMainDay && !thirdMainAllowed(intake)) {
+    addIssue(context, ["thirdMainDay"], "Three hard days need a recent-training answer and dates that support them.")
+  }
   if (intake.firstQualityOnly && !firstQualityOption(intake)) {
     addIssue(context, ["firstQualityOnly"], "The first-only choice requires two eligible quality days.")
   }

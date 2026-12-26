@@ -1,7 +1,7 @@
 import React from "react"
 import { Check, ChevronDown, ChevronUp, Copy, Download, Share2, StickyNote } from "lucide-react"
 import { buildWorkoutMemo, type WorkoutMemoContext, type WorkoutMemoSession } from "../domain/workout-memo"
-import { presentWorkoutMemo, WORKOUT_MEMO_GROUPS, WORKOUT_MEMO_WORDINGS, workoutMemoPresentationText, type WorkoutMemoGroup } from "../domain/workout-memo-presentation"
+import { presentWorkoutMemo, WORKOUT_MEMO_GROUPS, workoutMemoPresentationText, type WorkoutMemoGroup } from "../domain/workout-memo-presentation"
 import type { WorkoutNotationStyle } from "../domain/workout-notation"
 import { MEMO_PAPERS, downloadMemo, memoFileName, renderWorkoutMemoPng, type MemoPaper } from "../domain/workout-memo-export"
 import { onLocalJournalScopeChange } from "../domain/account/local-journal-ownership"
@@ -9,6 +9,7 @@ import { WorkoutMemoSheet } from "./WorkoutMemoSheet"
 import { CompanionStampPicker } from "./CompanionStampPicker"
 import type { CompanionStamp } from "../domain/training-companions"
 import { DEFAULT_WORKOUT_READING, useWorkoutReadingPreferences, type WorkoutReadingPreferences } from "../hooks/useWorkoutReadingPreferences"
+import { sessionPicture } from "../domain/workout-shape"
 import { buildWorkoutVisualGuide } from "../domain/workout-visual-guide"
 import { VisualTrainingGuide } from "./VisualTrainingGuide"
 import "../styles/workout-memo.css"
@@ -47,12 +48,8 @@ function ReadingControls({ preferences, onChange, disabled = false }: {
   readonly disabled?: boolean
 }) {
   return <div className="workout-memo-tool__reading-options">
-    <label className="workout-memo-tool__wording">표현
-      <select aria-label="메모 표현 방식" disabled={disabled} value={preferences.wording}
-        onChange={event => onChange({ ...preferences, wording: event.target.value as WorkoutNotationStyle })}>
-        {WORKOUT_MEMO_WORDINGS.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
-      </select>
-    </label>
+    <button type="button" className="app-choice-control workout-memo-tool__wording" disabled={disabled} aria-pressed={preferences.wording === "COACH"}
+      onClick={() => onChange({ ...preferences, wording: preferences.wording === "COACH" ? "PLAIN" : "COACH" })}>훈련 표기</button>
   </div>
 }
 
@@ -76,7 +73,8 @@ function WorkoutMemoExporter({ session, date, state = "PREVIEW", reviewedExplana
     else { setLocalWording(value.wording); setLocalGroup(value.group) }
   }
   const memo = React.useMemo(() => buildWorkoutMemo(session, { date, state, reviewedExplanation }, wording), [session, date, state, reviewedExplanation, wording])
-  const visualGuide = React.useMemo(() => reading ? buildWorkoutVisualGuide(session, { date, state, reviewedExplanation }, { detail: group === "detail", wording }) : null,
+  // A session that can be drawn already has its picture above the memo.
+  const visualGuide = React.useMemo(() => reading && !sessionPicture(session) ? buildWorkoutVisualGuide(session, { date, state, reviewedExplanation }, { detail: group === "detail", wording }) : null,
     [session, date, state, reviewedExplanation, wording, group, Boolean(reading)])
   const [paper, setPaper] = React.useState<MemoPaper>("yellow")
   const [stamp, setStamp] = React.useState<CompanionStamp | null>(null)

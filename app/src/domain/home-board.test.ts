@@ -14,7 +14,7 @@ describe("homeCycle", () => {
   it("lists planned work by day, morning first, and leaves rest days empty", () => {
     const days = homeCycle(plan(20), "2026-12-26")!
     expect(days.map(day => day.date)).toEqual(["2026-12-25", "2026-12-26", "2026-12-27", "2026-12-28", "2026-12-29", "2026-12-30", "2026-12-31", "2027-01-01", "2027-01-02", "2027-01-03"])
-    expect(days[0]!.work).toEqual([{ key: "1:AM", tone: "main" }, { key: "1:PM", tone: "base" }])
+    expect(days[0]!.work).toEqual([{ key: "1:AM", tone: "main", shape: null }, { key: "1:PM", tone: "base", shape: null }])
     expect(days.slice(1).every(day => day.work.length === 0)).toBe(true)
   })
   it.each([["2026-12-20", "2026-12-25", 10], ["2027-01-03", "2026-12-25", 10], ["2027-01-04", "2027-01-04", 10], ["2027-01-14", "2027-01-14", 3]])(

@@ -37,8 +37,9 @@ describe("integrated minimal entry to selected plan", () => {
       await safetyAndExperience()
       expect(screen.queryByRole("button", { name: "이 일정으로 시작" })).toBeNull()
       expect(loadPlanBetaState()).toBeNull()
-      await user.click(screen.getByRole("button", { name: "기준 기록 확인하기" }))
-      await user.click(screen.getByRole("button", { name: "이 기록으로 개인 페이스 적용" }))
+      expect(screen.getByRole("region", { name: "기준 기록 확인" })).toHaveTextContent(`${distance}m`)
+      await user.click(screen.getByRole("button", { name: "이 기록이 맞아요" }))
+      expect(loadPlanBetaState()).toBeNull()
       await user.click(screen.getByRole("button", { name: "이 일정으로 시작" }))
       const stored = loadPlanBetaState()
       const prescription = stored?.activePlan.sessions.find(item => item.prescription.kind === "PACE_TARGET")?.prescription
@@ -79,6 +80,9 @@ describe("integrated minimal entry to selected plan", () => {
     expect(records).toMatchObject([{ purpose: "RECENT_RESULT", eventDistanceM: 1500,
       performanceSeconds: 263.4, achievedOn }])
     expect(loadPlanBetaState()).toBeNull()
+    // The whole plan is pictured before it is started.
+    expect(document.querySelector(".plan-strip")).toBeVisible()
+    expect(screen.queryByRole("button", { name: "기록 날짜 넣기" }) !== null).toBe(achievedOn === null)
     const start = screen.getByRole("button", { name: "이 일정으로 시작" })
     expect(start).toBeEnabled()
     await user.click(start)
@@ -88,6 +92,59 @@ describe("integrated minimal entry to selected plan", () => {
     expect(stored!.activePlan.sessions.some(session => session.prescription.kind === "PACE_TARGET")).toBe(false)
     expect(loadAthleteRecords()).toEqual(records)
     expect(await screen.findByRole("heading", { name: "오늘 훈련" }, { timeout: 10_000 })).toBeVisible()
+  }, 20_000)
+
+  it("a record without a date offers one button back to its date field", async () => {
+    const user = userEvent.setup()
+    render(<PlanBeta />)
+    await user.click(screen.getByRole("button", { name: "1500m" }))
+    await user.click(screen.getByRole("button", { name: "내 기록" }))
+    await user.type(screen.getByLabelText("분"), "4")
+    await user.click(screen.getByRole("button", { name: "기록 저장하고 계속" }))
+    await safetyAndExperience()
+    await user.click(screen.getByRole("button", { name: "기록 날짜 넣기" }))
+    expect(screen.getByLabelText("기록 달성일")).toBeVisible()
+    expect(screen.getByLabelText("분")).toHaveValue("4")
+    expect(loadPlanBetaState()).toBeNull()
+  }, 20_000)
+
+  it("shows the typed 5km goal on the ready screen and says it is not today's ability", async () => {
+    const user = userEvent.setup()
+    render(<PlanBeta />)
+    await user.click(screen.getByRole("button", { name: "5km" }))
+    await user.click(screen.getByRole("button", { name: "목표만 있어요" }))
+    await user.type(screen.getByLabelText("분"), "22")
+    await user.click(screen.getByRole("button", { name: "목표 저장하고 계속" }))
+    await safetyAndExperience()
+    await user.click(screen.getByRole("button", { name: "힘든 정도로 연습" }))
+    expect(screen.getByText("5000m 22분 0초").closest("p")).toHaveTextContent("목표는 지금 실력이 아니에요.")
+  }, 20_000)
+
+  it.each([
+    ["힘든 정도로 연습", null],
+    ["목표 속도로 연습", 90],
+  ] as const)("goal-only 1500m asks one question and %s starts the plan without calling the goal an ability", async (answer, repSeconds) => {
+    const user = userEvent.setup()
+    render(<PlanBeta />)
+    await user.click(screen.getByRole("button", { name: "1500m" }))
+    await user.click(screen.getByRole("button", { name: "목표만 있어요" }))
+    await user.type(screen.getByLabelText("분"), "4")
+    await user.type(screen.getByLabelText("초"), "30")
+    await user.click(screen.getByRole("button", { name: "목표 저장하고 계속" }))
+    await safetyAndExperience()
+    expect(screen.getByRole("region", { name: "기준 기록 확인" })).toHaveTextContent("1500m 4분 30초목표 기록이에요. 지금 실력은 아니에요.")
+    expect(screen.queryByRole("button", { name: "이 일정으로 시작" })).toBeNull()
+    await user.click(screen.getByRole("button", { name: answer }))
+    expect(screen.queryByRole("region", { name: "기준 기록 확인" })).toBeNull()
+    expect(loadPlanBetaState()).toBeNull()
+    await user.click(screen.getByRole("button", { name: "이 일정으로 시작" }))
+    const paced = loadPlanBetaState()!.activePlan.sessions.flatMap(session => session.prescription.kind === "PACE_TARGET" ? [session.prescription] : [])
+    if (repSeconds === null) expect(paced).toEqual([])
+    else {
+      expect(paced.length).toBeGreaterThan(0)
+      expect(paced[0]!.targetRepSeconds).toBe(repSeconds)
+      expect(paced[0]!.selectedAnchor.purpose).toBe("ASPIRATIONAL_TARGET")
+    }
   }, 20_000)
 
   it("goal-only remains aspirational when explicitly applied to a marathon pace plan", async () => {

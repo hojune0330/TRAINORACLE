@@ -45,5 +45,5 @@ it.each(profiles.map((name, index) => ({ name, index })))("$name keeps the origi
   expect(screen.getByRole("button", { name: "페이스 보기" })).toBeDisabled()
   fireEvent.change(screen.getByRole("textbox", { name: "초" }), { target: { value: "30.5" } })
   fireEvent.click(screen.getByRole("button", { name: "페이스 보기" }))
-  expect(screen.getByText("이번 계산에만 입력 · 저장되지 않음")).toBeVisible()
+  expect(screen.getByText("직접 입력한 기록")).toBeVisible()
 })

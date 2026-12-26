@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test"
+import { openMemo } from "./active-plan-flow"
 import { openFold } from "./fold"
 import { completeQuickPlan } from "./plan-flow"
 
@@ -102,6 +103,7 @@ test("plan session exposes writing directly and does not confuse journal save wi
   await page.getByRole("radiogroup", { name: "계획 일정 보기" }).getByRole("radio", { name: "달력", exact: true }).click()
   await page.locator(`button[data-date="${date.toISOString().slice(0, 10)}"]`).click()
   const selected = page.getByRole("dialog").locator(`[data-session-slot="${session.slot}"]`)
+  await openMemo(selected)
   await expect(selected.getByRole("article", { name: "훈련 메모 미리보기" })).toContainText("힘든 정도")
   const write = selected.getByRole("button", { name: "이 훈련 일지 쓰기", exact: true })
   await expect(write).toBeVisible()

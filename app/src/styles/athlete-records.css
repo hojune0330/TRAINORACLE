@@ -130,6 +130,7 @@
   cursor: pointer;
 }
 
+
 .athlete-record-step-actions {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);

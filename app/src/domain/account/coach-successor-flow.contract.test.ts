@@ -38,6 +38,9 @@ const ports = vi.hoisted(() => ({
   rpc: vi.fn(), invoke: vi.fn(), buffer: vi.fn(), preparation: vi.fn(),
 }))
 vi.mock("./config", () => ({ accountFeatureEnabled: () => true }))
+// Lowering after two hard sessions is off in the product. Accounts can still hold
+// plans that were lowered before, so these tests turn it on to build them.
+vi.mock("../repeated-above-policy", () => ({ LOWER_AFTER_REPEATED_ABOVE: true }))
 vi.mock("./supabase-client", () => ({ supabase: async () => ({
   rpc: ports.rpc, functions: { invoke: ports.invoke },
   auth: { getSession: async () => ({ data: { session: { user: { id: owner }, access_token: "synthetic-session" } }, error: null }) },
@@ -461,14 +464,14 @@ async function previewFromShortcut() {
   if (result?.kind !== "generated") throw Error("Shortcut generation: " + result?.code)
   expect(result.cycleSummary?.reducedCount).toBe(2)
   const start = await screen.findByRole("button", { name: "이 일정으로 시작" })
+  await user.click(screen.getByText("훈련 자세히"))
   const summary = screen.getByRole("region", { name: "이전 수행 반영" })
-  const observation = result.cycleSummary?.decision?.observation
-  if (!observation) throw Error("Expected a linked training observation")
+  if (!result.cycleSummary?.decision?.observation) throw Error("Expected a linked training observation")
   expect(summary).toBeVisible()
-  expect(summary.textContent).toContain(observation)
+  expect(summary).toHaveTextContent("지난 훈련이 힘들어서 본운동을 줄여요.")
   expect(currentPlan()).toEqual(predecessor)
   expect(server.revision()).toBe(revision)
-  return { ...context, result, start, observation }
+  return { ...context, result, start, observation: "지난 훈련이 힘들어서" }
 }
 
 it("PlanBeta shortcut loads history once, previews and saves the selected successor from ActivePlan", async () => {

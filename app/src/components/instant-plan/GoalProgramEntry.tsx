@@ -71,8 +71,8 @@ export function GoalProgramEntry({ today, readToday, onPreview, onBack, disabled
         </button>)}
       </div>
     </> : <form noValidate onSubmit={event => { event.preventDefault(); preview() }} className="instant-plan__step">
-      <p>10km {goal}분 목표 · 한 달 · 9.5일 × 3</p>
-      <fieldset disabled={disabled} className="instant-plan__fields">
+      <p>10km {goal}분 목표, 한 달 훈련표</p>
+      <fieldset disabled={disabled} className="instant-plan__fields goal-program-dates">
         <legend>훈련표 날짜</legend>
         <div className="instant-plan__step-choices instant-plan__basis-choices app-choice-group">
           {([["TODAY", "오늘부터"], ["START", "시작일 선택"], ["DEADLINE", "대회 날짜에 맞추기"]] as const).map(([value, label]) =>

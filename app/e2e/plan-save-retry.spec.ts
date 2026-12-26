@@ -46,7 +46,7 @@ test("retries a selected plan save and keeps the plan after reload", async ({ pa
   await expect(page.getByRole("button", { name: "다음 계획안 만들기" })).toHaveCount(0)
   await openFold(page, "더보기")
   await page.getByText("유의사항", { exact: true }).click()
-  await expect(page.getByText("각 훈련을 마친 뒤 완료·휴식·건너뜀·통증 확인 중 하나를 기록해 주세요."))
+  await expect(page.getByText("못 한 훈련을 다음 날에 몰아서 하지 마세요."))
     .toBeVisible()
 })
 

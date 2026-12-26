@@ -136,7 +136,8 @@ describe("instant plan record submission recovery", () => {
     expect(generate.mock.results[1]?.value).toMatchObject({
       kind: "generated", prescriptionBinding: { kind: "bound" },
     })
-    expect(screen.getByRole("button", { name: "기준 기록 확인하기" })).toBeVisible()
+    expect(screen.getByRole("button", { name: "이 기록이 맞아요" })).toBeVisible()
+    expect(screen.queryByRole("button", { name: "이 일정으로 시작" })).toBeNull()
     expect(loadPlanBetaState()).toBeNull()
   })
 })

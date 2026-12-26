@@ -20,6 +20,15 @@ const evening: JournalEntry = {
 }
 
 describe("calendar structured actual records", () => {
+  it("does not call a plan-linked record separate, and rounds only imported distances", () => {
+    const linked = { ...session, distanceKm: "5.904450604826131", plannedSessionLink: { plannedSessionId: "s" },
+      fieldProvenance: { distanceKm: { provenance: "DERIVED", derivedFrom: ["import:activity-file"], derivationRuleId: "import:GPX:test" } } } as unknown as JournalEntry
+    render(<CalendarJournalDetails date={date} entries={[linked]} />)
+    expect(screen.getByText("계획에 연결한 실제 기록이에요.")).toBeVisible()
+    expect(screen.queryByText(/계획과 별도로/)).toBeNull()
+    expect(document.body.textContent).not.toContain("5.9044")
+  })
+
   it("does not offer a performed journal for a future empty date", () => {
     const write = vi.fn()
     const { container } = render(<CalendarJournalDetails date="2099-01-01" entries={[]} onWriteDate={write} />)
@@ -85,7 +94,7 @@ describe("calendar structured actual records", () => {
       memo: { get() { throw Error("memo must not be read") } },
       title: { get() { throw Error("title must not be read") } },
     })
-    expect(calendarJournalDescription([guarded], date)).toBe("일지 1개 · 훈련")
+    expect(calendarJournalDescription([guarded], date)).toBe("일지 1개 · 훈련 8km")
     render(<><CalendarJournalBadge entries={[guarded]} date={date} /><CalendarJournalDetails entries={[guarded]} date={date} /></>)
     expect(screen.getByText("일지")).toBeVisible()
     expect(document.querySelector('.calendar-training-mark')).toHaveAttribute("data-tone", "unknown")
@@ -110,7 +119,7 @@ describe("calendar structured actual records", () => {
     expect(screen.queryByText("기록 내용을 확인할 수 있어요")).not.toBeInTheDocument()
     expect(screen.queryByText(/메모는 원래 일지에서 확인해요/u)).not.toBeInTheDocument()
     expect(screen.getByRole("button", { name: "일지·메모 원문 열기" })).toBeVisible()
-    expect(screen.getByText("계획과 별도로 남긴 실제 기록이에요.")).toBeVisible()
+    expect(screen.getByText("계획과 별도로 남긴 실제 기록이에요.")).toBeVisible() // unlinked record
     expect(document.body.textContent).not.toContain("PRIVATE")
   })
 

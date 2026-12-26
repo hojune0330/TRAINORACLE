@@ -44,6 +44,7 @@ export function PaceCalculator({ request = {}, stage, onStageChange, onBack }: {
   const [unit, setUnit] = React.useState("400")
   const [trend, setTrend] = React.useState<"even" | "faster" | "slower">("even")
   const [page, setPage] = React.useState(0)
+  const [fixing, setFixing] = React.useState(false)
   const [message, setMessage] = React.useState("")
   const [fixed, setFixed] = React.useState<{ source: string; values: Record<number, string> }>({ source: "", values: {} })
   const heading = React.useRef<HTMLHeadingElement>(null)
@@ -101,7 +102,7 @@ export function PaceCalculator({ request = {}, stage, onStageChange, onBack }: {
   const visiblePage = Math.min(page, Math.max(0, Math.ceil(rows.length / SPLIT_PAGE_SIZE) - 1))
   const selectionRange = selected && request.calculationModel
     ? paceReferenceRange(createSegmentRecordReference("pace-tool-preview", selected, todayISO(), request.calculationModel)) : null
-  const sourceLabel = selected ? `${selected.purpose === "RACE_GOAL" ? "저장한 목표 · 아직 달성하지 않음" : "저장한 경기 기록"} · ${selected.achievedOn ?? (selected.purpose === "RACE_GOAL" ? "미래 목표" : "날짜 미입력")}` : "이번 계산에만 입력 · 저장되지 않음"
+  const sourceLabel = selected ? `${selected.purpose === "RACE_GOAL" ? "저장한 목표 · 아직 달성하지 않음" : "저장한 경기 기록"} · ${selected.achievedOn ?? (selected.purpose === "RACE_GOAL" ? "미래 목표" : "날짜 미입력")}` : "직접 입력한 기록"
   const titles: Record<PaceToolStage, string> = { event: "어떤 종목의 기록인가요?", input: `${paceEventLabel(event)} 기록을 입력해 주세요`, result: "내 기록으로 페이스 계산",
     reference: "어떤 기록을 기준으로 볼까요?", splits: "구간별 통과 시간", table: "비슷한 페이스 비교", track: "트랙 안내", evidence: "이 숫자는 어떻게 나왔나요?" }
 
@@ -170,28 +171,30 @@ export function PaceCalculator({ request = {}, stage, onStageChange, onBack }: {
             {!selected && <p>훈련에 연결하려면 저장한 경기 기록을 골라 주세요.</p>}
           </section>}
           <CategoryShortcuts label="페이스 계산 도구" className="pace-tool__tools"
-            items={([ ["splits", ListOrdered, "구간 시간"], ["table", Table2, "페이스 표"], ["track", Flag, "트랙 안내"], ["evidence", HelpCircle, "계산 근거"] ] as const).map(([destination, icon, label]) => ({
-              id: destination, category: "training", icon, label,
-              accessibleLabel: destination === "track" ? "트랙 안내 · 레인 계산은 아직 준비 중이에요" : label,
+            items={([ ["splits", ListOrdered, "구간 시간"], ["table", Table2, "페이스 표"], ["evidence", HelpCircle, "계산 근거"] ] as const).map(([destination, icon, label]) => ({
+              id: destination, category: "training", icon, label, accessibleLabel: label,
               onClick: () => onStageChange(destination),
             }))} />
-          <p className="pace-tool__caption">트랙 안내: 레인 계산은 아직 준비 중이에요.</p>
         </>}
         {stage === "splits" && <>
           <div className="pace-tool__split-controls"><label>구간 거리(m)<input type="text" inputMode="decimal" value={unit} onChange={e => setUnit(e.target.value)} /></label>
-            <label>배분<select value={trend} onChange={e => setTrend(e.target.value as typeof trend)}><option value="even">같은 페이스</option><option value="faster">후반을 빠르게</option><option value="slower">후반을 느리게</option></select></label></div>
+            <div className="app-choice-group pace-tool__trend" role="group" aria-label="배분">
+              {([["even", "같은 페이스"], ["faster", "후반을 빠르게"], ["slower", "후반을 느리게"]] as const).map(([value, label]) => <button type="button" key={value}
+                className="app-choice-control" aria-pressed={trend === value} onClick={() => setTrend(value)}>{label}</button>)}
+            </div></div>
           {splitResult?.kind === "invalid" && <p role="alert">{splitResult.message}</p>}
           {rows.length > 0 && <><p className="pace-tool__caption">{rows.length}구간 · 합계 {paceClock(total)}{trend !== "even" ? " · 비교용 시간 배분" : ""}</p>
+            <button type="button" className="pace-tool__fixing" aria-pressed={fixing} onClick={() => setFixing(value => !value)}><LockKeyhole size={16} aria-hidden="true" />구간 시간 직접 정하기</button>
             <table><thead><tr><th scope="col">누적 거리</th><th scope="col">구간 시간</th><th scope="col">통과 시간</th></tr></thead><tbody>
               {rows.slice(visiblePage * SPLIT_PAGE_SIZE, (visiblePage + 1) * SPLIT_PAGE_SIZE).map((row, offset) => {
                 const index = visiblePage * SPLIT_PAGE_SIZE + offset
                 return <tr key={row.cumulativeMetres}><th scope="row">{row.cumulativeMetres}m</th><td>{paceClock(row.seconds)}
-                  <button type="button" className="pace-tool__lock" aria-pressed={row.fixed} title={row.fixed ? "구간 시간 고정 해제" : "이 구간 시간 고정"} aria-label={`${index + 1}구간 ${row.fixed ? "고정 해제" : "시간 고정"}`} onClick={() => {
+                  {(fixing || row.fixed) && <button type="button" className="pace-tool__lock" aria-pressed={row.fixed} title={row.fixed ? "구간 시간 고정 해제" : "이 구간 시간 고정"} aria-label={`${index + 1}구간 ${row.fixed ? "고정 해제" : "시간 고정"}`} onClick={() => {
                     const values = { ...fixedValues }
                     if (row.fixed) delete values[index]
                     else values[index] = String(row.seconds)
                     setFixed({ source: splitSource, values })
-                  }}>{row.fixed ? <LockKeyhole size={16} /> : <UnlockKeyhole size={16} />}</button></td><td>{paceClock(row.cumulativeSeconds)}</td></tr>
+                  }}>{row.fixed ? <LockKeyhole size={16} /> : <UnlockKeyhole size={16} />}</button>}</td><td>{paceClock(row.cumulativeSeconds)}</td></tr>
               })}</tbody></table>
             {rows.length > SPLIT_PAGE_SIZE && <nav className="pace-tool__pagination" aria-label="구간 표 페이지"><button type="button" disabled={visiblePage === 0} onClick={() => setPage(visiblePage - 1)} aria-label="이전 구간"><ArrowLeft size={20} /></button>
               <span>{visiblePage + 1} / {Math.ceil(rows.length / SPLIT_PAGE_SIZE)}</span><button type="button" disabled={(visiblePage + 1) * SPLIT_PAGE_SIZE >= rows.length} onClick={() => setPage(visiblePage + 1)} aria-label="다음 구간"><ArrowRight size={20} /></button></nav>}
@@ -205,7 +208,6 @@ export function PaceCalculator({ request = {}, stage, onStageChange, onBack }: {
         </>}
         {stage === "table" && <><p className="pace-tool__caption">현재 기록의 평균 페이스 ±5·10초/km · 훈련 강도 추천이 아니에요.</p><table><thead><tr><th scope="col">/km</th><th scope="col">200m</th><th scope="col">400m</th><th scope="col">{paceEventLabel(event)}</th></tr></thead><tbody>
           {nearbyPaceTable(total, event).map(row => <tr key={row.offset} data-current={row.offset === 0}><th scope="row">{paceClock(row.secondsPerKm, 0)}</th><td>{paceClock(row.seconds200)}</td><td>{paceClock(row.seconds400)}</td><td>{paceClock(row.eventSeconds)}</td></tr>)}</tbody></table></>}
-        {stage === "track" && <><p>트랙 1바퀴와 출발선이 같은 레인 주행은 거리 기준이 달라요.</p><p>레인·장애물 경기 계산은 공식 시설 기준 확인 후 제공할 예정이에요. 현재는 임의의 거리값을 쓰지 않아요.</p></>}
         {stage === "evidence" && <><h2>기록의 평균 속도를 환산해요</h2>
           <p>400m = <strong>{paceClock(directPaceSeconds(total, event, 400)!)}</strong> <small>(분:초 · 반올림 표시)</small></p>
           <p>반복 횟수와 휴식은 이 계산에 들어가지 않아요. 짧은 구간을 이 속도로 반복할 수 있다는 뜻은 아니에요.</p>
