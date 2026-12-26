@@ -421,6 +421,23 @@ test("an explicit base week carries difficult easy runs into the review without 
   await expect(feedback).toContainText("01/" + secondDate)
   await expect(feedback).not.toContainText(/MAIN|줄여요/u)
   expect((await read(page)).activePlan.candidateId).toBe(first.activePlan.candidateId)
+  const offer = page.getByRole("region", { name: "지난 이지런에 맞춘 제안" })
+  const adjust = offer.getByRole("button", { name: /이지런으로 바꾸기/u })
+  await expect(adjust).toBeVisible()
+  const expected = (await adjust.innerText()).match(/→ (\d+)분/u)
+  expect(expected).toBeTruthy()
+  await adjust.click()
+  await expect(offer).toHaveCount(0)
+  expect((await read(page)).activePlan.candidateId).toBe(first.activePlan.candidateId)
+  await page.getByRole("button", { name: "이 일정으로 시작", exact: true }).click()
+  await expect(page.locator(".active-plan")).toBeVisible()
+  await openTraining(page, 10)
+  const second = await read(page)
+  const remaining = second.activePlan.sessions.filter(s => s.role === "EASY")
+  expect(remaining).toHaveLength(easy.length)
+  expect(remaining.filter(s => s.prescription.kind === "RPE_TIME_RANGE" &&
+    s.prescription.durationMinutes.maximum === Number(expected![1]))).toHaveLength(1)
+  expect(mains(second)).toHaveLength(0)
 })
 
 test("a shorter run opens the actual availability editor instead of reducing the dose from two ratings", async ({ page }) => {

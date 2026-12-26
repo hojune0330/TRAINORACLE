@@ -1340,10 +1340,15 @@ function LegacyPlanBeta({
       prescriptionBinding.kind === "fallback" && (!selectedRecordId || prescriptionBinding.code === "PACE_TARGET_FALLBACK_NO_EXPLICIT_TEMPLATE") &&
       !detailedSessionTarget && !Object.keys(candidateSessionTargets).length && !generatedIntake.firstQualityOnly
     const untouched = generated === uneditedPlan.current || generated === longRunPlan.current
-    const allowLoad = !stored && !targetRaceDate && currentCheck !== null && !initialConfirmed && !recordConfirmationPending &&
+    const canReviewLoad = !targetRaceDate && currentCheck !== null && !initialConfirmed && !recordConfirmationPending &&
       !generatedIntake.selectedDetailedTemplateRef && !generatedIntake.firstQualityOnly && prescriptionBinding.kind === "fallback" &&
       (!selectedRecordId || prescriptionBinding.code === "PACE_TARGET_FALLBACK_NO_EXPLICIT_TEMPLATE") &&
       !detailedSessionTarget && !Object.keys(candidateSessionTargets).length
+    const allowLoad = canReviewLoad && !stored
+    // A successor deliberately keeps its last saved plan open until selection.
+    // Only the easy-day adjustment can cross this boundary, never extra MAINs.
+    const allowWeek = allowLoad || (canReviewLoad && nextPredecessor && cycleDraft && cycleSummary &&
+      !cycleSummary.painReview && !cycleSummary.reviewCount && sameStoredContent(stored, nextPredecessor))
     const changePlan = (next: PlanGenerationSuccess, longRunOnly: boolean, easyOnly = false) => {
       if (selectionWrite.current) return
       if (cycleDraft) {
@@ -1480,10 +1485,10 @@ function LegacyPlanBeta({
           cycleSummary={cycleSummary}
           onRebuildCycle={() => generateCandidates(generatedIntake)}
           onCatalogChange={next => changePlan(next, false)}
+          onWeekChange={allowWeek ? next => changePlan(next, false, true) : undefined}
           loadChoice={allowLoad ? {
             earliestLongRun: earliestLongRun ?? 1,
             onLongRunChange: next => changePlan(next, true),
-            onWeekChange: next => changePlan(next, false, true),
             canAdjustEasyDay: allowFreshEdit,
             ...(untouched && thirdMainDays(generatedIntake) ? { thirdMain, onMainCountChange: change => {
               if (selectionWrite.current || !localAccountScopeIsCurrent(draftAccountScope)) return

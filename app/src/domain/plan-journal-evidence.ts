@@ -166,6 +166,9 @@ function comparisonFor(entry: PostSessionEntry, session: PlanSession, execution?
 function adaptationEligibility(entry: PostSessionEntry, session: PlanSession, durationConflict = false): NonNullable<PlanJournalEvidenceRow["adaptationEligibility"]> {
   if (journalNeedsCyclePainReview(entry)) return "PAIN_SIGNAL"
   if (durationConflict || mainRecoveryConflict(entry)) return "UNCONFIRMED"
+  // A completed outing is not proof that the scheduled easy run was done.
+  if (session.role === "EASY" && (entry.planExecutionRelation !== "AS_PLANNED" ||
+    entry.objectiveDataState === "CONFLICT" || entry.objectiveDataState === "REVIEW_REQUIRED")) return "UNCONFIRMED"
   return entry.activityOutcome === "COMPLETED" && entry.activitySlot === session.slot
     && entry.painCheckStatus === "NO_SIGNAL_REPORTED"
     && entry.fieldProvenance?.activityOutcome?.provenance === "EXPLICIT"
