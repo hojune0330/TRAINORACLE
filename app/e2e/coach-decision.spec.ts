@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test"
 import { chooseTile, chosenTile } from "./workout-tiles"
 import type { PlanBetaStateV3 } from "../src/domain/plan-beta-schema"
-import { enterPlanWithoutRecord, refinePlan } from "./plan-flow"
+import { enterPlanWithoutRecord, openPlanChanges, refinePlan } from "./plan-flow"
 import { openActiveDayReader, openSessionRecords } from "./active-plan-flow"
 
 async function openTraining(page: Page, day: number) {
@@ -177,6 +177,101 @@ test("a runner can cancel a longer continuous effort or explicitly choose it, sa
   const runs = selected.activePlan.sessions.filter(s => s.role !== "REST")
   expect(runs.length).toBe(5)
   for (const run of runs) expect(run.prescription).toMatchObject({ catalogWorkout: { catalogId: "X-REC-01" } })
+})
+
+async function requestTimedTempo(page: Page, easy: number, main: number) {
+  page.setDefaultTimeout(8000)
+  await openTraining(page, 1)
+  await enterPlanWithoutRecord(page, "10000")
+  for (const name of [/빠른 훈련과 쉬운 훈련/u, /^3일/u, /통증은 없고 몸 상태는 평소와 같아요/u]) {
+    await page.getByRole("button", { name }).press("Enter")
+  }
+  await openPlanChanges(page)
+  const times = page.getByRole("button", { name: "하루 훈련 시간 정하기" })
+  await times.click()
+  const editor = page.getByRole("region", { name: "훈련 가능 일정" })
+  const dates = editor.getByRole("group", { name: "운동할 날" })
+  await expect(dates.getByRole("button", { pressed: true })).toHaveCount(3)
+  await editor.getByRole("button", { name: "취소" }).click()
+  expect(await read(page)).toBeNull()
+  await openPlanChanges(page)
+  await times.click()
+  await editor.getByRole("button", { name: "운동일 해제" }).click()
+  await editor.getByRole("button", { name: /^7일/u }).click()
+  for (const day of [4, 6, 8]) await dates.getByRole("button", { name: new RegExp("1월 " + day + "일 ") }).click()
+  await editor.getByRole("button", { name: "오전", exact: true }).click()
+  await editor.getByRole("textbox", { name: /하루 최대/u }).fill(String(easy))
+  await editor.getByRole("button", { name: "날짜별 설정" }).click()
+  await editor.getByRole("button", { name: /^01\/06/u }).click()
+  await editor.getByRole("textbox", { name: /1월 6일.*하루 최대/u }).fill(String(main))
+  await editor.getByRole("button", { name: "이 일정으로 정하기" }).click()
+  const start = page.getByRole("button", { name: "이 일정으로 시작", exact: true })
+  await expect(start).toHaveCount(0)
+  await chooseTile(page, "원하는 훈련 방식", "TEMPO")
+  return { start, editor }
+}
+
+test("a short main day opens that date without changing the time, and rechecks the requested method", async ({ page }) => {
+  const { start, editor } = await requestTimedTempo(page, 60, 20)
+  const blocked = page.getByRole("region", { name: /템포런, 지금은/ })
+  await expect(blocked).toContainText("01/06")
+  await expect(blocked).toContainText("49분 20초")
+  await expect(blocked.getByRole("button", { name: /크루즈/ })).toHaveCount(0)
+  await blocked.getByRole("button", { name: "가능한 시간 바꾸기" }).click()
+  const target = editor.getByRole("textbox", { name: /1월 6일.*하루 최대/u })
+  await expect(target).toBeFocused()
+  await expect(target).toHaveValue("20")
+  await editor.getByRole("button", { name: "취소" }).click()
+  await blocked.getByRole("button", { name: "가능한 시간 바꾸기" }).click()
+  await target.fill("50")
+  await editor.getByRole("button", { name: "이 일정으로 정하기" }).click()
+  expect(await read(page)).toBeNull()
+  const consent = page.getByRole("button", { name: "이렇게 바꿔 보기" })
+  if (await consent.isVisible()) await consent.click()
+  await start.click()
+  await expect(page.locator(".active-plan")).toBeVisible()
+  const saved = await read(page)
+  expect(saved.intake.personalSchedule?.days.map(d => d.maxMinutes)).toEqual([60, 50, 60])
+  expect(workouts(saved)).toEqual(["P-LT-C"])
+})
+
+test("a short main day offers a fitting split without switching or starting by itself", async ({ page }) => {
+  const { start } = await requestTimedTempo(page, 20, 47)
+  const blocked = page.getByRole("region", { name: /템포런, 지금은/ })
+  await expect(blocked).toContainText("01/04")
+  const choice = blocked.getByRole("button", { name: "01/06 크루즈 인터벌 46분 20초 보기" })
+  await choice.click()
+  const review = page.getByRole("region", { name: /크루즈 인터벌, 이렇게/ })
+  await expect(review).toContainText("걷는 구간이 빠져요")
+  expect(await read(page)).toBeNull()
+  await review.getByRole("button", { name: "이렇게 바꿔 보기" }).click()
+  expect(await read(page)).toBeNull()
+  await start.click()
+  await expect(page.locator(".active-plan")).toBeVisible()
+  await openTraining(page, 1)
+  await expect(page.locator(".active-plan")).toBeVisible()
+  const saved = await read(page)
+  expect(saved.intake.personalSchedule?.days.map(d => d.maxMinutes)).toEqual([20, 47, 20])
+  expect(workouts(saved)).toEqual(["P-LT-B-480"])
+})
+
+test("a quick tempo plan keeps its main and fits the runner's short days after explicit review", async ({ page }) => {
+  const { start } = await requestTimedTempo(page, 20, 60)
+  const review = page.getByRole("region", { name: /템포런, 이렇게/ })
+  await expect(review).toContainText("01/04")
+  await expect(review).toContainText("01/08")
+  await expect(review).toContainText("걷는 구간이 빠져요")
+  await review.getByRole("button", { name: "이렇게 바꿔 보기" }).click()
+  expect(await read(page)).toBeNull()
+  await start.click()
+  await expect(page.locator(".active-plan")).toBeVisible()
+  await openTraining(page, 1)
+  await expect(page.locator(".active-plan")).toBeVisible()
+  const saved = await read(page)
+  expect(saved.intake.personalSchedule?.days.map(d => d.maxMinutes)).toEqual([20, 60, 20])
+  expect(workouts(saved)).toEqual(["P-LT-C"])
+  expect(saved.activePlan.sessions.filter(s => s.role === "EASY").map(s =>
+    s.prescription.kind === "RPE_TIME_RANGE" && s.prescription.catalogWorkout?.catalogId)).toEqual(["P-BASE-C-1200", "P-BASE-C-1200"])
 })
 
 test("an experienced runner may opt in to a single long day without changing the entire week", async ({ page }) => {

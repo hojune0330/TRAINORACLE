@@ -1,5 +1,6 @@
 import { threeQualityDays } from "@impl/plan-generator/quality-days"
 import { isoShift } from "./dates"
+import { isLongRun } from "./long-run"
 import type { PlanBetaIntake, PlanBetaStateV3 } from "./plan-beta-schema"
 import { scheduleDayNumbers, scheduleIntakeProblem } from "./plan-schedule"
 import { spreadTrainingDays } from "./plan-training-days"
@@ -28,26 +29,52 @@ export const thirdMainAllowed = (intake: Calendar & Pick<Partial<PlanBetaIntake>
 
 const startOf = (plan: PlanBetaStateV3) => plan.intake.startDate ?? plan.generatedAt.slice(0, 10)
 
-/** Hard days that took place or are still planned before `before`. A plan ends
- * where the next one starts, but a session already done on that very day is load
- * too. Skipped and rested days are not. */
-export function hardDatesBefore(plans: readonly PlanBetaStateV3[], before: string,
-  done: (plan: PlanBetaStateV3, session: PlanBetaStateV3["activePlan"]["sessions"][number]) => boolean = () => false): string[] {
+type Done = (plan: PlanBetaStateV3, session: PlanBetaStateV3["activePlan"]["sessions"][number]) => boolean
+
+/** Revisions can share their start and creation time. Input is oldest first
+ * for a tie, with the active revision last. Only the latest reserves future
+ * dates, but completed work survives an edit, including on the restart day. */
+export function trainingDatesBefore(plans: readonly PlanBetaStateV3[], before: string, done: Done,
+  archivedOn?: ReadonlyMap<PlanBetaStateV3, string>) {
   const ordered = [...plans].filter(plan => startOf(plan) <= before)
     .sort((a, b) => startOf(a).localeCompare(startOf(b)) || a.generatedAt.localeCompare(b.generatedAt))
-  const dates = new Set<string>()
+  const hard = new Set<string>(), long = new Set<string>()
+  let disputed = false
   for (const [index, plan] of ordered.entries()) {
     const following = ordered[index + 1]
-    const end = following ? startOf(following) : before
+    const replaced = following ? startOf(following) : before
+    const stopped = archivedOn?.get(plan)
+    const end = stopped && stopped < replaced ? stopped : replaced
     for (const session of plan.activePlan.sessions) {
-      if (session.role !== "QUALITY") continue
+      const dates = session.role === "QUALITY" ? hard : isLongRun(session) ? long : null
+      if (!dates) continue
       const date = isoShift(startOf(plan), session.day - 1)
-      const state = plan.progress.find(p => p.sessionDay === session.day && p.sessionSlot === session.slot)?.state
-      if (date < end ? state !== "SKIPPED" && state !== "RESTED"
-        : date === end && (state === "COMPLETED" || done(plan, session))) dates.add(date)
+      if (date > before) continue
+      // A correction supersedes the old tick only along a recorded edit chain
+      // that explicitly preserved this slot. Separate plans can share a date.
+      let revision = plan
+      for (let i = index + 1; i < ordered.length; i++) {
+        const next = ordered[i]!
+        if (next.generatedAt !== plan.generatedAt || startOf(next) !== startOf(plan)) break
+        const edit = next.activePlanEdit
+        if (edit?.baseCandidateId === revision.activePlan.candidateId &&
+          edit.protectedSlots.some(p => p.day === session.day && p.slot === session.slot)) revision = next
+      }
+      const state = revision.progress.find(p => p.sessionDay === session.day && p.sessionSlot === session.slot)?.state
+      if (state === "SKIPPED" || state === "RESTED") {
+        if (!done(plan, session)) continue
+        // A linked workout cannot be erased by a contradictory tick. Keep its
+        // spacing, and ask for a correction while this plan is still active.
+        if (!archivedOn?.has(revision)) disputed = true
+      } else if (date >= end && state !== "COMPLETED" && !done(plan, session)) continue
+      dates.add(date)
     }
   }
-  return [...dates].sort()
+  return { hard: [...hard].sort(), long: [...long].sort(), disputed }
+}
+
+export function hardDatesBefore(plans: readonly PlanBetaStateV3[], before: string, done: Done = () => false): string[] {
+  return trainingDatesBefore(plans, before, done).hard
 }
 
 const lengthOf = (plan: PlanBetaStateV3) => {
@@ -58,11 +85,12 @@ const lengthOf = (plan: PlanBetaStateV3) => {
 /** Two plans in a row with three hard days are followed by one with two. The
  * upper limits over three weeks, six weeks and three months follow from this
  * together with three days of spacing. */
-export function decideThirdMain({ intake, startDate, plans, lastPlanHard }: {
+export function decideThirdMain({ intake, startDate, plans, lastPlanHard, hardDates }: {
   readonly intake: PlanBetaIntake
   readonly startDate: string
   /** Every plan so far, or null when they could not be read. */
   readonly plans: readonly PlanBetaStateV3[] | null
+  readonly hardDates?: readonly string[]
   /** Two or more hard days of the plan before this one felt harder than planned. */
   readonly lastPlanHard: boolean
 }): ThirdMainDecision | undefined {
@@ -72,7 +100,7 @@ export function decideThirdMain({ intake, startDate, plans, lastPlanHard }: {
   const recent = [...plans].filter(plan => startOf(plan) < startDate)
     .sort((a, b) => startOf(b).localeCompare(startOf(a)) || b.generatedAt.localeCompare(a.generatedAt))
   const window = 2 * Math.max(9, ...recent.slice(0, 2).map(lengthOf))
-  const hard = hardDatesBefore(plans, startDate)
+  const hard = hardDates ?? hardDatesBefore(plans, startDate)
   if (hard.filter(date => date >= isoShift(startDate, -window)).length >= 6) return "LIGHTER"
   const last = recent[0]
   const lastCount = last ? last.activePlan.sessions.filter(s => s.role === "QUALITY").length : 0

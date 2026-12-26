@@ -34,7 +34,7 @@ describe("hard-day spacing across plans", () => {
       for (const earliest of [2, 3, 4]) {
         const placed = place(days, frame, earliest), later = days.filter(day => day >= earliest)
         const fits = count === 1 || later.some(start => later.some(day => day - start >= MAIN_SPACING_DAYS))
-        expect(placed, days.join()).toHaveLength(fits ? count : 1)
+        expect(placed, days.join()).toHaveLength(!later.length ? 0 : fits ? count : 1)
         if (later.length) expect(placed[0], days.join()).toBeGreaterThanOrEqual(earliest)
       }
     }
@@ -62,7 +62,7 @@ describe("hard-day spacing across plans", () => {
     expect(place([1, 2, 7], 7, 3)).toEqual([7])
     // Two hard days do not fit after day 3, so one is left out.
     expect(place([1, 2, 5, 7], 7, 3)).toEqual([5])
-    expect(place([1, 2, 3], 7, 4)).toEqual([3])
+    expect(place([1, 2, 3], 7, 4)).toEqual([])
   })
 
   it.each(FRAMES)("keeps three days through six %s-day plans after one that ended with a hard day", frame => {

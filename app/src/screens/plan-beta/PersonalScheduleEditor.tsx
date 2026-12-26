@@ -2,7 +2,7 @@ import React from "react"
 import { AppHeading } from "../../components/AppHeading"
 import { ChoiceButtons } from "../../components/ChoiceButtons"
 import { isoShift, isoToDate, isValidIsoDate } from "../../domain/dates"
-import { scheduleIntakeProblem, type PersonalSchedule } from "../../domain/plan-schedule"
+import { scheduleIntakeProblem, type PersonalSchedule, type ScheduleProblem } from "../../domain/plan-schedule"
 import type { PlanBetaIntake } from "../../domain/plan-beta-store"
 import "./ActivePlanSessionEditor.css"
 
@@ -14,6 +14,7 @@ const SLOTS = [["AM", "오전"], ["PM", "오후"], ["ANY", "한 번, 시간 자�
 const FRAMES = [["7", "7일"], ["9", "9일"], ["9.5", "9.5일"], ["10", "10일"]] as const
 type Props = {
   initial?: PersonalSchedule
+  initialProblem?: ScheduleProblem | undefined
   startDate: string
   minStartDate: string
   frameLength: Frame
@@ -53,13 +54,22 @@ function toDay(row: Row): Day {
   }
 }
 
-export function PersonalScheduleEditor({ initial, startDate, minStartDate, frameLength, doubleAllowed, disabled, onApply, onCancel }: Props) {
+export function PersonalScheduleEditor({ initial, initialProblem, startDate, minStartDate, frameLength, doubleAllowed, disabled, onApply, onCancel }: Props) {
   const [start, setStart] = React.useState(startDate)
   // A new start changes the visible window, never the dates already chosen.
   React.useEffect(() => setStart(startDate), [startDate])
   const [frame, setFrame] = React.useState(frameLength)
-  const [expanded, setExpanded] = React.useState(false)
-  const [editingDate, setEditingDate] = React.useState("")
+  const conflict = initialProblem?.kind === "TIME" && initial?.startDate === startDate
+    ? isoShift(startDate, initialProblem.day - 1) : ""
+  const [expanded, setExpanded] = React.useState(!!conflict)
+  const [editingDate, setEditingDate] = React.useState(conflict)
+  const conflictField = React.useRef<HTMLInputElement>(null)
+  React.useLayoutEffect(() => {
+    const field = conflictField.current
+    if (!field) return
+    field.focus()
+    field.select()
+  }, [])
   const [other, setOther] = React.useState(() => initial?.otherTrainingDates ?? [])
   const [otherOpen, setOtherOpen] = React.useState(other.length > 0)
   const [rows, setRows] = React.useState<Row[]>(() => initial?.days.map(day => ({
@@ -129,6 +139,7 @@ export function PersonalScheduleEditor({ initial, startDate, minStartDate, frame
     function limit(key: "minutes" | "am" | "pm", label: string, value?: string) {
       return <label className="precision-intake__date-field">{label}
         <input aria-label={prefix + " " + label} inputMode="numeric" value={value ?? ""}
+          ref={day?.date === conflict && key === (initialProblem?.slot?.toLowerCase() ?? "minutes") ? conflictField : undefined}
           placeholder={value === undefined ? "날짜별로 다름" : "선택 사항"}
           aria-invalid={!validLimit(value ?? "")} disabled={disabled} onChange={event => update({ [key]: event.target.value })} />
       </label>

@@ -1,6 +1,7 @@
 import React from "react"
 import { unresolvedPlanMains } from "../../domain/plan-main-readiness"
 import { formatPaceSeconds } from "@impl/prescription/record-pace"
+import { resolveCatalogBinding } from "@impl/prescription/catalog-session-binding"
 import { InitialRecordPaceOffer } from "./InitialRecordPaceOffer"
 import { ArrowLeft, CalendarDays, BookOpen, Check, Gauge, SlidersHorizontal, ShieldCheck, Target, X } from "lucide-react"
 import type {
@@ -44,15 +45,16 @@ import { findCatalogConditionReview, longRunOptions, type CatalogConditionReques
 import { localAccountScopeIsCurrent, localAccountScopeSnapshot } from "../../domain/account/local-account-scope"
 import { catalogScheduleConditions } from "../../domain/catalog-schedule-conditions"
 import { describeProposal, explainScheduleProblem, reviewPlanFit } from "../../domain/coach-plan-fit"
+import type { ScheduleProblem } from "../../domain/plan-schedule"
 import { CatalogScheduleReview } from "./CatalogScheduleReview"
 import { CatalogCycleSummary } from "./CatalogCycleSummary"
-import { CoachMethodChoice, type CoachChoice } from "./CoachMethodChoice"
+import { AlternativeReview, CoachMethodChoice, type CoachChoice } from "./CoachMethodChoice"
 import { PlanLoadChoice, type MainCountChoice } from "./PlanLoadChoice"
 import { addLongRun, withoutLongRun } from "../../domain/long-run-plan"
 import { isLongRun } from "../../domain/long-run"
 import type { ThirdMainDecision } from "../../domain/third-main"
 import { CoachSessionBrief, firstBriefSession } from "./CoachSessionBrief"
-import { previewShorterEasyDays } from "../../domain/coach-method"
+import { easyDayChanges, previewShorterEasyDays } from "../../domain/coach-method"
 import { notationTime } from "../../domain/workout-notation"
 import { PlanPrescriptionBasis } from "./PlanPrescriptionBasis"
 import { PlanPrescriptionSupply } from "./PlanPrescriptionSupply"
@@ -172,7 +174,7 @@ export function PlanCandidates({
     readonly thirdMain?: ThirdMainDecision | undefined
     readonly onMainCountChange?: MainCountChoice["onChange"]
   } | undefined
-  readonly onReviewSchedule?: (() => void) | undefined
+  readonly onReviewSchedule?: ((problem?: ScheduleProblem) => void) | undefined
   readonly onCloseDraft?: (() => void) | undefined
   readonly initialMain?: InitialMainCandidateReview
   readonly inputSummary?: React.ReactNode
@@ -192,7 +194,7 @@ export function PlanCandidates({
   const selectedCandidateKind = onSelectedCandidateKindChange !== undefined
     ? selectedCandidateKindProp ?? defaultCandidate.kind
     : localSelectedCandidateKind
-  const chooseCandidateKind = (kind: PlanGenerationSuccess["candidates"][number]["kind"]) => {
+  const applyCandidateKind = (kind: PlanGenerationSuccess["candidates"][number]["kind"]) => {
     if (onSelectedCandidateKindChange) onSelectedCandidateKindChange(kind)
     else setLocalSelectedCandidateKind(kind)
   }
@@ -292,6 +294,7 @@ export function PlanCandidates({
   const selectedCandidate = generated.candidates.find(candidate => candidate.kind === selectedCandidateKind) ?? defaultCandidate
   const issue = fit.options.find(o => o.candidate === selectedCandidate)?.problem
   const dateMismatch = intake.personalSchedule && intake.personalSchedule.startDate !== startDate
+  const editSchedule = onReviewSchedule && (() => onReviewSchedule(dateMismatch ? undefined : issue ?? undefined))
   const alternative = !dateMismatch && isRealStartDate && fit.reason === "REVIEW_METHOD" ? fit.choice : undefined
   const scheduleMessage = dateMismatch
     ? "시작일이 바뀌었어요. 운동할 날짜를 다시 확인해 주세요."
@@ -300,10 +303,34 @@ export function PlanCandidates({
   const canReviewConfiguration = hasValidStartDate && !recordConfirmationPending && !detailedEvidencePending && !targetDraftPending && !methodDraftPending && !catalogDraftPending
     && !initialMainPending && !initialApplying && !selectionUnavailable && unreviewedConditions.length === 0 && saveCode !== "CYCLE_EVIDENCE_CHANGED"
   const canSelect = !scheduleMessage && unresolvedMains.length === 0 && canReviewConfiguration
+  const [switchReview, setSwitchReview] = React.useState<{
+    readonly pair: PlanGenerationSuccess; readonly scope: string; readonly from: string
+  } | null>(null)
+  const other = generated.candidates.find(c => c !== selectedCandidate)!
+  const changes = React.useMemo(() => easyDayChanges(selectedCandidate.sessions, other.sessions), [selectedCandidate, other])
+  const maySwitch = canReviewConfiguration && canRevise && !dateMismatch && hasValidStartDate &&
+    !fit.options.find(o => o.candidate === other)?.problem
+  const reviewing = switchReview?.pair === generated && switchReview.scope === scheduleReviewScope &&
+    switchReview.from === selectedCandidate.candidateId && maySwitch && changes.length > 0
+  React.useEffect(() => {
+    if (switchReview && !reviewing) setSwitchReview(null)
+  }, [switchReview, reviewing])
+  const chooseCandidateKind = (kind: typeof selectedCandidateKind) => {
+    if (!localAccountScopeIsCurrent(accountScope) || kind === selectedCandidate.kind) return
+    if (!maySwitch || kind !== other.kind) return
+    if (changes.length) setSwitchReview({ pair: generated, scope: scheduleReviewScope, from: selectedCandidate.candidateId })
+    else applyCandidateKind(kind)
+  }
   const shorter = React.useMemo(() => onReviewSchedule && onCatalogChange && issue?.kind === "TIME" &&
     !dateMismatch && !fit.recommended && !alternative && canReviewConfiguration && canRevise && !saveError
     ? previewShorterEasyDays(generated, intake) : undefined, [!!onReviewSchedule, !!onCatalogChange, issue, dateMismatch,
       fit.recommended, alternative, canReviewConfiguration, canRevise, saveError, generated, intake])
+  const shorterAction = shorter?.changes.length && onCatalogChange ? {
+    label: shorter.changes.every(c => c.seconds === shorter.changes[0]!.seconds)
+      ? "이지런만 " + notationTime(shorter.changes[0]!.seconds, "PLAIN") + "으로 줄여 보기"
+      : "이지런만 줄여 보기",
+    onClick: () => { if (localAccountScopeIsCurrent(accountScope)) onCatalogChange(shorter.plan) },
+  } : undefined
   const selectedRecord = athleteRecords.find((record) => record.id === selectedRecordId)
   const selectedEventLabel = selectedRecord === undefined
     ? "선택한 종목"
@@ -519,7 +546,7 @@ export function PlanCandidates({
   const planSelection = <details className="plan-candidate-disclosure" open={comparisonOpen} onToggle={event => setComparisonOpen(event.currentTarget.open)}>
     <summary>다른 계획 보기</summary>
     {generated.racePlacement.kind !== "NO_TARGET_RACE" && <RacePlacementNotice state={generated.racePlacement} />}
-    <CandidateComparison candidates={generated.candidates} />
+    <CandidateComparison candidates={generated.candidates} supportChanges={changes.length > 0} />
     <div ref={optionsRef} tabIndex={-1} role="region" aria-label="다른 계획 비교" className="plan-candidate-list">
       {generated.candidates.map(candidate => <CandidateSection key={candidate.kind} candidate={candidate} longest={longestSession(generated.candidates.flatMap(c => c.sessions))}
         startDate={startDate} detailedTargets={intake.selectedDetailedTemplateRef === null ? [] : listDetailedSessionTargets(generated)}
@@ -532,11 +559,21 @@ export function PlanCandidates({
         onSelect={() => { if (canSelect && !fit.options.find(o => o.candidate === candidate)?.problem
           && localAccountScopeIsCurrent(accountScope)) onSelect({ candidateId: candidate.candidateId, startDate }) }}
         onChoose={() => chooseCandidateKind(candidate.kind)} selectedCandidate={candidate.kind === selectedCandidateKind}
-        onAdjust={adjustmentActions[candidate.candidateId] === undefined ? undefined : () => {
+        onAdjust={adjustmentActions[candidate.candidateId] === undefined || (candidate === other && changes.length) ? undefined : () => {
           if (canSelect && localAccountScopeIsCurrent(accountScope)) adjustmentActions[candidate.candidateId]?.()
         }} />)}
     </div>
   </details>
+
+  if (reviewing) return <AlternativeReview label={other.kind === "BALANCED" ? "A안" : "B안"}
+    changes={changes} startDate={startDate}
+    onCancel={() => { setSwitchReview(null); reveal(scheduleMessage ? "result" : "options") }}
+    onAccept={() => {
+      setSwitchReview(null)
+      if (!localAccountScopeIsCurrent(accountScope)) return
+      applyCandidateKind(other.kind)
+      reveal("result")
+    }} />
 
   return (
     <section ref={resultRef} className="plan-candidates" data-brief={!!brief} aria-labelledby="plan-candidates-title">
@@ -590,20 +627,25 @@ export function PlanCandidates({
         </details>}{strip}</>}
         periodInSummary
         methodChoice={!instantAdjustment && !saveError && <>
-          {onReviewSchedule && !scheduleMessage && intake.personalSchedule?.days.some(d => d.maxMinutes === undefined) &&
-            <button type="button" className="plan-text-action" disabled={!canRevise || !canReviewConfiguration}
-              onClick={onReviewSchedule}>하루 훈련 시간 정하기</button>}
+          {shorterAction && <button type="button" className="plan-text-action"
+            onClick={editSchedule}>운동할 날짜와 시간 바꾸기</button>}
           {coachChoice && <CoachMethodChoice
             choice={{ ...(selectedCandidate === generated.candidates[0] && coachChoice),
               onChoose: method => coachChoice.onChoose(method, selectedCandidate) }}
             intake={intake} sessions={selectedCandidate.sessions} conflict={!!scheduleMessage && issue?.kind === "TIME" && !dateMismatch}
             disabled={!canRevise || !canReviewConfiguration || !!dateMismatch} />}
         </>}
-        choices={showLoad && loadChoice && <PlanLoadChoice key={accountScope} startDate={startDate} disabled={!canReviewConfiguration}
+        choices={<>
+          {onReviewSchedule && !scheduleMessage && !instantAdjustment && !saveError &&
+            <button type="button" className="plan-text-action" disabled={!canRevise || !canReviewConfiguration}
+              onClick={editSchedule}>{intake.personalSchedule?.days.every(d => d.maxMinutes !== undefined)
+                ? "운동할 날짜와 시간 바꾸기" : "하루 훈련 시간 정하기"}</button>}
+          {showLoad && loadChoice && <PlanLoadChoice key={accountScope} startDate={startDate} disabled={!canReviewConfiguration}
             mains={loadChoice.onMainCountChange && { onChange: loadChoice.onMainCountChange, decision: loadChoice.thirdMain,
               answers: intake.recentTraining, count: visibleDefaultSessions.filter(s => s.role === "QUALITY").length }}
             longRun={{ day: longRunDay, options: longRuns, onAdd: option => changeLongRun(addLongRun(generated, intake, option, earliestLongRun)),
               onRemove: withoutLong ? () => changeLongRun(withoutLong) : undefined }} />}
+        </>}
         afterStart={<>
           {onCatalogChange && intake.selectedDetailedTemplateRef === null && <InitialRecordPaceOffer
             generated={generated} records={athleteRecords} disabled={!canRevise || recordConfirmationPending || catalogDraftPending || initialMainPending || methodDraftPending || targetDraftPending}
@@ -624,7 +666,7 @@ export function PlanCandidates({
           ? alternative ? { label: alternative.label, onClick: () => chooseCandidateKind(alternative.candidate.kind) }
           : fit.recommended && fit.recommended !== selectedCandidate
             ? { label: "시간에 맞는 계획 보기", onClick: () => chooseCandidateKind(fit.recommended!.kind) }
-            : { label: "운동할 날짜와 시간 바꾸기", onClick: onBack }
+            : shorterAction ?? { label: "운동할 날짜와 시간 바꾸기", onClick: editSchedule ?? onBack }
           : !selectionUnavailable && !saveError && !initialApplying && unresolvedMains.length > 0
           && !catalogDraftPending && !initialMainPending && !methodDraftPending && !targetDraftPending && !recordConfirmationPending && !detailedEvidencePending
           ? { label: "필요한 항목 확인", onClick: () => reveal("catalog") }
@@ -640,7 +682,10 @@ export function PlanCandidates({
           : saveError ? { kind: "FAILED", message: saveError }
           : initialApplying ? { kind: "BLOCKED", message: "확인한 구성을 계획안에 반영하고 있어요." }
           : catalogDraftPending || initialMainPending ? { kind: "BLOCKED", message: "바꾼 훈련을 적용하거나 취소해 주세요." }
-          : scheduleMessage ? { kind: "BLOCKED", message: scheduleMessage }
+          : scheduleMessage ? { kind: "BLOCKED", message: shorter?.changes.some(c => c.dropsWalk)
+            ? scheduleMessage + " " + shorter.changes.filter(c => c.dropsWalk)
+              .map(c => isoShift(startDate, c.day - 1).slice(5).replace("-", "/")).join(", ")
+              + "에는 걷지 않고 이어 달려요." : scheduleMessage }
           : unreviewedConditions.length ? { kind: "BLOCKED", message: "새 날짜에 사용할 운동 환경을 확인해 주세요." }
           : unresolvedMains.length > 0 ? { kind: "BLOCKED", message: `준비가 필요한 훈련 ${unresolvedMains.length}개 · 확인 후 시작할 수 있어요.` }
           : needsReview ? { kind: "BLOCKED", message: !hasValidStartDate
@@ -696,25 +741,34 @@ export function PlanCandidates({
   )
 }
 
-/** The verified main workouts are the very same ones, on the same days. */
-function sameMainWork(candidates: PlanGenerationSuccess["candidates"]) {
-  const [a, b] = candidates.map(({ sessions }) => sessions.filter(session => session.role === "QUALITY")
-    .map(({ day, slot, prescription }) => prescription.kind === "RPE_TIME_RANGE" && prescription.catalogWorkout
-      ? `${day}:${slot}:${prescription.catalogWorkout.calculationFingerprint}` : null))
-  return !!a?.length && a.every(value => value !== null) && a.join() === b?.join()
+/** Compare actual workout results, not the original envelopes of the two plans. */
+function compareCatalogWork(candidates: PlanGenerationSuccess["candidates"]) {
+  const [a, b] = candidates.map(({ sessions }) => sessions.filter(s => s.role !== "REST").map(s => {
+    const p = s.prescription
+    const result = p.kind === "RPE_TIME_RANGE" && p.catalogWorkout && resolveCatalogBinding(p.catalogWorkout)
+    return { role: s.role, key: result && JSON.stringify([s.day, s.slot, s.role, s.plannedEnergyIntent,
+      result.catalogFingerprint, result.steps, result.totals]) }
+  }))
+  const same = (left: typeof a, right: typeof b) => !!left?.length && left.length === right?.length &&
+    left.every((entry, index) => !!entry.key && entry.key === right[index]?.key)
+  return { all: same(a, b), mains: same(a?.filter(s => s.role === "QUALITY"), b?.filter(s => s.role === "QUALITY")) }
 }
 
 function CandidateComparison({
-  candidates,
+  candidates, supportChanges,
 }: {
   readonly candidates: PlanGenerationSuccess["candidates"]
+  readonly supportChanges: boolean
 }) {
   const comparison = comparePlanMainWork(candidates[0], candidates[1])
+  const catalog = React.useMemo(() => compareCatalogWork(candidates), [candidates])
 
   return (
     <section className="plan-candidate-comparison" aria-label="두 계획 핵심 비교">
       <p className="plan-candidate-comparison__intro">
-        {comparison.easyDurationOnly || sameMainWork(candidates) ? "본운동은 같고 쉬운 훈련 시간만 달라요."
+        {catalog.all ? "두 안의 일정과 훈련이 같아요."
+          : catalog.mains && supportChanges ? "본운동은 같아요. 이지런 구성이 달라요."
+          : comparison.easyDurationOnly || catalog.mains ? "본운동은 같고 쉬운 훈련 시간만 달라요."
           : comparison.hasUnsupportedCatalog ? "본운동도 다를 수 있어요. 일정을 펼쳐 확인해 주세요."
           : comparison.sameMainValues ? "본운동은 같아요." : "일정이나 본운동이 달라요."}
       </p>

@@ -100,7 +100,13 @@ function hasSelectableMainExposureCount(
 }
 
 function mainExposureDaysAreAvailable(request: CanonicalPlanGenerationRequest, countedExposureIds: readonly string[]): boolean {
-  const availableDays = new Set(request.profile.availableTrainingDays)
+  const { earliestMainDay, availableTrainingDays } = request.profile
+  // Formation exposures can be present even when none of the runner's dates
+  // clears the gap to their previous main. This also applies to previews.
+  if (earliestMainDay !== undefined && request.selectedEnergyIntent !== "BASE_INTENT"
+    && request.selectedEnergyIntent !== "RECOVERY_INTENT"
+    && !availableTrainingDays.some(day => day >= earliestMainDay)) return false
+  const availableDays = new Set(availableTrainingDays)
   const byExposureId = new Map(request.formation.exposures.map((exposure) => [exposure.exposureId, exposure] as const))
   const firstSlotForDay = new Map<string, number>()
   for (const slot of request.formation.slots) {

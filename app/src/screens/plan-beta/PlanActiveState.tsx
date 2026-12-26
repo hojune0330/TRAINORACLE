@@ -19,7 +19,7 @@ import type {
 } from "../../domain/plan-beta-store"
 import { ActivePlan } from "./ActivePlan"
 import { OraclePlanReviewButton } from "../../components/OraclePlanReviewButton"
-import { evaluatePlanSafety, type PlanCurrentCheck } from "../../domain/plan-beta-flow"
+import { activeEditScheduleCheck, evaluatePlanSafety, type PlanCurrentCheck } from "../../domain/plan-beta-flow"
 import {
   recheckStoredDetailedPrescriptionAuthority,
   type StoredPaceTargetPrescription,
@@ -163,7 +163,8 @@ export function PlanActiveState({
   }
   const editRead = loadEntriesForPlanSafety()
   const editOptions = state.version === 3 && editRead.status === "complete"
-    ? listPermittedActivePlanEditTargets({ state, entries: editRead.entries, today, noFixedFutureCommitments: true }) : []
+    ? listPermittedActivePlanEditTargets({ state, entries: editRead.entries, today, noFixedFutureCommitments: true,
+      checkSchedule: activeEditScheduleCheck(state) }) : []
   const editSelection: ActivePlanEditSelection | undefined = editTarget === undefined ? undefined : {
     source: editTarget, action: editOptions.find(option => option.address.day === editTarget.day && option.address.slot === editTarget.slot)?.actions.includes("DURATION") ? "DURATION" : "CATALOG",
     unstartedConfirmed: false, noFixedFutureCommitments: false,

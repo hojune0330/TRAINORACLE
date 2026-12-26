@@ -6,7 +6,10 @@ import { longRunOptions } from "./catalog-condition-review"
 import { isoShift } from "./dates"
 import { isLongRun, longRunDays } from "./long-run"
 import { addLongRun, earliestLongRunDay, withoutLongRun } from "./long-run-plan"
-import { generatePlanFromDraft } from "./plan-beta-flow"
+import { generatePlanFromDraft, selectPlanForActivation } from "./plan-beta-flow"
+import { linkedEvidence } from "./coach-observation.test-fixture"
+import { JOURNAL_STORAGE_KEY } from "./journal-storage-keys"
+import { archiveAndClearActivePlan } from "./plan-beta-store"
 import { planBetaStateV3Schema, type PlanBetaIntake, type PlanBetaStateV3 } from "./plan-beta-schema"
 import { scheduleProblem } from "./plan-schedule"
 import { spreadTrainingDays } from "./plan-training-days"
@@ -36,6 +39,50 @@ const row = (day: number, role: "QUALITY" | "EASY" | "REST") => ({ day, slot: "A
 const week = (mains: number[], length: number) => Array.from({ length }, (_, i) => row(i + 1, mains.includes(i + 1) ? "QUALITY" : "EASY"))
 
 describe("the long run", () => {
+  async function finishWithLongRun() {
+    const input = intake("2027-01-04", 7, { trainingFocus: "BASE_INTENT" })
+    const plan = draft(input)
+    const offer = longRunOptions(plan.generated, input).find(o => o.day === 7)!
+    const added = addLongRun(plan.generated, input, offer)!
+    const result = await saveSelectedPlanCandidate({ candidateId: added.candidates[0].candidateId, startDate: input.startDate! },
+      added, plan.gate, plan.intake, plan.athleteEvidence)
+    if (result.kind !== "saved") throw Error(result.code)
+    const state = planBetaStateV3Schema.parse(result.state)
+    vi.setSystemTime(new Date("2027-01-11T03:00:00Z"))
+    const entries = linkedEvidence(state, 3, "2027-01-10T09:00:00Z", "EASY")
+    localStorage.setItem(JOURNAL_STORAGE_KEY, JSON.stringify(entries))
+    return state
+  }
+
+  it("carries a confirmed 60 minutes, including when only the second option needs the longer envelope", async () => {
+    const state = await finishWithLongRun()
+    const input = intake("2027-01-11", 7, { trainingFocus: "BASE_INTENT" })
+    const plan = draft(input, state)
+    for (const option of plan.generated.candidates) {
+      const runs = option.sessions.filter(isLongRun)
+      expect(runs).toHaveLength(1)
+      expect(runs[0]!.day).toBeGreaterThanOrEqual(6)
+      expect(runs[0]!.prescription).toMatchObject({ durationMinutes: { minimum: 60, maximum: 60 } })
+    }
+    const saved = await saveSelectedPlanCandidate({ candidateId: plan.generated.candidates[0].candidateId, startDate: input.startDate! },
+      plan.generated, plan.gate, plan.intake, plan.athleteEvidence, () => true, state, plan.cycleDraft)
+    expect(saved.kind).toBe("saved")
+  })
+
+  it("rechecks the archived long run on activation even if an old offer was created without it", async () => {
+    const state = await finishWithLongRun()
+    expect(archiveAndClearActivePlan(state).ok).toBe(true)
+    const input = intake("2027-01-11", 7, { trainingFocus: "BASE_INTENT" })
+    const plan = draft(input)
+    const activate = (day: number) => {
+      const offer = longRunOptions(plan.generated, input).find(o => o.day === day)!
+      const edited = addLongRun(plan.generated, input, offer)!
+      return selectPlanForActivation(edited.candidates[0].candidateId, edited, plan.gate, input, plan.athleteEvidence)
+    }
+    expect(activate(5)).toMatchObject({ kind: "rejected", code: "CYCLE_SCHEDULE_REVIEW" })
+    expect(activate(6).kind).toBe("selected")
+  })
+
   it("keeps two days before the next hard day, also across the plan boundary", () => {
     expect(longRunDays(week([2, 7], 9), 9)).toEqual([4, 5, 3, 8, 9])
     for (const frame of [7, 9, 9.5, 10] as const) for (let a = 1; a <= 4; a++) for (let b = a + 3; b <= Math.floor(frame); b++) {

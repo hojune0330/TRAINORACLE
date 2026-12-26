@@ -111,10 +111,12 @@ export function runningShape(session: PlanSession) {
       longest = Math.max(longest, current)
     } else current = 0
   }
-  return { longest, totalRun, walks, continuous: main.length === 1 && totalRun > 0, seconds: result.totals.seconds.maximum }
+  // Adjacent running segments (e.g. 20 + 15 minutes) have no break between them.
+  const continuous = totalRun > 0 && main.every(step => step.kind === "WORK" && step.modality === "RUN")
+  return { longest, totalRun, walks, continuous, seconds: result.totals.seconds.maximum }
 }
 
-type MethodChange = {
+export type MethodChange = {
   day: number
   slot: PlanSession["slot"]
   from: NonNullable<ReturnType<typeof runningShape>>
@@ -122,13 +124,48 @@ type MethodChange = {
   dropsWalk: boolean
   longer: boolean
   moreRunning: boolean
+  shorterEasy?: true
   effort?: { previous: { minimum: number; maximum: number }; next: { minimum: number; maximum: number } }
+}
+
+function runningChange(original: PlanSession, updated: PlanSession, from: MethodChange["from"], to: MethodChange["to"],
+  shortening = false): MethodChange | undefined {
+  if (original.prescription.kind !== "RPE_TIME_RANGE" || updated.prescription.kind !== "RPE_TIME_RANGE") return
+  const { day, slot } = updated
+  const dropsWalk = to.walks < from.walks && to.totalRun > 0
+  const longer = to.seconds > from.seconds
+  const moreRunning = to.totalRun > from.totalRun || to.longest > from.longest
+  const previous = original.prescription.rpe
+  const next = updated.prescription.rpe
+  const increase = next.minimum > previous.minimum || next.maximum > previous.maximum
+  const shorterEasy = shortening && updated.role === "EASY" && to.seconds < from.seconds
+  if (dropsWalk || longer || moreRunning || increase || shorterEasy) return {
+    day, slot, from, to, dropsWalk, longer, moreRunning,
+    ...(shorterEasy && { shorterEasy: true }), ...(increase && { effort: { previous, next } }),
+  }
+}
+
+/** A shorter alternative can still ask for a much longer uninterrupted run. */
+export function easyDayChanges(before: readonly PlanSession[], after: readonly PlanSession[]): MethodChange[] {
+  const changes: MethodChange[] = []
+  for (const target of after) {
+    if (target.role !== "EASY") continue
+    const current = before.find(s => s.role === "EASY" && s.day === target.day && s.slot === target.slot)
+    if (!current) continue
+    const from = runningShape(current), to = runningShape(target)
+    if (!from || !to) continue
+    const change = runningChange(current, target, from, to)
+    if (change) changes.push(change)
+  }
+  return changes
 }
 
 export type CoachMethodPreview =
   | { kind: "unavailable"; method: CoachMethod }
-  | { kind: "time"; method: CoachMethod; problem: NonNullable<ReturnType<typeof scheduleProblem>> }
-  | { kind: "ready"; method: CoachMethod; plan: PlanGenerationSuccess; changes: MethodChange[] }
+  | { kind: "time"; method: CoachMethod; problem: NonNullable<ReturnType<typeof scheduleProblem>>;
+      alternative?: { method: CoachMethod; days: number[]; seconds: number } }
+  | { kind: "ready"; method: CoachMethod; plan: PlanGenerationSuccess; changes: MethodChange[];
+      candidateKind: PlanGenerationSuccess["candidates"][number]["kind"] }
   | { kind: "review"; method: CoachMethod; key: string; changes: MethodChange[] }
 
 function plainSession(session: PlanSession) {
@@ -175,10 +212,9 @@ function shortestMethod(session: PlanSession, method: CoachMethod, inputs: Worko
   return best?.id
 }
 
-/** First-plan request only. Save still goes through normal candidate selection.
- * A weekly choice must work for every target, not just the top card. */
-export function previewCoachMethod(plan: PlanGenerationSuccess, intake: PlanBetaIntake, method: CoachMethod,
-  confirmedKey?: string, displayed?: PlanGenerationSuccess["candidates"][number]): CoachMethodPreview {
+/** A weekly choice must work for every target, not just the top card. */
+function prepareMethod(plan: PlanGenerationSuccess, intake: PlanBetaIntake, method: CoachMethod,
+  displayed?: PlanGenerationSuccess["candidates"][number]) {
   const unavailable = { kind: "unavailable", method } as const
   if (!Object.hasOwn(coachMethods, method) || coachMethods[method].focus !== intake.trainingFocus
     || intake.selectedDetailedTemplateRef || intake.firstQualityOnly || intake.secondSessionMode !== "SINGLE_SESSION_ONLY"
@@ -203,7 +239,15 @@ export function previewCoachMethod(plan: PlanGenerationSuccess, intake: PlanBeta
     if (!next) return unavailable
     proposal = next
   }
-  const primary = proposal.candidates[0]
+  // A requested main may already fit. Offer the same, explicitly reviewed
+  // easy-day edit as the results screen instead of discarding that main.
+  const short = intake.trainingFocus !== "BASE_INTENT" && intake.trainingFocus !== "RECOVERY_INTENT" &&
+    scheduleProblem(intake, proposal.candidates[0].sessions)?.kind === "TIME"
+    ? previewShorterEasyDays(proposal, intake) : undefined
+  if (short) proposal = short.plan
+  // Keep the pair in its canonical order. The other plan may already fit
+  // one short day, so compare the exact plan that would be offered.
+  const primary = proposal.candidates[short?.candidateIndex ?? 0]
   // Compare the final week, including unchanged defaults, with the week
   // currently on screen. Rebuilding the seed is not permission to drop walks.
   const keepWalks = displayed?.sessions.some(s => s.role === "EASY" && !!runningShape(s)?.walks) &&
@@ -220,26 +264,52 @@ export function previewCoachMethod(plan: PlanGenerationSuccess, intake: PlanBeta
         original.prescription.kind !== "RPE_TIME_RANGE" || updated.prescription.kind !== "RPE_TIME_RANGE") return unavailable
     const from = runningShape(original), to = runningShape(updated)
     if (!from || !to) return unavailable
-    const dropsWalk = to.walks < from.walks && to.totalRun > 0
-    const longer = to.seconds > from.seconds
-    const moreRunning = to.totalRun > from.totalRun || to.longest > from.longest
-    const previous = original.prescription.rpe
-    const next = updated.prescription.rpe
-    const increase = next.minimum > previous.minimum || next.maximum > previous.maximum
-    if (dropsWalk || longer || moreRunning || increase) changes.push({ day, slot, from, to, dropsWalk, longer,
-      moreRunning, ...(increase && { effort: { previous, next } }) })
+    const change = runningChange(original, updated, from, to, !!short)
+    if (change) changes.push(change)
   }
   if (primary.sessions.some(s => s.role !== "REST" && s.plannedEnergyIntent === intake.trainingFocus &&
     !sameMethod(s, method))) return unavailable
   const { problem } = reviewSchedule(intake, primary.sessions)
-  if (problem) return { kind: "time", method, problem }
+  return { kind: "prepared" as const, proposal, primary, changes, shown, problem }
+}
+
+/** Offer only dates, name and time. Choosing it reruns the same review against
+ * the displayed plan; there is no implicit switch or transferable consent. */
+function shorterThreshold(plan: PlanGenerationSuccess, intake: PlanBetaIntake, method: CoachMethod,
+  requested: PlanGenerationSuccess["candidates"][number], displayed?: PlanGenerationSuccess["candidates"][number]) {
+  const schedule = intake.personalSchedule
+  if (!schedule || schedule.days.some(d => d.maxMinutes === undefined) ||
+      intake.trainingFocus !== "LT_INTENT" || method !== "TEMPO") return
+  // Do not suggest changing the main for a conflict confined to an easy day.
+  const mains = requested.sessions.filter(s => s.role === "QUALITY")
+  if (!scheduleTimeProblems(intake, requested.sessions).some(p =>
+    p.kind === "TIME" && mains.some(s => s.day === p.day))) return
+  const split = prepareMethod(plan, intake, "CRUISE", displayed)
+  if (split.kind !== "prepared" || split.problem || split.primary.candidateId === displayed?.candidateId) return
+  const targets = split.primary.sessions.filter(s => s.role === "QUALITY")
+  const times = targets.map(s => runningShape(s)?.seconds)
+  const seconds = times[0]
+  if (!seconds || !times.every(t => t === seconds)) return
+  return { method: "CRUISE" as const, days: targets.map(s => s.day), seconds }
+}
+
+export function previewCoachMethod(plan: PlanGenerationSuccess, intake: PlanBetaIntake, method: CoachMethod,
+  confirmedKey?: string, displayed?: PlanGenerationSuccess["candidates"][number]): CoachMethodPreview {
+  const prepared = prepareMethod(plan, intake, method, displayed)
+  if (prepared.kind === "unavailable") return prepared
+  const { primary, proposal, shown, changes, problem } = prepared
+  if (problem) {
+    const alternative = problem.kind === "TIME" && shorterThreshold(plan, intake, method, primary, displayed)
+    return { kind: "time", method, problem, ...(alternative && { alternative }) }
+  }
   if (changes.length) {
     const key = canonicalJsonFingerprint("first-coach-choice-v2", {
-      original: plan.pairId, displayed: shown.candidateId, intake, method, proposal: proposal.pairId, changes,
+      original: plan.pairId, displayed: shown.candidateId, intake, method, proposal: proposal.pairId,
+      selected: primary.candidateId, changes,
     })
     if (confirmedKey !== key) return { kind: "review", method, key, changes }
-  } else if (confirmedKey !== undefined) return unavailable
-  return { kind: "ready", method, plan: proposal, changes }
+  } else if (confirmedKey !== undefined) return { kind: "unavailable", method }
+  return { kind: "ready", method, plan: proposal, changes, candidateKind: primary.kind }
 }
 
 // A fresh draw is not permission to exceed a previously chosen easy day.
@@ -294,7 +364,10 @@ export function retainEasyChoice(generated: PlanGenerationSuccess, intake: PlanB
     const source = uniform ? first : prior.find(s => s.day === day)
     if (!source) continue
     const binding = bindingOf(source)
-    if (source.role !== "EASY" || !binding || !plainSession(source) || binding.acceptedDurationSeconds ||
+    if (source.role !== "EASY" || !binding || !plainSession(source) || binding.acceptedDurationSeconds) continue
+    // The previously selected progressive easy run is a valid ceiling even
+    // though it is not an independently selectable progression workout.
+    if (binding.catalogId !== "X-BASE-07" &&
       !methodChoices(source.plannedEnergyIntent).some(method => sameMethod(source, method))) continue
     const old = runningShape(source)
     if (!old) continue
@@ -327,40 +400,56 @@ export function retainEasyChoice(generated: PlanGenerationSuccess, intake: PlanB
 }
 
 // Manual preview only: keep the main workout, external commitments and every
-// in-budget session. Never trade a walk break for uninterrupted running here.
+// in-budget session. Preserve walking first; a missing break needs explicit review.
 export function previewShorterEasyDays(plan: PlanGenerationSuccess, intake: PlanBetaIntake) {
   const schedule = intake.personalSchedule
   if (!schedule || intake.selectedDetailedTemplateRef || intake.firstQualityOnly ||
     intake.secondSessionMode !== "SINGLE_SESSION_ONLY" || !matchesAthlete(plan, intake)) return
   const problems = plan.candidates.map(c => scheduleTimeProblems(intake, c.sessions))
-  const days = problems[0]?.map(p => p.day)
-  if (!days?.length || problems.some(list => list.length !== days.length ||
-    list.some(p => p.kind !== "TIME" || !days.includes(p.day)))) return
+  const days = new Set(problems[0]?.map(p => p.day))
+  if (!days.size || problems.some(list => list.some(p => p.kind !== "TIME" || !days.has(p.day)))) return
   let proposal = plan
-  const changes: { day: number; seconds: number }[] = []
+  const changes: { day: number; seconds: number; dropsWalk?: true }[] = []
   for (const day of days) {
-    const targets = proposal.candidates.map(c => c.sessions.find(s => s.day === day && s.role !== "REST"))
+    const both = problems[1]!.some(p => p.day === day)
+    const targets = proposal.candidates.slice(0, both ? 2 : 1).map(c => c.sessions.find(s => s.day === day && s.role !== "REST"))
     const source = targets[0]
     const inputs = source && bindingOf(source)?.inputs
     if (!source || !inputs || targets.some(s => !s || s.role !== "EASY" || s.slot !== source.slot ||
-      s.plannedEnergyIntent !== "BASE_INTENT" || !plainSession(s) || !runningShape(s)?.continuous)) return
-    const id = shortestMethod(source, "EASY", inputs)
-    const next = id && replaceCandidateCatalogWorkout(proposal, { day, slot: source.slot }, id, inputs)
-    if (!next) return
-    let seconds = 0
-    for (const [index, candidate] of next.candidates.entries()) {
-      const after = candidate.sessions.find(s => s.day === day && s.slot === source.slot)
-      const before = targets[index]!
-      const reduced = after && runningShape(after)
-      if (!reduced?.continuous || after?.prescription.kind !== "RPE_TIME_RANGE" ||
-        before.prescription.kind !== "RPE_TIME_RANGE" || reduced.seconds >= runningShape(before)!.seconds ||
-        after.prescription.rpe.minimum > before.prescription.rpe.minimum ||
-        after.prescription.rpe.maximum > before.prescription.rpe.maximum) return
-      seconds = reduced.seconds
+      s.plannedEnergyIntent !== "BASE_INTENT" || !plainSession(s) || bindingOf(s)?.acceptedDurationSeconds ||
+      !runningShape(s)?.totalRun)) return
+    const walking = targets.some(s => runningShape(s!)!.walks > 0)
+    const methods: CoachMethod[] = walking ? ["WALK_RUN", "EASY"] : ["EASY"]
+    let accepted: PlanGenerationSuccess | undefined
+    for (const method of methods) {
+      const id = shortestMethod(source, method, inputs)
+      const next = id && replaceCandidateCatalogWorkout(proposal, { day, slot: source.slot }, id, inputs, false,
+        both ? "BOTH" : "BALANCED_EASY_ONLY")
+      if (!next) continue
+      const fits = targets.every((before, i) => {
+        const after = next.candidates[i]!.sessions.find(s => s.day === day && s.slot === source.slot)
+        const reduced = after && runningShape(after)
+        const prior = runningShape(before!)!
+        return reduced && after?.prescription.kind === "RPE_TIME_RANGE" && before?.prescription.kind === "RPE_TIME_RANGE"
+          && reduced.seconds < prior.seconds && reduced.longest <= prior.longest && reduced.totalRun <= prior.totalRun
+          && (reduced.walks >= prior.walks || (i === 0 && intake.trainingFocus !== "BASE_INTENT"))
+          && after.prescription.rpe.minimum <= before.prescription.rpe.minimum &&
+          after.prescription.rpe.maximum <= before.prescription.rpe.maximum &&
+          problems[i]!.every(p => p.day !== day || !!p.limitSeconds && reduced.seconds <= p.limitSeconds)
+      })
+      if (!fits) continue
+      accepted = next
+      break
     }
-    changes.push({ day, seconds })
-    proposal = next
+    // Never shorten an in-budget B just to make A shorter than B. Keep that
+    // day in both plans and require explicit review of B's walking changes.
+    if (!accepted && !both) continue
+    if (!accepted) return
+    const edited = runningShape(accepted.candidates[0].sessions.find(s => s.day === day && s.slot === source.slot)!)!
+    changes.push({ day, seconds: edited.seconds, ...(edited.walks < runningShape(source)!.walks && { dropsWalk: true }) })
+    proposal = accepted
   }
-  if (proposal.candidates.some(c => scheduleProblem(intake, c.sessions))) return
-  return { plan: proposal, changes }
+  if (scheduleProblem(intake, proposal.candidates[1].sessions)) return
+  const candidateIndex: 0 | 1 = scheduleProblem(intake, proposal.candidates[0].sessions) ? 1 : 0
+  return { plan: proposal, changes, candidateIndex }
 }

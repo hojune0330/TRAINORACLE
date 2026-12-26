@@ -76,8 +76,13 @@ export function nextScheduleDraft(previous: PersonalSchedule, length: number, to
 // Editable suggestion only. No availability or time limit is assumed until
 // the athlete confirms the dates in the existing schedule editor.
 export function previousSlotsForReview(previous: PlanBetaStateV3, startDate: string): PersonalSchedule | undefined {
-  if (!isValidIsoDate(startDate) || previous.intake.secondSessionMode !== "SINGLE_SESSION_ONLY") return
-  const sessions = projectedPlanSessions(previous.activePlan.frame, previous.activePlan.sessions)
+  if (previous.intake.secondSessionMode !== "SINGLE_SESSION_ONLY") return
+  return slotsForReview(previous.activePlan, startDate)
+}
+
+export function slotsForReview(plan: { frame: PlanFrame; sessions: readonly Session[] }, startDate: string): PersonalSchedule | undefined {
+  if (!isValidIsoDate(startDate)) return
+  const sessions = projectedPlanSessions(plan.frame, plan.sessions)
   const days = sessions.filter(s => s.role !== "REST").map(s => ({ date: isoShift(startDate, s.day - 1), slot: s.slot }))
   const parsed = personalScheduleSchema.safeParse({ startDate, days })
   if (parsed.success) return parsed.data

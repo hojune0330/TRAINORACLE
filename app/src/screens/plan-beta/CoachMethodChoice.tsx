@@ -2,9 +2,10 @@ import { useLayoutEffect, useMemo, useRef } from "react"
 import { ChevronDown, Shapes } from "lucide-react"
 import type { PlanGenerationSuccess, PlanSession } from "@impl/plan-generator/types"
 import { WorkoutTiles } from "../../components/WorkoutTiles"
-import { availableCoachMethods, coachMethods, methodExample, planMethod, shortAlternatives, type CoachMethod, type CoachMethodPreview } from "../../domain/coach-method"
+import { availableCoachMethods, coachMethods, methodExample, planMethod, shortAlternatives, type CoachMethod, type CoachMethodPreview, type MethodChange } from "../../domain/coach-method"
 import { catalogPicture, sessionPicture } from "../../domain/workout-shape"
 import { explainScheduleProblem } from "../../domain/coach-plan-fit"
+import { isoShift } from "../../domain/dates"
 import { notationTime } from "../../domain/workout-notation"
 import type { PlanBetaIntake } from "../../domain/plan-beta-schema"
 
@@ -54,8 +55,9 @@ export function CoachMethodChoice({ choice, intake, sessions, conflict, disabled
   </div>
 }
 
-export function CoachMethodReview({ preview, startDate, onCancel, onAccept, onEditSchedule }: {
+export function CoachMethodReview({ preview, startDate, onCancel, onAccept, onEditSchedule, onAlternative }: {
   onEditSchedule?: (() => void) | undefined
+  onAlternative: (method: CoachMethod) => void
   preview: Exclude<CoachMethodPreview, { kind: "ready" }>
   startDate: string
   onCancel: () => void
@@ -64,34 +66,63 @@ export function CoachMethodReview({ preview, startDate, onCancel, onAccept, onEd
   const heading = useRef<HTMLHeadingElement>(null)
   useLayoutEffect(() => { heading.current?.focus() }, [preview])
   const label = coachMethods[preview.method].label
-  const time = (sec: number) => notationTime(sec, "PLAIN")
-  const rows = preview.kind === "review" ? preview.changes : []
-  const groups = new Map<string, number>()
-  for (const { from, to, dropsWalk, effort } of rows) {
-    const showLongest = to.longest > from.longest
-    const showRunning = to.totalRun > from.totalRun && (!showLongest || to.longest !== to.totalRun || from.longest !== from.totalRun)
-    const description = [
-      dropsWalk ? "걷는 구간이 빠져요." : "",
-      showLongest ? "한 번에 " + time(from.longest) + " → " + time(to.longest) : "",
-      showRunning ? "달리기 합계 " + time(from.totalRun) + " → " + time(to.totalRun) : "",
-      effort && `힘든 정도 ${effort.previous.minimum}~${effort.previous.maximum} → ${effort.next.minimum}~${effort.next.maximum}`,
-      from.seconds !== to.seconds && "전체 " + time(from.seconds) + " → " + time(to.seconds),
-    ].filter(Boolean).join("\n")
-    groups.set(description, (groups.get(description) ?? 0) + 1)
-  }
+  const alternative = preview.kind === "time" && preview.alternative
   return <section className="coach-review" aria-labelledby="coach-review-heading">
     <h1 id="coach-review-heading" tabIndex={-1} ref={heading}>
       {preview.kind === "review" ? label + ", 이렇게 바뀌어요" : label + ", 지금은 고를 수 없어요"}
     </h1>
     {preview.kind === "time" && <p>{explainScheduleProblem(startDate, preview.problem)}</p>}
+    {alternative && <button type="button" className="plan-text-action"
+      onClick={() => onAlternative(alternative.method)}>
+      {alternative.days.map(day => isoShift(startDate, day - 1).slice(5).replace("-", "/")).join(", ")}{" "}
+      {coachMethods[alternative.method].label} {notationTime(alternative.seconds, "PLAIN")} 보기
+    </button>}
     {preview.kind === "unavailable" && <p>원래 계획은 그대로예요. 다른 방식을 골라 보세요.</p>}
-    {[...groups].map(([description, count]) => <p key={description}>
-      {count > 1 && <strong>{count}일 변경</strong>}{description}
-    </p>)}
+    {preview.kind === "review" && <ChangeSummary rows={preview.changes} startDate={startDate} />}
     {preview.kind === "review" && <button type="button" className="coach-review__confirm"
       onClick={() => onAccept(preview.key)}>이렇게 바꿔 보기</button>}
     {preview.kind === "time" && onEditSchedule && <button type="button" className="coach-review__confirm"
       onClick={onEditSchedule}>가능한 시간 바꾸기</button>}
     <button type="button" className="plan-text-action" onClick={onCancel}>원래 계획으로 돌아가기</button>
   </section>
+}
+
+export function AlternativeReview({ label, changes, startDate, onCancel, onAccept }: {
+  label: string
+  changes: readonly MethodChange[]
+  startDate: string
+  onCancel: () => void
+  onAccept: () => void
+}) {
+  const heading = useRef<HTMLHeadingElement>(null)
+  useLayoutEffect(() => { heading.current?.focus() }, [])
+  return <section className="coach-review" aria-labelledby="coach-review-heading">
+    <h1 id="coach-review-heading" tabIndex={-1} ref={heading}>{label}으로 바꾸면</h1>
+    <ChangeSummary rows={changes} startDate={startDate} />
+    <button type="button" className="coach-review__confirm" onClick={onAccept}>확인하고 {label} 선택</button>
+    <button type="button" className="plan-text-action" onClick={onCancel}>원래 계획으로 돌아가기</button>
+  </section>
+}
+
+function ChangeSummary({ rows, startDate }: { rows: readonly MethodChange[]; startDate: string }) {
+  const time = (sec: number) => notationTime(sec, "PLAIN")
+  const groups = new Map<string, string[]>()
+  for (const { from, to, dropsWalk, effort, day, slot, shorterEasy } of rows) {
+    const showLongest = to.longest > from.longest
+    const showRunning = to.totalRun > from.totalRun && (!showLongest || to.longest !== to.totalRun || from.longest !== from.totalRun)
+    const description = [
+      dropsWalk ? to.walks ? `걷기 ${from.walks}회 → ${to.walks}회` : "걷는 구간이 빠져요." : "",
+      showLongest ? "한 번에 " + time(from.longest) + " → " + time(to.longest) : "",
+      showRunning ? "달리기 합계 " + time(from.totalRun) + " → " + time(to.totalRun) : "",
+      effort && `힘든 정도 ${effort.previous.minimum}~${effort.previous.maximum} → ${effort.next.minimum}~${effort.next.maximum}`,
+      from.seconds !== to.seconds && (shorterEasy ? "이지런 " : "전체 ") + time(from.seconds) + " → " + time(to.seconds),
+    ].filter(Boolean).join("\n")
+    const dates = groups.get(description) ?? []
+    const when = isoShift(startDate, day - 1).slice(5).replace("-", "/")
+    dates.push(when + (rows.some(row => row.day === day && row.slot !== slot) ? slot === "AM" ? " 오전" : " 오후" : ""))
+    groups.set(description, dates)
+  }
+  return <>{[...groups].map(([description, dates]) => <p key={description}>
+    <strong>{dates.join(", ")}</strong> {description}
+  </p>)}</>
 }

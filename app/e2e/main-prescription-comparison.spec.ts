@@ -32,7 +32,7 @@ test("compares actual MAIN values and refreshes the chosen record without claimi
   const comparison = page.getByRole("region", { name: "두 계획 핵심 비교" })
   const summary = comparison.locator("summary").filter({ hasText: "본운동 방법 비교" })
   // Both plans hold the very same main workout, and the screen says only that.
-  await expect(comparison).toContainText("본운동은 같고 쉬운 훈련 시간만 달라요.")
+  await expect(comparison).toContainText("본운동은 같아요. 이지런 구성이 달라요.")
   await expect(summary).toHaveCount(0)
   await expect(comparison).not.toContainText("반복 거리·운동 구간·횟수 미지정")
   await expect(comparison.getByText(/^800m 기록 기준 · 200m마다 목표 /u)).toHaveCount(0)

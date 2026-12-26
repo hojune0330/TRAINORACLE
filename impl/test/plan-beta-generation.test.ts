@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { evaluateD9ColloquialLayer } from "../src/d9/evaluator"
-import { generatePlanCandidates } from "../src/plan-generator/generator"
+import { generatePlanCandidates, generateSafetyReviewPreview } from "../src/plan-generator/generator"
 import { mapD9ResultToRveSignal } from "../src/rve/signal"
 import { decideSafetyGate } from "../src/safety-gate/gate"
 import {
@@ -15,6 +15,21 @@ const canonicalActiveGate = decideSafetyGate(
 )
 
 describe("plan beta generation contract", () => {
+  it("does not place a main before the recovery boundary when all available dates are too early", () => {
+    const seed = baseRequest(clearedGate(), [1, 3])
+    const base = { ...seed, profile: { ...seed.profile, availableTrainingDays: [1, 2, 3] } }
+    const request = { ...base, profile: { ...base.profile, earliestMainDay: 4 } }
+    expect(generatePlanCandidates(base).kind).toBe("generated")
+    expect(generatePlanCandidates(request)).toMatchObject({
+      kind: "needs_review_with_reason", reasonCodes: ["MAIN_EXPOSURE_OUTSIDE_AVAILABILITY_REQUIRES_REVIEW"],
+      candidates: [],
+    })
+    expect(generatePlanCandidates({ ...request, selectedEnergyIntent: "BASE_INTENT" }).kind).toBe("generated")
+    const blocked = { ...request, safetyGate: canonicalActiveGate }
+    expect(generatePlanCandidates(blocked).kind).toBe("blocked")
+    expect(generateSafetyReviewPreview(blocked).kind).toBe("unavailable")
+  })
+
   it("blocks ACTIVE Safety Gate without options, sessions, or progression output", () => {
     // Given
     const request = baseRequest(canonicalActiveGate)

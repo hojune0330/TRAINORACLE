@@ -10,7 +10,7 @@ import { localAccountScopeSnapshot, localAccountScopeIsCurrent, accountScopedSto
 import { onLocalJournalScopeChange } from "./account/local-journal-ownership"
 import { loadEntriesForPlanSafety, todayISO } from "./journal-store"
 import { loadVersionedPlanBetaState, activePlanBetaStorageKey } from "./plan-beta-store"
-import { evaluatePlanSafety, replacementReview } from "./plan-beta-flow"
+import { activeEditScheduleCheck, evaluatePlanSafety, replacementReview } from "./plan-beta-flow"
 import { captureCoachScope, coachWriteGuard } from "./coach-scope"
 import { scheduleProblem } from "./plan-schedule"
 import { planBetaStateV3Schema, planHistoryListSchema, planHistorySchema, type PlanBetaStateV3 } from "./plan-beta-schema"
@@ -94,6 +94,7 @@ async function prepareCurrentEdit(selection: ActivePlanEditSelection | { action:
       catalog = { replacement, acceptedRpeMaximum: stronger ? replacement.prescription.rpe.maximum : null, acceptedLongerDuration: longer }
     }
     return prepareActivePlanEdit({ ...context, source: selection.source, action: selection.action,
+      checkSchedule: activeEditScheduleCheck(state),
       target: selection.target, maximumMinutes: selection.maximumMinutes, ...catalog,
       unstartedConfirmed: selection.unstartedConfirmed, noFixedFutureCommitments: selection.noFixedFutureCommitments })
   } catch { return unavailable("변경안을 확인하지 못했어요. 원래 계획은 그대로예요.") }
@@ -181,6 +182,7 @@ export async function applyActivePlanEdit(proposal: ActivePlanEditProposal, conf
           activePlanEditFingerprint(record) === activePlanEditFingerprint(proposal.paceSourceRecord))) return false
         const state = loadVersionedPlanBetaState(), read = loadEntriesForPlanSafety()
         return state?.version === 3 && read.status === "complete"
+          && ((receipt.action !== "SWAP" && receipt.action !== "CATALOG") || activeEditScheduleCheck(state)(after.data.activePlan.sessions))
           && permittedDetailedState(after.data, receipt.action === "PACE_REFERENCE" ? receipt.replacements! : after.data.activePlan.sessions, receipt.undoOf !== undefined)
           && !state.progress.some(p => p.state === "PAIN_CHECKIN")
           && activePlanEditEvidenceFingerprint(read.entries) === receipt.evidenceFingerprint
@@ -196,6 +198,7 @@ export async function applyActivePlanEdit(proposal: ActivePlanEditProposal, conf
         record: proposal.paceSourceRecord!, explicitPaceBasis: proposal.explicitPaceBasis, today: receipt.today, now: receipt.acceptedAt, timeZone: receipt.timeZone,
         journalGuard: receipt.journalGuard, ...(receipt.paceRecordGuard ? { paceRecordGuard: receipt.paceRecordGuard } : {}) },
         accountPlansEnabled() ? readAccountAthleteRecordsState().records : undefined) : prepareActivePlanEdit({ state: proposal.before, entries: read.entries, source: receipt.source,
+        checkSchedule: activeEditScheduleCheck(proposal.before),
         action: receipt.action, target: receipt.target ?? undefined, maximumMinutes: receipt.maximumMinutes ?? undefined,
         replacement: receipt.replacement ?? undefined, acceptedRpeMaximum: receipt.acceptedRpeMaximum,
         ...(receipt.replacements === undefined ? {} : { replacements: receipt.replacements }),
