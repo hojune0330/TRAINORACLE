@@ -3,32 +3,16 @@ import { ALL_WORKOUT_CATALOG } from "@impl/prescription/all-workout-calculator"
 import { bindCatalogSession } from "@impl/prescription/catalog-session-binding"
 import { shortenEasyPair } from "./catalog-plan-binding"
 import { runningShape } from "./coach-method"
-import type { PlanBetaIntake } from "./plan-beta-schema"
+import type { PlanBetaIntake, PlanBetaStateV3 } from "./plan-beta-schema"
+import type { PlanCycleResponse } from "./plan-cycle-response"
+import { confirmedEffort } from "./cycle-effort"
 import { scheduleProblem, sessionUpperSeconds } from "./plan-schedule"
+import { busiest, busiestWeek, carryWeekLimit, validWeekMinutes, type DayTime } from "./plan-week-limit"
+export { busiestWeek } from "./plan-week-limit"
 
 type Dose = { id: string; seconds: number }
 type Choice = { a: Dose; b: Dose }
 type Day = { day: number; slot: "AM" | "PM"; choices: Choice[]; selected: number }
-type Time = { day: number; seconds: number }
-
-function busiest(days: readonly Time[], length: number) {
-  let peak = { start: 1, seconds: 0 }
-  for (let start = 1; start <= Math.max(1, length - 6); start++) {
-    const seconds = days.reduce((sum, t) => sum + (t.day >= start && t.day < start + 7 ? t.seconds : 0), 0)
-    if (seconds > peak.seconds) peak = { start, seconds }
-  }
-  return peak
-}
-
-export function busiestWeek(sessions: readonly PlanSession[], length: number) {
-  const times: Time[] = []
-  for (const session of sessions) {
-    const seconds = sessionUpperSeconds(session)
-    if (seconds === null) return null
-    times.push({ day: session.day, seconds })
-  }
-  return busiest(times, Math.ceil(length)).seconds
-}
 
 const simpleRuns = ALL_WORKOUT_CATALOG.filter(entry => entry.reviewRef && !entry.hold && !entry.requirements.length &&
   ["BASE:WALK_BREAKS", "BASE:CONTINUOUS", "BASE:EASY_CONTINUOUS"].includes(entry.methodGroup))
@@ -65,11 +49,66 @@ export type WeekAdjustment = {
   changes: { day: number; from: number; to: number }[]
 }
 
+export type SupportOffer = {
+  pairId: string
+  day: number
+  slot: "AM" | "PM"
+  count: number
+  from: number
+  to: number
+  ids: readonly [string, string]
+}
+
+function easyId(s: PlanSession) {
+  return s.role === "EASY" && s.plannedEnergyIntent === "BASE_INTENT" && s.prescription.kind === "RPE_TIME_RANGE"
+    ? s.prescription.catalogWorkout?.catalogId : undefined
+}
+
+// Change one familiar easy run, once, and only if the runner chooses it.
+// A hard long run, a missing log and a different method cannot be pooled.
+export function reviewSupportDays(previous: PlanBetaStateV3, response: PlanCycleResponse,
+  plan: PlanGenerationSuccess, intake: PlanBetaIntake): SupportOffer | undefined {
+  if (response.decision?.reason !== "SUPPORT_ABOVE" || response.historyReadIncomplete || response.painReview ||
+    response.duplicateCount || response.conflictCount || response.rejectedLinkCount ||
+    previous.intake.trainingFocus !== intake.trainingFocus || previous.intake.eventDistanceM !== intake.eventDistanceM ||
+    previous.intake.experienceBand !== intake.experienceBand || previous.activePlan.selectionActor !== "SELF" ||
+    [previous.intake, intake].some(i => i.secondSessionMode !== "SINGLE_SESSION_ONLY" ||
+      i.personalSchedule?.otherTrainingDates || i.selectedDetailedTemplateRef)) return
+  const [a, b] = plan.candidates
+  for (const session of a.sessions) {
+    const id = easyId(session)
+    if (!id || (session.slot !== "AM" && session.slot !== "PM")) continue
+    const dates = new Set(response.rows.flatMap(row => row.source === "ACTIVE" && row.role === "EASY" &&
+      row.comparison === "ABOVE_RANGE" && confirmedEffort(row) && previous.activePlan.sessions.some(s =>
+        s.day === row.day && s.slot === row.slot && easyId(s) === id) ? [row.date] : []))
+    if (dates.size < 2) continue
+    const other = b.sessions.find(s => s.day === session.day && s.slot === session.slot)
+    const [before, next] = doses(session)
+    const second = other && next && doses(other).find(d => d.seconds <= next.seconds)
+    if (!before || !next || !second) continue
+    const offer: SupportOffer = { pairId: plan.pairId, day: session.day, slot: session.slot, count: dates.size,
+      from: before.seconds, to: next.seconds, ids: [next.id, second.id] }
+    if (applySupportChoice(plan, intake, offer)) return offer
+  }
+}
+
+export function applySupportChoice(plan: PlanGenerationSuccess, intake: PlanBetaIntake, choice: SupportOffer) {
+  if (plan.pairId !== choice.pairId) return null
+  for (const [index, candidate] of plan.candidates.entries()) {
+    const s = candidate.sessions.find(session => session.day === choice.day && session.slot === choice.slot)
+    const [from, next] = s ? doses(s) : []
+    if (!from || index === 0 && (from.seconds !== choice.from || next?.id !== choice.ids[0] || next.seconds !== choice.to) ||
+      index === 1 && (!s || doses(s).find(d => d.seconds <= choice.to)?.id !== choice.ids[1])) return null
+  }
+  const changed = shortenEasyPair(plan, choice, choice.ids)
+  return changed && !scheduleProblem(intake, changed.candidates[0].sessions) ? changed : null
+}
+
 // Respect a runner's explicit time budget, not a distance-to-time conversion.
 // Every seven-day window in a longer frame must fit. Never use a short week to
 // add work, remix a MAIN, move a rest day or silently drop a walk.
 export function fitWeeklyMinutes(plan: PlanGenerationSuccess, intake: PlanBetaIntake, minutes: number): WeekAdjustment | null {
-  if (!Number.isSafeInteger(minutes) || minutes < 1 || intake.secondSessionMode !== "SINGLE_SESSION_ONLY" ||
+  if (!validWeekMinutes(minutes) || intake.secondSessionMode !== "SINGLE_SESSION_ONLY" ||
     intake.selectedDetailedTemplateRef || intake.personalSchedule?.otherTrainingDates) return null
   const [primary, other] = plan.candidates
   const length = Math.ceil(intake.requestedFrameLength)
@@ -77,7 +116,7 @@ export function fitWeeklyMinutes(plan: PlanGenerationSuccess, intake: PlanBetaIn
   if (!before || before <= minutes * 60 || primary.eventDistanceM !== intake.eventDistanceM ||
     primary.selectedEnergyIntent !== intake.trainingFocus ||
     !primary.candidateId.includes(":" + intake.experienceBand.toLowerCase() + ":")) return null
-  const fixed: Time[] = [], flexible: Day[] = []
+  const fixed: DayTime[] = [], flexible: Day[] = []
   for (const s of primary.sessions) {
     if (s.role === "REST") continue
     const match = other.sessions.find(b => b.day === s.day && b.slot === s.slot)
@@ -111,7 +150,7 @@ export function fitWeeklyMinutes(plan: PlanGenerationSuccess, intake: PlanBetaIn
     changes.push({ day: d.day, from: d.choices[0]!.a.seconds, to: a.seconds })
     result = updated
   }
-  if (!changes.length || result.candidates.some(c => scheduleProblem(intake, c.sessions) ||
-    (busiestWeek(c.sessions, length) ?? Infinity) > minutes * 60)) return null
+  if (!changes.length || result.candidates.some(c => scheduleProblem(intake, c.sessions)) ||
+    !carryWeekLimit(result, minutes)) return null
   return { plan: result, before, after: busiestWeek(result.candidates[0].sessions, length)!, changes }
 }

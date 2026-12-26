@@ -58,6 +58,7 @@ import type { ThirdMainDecision } from "../../domain/third-main"
 import { CoachSessionBrief, firstBriefSession } from "./CoachSessionBrief"
 import { easyDayChanges, previewShorterEasyDays } from "../../domain/coach-method"
 import { notationTime } from "../../domain/workout-notation"
+import { applySupportChoice } from "../../domain/weekly-training-load"
 import { PlanPrescriptionBasis } from "./PlanPrescriptionBasis"
 import { PlanPrescriptionSupply } from "./PlanPrescriptionSupply"
 import { PlanCandidateOverview } from "./PlanCandidateOverview"
@@ -381,6 +382,8 @@ export function PlanCandidates({
   const showLoad = !!loadChoice && !instantAdjustment && !saveError && canSelect && canRevise && !dateMismatch
   const earliestLongRun = loadChoice?.earliestLongRun ?? 1
   const longRunDay = visibleDefaultSessions.find(isLongRun)?.day
+  const recovery = showLoad && loadChoice?.onWeekChange && selectedCandidate === generated.candidates[0] &&
+    cycleSummary?.supportOffer?.pairId === generated.pairId ? cycleSummary.supportOffer : undefined
   const weekly = showLoad && loadChoice?.onWeekChange && selectedCandidate === generated.candidates[0] &&
     intake.secondSessionMode === "SINGLE_SESSION_ONLY" && !intake.personalSchedule?.otherTrainingDates &&
     visibleDefaultSessions.some(s => s.role === "EASY" && s.plannedEnergyIntent === "BASE_INTENT" && !isLongRun(s))
@@ -635,6 +638,14 @@ export function PlanCandidates({
         </details>}{strip}</>}
         periodInSummary
         methodChoice={!instantAdjustment && !saveError && <>
+          {recovery && <section className="plan-load" aria-label="지난 이지런에 맞춘 제안">
+            <p>같은 이지런이 {recovery.count}번 힘들었어요. {isoShift(startDate, recovery.day - 1).slice(5).replace("-", "/")} 하루만 줄일까요?</p>
+            <button type="button" className="app-choice-control" onClick={() => {
+              if (!localAccountScopeIsCurrent(accountScope)) return
+              const next = applySupportChoice(generated, intake, recovery)
+              if (next) loadChoice?.onWeekChange?.(next)
+            }}>{notationTime(recovery.from, "PLAIN")} → {notationTime(recovery.to, "PLAIN")} 이지런으로 바꾸기</button>
+          </section>}
           {cycleSummary?.weekMinutes && weekly}
           {shorterAction && <button type="button" className="plan-text-action"
             onClick={editSchedule}>운동할 날짜와 시간 바꾸기</button>}

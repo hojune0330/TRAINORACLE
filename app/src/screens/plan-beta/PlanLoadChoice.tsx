@@ -31,6 +31,9 @@ type Answers = Partial<Record<typeof QUESTIONS[number]["key"], number>>
 const NOTES: Partial<Record<ThirdMainDecision, string>> = {
   LIGHTER: "두 번 이어 3번씩 했어요. 이번엔 2번으로 쉬어 가요.",
   LAST_PLAN_HARD: "지난 훈련이 힘들었어요. 이번엔 2번으로 해요.",
+  MAIN_NOT_FINISHED: "지난 본운동을 다 마치지 못했어요. 이번엔 2번만 잡았어요.",
+  EASY_TOO_HARD: "이지런도 여러 번 힘들었어요. 본운동은 2번으로 유지해요.",
+  RETURN_REVIEW: "계획 사이에 공백이 있어요. 본운동은 2번으로 시작해요.",
   HISTORY_UNREADABLE: "지난 계획을 읽지 못했어요. 이번엔 2번으로 해요.",
   NO_ROOM: "이 날짜에는 2번까지 들어가요.",
 }

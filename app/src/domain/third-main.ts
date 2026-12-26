@@ -8,6 +8,7 @@ import { carriesThreeHardDays, recentTrainingCurrent } from "./recent-training"
 
 /** THREE: three hard days. The others keep two, and say why. */
 export type ThirdMainDecision = "THREE" | "LIGHTER" | "ASK_AGAIN" | "LAST_PLAN_HARD" | "HISTORY_UNREADABLE" | "NO_ROOM"
+  | "MAIN_NOT_FINISHED" | "EASY_TOO_HARD" | "RETURN_REVIEW"
 
 type Calendar = Pick<PlanBetaIntake, "availableDayCount" | "requestedFrameLength" | "experienceBand" | "trainingFocus"
   | "secondSessionMode" | "selectedDetailedTemplateRef"> & Partial<Pick<PlanBetaIntake, "firstQualityOnly" | "startDate" | "personalSchedule">>

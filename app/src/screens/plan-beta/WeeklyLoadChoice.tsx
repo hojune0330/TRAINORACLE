@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react"
 import type { PlanGenerationSuccess } from "@impl/plan-generator/types"
 import { busiestWeek, fitWeeklyMinutes } from "../../domain/weekly-training-load"
+import { validWeekMinutes, weekLimit } from "../../domain/plan-week-limit"
 import type { PlanBetaIntake } from "../../domain/plan-beta-schema"
 import { notationTime } from "../../domain/workout-notation"
 import { isoShift } from "../../domain/dates"
@@ -14,13 +15,14 @@ export function WeeklyLoadChoice({ plan, intake, start, previous, onApply }: {
 }) {
   const [value, setValue] = useState(previous?.toString() ?? "")
   const [limit, setLimit] = useState(previous)
-  const valid = /^[1-9]\d{0,4}$/.test(value.trim()) && Number(value) <= 7 * 24 * 60
+  const valid = /^[1-9]\d{0,4}$/.test(value.trim()) && validWeekMinutes(Number(value))
+  const current = weekLimit(plan)
   const maximum = useMemo(() => busiestWeek(plan.candidates[0].sessions, intake.requestedFrameLength), [plan, intake])
   const proposal = useMemo(() => limit ? fitWeeklyMinutes(plan, intake, limit) : null, [plan, intake, limit])
   if (!maximum) return null
   const duration = (seconds: number) => notationTime(seconds, "PLAIN")
   return <details className="plan-candidate-disclosure plan-load" open={previous && previous * 60 < maximum ? true : undefined}>
-    <summary>{previous ? "지난 훈련 시간에 맞추기" : "일주일 훈련 시간 맞추기"}</summary>
+    <summary>{current ? "7일 최대 " + current + "분" : previous ? "지난 훈련 시간에 맞추기" : "일주일 훈련 시간 맞추기"}</summary>
     <div className="plan-load__ask">
       <p>{previous ? "지난 계획에 직접 기록한 시간은 " + previous + "분이에요. " : ""}
         이번 계획은 {intake.requestedFrameLength > 7 ? "가장 긴 7일이 " : "7일에 "}최대 {duration(maximum)}이에요.</p>

@@ -11,6 +11,8 @@ import { previewCoachMethod, retainEasyChoice, type CoachMethod, type CoachMetho
 import { captureCoachScope, coachScopeCurrent, coachWriteGuard, type CoachScope } from "./coach-scope"
 import { spreadTrainingDays } from "./plan-training-days"
 import { firstQualityOption, qualityChoiceMatches } from "./plan-quality-choice"
+import { respectsWeekLimit } from "./plan-week-limit"
+import { reviewSupportDays } from "./weekly-training-load"
 import { createPlannedSessionLogDraft } from "./planned-session-link"
 import { decideThirdMain, trainingDatesBefore, thirdMainAllowed, type ThirdMainDecision } from "./third-main"
 import { limitReplacementRun } from "./first-quality-replacement"
@@ -234,9 +236,22 @@ export function firstLongRunDayForDraft(start: string, previous?: PlanBetaStateV
 function thirdMainFor(intake: PlanBetaIntake, startDate: string, previous: PlanBetaStateV3 | undefined,
   calendar: ReturnType<typeof loadTrainingCalendar>) {
   if (!intake.thirdMainDay) return undefined
-  const reason = previous && readCatalogCycleDraftSource(previous)?.response.decision?.reason
-  return decideThirdMain({ intake, startDate, plans: calendar.plans, hardDates: calendar.hard,
+  const response = previous && readCatalogCycleDraftSource(previous)?.response
+  const reason = response?.decision?.reason
+  const choice = decideThirdMain({ intake, startDate, plans: calendar.plans, hardDates: calendar.hard,
     lastPlanHard: reason === "REPEATED_ABOVE" || reason === "ABOVE_AT_LIMIT" })
+  if (choice !== "THREE" || !previous) return choice
+  if (!response || response.historyReadIncomplete || response.rejectedLinkCount ||
+    response.conflictCount || response.duplicateCount) return "HISTORY_UNREADABLE" as const
+  const mains = previous.activePlan.sessions.filter(s => s.role === "QUALITY")
+  // Missing logs are not skipped workouts. A confirmed missed MAIN must
+  // never be made up as an extra hard day in the next plan.
+  if (mains.some(s => previous.progress.some(p => p.sessionDay === s.day && p.sessionSlot === s.slot &&
+    (p.state === "SKIPPED" || p.state === "RESTED"))) || response.rows.some(r => r.role === "QUALITY" &&
+    (r.comparison === "NOT_PERFORMED" || r.reportedChange || r.durationConflict))) return "MAIN_NOT_FINISHED" as const
+  if (nextFrameWindow(previous, todayISO()).continuedKey) return "RETURN_REVIEW" as const
+  if (mains.length < 3 && reason === "SUPPORT_ABOVE") return "EASY_TOO_HARD" as const
+  return choice
 }
 
 function availabilityFor(intake: PlanBetaIntake): Pick<PlanProfile, "availableTrainingDays" | "availableTrainingSlots" | "firstQualityOnly"> {
@@ -438,11 +453,14 @@ export function generatePlanFromDraft(
   if (!startDate || (calendar?.continuedKey && confirmedContinuation !== calendar.continuedKey)) {
     return { kind: "rejected", code: "CYCLE_GAP_REVIEW" }
   }
+  const supportOffer = !calendar?.continuedKey && !changedEasy && summary.status !== "INCOMPATIBLE" &&
+    !source.timeLimits.length && !summary.reviewCount && reviewSupportDays(predecessor, source.response, next.generated, result.intake)
   return { ...result, generated: next.generated, cycleDraft: issuePreview(source.context, {
       plan: next.generated, scope, startDate, intake: intakeKey(result.intake), day: todayISO(evaluatedAt),
       ...(changedEasy ? { shorterThan: predecessor } : {}),
     }),
     cycleSummary: { ...summary, ...(decision ? { decision } : {}),
+      ...(supportOffer && { supportOffer }),
       ...(source.weekMinutes && predecessor.intake.eventDistanceM === result.intake.eventDistanceM &&
         predecessor.intake.trainingFocus === result.intake.trainingFocus &&
         predecessor.intake.experienceBand === result.intake.experienceBand &&
@@ -877,7 +895,7 @@ export function selectPlanForActivation(
   if (canonicalCandidate === undefined) {
     return { kind: "rejected", code: "CANDIDATE_NOT_FOUND" }
   }
-  if ((intake.personalSchedule && !planIntakeSchema.safeParse(intake).success)
+  if (!respectsWeekLimit(generated) || (intake.personalSchedule && !planIntakeSchema.safeParse(intake).success)
     || !reservedDatesMatch(canonicalCandidate.candidateId, intake.personalSchedule)
     || firstQualityOnlyId(canonicalCandidate.candidateId) !== (intake.firstQualityOnly === true)
     || (intake.firstQualityOnly && (!planIntakeSchema.safeParse(intake).success

@@ -6,6 +6,7 @@ import { confirmedEffort } from "./cycle-effort"
 import { FIELD_PROVENANCE } from "./field-provenance"
 import type { JournalEntry } from "./journal-schema"
 import { parseDurationMin } from "./numeric-input"
+import { validWeekMinutes } from "./plan-week-limit"
 import { readArchivedOriginalPlans } from "./plan-beta-store"
 import { localAccountScopeSnapshot } from "./account/local-account-scope"
 import { currentConfirmedAccountJournalVersions } from "./account/account-journal-projection"
@@ -56,7 +57,7 @@ function loggedWeek(state: PlanBetaStateV3, response: PlanCycleResponse, entries
     response.historyReadIncomplete || state.activePlan.selectionActor !== "SELF") return
   const sessions = state.activePlan.sessions.filter(s => s.role !== "REST")
   if (!sessions.length || sessions.length !== response.rows.length) return
-  let minutes = 0
+  let milliseconds = 0
   for (const session of sessions) {
     const row = response.rows.find(r => r.day === session.day && r.slot === session.slot)
     if (!row || row.source !== "ACTIVE" || !confirmedEffort(row) || row.reportedChange) return
@@ -67,10 +68,11 @@ function loggedWeek(state: PlanBetaStateV3, response: PlanCycleResponse, entries
       entry.planExecutionRelation !== "AS_PLANNED" || entry.fieldProvenance?.durationMin?.provenance !== FIELD_PROVENANCE.explicit ||
       entry.objectiveDataState === "CONFLICT" || entry.objectiveDataState === "REVIEW_REQUIRED") return
     const duration = parseDurationMin(entry.durationMin)
-    if (duration === null) return
-    minutes += duration
+    if (duration === null || duration > 24 * 60) return
+    milliseconds += Math.round(duration * 60_000)
   }
-  return Math.floor(minutes) || undefined
+  const minutes = Math.floor(milliseconds / 60_000)
+  return validWeekMinutes(minutes) ? minutes : undefined
 }
 
 export function readCatalogCycleDraftSource(predecessor: PlanBetaStateV3 | AdjustedCyclePredecessor,

@@ -117,6 +117,7 @@ export type CatalogCycleSuccessorRow = {
 }
 export type CatalogCycleSuccessorSummary = {
   readonly weekMinutes?: number
+  readonly supportOffer?: import("./weekly-training-load").SupportOffer
   readonly decision?: CoachDecision
   readonly status: "MAINTAINED" | "APPLIED" | "REVIEW_REQUIRED" | "INCOMPATIBLE" | "NOT_APPLICABLE"
   readonly reason: string

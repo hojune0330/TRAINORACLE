@@ -9,7 +9,9 @@ import { FIELD_PROVENANCE } from "./field-provenance"
 import { JOURNAL_STORAGE_KEY } from "./journal-storage-keys"
 import { todayISO } from "./journal-store"
 import { runningShape } from "./coach-method"
-import { busiestWeek, fitWeeklyMinutes } from "./weekly-training-load"
+import { applySupportChoice, busiestWeek, fitWeeklyMinutes } from "./weekly-training-load"
+import { longRunOptions } from "./catalog-condition-review"
+import { weekLimit } from "./plan-week-limit"
 import { readCatalogCycleDraftSource } from "./catalog-cycle-draft"
 
 beforeEach(async () => {
@@ -98,6 +100,12 @@ it("uses confirmed minutes once, rechecks corrections and carries the accepted l
   record(rows)
   const initial = readCatalogCycleDraftSource(first)!
   expect(initial.weekMinutes).toBe(120)
+  for (const values of [["30.4", "38.8", "44.8"], ["44.8", "38.8", "30.4"]]) {
+    record(rows.map((r, i) => ({ ...r, durationMin: values[i] })))
+    expect(readCatalogCycleDraftSource(first)?.weekMinutes).toBe(114)
+  }
+  record(rows.map(r => ({ ...r, durationMin: "2400" })))
+  expect(readCatalogCycleDraftSource(first)?.weekMinutes).toBeUndefined()
   record(rows.map((r, i) => i ? r : { ...r, durationMin: "35" }))
   const corrected = readCatalogCycleDraftSource(first)!
   expect(corrected.weekMinutes).toBe(115)
@@ -106,6 +114,34 @@ it("uses confirmed minutes once, rechecks corrections and carries the accepted l
   expect(next.cycleSummary?.weekMinutes).toBe(115)
   const proposal = fitWeeklyMinutes(next.generated, next.intake, next.cycleSummary!.weekMinutes!)
   expect(proposal).toBeTruthy()
+  expect(weekLimit(proposal!.plan)).toBe(115)
+  expect(longRunOptions(next.generated, next.intake).length).toBeGreaterThan(0)
+  expect(longRunOptions(proposal!.plan, next.intake)).toEqual([])
   const saved = await save(next, proposal!.plan, first)
   expect(busiestWeek(saved.activePlan.sessions, 7)).toBeLessThanOrEqual(115 * 60)
+})
+
+it("only offers a real shorter run for repeated difficulty with the same easy workout, never on one report", async () => {
+  const first = await save(draft({ trainingFocus: "BASE_INTENT", availableDayCount: 3 }))
+  const at = "2027-01-10T12:00:00Z"
+  vi.setSystemTime(new Date("2027-01-11T03:00:00Z"))
+  const next = () => draft({ trainingFocus: "BASE_INTENT", availableDayCount: 3, startDate: "2027-01-11" }, first)
+  const rows = linkedEvidence(first, 7, at, "EASY")
+  localStorage.setItem(JOURNAL_STORAGE_KEY, JSON.stringify(rows.slice(0, 1)))
+  expect(next().cycleSummary?.supportOffer).toBeUndefined()
+  localStorage.setItem(JOURNAL_STORAGE_KEY, JSON.stringify(linkedEvidence(first, 3, at, "EASY")))
+  const ordinary = next()
+  expect(ordinary.cycleSummary?.supportOffer).toBeUndefined()
+  localStorage.setItem(JOURNAL_STORAGE_KEY, JSON.stringify(rows))
+  const hard = next()
+  const offer = hard.cycleSummary?.supportOffer
+  expect(offer?.count).toBe(3)
+  expect(offer!.to).toBeLessThan(offer!.from)
+  const proposal = applySupportChoice(hard.generated, hard.intake, offer!)!
+  expect(proposal).toBeTruthy()
+  expect(applySupportChoice(proposal, hard.intake, offer!)).toBeNull()
+  const state = await save(hard, proposal, first)
+  expect(state.activePlan.sessions.filter(s => s.day !== offer!.day))
+    .toEqual(ordinary.generated.candidates[0].sessions.filter(s => s.day !== offer!.day))
+  expect(runningShape(state.activePlan.sessions.find(s => s.day === offer!.day)!)?.seconds).toBe(offer!.to)
 })

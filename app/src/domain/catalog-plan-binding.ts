@@ -4,6 +4,7 @@ import { isInitialCandidatePair } from "@impl/plan-generator/support-only-candid
 import { bindCatalogSession } from "@impl/prescription/catalog-session-binding"
 import { copyWorkoutCalculationInputs, type WorkoutCalculationInputs } from "@impl/prescription/all-workout-calculator"
 import type { PlanGenerationSuccess, PlanSession } from "@impl/plan-generator/types"
+import { carryWeekLimit, weekLimit } from "./plan-week-limit"
 
 // Only retain transitions for successor previews, including multi-session pace edits.
 type Edit = { fingerprint: string; parent?: PlanGenerationSuccess; replay?: (base: PlanGenerationSuccess) => PlanGenerationSuccess | null }
@@ -43,7 +44,7 @@ export function replayCycleChoices(previous: PlanGenerationSuccess, refreshed: P
     if (!rebound) return null
     next = rebound
   }
-  return next
+  return carryWeekLimit(next, weekLimit(previous)) ? next : null
 }
 
 export function replaceCandidateCatalogWorkout(generated: PlanGenerationSuccess, address: { day: number; slot: "AM" | "PM" },
@@ -116,6 +117,7 @@ function rebindEdit(generated: PlanGenerationSuccess, address: { day: number; sl
   const pair = rebindCandidatePairIdentity([first, second])
   if (!pair.every(isVerifiedPlanCandidate) || !isInitialCandidatePair(pair[0], pair[1])) return null
   const next = { ...generated, candidates: pair, pairId: pair[0].pairId }
+  if (!carryWeekLimit(next, weekLimit(generated))) return null
   const preview = previews.get(generated)
   if (preview && preview.fingerprint === fingerprint(generated)) {
     const position = { day: address.day, slot: address.slot }

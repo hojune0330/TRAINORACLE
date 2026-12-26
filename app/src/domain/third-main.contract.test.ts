@@ -172,6 +172,9 @@ describe("a third hard day", () => {
     const skipped = planBetaStateV3Schema.parse({ ...state, progress: [{ sessionDay: 5, sessionSlot: "AM", state: "SKIPPED" }] })
     expect(savePlanBetaState(skipped).ok).toBe(true)
     expect(hardDatesBefore([skipped], "2027-01-13")).toEqual(["2027-01-05", "2027-01-11"])
+    const upcoming = draft(intake("2027-01-13", 9, wish), skipped)
+    expect(upcoming.thirdMain).toBe("MAIN_NOT_FINISHED")
+    expect(upcoming.generated.candidates[0].sessions.filter(s => s.role === "QUALITY")).toHaveLength(2)
     const replaced = { ...state, generatedAt: "2027-01-07T00:00:00.000Z", intake: { ...state.intake, startDate: "2027-01-07" } } as PlanBetaStateV3
     expect(hardDatesBefore([state, replaced], "2027-01-16")).toEqual(["2027-01-05", "2027-01-08", "2027-01-11", "2027-01-14"])
   })

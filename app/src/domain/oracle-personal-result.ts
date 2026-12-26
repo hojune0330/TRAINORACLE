@@ -324,7 +324,7 @@ function planResult(
       ? "일지가 없는지 아직 판단할 수 없어요. 현재 계획에서 기록 연결을 다시 확인해요."
       : decision ? [
         decision.previousChange ?? decision.comparison?.note,
-        decision.action === "HOLD" || !decision.nextQuestion ? decision.next : undefined,
+        decision.action === "HOLD" || !decision.nextQuestion || decision.reason === "SUPPORT_ABOVE" ? decision.next : undefined,
         decision.nextQuestion,
       ].filter(Boolean).join(" ") : response.coachingNote ?? summary,
     source: `현재 계획 · 연결 ${response.linkedResultCount}건 · 비교 ${compared}건`,
