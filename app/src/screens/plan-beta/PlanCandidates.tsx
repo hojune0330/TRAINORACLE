@@ -596,7 +596,7 @@ export function PlanCandidates({
           {coachChoice && <CoachMethodChoice
             choice={{ ...(selectedCandidate === generated.candidates[0] && coachChoice),
               onChoose: method => coachChoice.onChoose(method, selectedCandidate) }}
-            intake={intake} conflict={!!scheduleMessage && issue?.kind === "TIME" && !dateMismatch}
+            intake={intake} sessions={selectedCandidate.sessions} conflict={!!scheduleMessage && issue?.kind === "TIME" && !dateMismatch}
             disabled={!canRevise || !canReviewConfiguration || !!dateMismatch} />}
         </>}
         choices={showLoad && loadChoice && <PlanLoadChoice key={accountScope} startDate={startDate} disabled={!canReviewConfiguration}

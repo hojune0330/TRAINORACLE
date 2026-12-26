@@ -3,6 +3,7 @@ import { canonicalJsonFingerprint, rebindCandidatePairIdentity } from "@impl/pla
 import { createDeterministicCandidates, type MainLayout } from "@impl/plan-generator/candidates"
 import { compileExposureLedger } from "@impl/plan-generator/exposure-ledger"
 import { generatePlanCandidates } from "@impl/plan-generator/generator"
+import { MAIN_SPACING_DAYS } from "@impl/plan-generator/quality-days"
 import { createActiveSnapshot } from "@impl/plan-generator/selection"
 import type {
   CanonicalPlanGenerationRequest, ExperienceBand, LocalCivilNinePointFiveFormation,
@@ -194,13 +195,17 @@ function formationFor(window: GoalProgramWindow, cycle: 1 | 2 | 3, inputs: GoalT
   }
 }
 
+/** The race is on day 10 of the third frame. Owner decision: nothing hard later than three days before it. */
+const LAST_MAIN_DAY_BEFORE_RACE = 10 - MAIN_SPACING_DAYS
+
 function requestFor(window: GoalProgramWindow, cycle: 1 | 2 | 3, inputs: GoalTrainingProgramInputs,
-  gate: SafetyGateDecision): CanonicalPlanGenerationRequest {
+  gate: SafetyGateDecision, layout: MainLayout = "CURRENT"): CanonicalPlanGenerationRequest {
   return {
     kind: "PLAN_BETA_GENERATION_REQUEST", safetyGate: gate,
     profile: { eventGroup: "TEN_K", eventDistanceM: 10000, experienceBand: inputs.experienceBand,
       availableTrainingDays: availableDays(inputs, cycle), secondSessionMode: "SINGLE_SESSION_ONLY",
-      trainingTimePreference: inputs.trainingTimePreference },
+      trainingTimePreference: inputs.trainingTimePreference,
+      ...(layout === "CURRENT" && cycle === 3 && window.deadline ? { latestMainDay: LAST_MAIN_DAY_BEFORE_RACE } : {}) },
     formation: formationFor(window, cycle, inputs), requestedFrameLength: 9.5,
     selectedEnergyIntent: inputs.trainingFocus, selectedDetailedTemplateRef: null,
     journalSource: { kind: "NO_USABLE_JOURNAL" }, selectionAuthority: "SELF",
@@ -327,7 +332,7 @@ function makeProgram(settings: Settings, window: GoalProgramWindow, gate: Safety
   const inputs = settingsInputs(settings)
   const frames: GoalTrainingProgramFrame[] = []
   for (const cycle of [1, 2, 3] as const) {
-    const request = requestFor(window, cycle, inputs, gate)
+    const request = requestFor(window, cycle, inputs, gate, layout)
     const candidates = frameCandidates(request, cycle, checkSafety, settings, layout)
     if (!candidates) return null
     const candidate = candidates.find(item => item.kind === inputs.candidateKind)!

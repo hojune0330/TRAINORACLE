@@ -63,6 +63,22 @@ export function threeQualityDays(
   return null
 }
 
+/** Hard days of a frame that ends on race day. None falls later than `latestMainDay`;
+ * a second one moves forward if it can keep its distance, and is left out if not. */
+export function qualityDaysBeforeRace(
+  days: readonly number[],
+  availableDays: readonly number[],
+  latestMainDay: number,
+  earliestMainDay = 1,
+): readonly number[] {
+  const kept = days.filter(day => day <= latestMainDay)
+  if (kept.length === days.length) return days
+  const allowed = availableDays.filter(day => day <= latestMainDay && day >= earliestMainDay)
+  const last = kept.at(-1)
+  const moved = last === undefined ? allowed.at(-1) : allowed.filter(day => day - last >= MAIN_SPACING_DAYS).at(-1)
+  return Object.freeze(moved === undefined ? kept : [...kept, moved])
+}
+
 /** Keep the previous layout while it leaves enough room before the next plan.
  * Otherwise split the frame as evenly as the available dates allow. A third hard
  * day comes only with `thirdMainDay`, and one is left out when two cannot keep their distance. `earliestMainDay` is the first day far enough

@@ -1,10 +1,12 @@
 import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react"
-import { ChevronDown, ChevronLeft, ChevronRight, CircleHelp } from "lucide-react"
+import { Check, ChevronDown, ChevronLeft, ChevronRight, CircleHelp } from "lucide-react"
 import { isValidIsoDate, isoShift, isoToDate } from "../domain/dates"
 import { projectJournalMonthCalendar } from "../domain/journal-calendar"
 import "./MonthCalendar.css"
 import { useCalendarMotion } from "../hooks/useCalendarMotion"
 import { CalendarRoleIcon } from "./CalendarTrainingMark"
+import { WorkoutSign } from "./WorkoutPicture"
+import type { WorkoutShape } from "../domain/workout-shape"
 
 const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"] as const
 const PLAN_LEGEND = [
@@ -13,14 +15,12 @@ const PLAN_LEGEND = [
   ['race', '경기', '경기 전 기록 또는 결과'], ['neural', '플라이오', '점프·반동을 쓰는 운동'],
 ] as const
 const JOURNAL_LEGEND = [
-  ['base', '기본', '기록에서 직접 고른 기초 지구력 운동'], ['recovery', '회복', '기록에서 직접 고른 회복 운동'],
-  ['unknown', 'LT · VO₂ · GLY · ATP-PC · MIX', '기록에서 직접 고른 훈련 종류를 표시해요.'],
-  ['unknown', '훈련', '직접 고른 종류를 확인할 수 없는 훈련 기록'],
-  ['off', '휴식 기록', '쉬었다고 남긴 기록'], ['unknown', '건너뜀', '건너뛰었다고 남긴 기록'],
-  ['race', '경기 전 · 경기 결과', '경기 전 기록과 실제 결과를 구별해요.'],
-  ['neural', '플라이오', '점프·반동 운동을 직접 고른 기록'],
-  ['journal', '컨디션·메모', '몸 상태나 메모를 남긴 기록'],
+  ['race', '경기'], ['base', '기본 운동'], ['recovery', '회복 운동'], ['neural', '플라이오'],
+  ['off', '휴식'], ['journal', '컨디션과 메모'], ['unknown', '그 밖의 훈련'],
 ] as const
+const blocks = (...bars: readonly (readonly [seconds: number, effort: number])[]): WorkoutShape => ({
+  bars: bars.map(([seconds, effort]) => ({ part: "work", seconds, effort })), amount: null, breaks: [], warmup: null, cooldown: null, complete: true })
+const LOW_HIGH = [blocks([1, 3]), blocks([1, 9])], SHORT_LONG = [blocks([1, 5]), blocks([1, 5])]
 
 export function calendarDayLabel(date: string): string {
   const day = isoToDate(date)
@@ -49,6 +49,8 @@ type Props = {
   readonly highlightedRange?: { readonly start: string; readonly end: string }
   readonly trainingColors?: boolean
   readonly legendContext?: "plan" | "journal"
+  /** The days hold workout pictures, so the key explains height and width instead of role colours. */
+  readonly pictures?: boolean
   readonly category?: "training" | "journal"
   /** Archive reading surface only; training calendars retain their current layout. */
   readonly presentation?: "standard" | "journal-archive"
@@ -58,7 +60,7 @@ type Props = {
 }
 
 export function MonthCalendar({ month, today, selectedDate, onMonthChange, onSelectDate, onToday, dayDescription, renderDay,
-  renderDayAdornment, dayAdornmentDescription, highlightedRange, trainingColors = false, legendContext = "plan", category = "training", presentation = "standard", summary, compact = false }: Props) {
+  renderDayAdornment, dayAdornmentDescription, highlightedRange, trainingColors = false, legendContext = "plan", pictures = legendContext === "journal", category = "training", presentation = "standard", summary, compact = false }: Props) {
   const headingId = useId()
   const jumpId = useId()
   const monthTrigger = useRef<HTMLButtonElement>(null)
@@ -222,14 +224,24 @@ export function MonthCalendar({ month, today, selectedDate, onMonthChange, onSel
     </table>
     </div>
     {trainingColors && <details className="calendar-color-guide">
-      <summary><CircleHelp size={16} aria-hidden="true" />색 안내<ChevronDown size={16} aria-hidden="true" /></summary>
-      <ul aria-label="달력 색상 범례" data-context={legendContext}>
-        {(legendContext === "journal" ? JOURNAL_LEGEND : PLAN_LEGEND).map(([tone, label, description]) =>
+      <summary><CircleHelp size={16} aria-hidden="true" />{pictures ? "보는 법" : "색 안내"}<ChevronDown size={16} aria-hidden="true" /></summary>
+      {pictures && <ul aria-label="그림 읽는 법" data-context={legendContext}>
+        <li><span className="calendar-color-guide__blocks" aria-hidden="true">{LOW_HIGH.map((shape, index) => <WorkoutSign key={index} shape={shape} />)}</span>
+          <span><strong>높을수록 힘든 훈련</strong><small>힘든 정도 1~10</small></span></li>
+        {legendContext === "plan" && <>
+          <li><span className="calendar-color-guide__blocks" data-width="" aria-hidden="true">{SHORT_LONG.map((shape, index) => <WorkoutSign key={index} shape={shape} />)}</span>
+            <span><strong>넓을수록 긴 훈련</strong></span></li>
+          <li><span className="calendar-color-guide__blocks" aria-hidden="true"><Check size={20} /></span><span><strong>일지를 남긴 날</strong></span></li>
+        </>}
+        {legendContext === "journal" && JOURNAL_LEGEND.map(([tone, label]) =>
+          <li key={label}><span className="calendar-color-guide__swatch" data-tone={tone} aria-hidden="true"><CalendarRoleIcon tone={tone} /></span><span><strong>{label}</strong></span></li>)}
+      </ul>}
+      {!pictures && <ul aria-label="달력 색상 범례" data-context={legendContext}>
+        {PLAN_LEGEND.map(([tone, label, description]) =>
           <li key={label}><span className="calendar-color-guide__swatch" data-tone={tone} aria-hidden="true"><CalendarRoleIcon tone={tone} /></span><span><strong>{label}</strong><small>{description}</small></span></li>)}
-      </ul>
-      {legendContext === "journal" ? <p>종류는 기록에 직접 남긴 값으로 표시해요. ‘플라이오 포함’은 기존 종류의 색을 유지해요. 같은 시간대·종류의 반복 표시는 묶으며, ‘기록 2개’는 일지 개수예요.</p>
-        : <p>색은 훈련의 역할을 나타내요. 주요 훈련이 모두 고강도인 것은 아니며, 플라이오도 부담이 클 수 있어요.</p>}
-      <p>기록에 없는 분류는 추측하지 않아요. 빈 칸은 휴식이나 회복을 뜻하지 않아요.</p>
+      </ul>}
+      {!pictures && <p>색은 훈련의 역할을 나타내요. 주요 훈련이 모두 고강도인 것은 아니며, 플라이오도 부담이 클 수 있어요.</p>}
+      <p>빈 칸은 쉰 날이 아니라 아무것도 남기지 않은 날이에요.</p>
       <label className="calendar-motion-choice"><input type="checkbox" checked={motion.chosen} onChange={event => motion.setReduced(event.target.checked)} />달력 움직임 줄이기</label>
     </details>}
   </section>

@@ -27,8 +27,10 @@ function routeProjection(samples: readonly ActivityDetailSample[]) {
     segment.push(point); previous = sample
   }
   if (segment.length) segments.push(segment)
-  const span = Math.max(maxLon - minLon, maxLat - minLat)
-  const x = (longitude: number) => span === 0 ? 180 : 180 + (longitude - (minLon + maxLon) / 2) / span * 320
+  // A degree of longitude is shorter than one of latitude; without this a round track looks wide.
+  const narrow = Math.cos((minLat + maxLat) / 2 * Math.PI / 180)
+  const span = Math.max((maxLon - minLon) * narrow, maxLat - minLat)
+  const x = (longitude: number) => span === 0 ? 180 : 180 + (longitude - (minLon + maxLon) / 2) * narrow / span * 320
   const y = (latitude: number) => span === 0 ? 180 : 180 - (latitude - (minLat + maxLat) / 2) / span * 320
   let displayed = 0
   const path = segments.map(values => {

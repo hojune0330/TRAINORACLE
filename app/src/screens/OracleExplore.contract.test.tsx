@@ -18,7 +18,7 @@ afterEach(() => {
 const routes = [
   { id: "level", title: "내 경기 기록 비교", question: "지난 경기 기록과 얼마나 달라졌을까?", next: "focus", action: "records" },
   { id: "focus", title: "계획과 실제 강도", question: "계획보다 더 힘들게 느껴진 훈련은?", next: "priority", action: "journal" },
-  { id: "compare", title: "월별 훈련 거리 비교", question: "최근 두 달, 한 번에 달린 거리는?", next: "change", action: "journal" },
+  { id: "compare", title: "훈련 한 번 거리 비교", question: "최근 두 달, 한 번에 달린 거리는?", next: "change", action: "journal" },
   { id: "mix", title: "훈련 구성", question: "최근에는 어떤 훈련을 많이 했을까?", next: "compare", action: "trends" },
   { id: "priority", title: "다음 훈련 검토", question: "다음 훈련 전에 무엇을 확인할까?", next: "mix", action: "plan" },
   { id: "change", title: "월별 기록 비교", question: "최근 두 달에 남긴 기록은 어떻게 달랐을까?", next: "level", action: "trends" },
@@ -278,11 +278,11 @@ describe("Oracle exploration examples", () => {
   })
 
   it.each([
-    { id: "level", labels: ["2026-07-26", "2026-09-13"], values: ["47분 6초", "46분 45초"], widths: [100, 2805 / 2826 * 100] },
-    { id: "focus", labels: ["2026-09-22 · AM", "2026-09-24 · AM", "2026-09-27 · AM", "2026-09-30 · AM"], values: ["실제 4/10 · 계획 2~4", "실제 4/10 · 계획 2~4", "실제 5/10 · 계획 2~4", "실제 4/10 · 계획 2~4"], widths: [80, 80, 100, 80] },
+    { id: "level", labels: ["2026-07-26", "2026-09-13"], values: ["47분 6초", "46분 45초"], widths: [] },
+    { id: "focus", labels: ["2026-09-22 · AM", "2026-09-24 · AM", "2026-09-27 · AM", "2026-09-30 · AM"], values: ["실제 4/10 · 계획 2~4", "실제 4/10 · 계획 2~4", "실제 5/10 · 계획 2~4", "실제 4/10 · 계획 2~4"], widths: [40, 40, 50, 40] },
     { id: "compare", labels: ["2026-08", "2026-09"], values: ["7 km", "5 km"], widths: [100, 5 / 7 * 100] },
     { id: "mix", labels: ["REC 회복 운동", "BASE 기초 지구력", "LT 지속 페이스", "VO₂ 강한 유산소 반복", "MIX 여러 강도 조합"], values: ["4회", "9회", "1회", "1회", "1회"], widths: [4 / 9 * 100, 100, 1 / 9 * 100, 1 / 9 * 100, 1 / 9 * 100] },
-    { id: "change", labels: ["2026-08", "2026-09"], values: ["4.5", "4"], widths: [100, 4 / 4.5 * 100] },
+    { id: "change", labels: ["2026-08", "2026-09"], values: ["4.5/10", "4/10"], widths: [45, 40] },
   ] as const)("$id exposes the full chart data, proportional bars and matching accessible table", ({ id, labels, values, widths }) => {
     const topic = catalog.getOracleTopic(id)
     const example = demoScenario.buildOracleDemoTopicResult(id)

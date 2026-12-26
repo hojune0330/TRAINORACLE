@@ -1,9 +1,9 @@
 import { useLayoutEffect, useMemo, useRef } from "react"
 import { ChevronDown, Shapes } from "lucide-react"
-import type { PlanGenerationSuccess } from "@impl/plan-generator/types"
+import type { PlanGenerationSuccess, PlanSession } from "@impl/plan-generator/types"
 import { WorkoutTiles } from "../../components/WorkoutTiles"
-import { availableCoachMethods, coachMethods, methodExample, shortAlternatives, type CoachMethod, type CoachMethodPreview } from "../../domain/coach-method"
-import { catalogPicture } from "../../domain/workout-shape"
+import { availableCoachMethods, coachMethods, methodExample, planMethod, shortAlternatives, type CoachMethod, type CoachMethodPreview } from "../../domain/coach-method"
+import { catalogPicture, sessionPicture } from "../../domain/workout-shape"
 import { explainScheduleProblem } from "../../domain/coach-plan-fit"
 import { notationTime } from "../../domain/workout-notation"
 import type { PlanBetaIntake } from "../../domain/plan-beta-schema"
@@ -13,7 +13,9 @@ export type CoachChoice = {
   onChoose: (method: CoachMethod, displayed?: PlanGenerationSuccess["candidates"][number]) => void
 }
 
-export function MethodMenu({ value, onChoose, disabled, profile }: {
+export function MethodMenu({ value, onChoose, disabled, profile, current }: {
+  /** The session of the plan on screen that already follows `value`. */
+  current?: PlanSession | undefined
   profile: Parameters<typeof availableCoachMethods>[0]
   value?: CoachMethod | undefined
   onChoose: CoachChoice["onChoose"]
@@ -24,29 +26,31 @@ export function MethodMenu({ value, onChoose, disabled, profile }: {
     const runner = { ...(eventDistanceM !== undefined && { eventDistanceM }), ...(experienceBand !== undefined && { experienceBand }) }
     return availableCoachMethods(runner).map(key => {
       const example = methodExample(key, runner)
-      return { value: key, name: coachMethods[key].label, shape: example && catalogPicture(example)?.shape }
+      return { value: key, name: coachMethods[key].label, shape: (current && key === value && sessionPicture(current)?.shape) || (example && catalogPicture(example)?.shape) }
     })
-  }, [eventDistanceM, experienceBand])
+  }, [eventDistanceM, experienceBand, current, value])
   return <details className="coach-disclosure coach-method__menu">
     <summary><Shapes size={17} aria-hidden="true" /><span>훈련 방식 고르기</span><ChevronDown size={17} aria-hidden="true" /></summary>
     <WorkoutTiles label="원하는 훈련 방식" tiles={tiles} value={value} disabled={disabled} onChoose={key => onChoose(key as CoachMethod)} />
   </details>
 }
 
-export function CoachMethodChoice({ choice, intake, conflict, disabled }: {
+export function CoachMethodChoice({ choice, intake, sessions, conflict, disabled }: {
+  sessions: readonly PlanSession[]
   choice: CoachChoice
   intake: PlanBetaIntake
   conflict: boolean
   disabled: boolean
 }) {
   const alternatives = conflict ? shortAlternatives(intake) : []
+  const now = planMethod(sessions, intake.trainingFocus)
   return <div className="coach-method">
     {alternatives.includes("EASY") &&
       <button type="button" className="plan-text-action" disabled={disabled}
         onClick={() => choice.onChoose("EASY")}>대신 이지런 보기</button>}
     {alternatives.includes("WALK") && <button type="button" className="plan-text-action" disabled={disabled}
       onClick={() => choice.onChoose("WALK")}>걷는 계획 보기</button>}
-    <MethodMenu profile={intake} value={choice.method} onChoose={choice.onChoose} disabled={disabled} />
+    <MethodMenu profile={intake} value={choice.method ?? now?.method} current={now?.session} onChoose={choice.onChoose} disabled={disabled} />
   </div>
 }
 

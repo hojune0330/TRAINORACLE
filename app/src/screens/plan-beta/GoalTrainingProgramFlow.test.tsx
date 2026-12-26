@@ -362,7 +362,7 @@ describe("GoalTrainingProgramFlow", () => {
     await user.click(screen.getByRole("button", { name: "달리기를 막 시작했어요" }))
     await user.click(screen.getByRole("button", { name: /시간 기준으로 훈련/u }))
     const deadline = screen.getByText(/^대회 11\/15 /u)
-    expect(deadline).toHaveTextContent("대회 전 훈련량은 자동으로 줄이지 않아요.")
+    expect(deadline).toHaveTextContent("강한 훈련은 대회 3일 전까지만 넣어요. 훈련량은 자동으로 줄이지 않아요.")
     expect(deadline).toBeVisible()
     expect(mocks.save).not.toHaveBeenCalled()
   })

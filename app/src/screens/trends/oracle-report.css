@@ -74,6 +74,8 @@
 }
 .oracle-report__track { display: block; height: 12px; background: var(--surface-2); border-radius: var(--r-action); overflow: hidden; }
 .oracle-report__track > span { display: block; height: 100%; background: var(--brand); border-radius: inherit; }
+.oracle-report__track > span[data-place] { width: 14px; border-radius: 50%; }
+.oracle-report__track:has(> span[data-place]) { height: 14px; }
 .oracle-report__bar-row[data-selected="true"] .oracle-report__track { background: var(--surface); }
 .oracle-report__bar-row[data-selected="true"] .oracle-report__track > span { background: var(--category-oracle); }
 .oracle-report__bar-row .oracle-report__track[data-missing] { height: 0; border-bottom: 2px dashed var(--line-2); background: none; }

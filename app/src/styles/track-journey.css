@@ -236,6 +236,9 @@
   .app-shell .quick-log__course .quick-log__stage section > p:first-child { margin-top: 0; }
   .app-shell .quick-log__course .quick-log__safety-actions button { min-height: 52px; font-weight: 690; }
   .app-shell .quick-log__course > .task-flow__actions .quick-log__primary { flex: 1 1 100%; min-height: 52px; }
+  @media (max-height: 480px) {
+    .app-shell .quick-log__course > .task-flow__actions:has(.quick-log__primary) { position: sticky; bottom: 0; z-index: 2; margin: 0; padding-block: 6px; background: var(--surface); }
+  }
   .app-shell .quick-log__course .quick-log__extras {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(8em, 100%), 1fr));

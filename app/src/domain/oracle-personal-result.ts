@@ -16,6 +16,8 @@ export type OraclePersonalResultRow = {
   readonly label: string
   readonly value: number
   readonly valueLabel: string
+  /** What the plan asked for, on the same scale as the value. */
+  readonly goal?: { readonly minimum: number; readonly maximum: number }
 }
 
 export type OraclePersonalResult = {
@@ -280,6 +282,7 @@ function planResult(
       valueLabel: pain || !include(row) || row.plannedRpe === null
         ? `내 점수 ${row.actualRpe}/10`
         : `실제 ${row.actualRpe}/10 · 계획 ${row.plannedRpe.minimum}~${row.plannedRpe.maximum}`,
+      ...(!pain && include(row) && row.plannedRpe !== null && { goal: { minimum: row.plannedRpe.minimum, maximum: row.plannedRpe.maximum } }),
     }))
   const status = pain || response.historyReadIncomplete || decision?.action === "HOLD" || decision?.action === "CHECK" ? "partial"
     : response.signal === "NO_LINKED_RESULTS" ? "missing"
@@ -394,7 +397,7 @@ function trendResult(
   const rows = data.map((bucket) => ({
     label: bucket.label,
     value: bucket.median,
-    valueLabel: `${bucket.median}${unit === "km" ? " km" : ""}`,
+    valueLabel: `${bucket.median}${unit === "km" ? " km" : "/10"}`,
   }))
   const status = data.length < 2 ? "partial" : "ready"
   const notices = [
@@ -406,8 +409,8 @@ function trendResult(
     status,
     headline: metric === "RPE"
       ? isTwoMonth ? "최근 두 달 힘든 정도를 비교했어요" : "최근 월별 힘든 정도를 확인했어요"
-      : isTwoMonth ? "최근 두 달 월별 거리 기록을 비교했어요" : "최근 월별 거리 기록을 확인했어요",
-    summary: metric === "RPE" ? "월별 훈련 한 번의 중간 힘든 정도예요." : "월별 훈련 한 번의 중간 거리예요.",
+      : isTwoMonth ? "두 달의 훈련 한 번 거리를 비교했어요" : "달마다 훈련 한 번에 달린 거리예요",
+    summary: metric === "RPE" ? "달마다 훈련 한 번의 중간 힘든 정도예요." : "한 번 달린 거리의 중간값이에요. 한 달을 더한 거리가 아니에요.",
     source: `월별 훈련 기록 · ${data.reduce((sum, bucket) => sum + bucket.n, 0)}개 기록 · ${data[0]?.label}~${data[data.length - 1]?.label}`,
     rows,
     unit,

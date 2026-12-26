@@ -11,7 +11,7 @@ import { AppHeading } from "../../components/AppHeading"
 import { ContextualIllustration } from "../../components/ContextualIllustration"
 import { AccessibleTrendTable } from "./AccessibleTrendTable"
 import { MetricSelectorSheet } from "./MonthlyTrendSection"
-import { formatTrendValue, monthText, trendChartCeiling, TREND_METRIC_OPTIONS, type DisplayTrendMetric } from "./trend-display"
+import { formatTrendValue, monthText, pacePosition, trendChartCeiling, TREND_METRIC_OPTIONS, type DisplayTrendMetric } from "./trend-display"
 import "./oracle-report.css"
 import "./oracle-entry.css"
 
@@ -121,6 +121,8 @@ export function OracleReport({ report, view, selection, onSelectionChange, readS
   const hasChartData = chartRows.some(row => row.value !== null)
   const chartValues = chartRows.flatMap(row => row.value === null ? [] : [row.value])
   const max = monthly ? trendChartCeiling(selection.metric, chartValues) : Math.max(1, ...chartValues)
+  const asPlace = monthly && selection.metric === "SECONDS_PER_KM"
+  const percent = (value: number) => asPlace ? pacePosition(value, chartValues) : value / max * 100
   const completedDistanceMonths = distanceMonths.filter(month => !month.partialMonth)
   const topDistance = [...(completedDistanceMonths.length > 0 ? completedDistanceMonths : distanceMonths)].sort((a, b) => (b.distance.totalKm ?? 0) - (a.distance.totalKm ?? 0))[0]
   const factMetrics = ['RPE', 'MOOD', 'PAIN_MAX'] as const
@@ -214,7 +216,7 @@ export function OracleReport({ report, view, selection, onSelectionChange, readS
       <div className="report-graph__overview" role="img" aria-label={`${sourceLabel}. ${chartTitle}. ${chartRows.map(row => `${row.label} ${row.text}`).join('. ')}`}>
         {chartRows.map(row => <span key={row.key} data-missing={row.value === null || undefined}
           data-selected={row.key === (mix ? selectedPurpose?.key : selection.selectedMonth) || undefined} aria-hidden="true"
-          style={row.value === null ? undefined : { height: `${row.value / max * 100}%` }} />)}
+          style={row.value === null ? undefined : { height: `${percent(row.value)}%` }} />)}
       </div>
     </div>
     <p className="sr-only" id={monthSelectionLabelId}>{mix ? "기록을 볼 훈련" : "근거를 볼 월"}</p>
@@ -226,7 +228,7 @@ export function OracleReport({ report, view, selection, onSelectionChange, readS
         const content = <>
           <span>{row.label}</span>
           <span aria-hidden="true" className="oracle-report__track" data-missing={row.value === null || undefined}>
-            {row.value !== null && <span style={{ width: `${row.value / max * 100}%` }} />}
+            {row.value !== null && <span data-place={asPlace || undefined} style={asPlace ? { marginInlineStart: `calc(${percent(row.value)}% - 7px)` } : { width: `${percent(row.value)}%` }} />}
           </span>
           <strong id={valueId}>{row.text}</strong>
         </>
@@ -332,7 +334,7 @@ export function OracleReport({ report, view, selection, onSelectionChange, readS
       {monthly && <div className="oracle-report__metric">
         <button ref={selectorRef} type="button" aria-label={`지표 선택: ${metricName}`} aria-haspopup="dialog"
           aria-expanded={selectorOpen} onClick={() => setSelectorOpen(true)}>{metricName}<ChevronDown size={18} aria-hidden="true" /></button>
-        <span>{selection.metric === "DISTANCE_KM" ? "운동 1회 거리 · 월 합계와 달라요" : selection.metric === "SECONDS_PER_KM" ? "1km에 걸린 시간이에요" : "내가 남긴 점수예요 (5점 만점)"}</span>
+        <span>{selection.metric === "DISTANCE_KM" ? "운동 1회 거리 · 월 합계와 달라요" : selection.metric === "SECONDS_PER_KM" ? "오른쪽일수록 빨라요" : "내가 남긴 점수예요 (5점 만점)"}</span>
       </div>}
       {mix && !confirmedEmpty && report.energy.includedSourceCount > 0 && <p className="oracle-report__source-note">직접 고른 종류가 있는 {report.energy.includedSourceCount}개 기록 기준 · 분류 미확인 {report.unknownPurposeCount}개 기록</p>}
       {!chartFirst && chart}

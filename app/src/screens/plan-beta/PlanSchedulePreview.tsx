@@ -109,7 +109,8 @@ function prescriptionCalendarCellAmount(session: PlanSession): string {
   const range = (minimum: number, maximum: number) => minimum === maximum ? `${minimum}분` : `${minimum}분\n~${maximum}분`
   if (prescription.kind === "REST") return "훈련 없음"
   const amount = sessionPicture(session)?.shape.amount
-  if (amount) return amount.replace("씩 ", "씩\n")
+  // A day on the narrowest phone is 43px wide: "200m씩" does not fit, "200m" over "×10" does.
+  if (amount) return amount.replace(/^(\S+)씩 (\d+)회$/u, "$1\n×$2").replace("씩 ", "씩\n")
   if (prescription.kind === "RPE_TIME_RANGE") {
     if (!prescription.catalogWorkout) return range(prescription.durationMinutes.minimum, prescription.durationMinutes.maximum)
     const calculation = resolveCatalogBinding(prescription.catalogWorkout)
@@ -631,8 +632,8 @@ export function PlanSchedulePreview({
               aria-pressed={index === activeDayIndex}
               aria-current={date === today ? "date" : undefined}
               onClick={() => moveToDay(index)}>
-              <span>{date.endsWith("-01") ? `${isoToDate(date).getMonth() + 1}월` : WEEKDAYS[isoToDate(date).getDay()]?.slice(0, 1)}</span>
-              <strong>{isoToDate(date).getDate()}</strong>
+              <span>{WEEKDAYS[isoToDate(date).getDay()]?.slice(0, 1)}</span>
+              <strong>{date.endsWith("-01") && `${isoToDate(date).getMonth() + 1}/`}{isoToDate(date).getDate()}</strong>
               <DayRoles day={item} id={roleId} longest={longest} />
             </button>
           })}
@@ -1011,7 +1012,7 @@ function PlanTrainingFlow({
         setMonth(days[0]!.date.slice(0, 7))
         onToday?.(days[0]!.date)
       }}>계획 시작일로</button>}
-      {showCalendar && <MonthCalendar trainingColors month={month} today={today} selectedDate={selectedDate}
+      {showCalendar && <MonthCalendar trainingColors pictures month={month} today={today} selectedDate={selectedDate}
         highlightedRange={days.length ? { start: days[0]!.date, end: days.at(-1)!.date } : undefined}
         onMonthChange={setMonth} onSelectDate={onSelectDate} onToday={onToday}
         dayDescription={date => {

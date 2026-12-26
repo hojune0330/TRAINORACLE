@@ -42,7 +42,7 @@ export function GoalProgramPreviewOverview({ source, disabled = false, onEditSch
       <p>{scheduleOrigin === "DEFAULT" ? "3일은 훈련일 기본값이에요. 개인에게 필요한 횟수를 계산한 값은 아니에요." : scheduleOrigin === "USER" ? "훈련할 날 수는 직접 선택한 값이에요." : "훈련일이 직접 선택인지 기본값인지는 확인할 수 없어요."}</p>
       <p>10km {source.goalMinutes}분은 입력한 목표예요. 지금 실력을 계산한 값은 아니에요.</p>
     </details>
-    {source.window.deadline && <p className="goal-preview__deadline">대회 {dayLabel(source.window.deadline)}. 대회 전 훈련량은 자동으로 줄이지 않아요.</p>}
+    {source.window.deadline && <p className="goal-preview__deadline">대회 {dayLabel(source.window.deadline)}. 강한 훈련은 대회 3일 전까지만 넣어요. 훈련량은 자동으로 줄이지 않아요.</p>}
   </section>
 }
 

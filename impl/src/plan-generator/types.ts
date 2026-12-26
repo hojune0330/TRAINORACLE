@@ -195,6 +195,8 @@ export type PlanProfile = {
   readonly thirdMainDay?: true
   /** First day far enough from the last hard day of the plan before this one. */
   readonly earliestMainDay?: number
+  /** Last day a hard session may take when this frame ends on race day. */
+  readonly latestMainDay?: number
   readonly eventGroup: PlanEventGroup
   readonly eventDistanceM: SupportedPlanEventDistanceM
   readonly experienceBand: ExperienceBand

@@ -3,6 +3,7 @@ import { AppHeading } from "../components/AppHeading"
 import { InfoDisclosure } from "../components/InfoDisclosure"
 import { AccessibleTrendTable } from "./trends/AccessibleTrendTable"
 import type { OraclePersonalResult } from "../domain/oracle-personal-result"
+import { effortPercent, oracleBarPercent } from "./oracle-bar-scale"
 import "./oracle-personal-result.css"
 
 export type OraclePersonalResultProps = {
@@ -14,7 +15,7 @@ export type OraclePersonalResultProps = {
 export function OraclePersonalResult({ result, onAction, onShowExample }: OraclePersonalResultProps) {
   const headlineId = "oracle-personal-result-headline"
   const rows = result.rows
-  const maxValue = Math.max(...rows.map(row => row.value), 0)
+  const barPercent = oracleBarPercent(result.unit, rows.map(row => row.value))
   const chartLabel = `${result.headline}. ${result.source}. 단위 ${result.unit}. ${rows.length > 0
     ? rows.map(row => `${row.label} ${row.valueLabel}`).join(". ")
     : "표시할 행이 없습니다."}`
@@ -32,11 +33,12 @@ export function OraclePersonalResult({ result, onAction, onShowExample }: Oracle
     {rows.length > 0 ? <div className="oracle-personal-result__data">
       <div className="oracle-personal-result__chart" role="img" aria-label={chartLabel}>
         <div className="oracle-personal-result__bars" aria-hidden="true">
-          {rows.map(row => <div key={row.label} className="oracle-personal-result__bar-row">
+          {rows.map(row => <div key={row.label} className="oracle-personal-result__bar-row" data-plain={barPercent === null || undefined}>
             <span className="oracle-personal-result__bar-label">{row.label}</span>
-            <div className="oracle-personal-result__bar-track">
-              <span className="oracle-personal-result__bar" style={{ width: `${maxValue > 0 ? row.value / maxValue * 100 : 0}%` }} />
-            </div>
+            {barPercent && <div className="oracle-personal-result__bar-track">
+              <span className="oracle-personal-result__bar" style={{ width: `${barPercent(row.value)}%` }} />
+              {row.goal && <span className="oracle-personal-result__goal" style={{ left: `${effortPercent(row.goal.minimum)}%`, right: `${100 - effortPercent(row.goal.maximum)}%` }} />}
+            </div>}
             <strong className="oracle-personal-result__bar-value">{row.valueLabel}</strong>
           </div>)}
         </div>

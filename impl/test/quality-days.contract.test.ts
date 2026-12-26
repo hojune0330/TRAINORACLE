@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { MAIN_SPACING_DAYS, plannedQualityDays, previousQualityDays, threeQualityDays } from "../src/plan-generator/quality-days"
+import { MAIN_SPACING_DAYS, plannedQualityDays, qualityDaysBeforeRace, previousQualityDays, threeQualityDays } from "../src/plan-generator/quality-days"
 
 const FRAMES = [7, 9, 9.5, 10] as const
 const everyDay = (length: number) => Array.from({ length }, (_, index) => index + 1)
@@ -115,5 +115,19 @@ describe("a third hard day", () => {
   it("waits for the last hard day of the plan before", () => {
     expect(threeQualityDays(everyDay(9), "EXPERIENCED", "LT_INTENT", 9, 3)).toEqual([3, 6, 9])
     expect(threeQualityDays(everyDay(9), "EXPERIENCED", "LT_INTENT", 9, 4)).toBeNull()
+  })
+})
+
+describe("a frame that ends on race day", () => {
+  it.each([
+    [[4, 10], [1, 4, 7, 10], [4, 7]],
+    [[3, 9], [1, 3, 5, 7, 9], [3, 7]],
+    [[3, 8], [1, 3, 5, 6, 8, 10], [3, 6]],
+    [[5], [1, 5, 9], [5]],
+    [[5, 9], [1, 5, 9], [5]],
+    [[9], [1, 9], [1]],
+    [[9], [8, 9], []],
+  ])("moves or drops %j on %j", (days, available, expected) => {
+    expect(qualityDaysBeforeRace(days, available, 7)).toEqual(expected)
   })
 })
