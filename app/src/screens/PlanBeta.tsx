@@ -1344,7 +1344,7 @@ function LegacyPlanBeta({
       !generatedIntake.selectedDetailedTemplateRef && !generatedIntake.firstQualityOnly && prescriptionBinding.kind === "fallback" &&
       (!selectedRecordId || prescriptionBinding.code === "PACE_TARGET_FALLBACK_NO_EXPLICIT_TEMPLATE") &&
       !detailedSessionTarget && !Object.keys(candidateSessionTargets).length
-    const changePlan = (next: PlanGenerationSuccess, longRunOnly: boolean) => {
+    const changePlan = (next: PlanGenerationSuccess, longRunOnly: boolean, easyOnly = false) => {
       if (selectionWrite.current) return
       if (cycleDraft) {
         const edited = confirmCycleEdit(cycleDraft, generated, next, generatedIntake)
@@ -1358,7 +1358,7 @@ function LegacyPlanBeta({
         setCandidateKindSelection({ pairId: next.pairId, kind: candidateKindSelection.kind })
       setInitialConfirmed(null); setRetrySelection(null); setErrorCode(null)
       // The main work is unchanged, so what the last plan showed still holds.
-      if (!longRunOnly) setCycleSummary(null)
+      if (!longRunOnly && !easyOnly) setCycleSummary(null)
       setGenerated(next)
     }
     const allowMethod = allowFreshEdit && generatedIntake.secondSessionMode === "SINGLE_SESSION_ONLY"
@@ -1483,6 +1483,7 @@ function LegacyPlanBeta({
           loadChoice={allowLoad ? {
             earliestLongRun: earliestLongRun ?? 1,
             onLongRunChange: next => changePlan(next, true),
+            onWeekChange: next => changePlan(next, false, true),
             ...(untouched && thirdMainDays(generatedIntake) ? { thirdMain, onMainCountChange: change => {
               if (selectionWrite.current || !localAccountScopeIsCurrent(draftAccountScope)) return
               const { thirdMainDay: _wish, ...rest } = generatedIntake

@@ -1,4 +1,9 @@
 .plan-load:focus:not(:focus-visible) { outline: none; }
+.plan-load__minutes, .plan-load__minutes label { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.plan-load__minutes { justify-content: space-between; }
+.plan-load__minutes input { max-width: 82px; min-height: var(--app-touch-min); padding-inline: 8px; background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; font: 650 17px/1.4 var(--sans); text-align: right; }
+.plan-load__minutes button { width: auto; min-width: 56px; min-height: var(--app-touch-min); }
+.plan-load [role="status"] { color: var(--ink-2); font: 500 15px/1.6 var(--sans); font-variant-numeric: tabular-nums; }
 .plan-load { display: grid; gap: 14px; min-width: 0; padding-block: 4px 18px; }
 .plan-load__row { display: grid; grid-template-columns: 56px minmax(0, 1fr); align-items: start; gap: 8px; }
 .plan-candidates .plan-load :is(h3, h4, legend) { margin: 0; padding: 0; color: var(--ink); font: 650 16px/1.4 var(--sans); word-break: keep-all; }

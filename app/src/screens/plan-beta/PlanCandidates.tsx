@@ -50,6 +50,7 @@ import { CatalogScheduleReview } from "./CatalogScheduleReview"
 import { CatalogCycleSummary } from "./CatalogCycleSummary"
 import { AlternativeReview, CoachMethodChoice, type CoachChoice } from "./CoachMethodChoice"
 import { PlanLoadChoice, type MainCountChoice } from "./PlanLoadChoice"
+import { WeeklyLoadChoice } from "./WeeklyLoadChoice"
 import { addLongRun, withoutLongRun } from "../../domain/long-run-plan"
 import { isLongRun } from "../../domain/long-run"
 import type { ThirdMainDecision } from "../../domain/third-main"
@@ -171,6 +172,7 @@ export function PlanCandidates({
   readonly loadChoice?: {
     readonly earliestLongRun: number
     readonly onLongRunChange: (next: PlanGenerationSuccess) => void
+    readonly onWeekChange?: (next: PlanGenerationSuccess) => void
     readonly thirdMain?: ThirdMainDecision | undefined
     readonly onMainCountChange?: MainCountChoice["onChange"]
   } | undefined
@@ -377,6 +379,12 @@ export function PlanCandidates({
   const showLoad = !!loadChoice && !instantAdjustment && !saveError && canSelect && canRevise && !dateMismatch
   const earliestLongRun = loadChoice?.earliestLongRun ?? 1
   const longRunDay = visibleDefaultSessions.find(isLongRun)?.day
+  const weekly = showLoad && loadChoice?.onWeekChange && selectedCandidate === generated.candidates[0] &&
+    intake.secondSessionMode === "SINGLE_SESSION_ONLY" && !intake.personalSchedule?.otherTrainingDates &&
+    visibleDefaultSessions.some(s => s.role === "EASY" && s.plannedEnergyIntent === "BASE_INTENT" && !isLongRun(s))
+    ? <WeeklyLoadChoice key={generated.pairId + accountScope} plan={generated} intake={intake}
+        start={startDate} previous={cycleSummary?.weekMinutes}
+        onApply={next => { if (localAccountScopeIsCurrent(accountScope)) loadChoice.onWeekChange?.(next) }} /> : null
   const longRuns = React.useMemo(() => {
     if (!showLoad) return []
     const options = longRunOptions(generated, intake, selectedCandidate.kind, earliestLongRun)
@@ -627,6 +635,7 @@ export function PlanCandidates({
         </details>}{strip}</>}
         periodInSummary
         methodChoice={!instantAdjustment && !saveError && <>
+          {cycleSummary?.weekMinutes && weekly}
           {shorterAction && <button type="button" className="plan-text-action"
             onClick={editSchedule}>운동할 날짜와 시간 바꾸기</button>}
           {coachChoice && <CoachMethodChoice
@@ -636,6 +645,7 @@ export function PlanCandidates({
             disabled={!canRevise || !canReviewConfiguration || !!dateMismatch} />}
         </>}
         choices={<>
+          {!cycleSummary?.weekMinutes && weekly}
           {onReviewSchedule && !scheduleMessage && !instantAdjustment && !saveError &&
             <button type="button" className="plan-text-action" disabled={!canRevise || !canReviewConfiguration}
               onClick={editSchedule}>{intake.personalSchedule?.days.every(d => d.maxMinutes !== undefined)

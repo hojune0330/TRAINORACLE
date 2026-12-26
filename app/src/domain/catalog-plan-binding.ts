@@ -69,6 +69,28 @@ export function replaceCandidateCatalogWorkout(generated: PlanGenerationSuccess,
     base => replaceCandidateCatalogWorkout(base, address, id, params, acceptLongerDuration, scope))
 }
 
+// A and B may use different breaks. Rebind them independently in one edit,
+// without registering an intermediate pair that removes either runner's walks.
+export function shortenEasyPair(plan: PlanGenerationSuccess, address: { day: number; slot: "AM" | "PM" },
+  ids: readonly [string, string]): PlanGenerationSuccess | null {
+  const choices = [ids[0], ids[1]] as const
+  const candidates = plan.candidates.map((candidate, i) => {
+    const source = candidate.sessions.find(s => s.day === address.day && s.slot === address.slot)
+    if (source?.role !== "EASY" || source.plannedEnergyIntent !== "BASE_INTENT" ||
+      source.prescription.kind !== "RPE_TIME_RANGE") return null
+    const binding = source.prescription.catalogWorkout
+    if (!binding || binding.acceptedDurationSeconds || binding.inputs.confirmedRequirements.length) return null
+    if (binding.catalogId === choices[i]) return candidate
+    const replacement = bindCatalogSession(source, choices[i]!, binding.inputs)
+    if (!replacement || replacement.prescription.kind !== "RPE_TIME_RANGE" ||
+       replacement.prescription.durationMinutes.maximum >= source.prescription.durationMinutes.maximum ||
+       replacement.prescription.rpe.minimum > source.prescription.rpe.minimum ||
+       replacement.prescription.rpe.maximum > source.prescription.rpe.maximum) return null
+    return { ...candidate, sessions: candidate.sessions.map(s => s === source ? replacement : s) }
+  })
+  return rebindEdit(plan, address, candidates, base => shortenEasyPair(base, address, choices))
+}
+
 /** Give one easy day the run its own plan already uses on another easy day. The two
  * plans use different runs, so a single workout id cannot restore both. */
 export function restoreCandidateEasyRun(generated: PlanGenerationSuccess, address: { day: number; slot: "AM" | "PM" },

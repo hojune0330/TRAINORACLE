@@ -115,6 +115,7 @@ export type CatalogCycleSuccessorRow = {
   readonly applied: boolean
 }
 export type CatalogCycleSuccessorSummary = {
+  readonly weekMinutes?: number
   readonly decision?: CoachDecision
   readonly status: "MAINTAINED" | "APPLIED" | "REVIEW_REQUIRED" | "INCOMPATIBLE" | "NOT_APPLICABLE"
   readonly reason: string

@@ -442,7 +442,11 @@ export function generatePlanFromDraft(
       plan: next.generated, scope, startDate, intake: intakeKey(result.intake), day: todayISO(evaluatedAt),
       ...(changedEasy ? { shorterThan: predecessor } : {}),
     }),
-    cycleSummary: decision ? { ...summary, decision } : summary }
+    cycleSummary: { ...summary, ...(decision ? { decision } : {}),
+      ...(source.weekMinutes && predecessor.intake.eventDistanceM === result.intake.eventDistanceM &&
+        predecessor.intake.trainingFocus === result.intake.trainingFocus &&
+        predecessor.intake.experienceBand === result.intake.experienceBand &&
+        !calendar?.continuedKey && { weekMinutes: source.weekMinutes }) } }
 }
 
 export function archivedFocusReview(intake: PlanBetaIntake) {
