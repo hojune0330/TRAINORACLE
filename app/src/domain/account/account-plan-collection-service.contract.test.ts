@@ -1,14 +1,16 @@
 import { initializeCanonicalJournalFixture } from "../../test/canonical-journal-fixture"
 import { webcrypto } from "node:crypto"
 import { afterEach, beforeEach, expect, it, vi } from "vitest"
-import type { SupabaseClient } from "@supabase/supabase-js"
+import { createClient, type Session, type SupabaseClient } from "@supabase/supabase-js"
 import { createAccountPlanCollectionClient } from "./account-plan-collection-api"
+import { createConsentCheckedFetch, LOCAL_COLLECTION_SEND_GUARD_HEADER } from "./consent-checked-fetch"
 import { TODAY } from "../prescription-quality-matrix.test-fixtures"
 import { accountPlanPacketFixture } from "./account-plan.test-fixtures"
 import { accountPlanEntry, accountPlanFingerprint, emptyAccountPlanDocument, materializeAccountPlan } from "./account-plan-document-schema"
 import { joinAccountPlanCollection, type AccountPlanSnapshotPart, type AccountPlanProgressPart } from "./account-plan-collection-schema"
 import { createAccountPlanCollectionService, type AccountPlanCollectionServiceInput } from "./account-plan-collection-service"
 import { COLLECTION_OWNER, collectionMemoryBuffers, collectionServer } from "./account-plan-collection.test-support"
+import { forgetStorageConsentRevision, rememberStorageConsentRevision } from "./storage-consent-revision"
 
 beforeEach(async () => { vi.stubGlobal("crypto", webcrypto); localStorage.clear(); await initializeCanonicalJournalFixture(); vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(new Date(TODAY.getTime() + 120_000)) })
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); vi.restoreAllMocks() })
@@ -412,6 +414,7 @@ it("a changed legacy revision conflicts and preserves the staged exact migration
 })
 
 it("selection, progress and archive preserve existing rules and update current only after a receipt", async () => {
+  rememberStorageConsentRevision(COLLECTION_OWNER, 3)
   const { service, server } = setup()
   await service.hydrate()
   expect(await service.mutate(select(), service.snapshot().fingerprint!)).toBe("ACCOUNT")
@@ -423,7 +426,133 @@ it("selection, progress and archive preserve existing rules and update current o
   const id = service.snapshot().currentPlan!.planId
   expect(await service.mutate({ kind: "ARCHIVE", planId: id }, service.snapshot().fingerprint!)).toBe("ACCOUNT")
   expect(service.snapshot().currentPlan).toBeNull()
+  expect(vi.mocked(server.client.stage).mock.calls.map(call => call[2])).toEqual([3, 3, 3, 3])
+  expect(server.commits).toHaveLength(3)
   expect(await service.mutate(select(), service.snapshot().fingerprint!)).toBe("INVALID")
+})
+
+it.each(["withdrawal", "regrant"])("stops staging on consent %s and never upgrades the pending operation", async change => {
+  const doc = await fixture(1)
+  rememberStorageConsentRevision(COLLECTION_OWNER, 3)
+  const { service, server, stores } = setup(collectionServer(doc))
+  expect(await service.hydrate()).toBe(true)
+  const stage = vi.mocked(server.client.stage).getMockImplementation()!
+  vi.mocked(server.client.stage).mockImplementationOnce(async (...args) => {
+    await stage(...args)
+    if (change === "withdrawal") forgetStorageConsentRevision(COLLECTION_OWNER)
+    else rememberStorageConsentRevision(COLLECTION_OWNER, 4)
+  })
+  const next = select(accountPlanPacketFixture(3, new Date(TODAY.getTime() + 1000)))
+  const result = await service.mutate(next, service.snapshot().fingerprint!)
+  expect(server.client.stage).toHaveBeenCalledTimes(1)
+  expect(server.client.commit).not.toHaveBeenCalled()
+  expect(result).toBe("PENDING")
+  expect(service.snapshot().currentPlan?.planId).toBe(doc.data.currentPlanId)
+  const pending = structuredClone([...stores.manifests.rows.values()][0]!.pending)
+  expect(pending).not.toBeNull()
+  service.close()
+
+  rememberStorageConsentRevision(COLLECTION_OWNER, 5)
+  const reopened = setup(server, {}, stores).service
+  expect(await reopened.hydrate()).toBe(false)
+  expect(await reopened.retry(() => true)).toBe("PENDING")
+  expect(server.client.stage).toHaveBeenCalledTimes(1)
+  expect(server.client.commit).not.toHaveBeenCalled()
+  expect(stores.manifests.buffer.ack).not.toHaveBeenCalled()
+  expect([...stores.manifests.rows.values()][0]!.pending).toEqual(pending)
+  expect(reopened.snapshot().currentPlan?.planId).toBe(doc.data.currentPlanId)
+  reopened.close()
+})
+
+it.each(["unchanged", "switch", "aba", "consent"] as const)(
+  "rechecks the last progress part in the assembled SDK consent path: %s", async change => {
+    const doc = await fixture(1), server = collectionServer(doc)
+    const origin = "https://collection-stage.invalid"
+    const token = `x.${btoa(JSON.stringify({ sub: COLLECTION_OWNER }))}.x`
+    let owner = COLLECTION_OWNER, epoch = 0
+    rememberStorageConsentRevision(COLLECTION_OWNER, 3)
+    const consent = { userId: COLLECTION_OWNER, revision: 3, purposeVersion: "2026-10-05",
+      healthStorage: true, journalTextStorage: true, operationsReady: true }
+    // The previous snapshot is already stored. Only the last progress part needs a write.
+    const receiver = vi.fn<typeof fetch>(async (_url, init) => {
+      const body = JSON.parse(String(init?.body))
+      if (body.action !== "stage") throw Error("Unexpected collection request")
+      await server.client.stage(body.ownerId, body.part)
+      return Response.json({ kind: "staged" })
+    })
+    const consentBody = vi.fn(async () => {
+      await tick()
+      if (change === "switch" || change === "aba") {
+        owner = "22222222-2222-4222-8222-222222222222"
+        epoch++
+        if (change === "aba") { owner = COLLECTION_OWNER; epoch++ }
+      } else if (change === "consent") rememberStorageConsentRevision(COLLECTION_OWNER, 4)
+      return consent
+    })
+    const transport = vi.fn<typeof fetch>(async (url, init) => {
+      if (String(url) === origin + "/functions/v1/account-plan-collection") return receiver(url, init)
+      if (String(url) !== origin + "/rest/v1/rpc/get_account_storage_consent") throw Error("Unexpected request")
+      const response = Response.json(consent)
+      vi.spyOn(response, "json").mockImplementation(consentBody)
+      return response
+    })
+    const sdk = createClient(origin, "synthetic-anon", {
+      auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: `progress-${change}` },
+      global: { fetch: createConsentCheckedFetch(origin, transport) },
+    })
+    await sdk.auth.initialize()
+    vi.spyOn(sdk.auth, "getSession").mockResolvedValue({ data: { session: {
+      user: { id: COLLECTION_OWNER }, access_token: token,
+    } as Session }, error: null })
+    const api = createAccountPlanCollectionClient(COLLECTION_OWNER, () => true, { client: async () => sdk, owner: () => owner })
+    const { service, stores } = setup(server, { client: { ...server.client, stage: api.stage },
+      isCurrent: () => owner === COLLECTION_OWNER, epoch: () => epoch })
+    expect(await service.hydrate()).toBe(true)
+    const packet = service.snapshot().currentPlan!.packet!
+    Reflect.set(packet.state, "progress", [{ sessionDay: 1, sessionSlot: "AM", state: "COMPLETED" }])
+    const result = await service.mutate({ kind: "PROGRESS", packet }, service.snapshot().fingerprint!)
+    expect(consentBody).toHaveBeenCalledOnce()
+    expect(transport.mock.calls.every(([, init]) => !new Headers(init?.headers).has(LOCAL_COLLECTION_SEND_GUARD_HEADER))).toBe(true)
+    if (change === "unchanged") {
+      expect(receiver).toHaveBeenCalledOnce()
+      expect(new Headers(receiver.mock.calls[0]![1]?.headers).get("x-trainoracle-storage-revision")).toBe("3")
+      expect(result).toBe("ACCOUNT")
+      expect(server.commits).toHaveLength(1)
+    } else {
+      expect(receiver).not.toHaveBeenCalled()
+      expect(server.client.commit).not.toHaveBeenCalled()
+      expect(stores.manifests.buffer.ack).not.toHaveBeenCalled()
+      expect(result).toBe(change === "consent" ? "PENDING" : "STALE")
+    }
+    service.close()
+  },
+)
+
+it.each(["last readback", "commit send"])("blocks a consent change at %s even without a selection review", async phase => {
+  rememberStorageConsentRevision(COLLECTION_OWNER, 3)
+  const { service, server, stores } = setup()
+  expect(await service.hydrate()).toBe(true)
+  const read = vi.mocked(server.client.readPart).getMockImplementation()!
+  vi.mocked(server.client.readPart).mockImplementation(async (...args) => {
+    const part = await read(...args)
+    if (phase === "last readback" && args[1] === "PLAN_PROGRESS" && part) rememberStorageConsentRevision(COLLECTION_OWNER, 4)
+    return part
+  })
+  const commit = vi.mocked(server.client.commit).getMockImplementation()!
+  vi.mocked(server.client.commit).mockImplementation(async (request, beforeSend) => {
+    await tick()
+    if (phase === "commit send") rememberStorageConsentRevision(COLLECTION_OWNER, 4)
+    if (beforeSend?.() === false) throw Error("STALE")
+    return commit(request)
+  })
+  const result = await service.mutate({ kind: "SAVE_HISTORY", packet: accountPlanPacketFixture(3) }, service.snapshot().fingerprint!)
+  expect(server.client.stage).toHaveBeenCalledTimes(2)
+  expect(server.client.commit).toHaveBeenCalledTimes(phase === "last readback" ? 0 : 1)
+  expect(server.commits).toHaveLength(0)
+  expect(result).toBe("PENDING")
+  expect(stores.manifests.buffer.ack).not.toHaveBeenCalled()
+  expect(service.snapshot().confirmedDocument).toEqual(emptyAccountPlanDocument())
+  service.close()
 })
 
 it("receipt loss leaves a stable segmented operation across reopen and retry, without optimistic confirmation", async () => {
