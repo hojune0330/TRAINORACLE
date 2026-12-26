@@ -61,20 +61,29 @@ function mainSets(work: readonly Step[]): string | null {
 }
 
 function mainBreaks(main: readonly Step[]) {
-  const seen = new Map<string, string>()
+  const seen = new Map<string, { from: number | null; to: number | null; modes: Set<string> }>()
   let unclear = false
   main.forEach((step, index) => {
-    if (step.kind !== "RECOVERY") return
-    const seconds = exact(step), mode = MODES[step.modality]
-    if (seconds === null || !mode) { unclear = true; return }
+    if (step.kind !== "RECOVERY" || main[index - 1]?.kind === "RECOVERY") return
+    // Two rests in a row, the last of a set and the one after it, are one break for the runner.
+    const end = main.findIndex((item, at) => at > index && item.kind !== "RECOVERY"), rests = main.slice(index, end < 0 ? undefined : end)
+    if (rests.length > 1) unclear = true
+    const seconds = exact(step), mode = MODES[step.modality] ?? "회복"
+    if (seconds === null || !MODES[step.modality]) unclear = true
     const before = main.slice(0, index).reverse().find(item => item.kind === "WORK"), after = main.slice(index).find(item => item.kind === "WORK")
     const betweenSets = before?.set != null && after?.set != null && before.set !== after.set
     const place = betweenSets ? "세트 사이" : "사이"
-    const text = `${place} ${time(seconds)} ${mode}`
-    if (seen.has(place) && seen.get(place) !== text) unclear = true
-    seen.set(place, text)
+    const total = (edge: "minimum" | "maximum") => rests.reduce<number | null>((sum, rest) => sum === null || !rest.seconds ? null : sum + rest.seconds[edge], 0)
+    const from = total("minimum"), to = total("maximum"), known = seen.get(place)
+    if (!known) { seen.set(place, { from, to, modes: new Set(rests.map(rest => MODES[rest.modality] ?? "회복")) }); return }
+    if (known.from !== from || known.to !== to || !known.modes.has(mode)) unclear = true
+    for (const rest of rests) known.modes.add(MODES[rest.modality] ?? "회복")
+    known.from = known.from === null || from === null ? null : Math.min(known.from, from)
+    known.to = known.to === null || to === null ? null : Math.max(known.to, to)
   })
-  return { breaks: unclear ? [] : [...seen.values()], unclear }
+  // Rests that differ still show how short and how long they get. One without a time says only how to rest.
+  return { unclear, breaks: [...seen].map(([place, { from, to, modes }]) => [place,
+    from === null || to === null ? "" : from === to ? time(to) : `${time(from)}~${time(to)}`, [...modes].join(" 또는 ")].filter(Boolean).join(" ")) }
 }
 
 function outside(steps: readonly Step[]): string | null {
@@ -111,10 +120,11 @@ export function workoutShape(steps: readonly Step[], effortMaximum: number, widt
       return width(step) > 0 ? [{ part, seconds: width(step), effort: part === "rest" ? 1 : part === "ready" ? 2 : stated(step) ?? effortMaximum,
         ...(part === "work" && step.modality === "WALK" && { walk: true }) }] : []
     }), ...readyBar(steps, "cooldown", width)],
-    amount, breaks: sets && amount !== null && !unclear ? [sets, ...breaks] : breaks,
+    amount, breaks: sets && amount !== null ? [sets, ...breaks] : breaks,
     warmup: outside(steps.filter(step => step.phase === "warmup")),
     cooldown: outside(steps.filter(step => step.phase === "cooldown")),
-    complete: amount !== null && !unclear && work.every(isEffortOnly) && same(work.map(step => stated(step) ?? effortMaximum)),
+    // A run-up or an easing-off has a length of its own, and the one big value leaves it out.
+    complete: amount !== null && !unclear && main.every(step => step.kind === "WORK" || step.kind === "RECOVERY") && work.every(isEffortOnly) && same(work.map(step => stated(step) ?? effortMaximum)),
   }
 }
 

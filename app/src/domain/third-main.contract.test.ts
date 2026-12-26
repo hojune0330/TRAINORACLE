@@ -89,8 +89,8 @@ describe("a third hard day", () => {
     expect(thirdMainDays({ ...reserved, personalSchedule: { ...reserved.personalSchedule!, otherTrainingDates: ["2027-01-06"] } })).toBeNull()
   })
 
-  it("asks again once the answer is three months old", () => {
-    const old = { ...proven, answeredOn: "2026-10-01" }
+  it.each(["2026-10-01", "2099-01-01"])("asks again when the answer from %s is too far from the start", answeredOn => {
+    const old = { ...proven, answeredOn }
     const plan = draft(intake("2027-01-04", 9, { ...wish, recentTraining: old }))
     expect(plan.thirdMain).toBe("ASK_AGAIN")
     expect(plan.generated.candidates[0].sessions.filter(s => s.role === "QUALITY")).toHaveLength(2)

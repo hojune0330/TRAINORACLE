@@ -239,10 +239,14 @@ function onlyRemovedAfternoonRecovery(next: readonly PlanSession[], previous: re
 }
 
 function sameMainContext(candidate: PlanCandidate, predecessor: PlanBetaStateV3): boolean {
+  return candidate.selectedDetailedTemplateRef === null && predecessor.activePlan.selectedDetailedTemplateRef === null
+    && samePlanContext(candidate, predecessor)
+}
+
+function samePlanContext(candidate: PlanCandidate, predecessor: PlanBetaStateV3): boolean {
   const active = predecessor.activePlan
   const frame = active.frame
-  return "formationKind" in frame && candidate.selectedDetailedTemplateRef === null && active.selectedDetailedTemplateRef === null
-    && candidate.eventGroup === predecessor.intake.eventGroup && candidate.eventDistanceM === active.eventDistanceM
+  return "formationKind" in frame && candidate.eventGroup === predecessor.intake.eventGroup && candidate.eventDistanceM === active.eventDistanceM
     && candidate.candidateId.includes(`:${predecessor.intake.experienceBand.toLowerCase()}:`)
     && candidate.selectedEnergyIntent === active.selectedEnergyIntent && predecessor.intake.trainingFocus === active.selectedEnergyIntent
     && same(candidate.frame, frame)
@@ -271,6 +275,17 @@ function compatibleSchedule(candidate: PlanCandidate, predecessor: PlanBetaState
         && onlyRemovedAfternoonRecovery(candidate.sessions, active.sessions, requestedAfternoons))
     && active.candidateId.includes(`:${candidate.mainExposureLedger.countedExposureIds.join("-")}:`)
     && new Set(candidate.sessions.map(s => s.day)).size === new Set(active.sessions.map(s => s.day)).size
+}
+
+/** A plan built on the athlete's own record cannot hand its MAIN over here, so the
+ * comparison is INCOMPATIBLE. A cut on an easy day does not depend on that MAIN and
+ * must still hold, as long as both plans have the same purpose, frame and number of days. */
+export function keepsEasyDays(generated: PlanGenerationSuccess, predecessor: PlanBetaStateV3, limit: EditedTimeLimit,
+  nextIntake?: PlanBetaIntake): boolean {
+  const old = predecessor.activePlan.sessions.find(s => s.day === limit.day && s.slot === limit.slot)
+  const thirdMain = !!nextIntake?.thirdMainDay || !!predecessor.intake.thirdMainDay
+  return old?.role === "EASY" && generated.candidates.every(candidate => samePlanContext(candidate, predecessor)
+    && compatibleSchedule(candidate, predecessor, new Set(), thirdMain))
 }
 
 function evidenceFor(response: PlanCycleResponse | null | undefined, predecessor: PlanBetaStateV3, day: string, canCompare: boolean): {

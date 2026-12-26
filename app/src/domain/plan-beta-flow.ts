@@ -9,8 +9,9 @@ import { proposeNextWork } from "./coach-decision"
 import { previewCoachMethod, retainEasyChoice, type CoachMethod, type CoachMethodPreview } from "./coach-method"
 import { captureCoachScope, coachScopeCurrent, coachWriteGuard, type CoachScope } from "./coach-scope"
 import { spreadTrainingDays } from "./plan-training-days"
-import { qualityChoiceMatches } from "./plan-quality-choice"
-import { decideThirdMain, thirdMainAllowed, type ThirdMainDecision } from "./third-main"
+import { firstQualityOption, qualityChoiceMatches } from "./plan-quality-choice"
+import { createPlannedSessionLogDraft } from "./planned-session-link"
+import { decideThirdMain, hardDatesBefore, thirdMainAllowed, type ThirdMainDecision } from "./third-main"
 import { limitReplacementRun } from "./first-quality-replacement"
 import { recentReviewSignal } from "./recent-pain-review"
 import { assertNever } from "@impl/shared/assert-never"
@@ -20,7 +21,7 @@ import { canonicalJsonFingerprint, firstQualityOnlyId, rebindCandidatePairIdenti
 import { createExplanationReceipt } from "./training-explanation-receipt"
 import { readCatalogCycleDraftSource, type CatalogCycleDraftContext } from "./catalog-cycle-draft"
 import { isCatalogEditOf, trackCyclePreview } from "./catalog-plan-binding"
-import { keepEditedTimeLimit, resolveCatalogCycleSuccessor, type CatalogCycleSuccessorSummary } from "./catalog-cycle-successor"
+import { keepEditedTimeLimit, keepsEasyDays, resolveCatalogCycleSuccessor, type CatalogCycleSuccessorSummary } from "./catalog-cycle-successor"
 import { prepareAdjustedCycleSuccessor } from "./adjusted-cycle-successor"
 import {
   generatePlanCandidates,
@@ -166,13 +167,16 @@ const PLAN_DRAFT_KEYS = new Set([
 ])
 
 // The days between two plans count too. A hard day the athlete skipped or
-// rested through is not load; one that is still ahead is.
+// rested through is not load; one that is still ahead is. Starting over more than
+// once must not hide the last one, and neither must doing it on the first day.
 function earliestMainDay(previous: import("./plan-beta-store").PlanBetaStateV3, startDate: string): number | undefined {
-  const from = previous.intake.startDate ?? previous.generatedAt.slice(0, 10)
-  const last = previous.activePlan.sessions.filter(s => s.role === "QUALITY" && !previous.progress.some(p =>
-    p.sessionDay === s.day && p.sessionSlot === s.slot && (p.state === "SKIPPED" || p.state === "RESTED")))
-    .map(s => isoShift(from, s.day - 1)).filter(date => date < startDate).sort().at(-1)
-  return [2, 3].find(day => isoShift(startDate, day - 1 - MAIN_SPACING_DAYS) === last)
+  const journal = loadEntriesForPlanSafety(), entries = journal.status === "complete" ? journal.entries : []
+  const last = hardDatesBefore(plansSoFar() ?? [previous], startDate, (plan, session) => {
+    const link = createPlannedSessionLogDraft(plan, session, plan.generatedAt)?.link.plannedSessionId
+    return !!link && entries.some(entry => entry.kind === "post-session" && entry.plannedSessionLink?.plannedSessionId === link
+      && entry.activityOutcome !== "RESTED" && entry.activityOutcome !== "SKIPPED")
+  }).at(-1)
+  return [2, 3, 4].find(day => isoShift(startDate, day - 1 - MAIN_SPACING_DAYS) === last)
 }
 
 /** Null when any part of the history cannot be read, so nothing is assumed about it. */
@@ -320,7 +324,9 @@ export function generatePlanFromDraft(
   let next = resolveCatalogCycleSuccessor({ generated: result.generated, predecessor,
     response: source.response, evaluatedAt, nextIntake: result.intake })
   for (const limit of source.timeLimits) {
-    if (next.summary.status === "INCOMPATIBLE") return { kind: "rejected", code: "CYCLE_TIME_LIMIT_REVIEW" }
+    if (next.summary.status === "INCOMPATIBLE" && !keepsEasyDays(next.generated, predecessor, limit, result.intake)) {
+      return { kind: "rejected", code: "CYCLE_TIME_LIMIT_REVIEW" }
+    }
     const limited = keepEditedTimeLimit(next, predecessor, limit)
     if (!limited) return { kind: "rejected", code: "CYCLE_TIME_LIMIT_REVIEW" }
     next = limited
@@ -367,7 +373,7 @@ export function generatePlanFromDraft(
   const changedEasy = summary.removedEasyDay !== undefined || summary.movedEasyDay !== undefined
   if (changedEasy && (!summary.rows.length || summary.rows.some(row => !row.applied)
     || !next.generated.candidates.every(candidate => fitsShorterWeek(predecessor, candidate)))) {
-    return { kind: "rejected", code: "CYCLE_EVIDENCE_UNAVAILABLE" }
+    return { kind: "rejected", code: "CYCLE_SCHEDULE_REVIEW" }
   }
   // Preserve the time-adjustment screen for a long option, but never carry
   // sessions to an unavailable date or slot. Selection checks the final total.
@@ -618,8 +624,10 @@ function generatePlanDraftWithContinuity(
   }
   const planStart = formationStartDate ?? intake.personalSchedule?.startDate ?? todayISO(evaluatedAt)
   const availability = availabilityFor(effectiveIntake)
-  // A saved first-only choice is checked against its own dates alone.
-  const earliest = previous && !effectiveIntake.firstQualityOnly ? earliestMainDay(previous, planStart) : undefined
+  const earliest = previous && earliestMainDay(previous, planStart)
+  // A saved first-only choice is checked against its own dates alone, so its day cannot move.
+  const onlyDay = effectiveIntake.firstQualityOnly && firstQualityOption(effectiveIntake)?.[0]
+  if (earliest && onlyDay && onlyDay < earliest) return { kind: "rejected", code: "CYCLE_SCHEDULE_REVIEW" }
   let thirdMain = thirdMainFor(effectiveIntake, planStart, previous)
   const athleteEvidence = summarizeAthleteEvidence(safety.journalSource, evaluatedAt)
   const request = {
@@ -630,7 +638,7 @@ function generatePlanDraftWithContinuity(
       eventDistanceM: effectiveIntake.eventDistanceM,
       experienceBand: effectiveIntake.experienceBand,
       ...availability,
-      ...(earliest === undefined ? {} : { earliestMainDay: earliest }),
+      ...(earliest === undefined || effectiveIntake.firstQualityOnly ? {} : { earliestMainDay: earliest }),
       ...(thirdMain === "THREE" ? { thirdMainDay: true as const } : {}),
       secondSessionMode: effectiveIntake.secondSessionMode,
       trainingTimePreference: effectiveIntake.trainingTimePreference,

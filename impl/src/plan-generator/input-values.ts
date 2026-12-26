@@ -278,8 +278,8 @@ export function parseProfile(value: unknown): PlanProfile | undefined {
   const third = Object.getOwnPropertyDescriptor(value, "thirdMainDay")
   if (third && (!third.enumerable || third.value !== true || choice)) return undefined
   const earliest = Object.getOwnPropertyDescriptor(value, "earliestMainDay")
-  // The previous hard day can be no later than the day before this plan.
-  if (earliest && (!earliest.enumerable || (earliest.value !== 2 && earliest.value !== 3))) return undefined
+  // The previous hard day can be no later than the first day of this plan.
+  if (earliest && (!earliest.enumerable || (earliest.value !== 2 && earliest.value !== 3 && earliest.value !== 4))) return undefined
   const eventGroup = parseEventGroup(value["eventGroup"])
   const rawEventDistanceM = value["eventDistanceM"]
   const eventDistanceM = parseSupportedEventDistance(rawEventDistanceM)

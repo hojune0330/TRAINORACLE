@@ -20,6 +20,7 @@ describe("PlanLoadChoice", () => {
     expect((screen.getByRole("button", { name: "확인" }) as HTMLButtonElement).disabled).toBe(true)
     press("40~59"); press("3번 이상"); press("석 달 이상"); press("확인")
     expect(onChange).toHaveBeenCalledExactlyOnceWith({ thirdMainDay: true, recentTraining: proven })
+    expect(document.activeElement).toBe(screen.getByRole("region", { name: "훈련량 고르기" }))
   })
 
   it("keeps two and says why when the last three months were lighter", () => {

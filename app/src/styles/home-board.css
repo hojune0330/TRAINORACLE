@@ -229,7 +229,12 @@
   .app-shell .home-hub[data-start] :is(.home-events .home-events__choices button, .home-hub__record-options .home-hub__workout-entry) { min-height: 44px; }
   .app-shell .home-hub[data-start] { gap: 10px; padding-bottom: 10px; }
   .home-hub[data-start] > .home-hub__header + .app-heading + .home-hub__training { margin-top: -10px; }
-  .home-hub[data-start] .home-board__body { padding-block: 0 10px; }
+  .home-hub[data-start] .home-board__body { padding-block: 0 6px; }
+  .home-hub[data-start] .home-board__body > div:has(> .home-board__name) { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; }
+  .home-hub[data-start] .home-board__body > div:has(> .home-board__name) > .workout-profile { flex: 1 0 100%; }
+  .home-hub[data-start] .home-board__body .workout-profile { margin-top: 4px; }
+  .home-hub[data-start] .workout-profile__bars { height: calc(var(--top, 10) * 5px); }
+  .home-hub[data-start] .workout-profile__bars i { height: calc(var(--effort) * 5px); }
   .home-hub[data-start] .home-events { gap: 6px; }
   .home-hub[data-start] .home-events h2 { font-size: 18px; }
   .home-hub[data-start] .home-events__choices { grid-template-columns: repeat(7, minmax(0, 1fr)); }
