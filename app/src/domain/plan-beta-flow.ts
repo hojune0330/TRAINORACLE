@@ -431,6 +431,13 @@ export function generatePlanFromDraft(
   }
   // Never fill an unresolved carry-over with an unrelated freshly generated MAIN.
   const changedEasy = summary.removedEasyDay !== undefined || summary.movedEasyDay !== undefined
+  // Rebind the surviving easy days before comparing either the individual
+  // ceilings or the total. Dropping one day cannot fund longer runs on others.
+  if (!source.timeLimits.length) {
+    const retained = retainEasyChoice(next.generated, result.intake, predecessor, summary.status !== "INCOMPATIBLE")
+    if (!retained) return { kind: "rejected", code: "CYCLE_SCHEDULE_REVIEW" }
+    next = { ...next, generated: retained }
+  }
   if (changedEasy && (!summary.rows.length || summary.rows.some(row => !row.applied)
     || !next.generated.candidates.every(candidate => fitsShorterWeek(predecessor, candidate)))) {
     return { kind: "rejected", code: "CYCLE_SCHEDULE_REVIEW" }
@@ -442,11 +449,9 @@ export function generatePlanFromDraft(
     return issue?.kind === "DATE" || issue?.kind === "SLOT"
   })) return { kind: "rejected", code: "PERSONAL_SCHEDULE_CONFLICT" }
   if (!changedEasy && !source.timeLimits.length) {
-    const retained = retainEasyChoice(next.generated, result.intake, predecessor, summary.status !== "INCOMPATIBLE")
-    if (!retained) return { kind: "rejected", code: "CYCLE_SCHEDULE_REVIEW" }
     const earliest = startDate && predecessor.activePlan.sessions.some(isLongRun)
       ? firstLongRunDayForDraft(startDate, predecessor) : undefined
-    next = { ...next, generated: carryLongRun(retained, result.intake, startDate, predecessor, source.response, earliest) }
+    next = { ...next, generated: carryLongRun(next.generated, result.intake, startDate, predecessor, source.response, earliest) }
   }
   const decision = proposeNextWork(source.response.decision, predecessor, summary, next.generated.candidates[0].sessions, startDate)
   if (!coachScopeCurrent(scope)) return { kind: "rejected", code: "COACH_ACCESS_REQUIRED" }

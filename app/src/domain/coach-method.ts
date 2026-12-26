@@ -354,7 +354,15 @@ export function retainEasyChoice(generated: PlanGenerationSuccess, intake: PlanB
     days.every(s => s.role !== "EASY" || s.plannedEnergyIntent === first.plannedEnergyIntent) &&
     generated.candidates.every(c => mains(c.sessions) === mains(prior))
   const uniform = uniformEasy && ((easyOnly && days.length <= prior.length) || movedSupport)
-  if (!compatibleSchedule && !uniform) return generated
+  // A longer frame may be incompatible for MAIN comparisons after a day
+  // disappears. Matching easy slots still have a known upper bound.
+  const subset = days.length < prior.length && before.personalSchedule && intake.personalSchedule &&
+    !before.personalSchedule.otherTrainingDates && !intake.personalSchedule.otherTrainingDates &&
+    !previous.activePlanEdit && !previous.executionReplan && !previous.catalogReplacement &&
+    days.every(day => prior.some(s => s.day === day.day && s.role === day.role &&
+      s.plannedEnergyIntent === day.plannedEnergyIntent)) &&
+    prior.every(s => s.role === "EASY" || days.some(d => d.day === s.day))
+  if (!compatibleSchedule && !uniform && !subset) return generated
 
   let plan = generated
   for (const { day, slot, role } of days) {
@@ -368,6 +376,7 @@ export function retainEasyChoice(generated: PlanGenerationSuccess, intake: PlanB
     // The previously selected progressive easy run is a valid ceiling even
     // though it is not an independently selectable progression workout.
     if (binding.catalogId !== "X-BASE-07" &&
+      !ALL_WORKOUT_CATALOG.some(e => e.id === binding.catalogId && e.methodGroup === "BASE:EASY_CONTINUOUS") &&
       !methodChoices(source.plannedEnergyIntent).some(method => sameMethod(source, method))) continue
     const old = runningShape(source)
     if (!old) continue

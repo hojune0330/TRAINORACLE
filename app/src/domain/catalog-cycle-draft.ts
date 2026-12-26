@@ -70,7 +70,7 @@ function loggedWeek(state: PlanBetaStateV3, response: PlanCycleResponse, entries
     days.push({ day: session.day, seconds: duration * 60 })
   }
   const { frame } = state.activePlan
-  const length = frame.projectionLengthDays ?? Math.ceil(frame.lengthDays)
+  const length = ("projectionLengthDays" in frame && frame.projectionLengthDays) || Math.ceil(frame.lengthDays)
   const minutes = Math.floor(Math.round(busiest(days, length).seconds * 1000) / 60_000)
   return validWeekMinutes(minutes) ? minutes : undefined
 }
