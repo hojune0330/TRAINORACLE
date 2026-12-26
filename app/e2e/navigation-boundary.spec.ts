@@ -13,8 +13,11 @@ test.beforeEach(async ({ page, baseURL }, testInfo) => {
     localStorage.setItem("trainoracle.journal.v1", JSON.stringify(Array.from({ length: 8 }, (_, index) => ({
       id: `navigation-synthetic-${index}`, kind: "post-session", date,
       savedAt: `${date}T${String(index + 8).padStart(2, "0")}:00:00.000Z`, syncState: "local", system: "base",
-      title: `Navigation synthetic record ${index}`, distanceKm: "5", durationMin: "30", avgPace: "6:00", rpe: 4, memo: "",
-      fieldProvenance: { distanceKm: { provenance: "EXPLICIT" }, durationMin: { provenance: "EXPLICIT" }, avgPace: { provenance: "EXPLICIT" }, rpe: { provenance: "EXPLICIT" } },
+      title: `Navigation synthetic record ${index}`, distanceKm: "5", durationMin: "30", avgPace: "6:00", memo: "",
+      // Exact efforts use the ruler. A range keeps the RPE glossary entry in the metrics.
+      ...(index === 6 ? { rpe: 0, rpeBand: "RPE_3_4" } : { rpe: 4 }),
+      fieldProvenance: { distanceKm: { provenance: "EXPLICIT" }, durationMin: { provenance: "EXPLICIT" }, avgPace: { provenance: "EXPLICIT" },
+        ...(index === 6 ? {} : { rpe: { provenance: "EXPLICIT" } }) },
     }))))
   })
 })
@@ -87,7 +90,9 @@ test("native POP restores a nonzero reader scroll and keeps it after delayed ali
   await openReader(page)
   const original = await storedJournal(page)
   await page.getByRole("button", { name: /Navigation synthetic record 7/u }).click()
-  await page.getByRole("button", { name: "운동 자각도 RPE 설명 보기" }).last().click()
+  await expect(page.getByRole("img", { name: "힘든 정도 10 중 4", exact: true })).toBeVisible()
+  await page.getByRole("button", { name: /Navigation synthetic record 6/u }).click()
+  await page.getByRole("button", { name: "운동 자각도 RPE 설명 보기", exact: true }).click()
   const more = page.getByRole("link", { name: "왜 이런 이름인가요?" })
   await more.scrollIntoViewIfNeeded()
   const region = page.locator("main.app-scroll-region")

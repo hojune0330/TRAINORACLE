@@ -14,6 +14,7 @@ async function seedLegacyDefense(page: Page) {
 test('solo survival finishes two rounds and saves jump achievements separately', async ({page}) => {
   await openParty(page)
   await page.getByRole('button', {name:'장애물 생존 게임 소개',exact:true}).click()
+  await page.getByText('자세한 방법', { exact: true }).click()
   await expect(page.getByText(/이 종목에서는 서로 밀리지 않아요/)).toBeVisible()
   await freezeFullSeries(page)
   for (const round of [1,2]) {
@@ -124,11 +125,26 @@ test('legacy saved defense builds, handles continuous touch and pause, resumes a
   await page.clock.runFor(3400)
   const bounds = (await field(page).boundingBox())!, x = bounds.x + bounds.width * .6, y = bounds.y + bounds.height * .55
   const touch = await page.context().newCDPSession(page)
-  const move = (py: number) => touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: py, id: 1 }] })
+  const move = async (py: number) => {
+    // CDP can acknowledge a move before Chromium delivers it. Keep game time
+    // paused until the canvas receives this stroke, including the return down.
+    const received = await field(page).evaluateHandle(canvas => {
+      const point = { y: NaN }
+      canvas.addEventListener('pointermove', event => {
+        if (event instanceof PointerEvent && event.pointerType === 'touch') point.y = event.clientY
+      }, { once: true, passive: true })
+      return point
+    })
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: py, id: 1 }] })
+    await expect.poll(() => received.evaluate((point, target) => Math.abs(point.y - target), py)).toBeLessThan(1)
+    await received.dispose()
+  }
   await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y, id: 1 }] })
   await move(y - 70); await page.clock.runFor(180)
   expect((await state(page) as SoloDefense).runner.y).toBeGreaterThan(0)
-  await move(y); await page.clock.runFor(900); await move(y - 70); await page.clock.runFor(180)
+  await move(y); await page.clock.runFor(900)
+  expect((await state(page) as SoloDefense).runner).toMatchObject({ y: 0, vy: 0, running: true })
+  await move(y - 70); await page.clock.runFor(180)
   expect((await state(page) as SoloDefense).runner.y).toBeGreaterThan(0)
   await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
   await page.getByRole('button', { name: '혼자 경기 일시정지' }).click()
@@ -214,7 +230,7 @@ test('solo push completes two rounds, ranks real actions, starts fresh and leave
 
 test('small screens and missing art retain playable controls and readable navigation', async ({ page }, info) => {
   const errors: string[] = []; page.on('pageerror', e => errors.push(e.message))
-  if (info.project.name === 'desktop') {
+  if (info.project.name === 'desktop' || info.project.name === 'desktop-chromium') {
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await page.route('**/game/**', route => route.request().resourceType() === 'image' ? route.abort() : route.continue())
   } else await page.setViewportSize({ width: 320, height: 800 })
@@ -245,5 +261,9 @@ test('small screens and missing art retain playable controls and readable naviga
   await page.getByRole('button', { name: '친구 경기 나가기' }).click()
   await page.getByRole('button', {name:'게임 목록으로',exact:true}).click()
   await expect(page.getByRole('heading', { name: '게임 라운지' })).toBeVisible()
+  await page.getByRole('navigation', { name: '게임 라운지 메뉴' }).getByRole('button', { name: '게임 라운지 나가기' }).click()
+  await page.getByRole('button', { name: '홈으로 돌아가기', exact: true }).click()
+  await expect(page.getByRole('button', { name: '더보기', exact: true })).toBeVisible()
+  await expect(page.getByRole('navigation', { name: '주 탭' }).getByRole('button', { name: '홈', exact: true })).toHaveAttribute('aria-current', 'page')
   expect(errors).toEqual([])
 })
