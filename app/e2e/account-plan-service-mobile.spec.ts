@@ -103,7 +103,7 @@ async function doubleText(page: Page) {
   })
 }
 
-async function checkHistoryFit(page: Page) {
+async function checkHistoryFit(page: Page, baseFont: number) {
   const dimensions = await page.locator(".account-plan-history").evaluate(element => {
     const rect = element.getBoundingClientRect()
     const legend = document.querySelector(".account-plan-runtime .plan-training-flow__legend")
@@ -116,7 +116,7 @@ async function checkHistoryFit(page: Page) {
         .map(node => ({ height: node.getBoundingClientRect().height, width: node.getBoundingClientRect().width,
           overflow: node.scrollWidth - node.clientWidth })) }
   })
-  expect(dimensions.font).toBe(29)
+  expect(dimensions.font).toBe(baseFont * 2)
   expect(dimensions.right).toBeLessThanOrEqual(dimensions.width)
   expect(dimensions.scroll, JSON.stringify(dimensions.overflowing)).toBeLessThanOrEqual(dimensions.width)
   if (dimensions.legendColumns !== null && dimensions.width <= 375) expect(dimensions.legendColumns).toBe(1)
@@ -135,6 +135,9 @@ for (const width of [320, 375]) test(`mobile ${width} 200% text: 100-plan loadin
   const { server, parts } = await prepare(page, context, 100)
   const current = await page.evaluate(() => window.accountPlanUi.service.snapshot().currentPlan)
   await expect.poll(() => server.calls.filter(call => call.request.action === "readPart").length).toBe(4)
+  const history = page.locator(".account-plan-history")
+  const baseFont = await history.evaluate(element => parseFloat(getComputedStyle(element).fontSize))
+  expect(baseFont).toBeGreaterThanOrEqual(15)
   await doubleText(page)
   let release!: () => void, held = false, failedReads = 0
   const barrier = new Promise<void>(resolve => { release = resolve })
@@ -147,7 +150,6 @@ for (const width of [320, 375]) test(`mobile ${width} 200% text: 100-plan loadin
     }
     return route.fallback()
   })
-  const history = page.locator(".account-plan-history")
   await history.locator(":scope > summary").click()
   await expect(history.getByRole("status")).toContainText("과거 계획 불러오는 중")
   await expect.poll(() => held).toBe(true)
@@ -158,7 +160,7 @@ for (const width of [320, 375]) test(`mobile ${width} 200% text: 100-plan loadin
   expect(failedReads).toBe(2)
   expect(await page.evaluate(() => window.accountPlanUi.service.snapshot().currentPlan)).toEqual(current)
   expect(await history.locator('section[aria-label="계정 계획 원본"]').count()).toBe(0)
-  const errorFit = await checkHistoryFit(page)
+  const errorFit = await checkHistoryFit(page, baseFont)
   await history.evaluate(element => element.scrollIntoView({ block: "start" }))
   await page.screenshot({ path: info.outputPath(`failure-${width}-200.png`) })
   await page.evaluate(async fixture => (await import(/* @vite-ignore */ fixture)).startProbe(), fixture)
@@ -172,7 +174,7 @@ for (const width of [320, 375]) test(`mobile ${width} 200% text: 100-plan loadin
   await expect(history.locator('section[aria-label="계정 계획 원본"]')).toHaveCount(1)
   await history.evaluate(element => element.scrollIntoView({ block: "start" }))
   await page.screenshot({ path: info.outputPath(`original-${width}-200.png`) })
-  const loadedFit = await checkHistoryFit(page)
+  const loadedFit = await checkHistoryFit(page, baseFont)
   await history.locator(":scope > details > summary").nth(1).click()
   await expect(history.locator('section[aria-label="계정 계획 원본"]')).toHaveCount(1)
   for (let count = 20; count <= 100; count += 10) {
@@ -184,7 +186,7 @@ for (const width of [320, 375]) test(`mobile ${width} 200% text: 100-plan loadin
   await expect(history.locator('section[aria-label="계정 계획 원본"]')).toHaveCount(0)
   expect(await page.evaluate(() => window.accountPlanUi.service.snapshot().currentPlan)).toEqual(current)
   expect(errors).toEqual([])
-  const evidence = JSON.stringify({ width, count: 100,
+  const evidence = JSON.stringify({ width, count: 100, baseFont,
     packet: "synthetic V3 stateFixture, one session per plan", timing, errorFit, loadedFit, errors }, null, 2)
   await writeFile(info.outputPath("runtime-evidence.json"), evidence)
   await info.attach("runtime-evidence", { contentType: "application/json", body: evidence })

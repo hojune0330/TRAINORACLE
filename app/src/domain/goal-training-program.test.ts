@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest"
+import { beforeAll, describe, expect, it, vi } from "vitest"
 import * as catalogBinding from "@impl/prescription/catalog-session-binding"
 import * as candidateBuilder from "@impl/plan-generator/candidates"
 import { canonicalJsonFingerprint } from "@impl/plan-generator/candidate-identity"
@@ -33,36 +33,51 @@ function program(overrides: Partial<GoalTrainingProgramPreviewInput> = {}): Goal
 const clone = <T,>(value: T): T => JSON.parse(JSON.stringify(value)) as T
 
 describe("three-frame goal program", () => {
-  it("reuses only the frozen expected recipe while rejecting rehashed changes to incoming bytes", () => {
-    const value = program({ generatedAt: "2026-10-11T00:47:00.000Z" })
-    const builder = vi.spyOn(candidateBuilder, "createDeterministicCandidates")
-    try {
-      const first = validateGoalTrainingProgram(clone(value))
-      expect(first.kind).toBe("valid")
-      const coldCalls = builder.mock.calls.length
-      expect(coldCalls).toBeGreaterThan(0)
-      const second = validateGoalTrainingProgram(clone(value))
-      expect(second).toEqual(first)
-      expect(builder.mock.calls).toHaveLength(coldCalls)
-      if (second.kind !== "valid") throw Error("Expected valid replay")
-      expect(Object.isFrozen(second.program.frames[0]!.plan.activePlan.sessions)).toBe(true)
-      for (const change of [
-        (copy: any) => { copy.frames[0].plan.activePlan.sessions[0].prescription.durationMinutes.maximum += 1 },
-        (copy: any) => { copy.window.halfDays[0].date = "2026-10-12" },
-        (copy: any) => { copy.frames[0].plan.progress.push({ day: 1, slot: "AM", status: "COMPLETED" }) },
-        (copy: any) => { copy.generatedAt = "2026-10-11T00:48:00.000Z" },
-        (copy: any) => { copy.dateChoice = { kind: "DEADLINE", deadline: "2026-11-08" } },
-      ]) {
-        const copy = clone(value) as any
-        change(copy)
-        const { programId: _id, ...content } = copy
-        copy.programId = `goal-program:${canonicalJsonFingerprint("trainoracle.goal-program.v1", content)}`
-        expect(validateGoalTrainingProgram(copy).kind).toBe("invalid")
-      }
+  describe("frozen expected recipe", () => {
+    let value: GoalTrainingProgram
+    let first: ReturnType<typeof validateGoalTrainingProgram>
+
+    beforeAll(() => {
+      value = program({ generatedAt: "2026-10-11T00:47:00.000Z" })
+      const builder = vi.spyOn(candidateBuilder, "createDeterministicCandidates")
+      try {
+        first = validateGoalTrainingProgram(clone(value))
+        expect(first.kind).toBe("valid")
+        expect(builder).toHaveBeenCalled()
+      } finally { builder.mockRestore() }
+    })
+
+    it("reuses the frozen sessions without rebuilding candidates", () => {
+      const builder = vi.spyOn(candidateBuilder, "createDeterministicCandidates")
+      try {
+        const second = validateGoalTrainingProgram(clone(value))
+        expect(second).toEqual(first)
+        expect(builder).not.toHaveBeenCalled()
+        if (second.kind !== "valid") throw Error("Expected valid replay")
+        expect(Object.isFrozen(second.program.frames[0]!.plan.activePlan.sessions)).toBe(true)
+      } finally { builder.mockRestore() }
+    })
+
+    // A mismatch can replay several legacy layouts. Give each change its own test and a fresh copy.
+    it.each([
+      ["session duration", (copy: any) => { copy.frames[0].plan.activePlan.sessions[0].prescription.durationMinutes.maximum += 1 }],
+      ["half-day date", (copy: any) => { copy.window.halfDays[0].date = "2026-10-12" }],
+      ["progress", (copy: any) => { copy.frames[0].plan.progress.push({ day: 1, slot: "AM", status: "COMPLETED" }) }],
+      ["generation time", (copy: any) => { copy.generatedAt = "2026-10-11T00:48:00.000Z" }],
+      ["deadline", (copy: any) => { copy.dateChoice = { kind: "DEADLINE", deadline: "2026-11-08" } }],
+    ] as const)("rejects a rehashed change to %s and still accepts the original", (_, change) => {
+      const copy = clone(value)
+      change(copy)
+      const { programId: _id, ...content } = copy
+      const programId = `goal-program:${canonicalJsonFingerprint("trainoracle.goal-program.v1", content)}`
+      expect(validateGoalTrainingProgram({ ...content, programId })).toMatchObject({ kind: "invalid", code: "SOURCE_REPLAY_MISMATCH" })
       expect(validateGoalTrainingProgram(clone(value))).toEqual(first)
+    })
+
+    it("still requires current safety clearance and a usable start date", () => {
       expect(regenerateGoalTrainingProgram(value, blocked, input.today).kind).toBe("blocked")
       expect(regenerateGoalTrainingProgram(value, cleared, "2026-10-12").kind).toBe("start-in-past")
-    } finally { builder.mockRestore() }
+    })
   })
 
   it("invalidates a warm recipe when the actual catalog eligibility changes without a new fingerprint", () => {
