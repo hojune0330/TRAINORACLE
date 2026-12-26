@@ -228,7 +228,7 @@ describe("past journal revisit forms", () => {
     expect(screen.queryByText("이 날짜의 첫 일지예요.")).toBeNull()
   })
 
-  it("limits the small guide to the selected empty date without changing the four choices or import action", async () => {
+  it("shows the guide only on an empty date and keeps all four entry routes and import reachable", async () => {
     const user = userEvent.setup()
     const onDone = vi.fn()
     const onOpenImport = vi.fn()
@@ -250,12 +250,25 @@ describe("past journal revisit forms", () => {
     const view = render(<LogEntry entryType="choose" targetDate={DATE} onDone={onDone} onOpenImport={onOpenImport} />)
 
     expect(view.container.querySelectorAll("img")).toHaveLength(1)
-    for (const [index, type] of ["quick-session", "post-session", "evening", "race"].entries()) {
-      await user.click(screen.getByTestId(`entry-choice-${type}`))
-      expect(onDone).toHaveBeenNthCalledWith(index + 1, type)
-    }
-    expect(view.container.querySelectorAll("[data-testid^='entry-choice-']")).toHaveLength(4)
     await user.click(screen.getByRole("button", { name: "운동 가져오기" }))
+    expect(onOpenImport).toHaveBeenCalledOnce()
+    expect(onDone).not.toHaveBeenCalled()
+    await user.click(screen.getByRole("button", { name: "컨디션 메모" }))
+    expect(onDone).toHaveBeenNthCalledWith(1, "evening")
+
+    await user.click(screen.getByRole("button", { name: "직접 기록하기" }))
+    expect(screen.getByRole("heading", { name: "어떻게 기록할까요?" })).toHaveFocus()
+    expect(view.container.querySelector("img")).toBeNull()
+    expect(screen.queryByRole("button", { name: "컨디션 메모" })).toBeNull()
+    const manual = [["빠르게 기록", "quick-session"], ["자세히 기록", "post-session"], ["대회 기록", "race"]] as const
+    for (const [index, [name, type]] of manual.entries()) {
+      await user.click(screen.getByRole("button", { name }))
+      expect(onDone).toHaveBeenNthCalledWith(index + 2, type)
+    }
+    await user.click(screen.getByRole("button", { name: /뒤로$/u }))
+    expect(await screen.findByRole("button", { name: "직접 기록하기" })).toHaveFocus()
+    expect(view.container.querySelectorAll("img")).toHaveLength(1)
+    expect(onDone).toHaveBeenCalledTimes(4)
     expect(onOpenImport).toHaveBeenCalledOnce()
 
     view.rerender(<LogEntry entryType="choose" targetDate={recordedDate} onDone={onDone} onOpenImport={onOpenImport} />)

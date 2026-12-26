@@ -9,7 +9,7 @@ test.beforeEach(({}, testInfo) => {
   )
 })
 
-test("routes the home decoration card into the real journal editor with points", async ({ page }, testInfo) => {
+test("routes the home decoration card into the real journal editor with points", async ({ page, baseURL }, testInfo) => {
   const isDesktop = testInfo.project.name === "desktop-chromium"
   const reviewCaptureDir = process.env.DECORATION_REVIEW_CAPTURE_DIR
     ? resolve(process.cwd(), process.env.DECORATION_REVIEW_CAPTURE_DIR)
@@ -23,15 +23,14 @@ test("routes the home decoration card into the real journal editor with points",
     if (message.type() === "error") consoleErrors.push(message.text())
   })
   page.on("pageerror", (error) => consoleErrors.push(error.message))
-  const allowedOrigin = new URL(process.env.PLAYWRIGHT_BASE_URL ?? "http://127.0.0.1:4173").origin
+  const allowedOrigin = new URL("/", baseURL).origin
   await page.route("**/*", (route) => {
     if (new URL(route.request().url()).origin === allowedOrigin) return route.continue()
     return route.abort()
   })
 
   await page.addInitScript(() => {
-    window.localStorage.clear()
-    window.sessionStorage.clear()
+    if (window.localStorage.getItem("to-local-journal.migration.v1") !== null) return
     const now = new Date()
     const iso = (d: Date) => [
       d.getFullYear(),
@@ -72,7 +71,7 @@ test("routes the home decoration card into the real journal editor with points",
 
   await page.goto("/?app=1")
   /* 홈의 통합 꾸미기 진입은 실제 오늘 일지 편집기를 바로 연다. */
-  await page.getByRole("button", { name: "일지 꾸미기", exact: true }).click()
+  await page.getByRole("navigation", { name: "홈 바로가기" }).getByRole("button", { name: "일지 꾸미기", exact: true }).click()
   const editor = page.getByRole("dialog", { name: "일지 꾸미기", exact: true })
   await expect(editor).toBeVisible()
   await expect(editor.getByRole("heading", { name: "일지 꾸미기", level: 1 })).toBeVisible()
@@ -173,7 +172,13 @@ test("returns to the sample on draft back, but to where the studio was opened af
   await button(/힘든 정도 4\/10/).click()
   await button("없어요").click()
   await button("이대로 저장").click()
-  await button("일지 꾸미기").click()
+  const saved = page.getByRole("region", { name: "오늘 기록을 남겼어요.", exact: true })
+  const actions = saved.getByRole("button", { name: "내용 추가\u00b7수정", exact: true })
+  await expect(actions).toHaveAttribute("aria-expanded", "false")
+  await actions.click()
+  await expect(actions).toHaveAttribute("aria-expanded", "true")
+  await saved.getByRole("button", { name: "일지 꾸미기", exact: true }).click()
+  await expect(page.getByRole("dialog", { name: "일지 꾸미기", exact: true })).toBeVisible()
   await button("맑은 날 바로 붙이기").click()
   await expect(page.getByTestId("journal-decoration-item-0")).toBeVisible()
   await button("꾸미기 완료").click()

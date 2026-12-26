@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest"
 import type { AccountAthleteRecordsState } from "../domain/account/account-athlete-record-service"
 import type { AthleteRecord } from "../domain/athlete-records"
 
-const mocks = vi.hoisted(() => ({ state: {} as AccountAthleteRecordsState, enabled: true, load: vi.fn() }))
+const mocks = vi.hoisted(() => ({ state: {} as AccountAthleteRecordsState, enabled: true, canRead: true, load: vi.fn() }))
 vi.mock("../domain/account/account-athlete-record-service", () => ({
   ACCOUNT_ATHLETE_RECORD_EVENT: "trainoracle:account-athlete-records-changed",
   accountAthleteRecordsEnabled: () => mocks.enabled,
@@ -11,7 +11,13 @@ vi.mock("../domain/account/account-athlete-record-service", () => ({
   loadAccountAthleteRecords: mocks.load,
 }))
 vi.mock("../components/OracleReturnPanel", () => ({ OracleReturnPanel: ({ currentFingerprints }: { currentFingerprints: unknown }) => <output data-testid="fingerprints">{JSON.stringify(currentFingerprints)}</output> }))
-vi.mock("../hooks/usePlanEvidenceHistory", () => ({ usePlanEvidenceHistory: () => ({ history: undefined, journalReadComplete: true }) }))
+vi.mock("../hooks/usePlanEvidenceHistory", () => ({
+  usePlanEvidenceHistory: () => ({
+    canRead: mocks.canRead,
+    journalReadComplete: mocks.canRead,
+    history: mocks.canRead ? { kind: "loaded", plans: [] } : { kind: "unavailable" },
+  }),
+}))
 
 import { useAthleteRecordsSnapshot } from "./useAthleteRecordsSnapshot"
 import { useAccountAthleteRecordsRuntime } from "../domain/account/useAccountAthleteRecordsRuntime"
@@ -33,6 +39,7 @@ function publish(status: AccountAthleteRecordsState["status"], ownerId = "a", re
 }
 beforeEach(() => {
   localStorage.clear(); setActiveLocalAccount(null); mocks.enabled = true
+  mocks.canRead = true
   mocks.state = { status: "IDLE", ownerId: null, records: [], confirmed: false, documentId: null, serverRevision: null }
   mocks.load.mockResolvedValue(mocks.state)
 })
@@ -94,10 +101,15 @@ it("refreshes OracleResume fingerprints for late records and withholds them whil
   render(<OracleResume onOpenTopic={vi.fn()} />)
   expect(screen.getByTestId("fingerprints")).toHaveTextContent('"level":null')
   publish("READY")
-  const first = screen.getByTestId("fingerprints").textContent
-  expect(first).not.toContain('"level":null')
+  const fingerprints = () => JSON.parse(screen.getByTestId("fingerprints").textContent!)
+  const first = fingerprints()
+  expect(first).toEqual({ level: expect.any(String) })
   publish("READY", "a", [{ ...record, id: "second", performanceSeconds: 1100 }])
-  expect(screen.getByTestId("fingerprints").textContent).not.toBe(first)
+  expect(fingerprints()).toEqual({ level: expect.any(String) })
+  expect(fingerprints()).not.toEqual(first)
   publish("FAILED")
-  expect(screen.getByTestId("fingerprints")).toHaveTextContent('"level":null')
+  expect(fingerprints()).toEqual({ level: null })
+  mocks.canRead = false
+  publish("READY")
+  expect(fingerprints()).toEqual({})
 })
