@@ -248,14 +248,17 @@ function hasBoundGoalPaceQuality(sessions: readonly PlanSession[]): boolean {
   })
 }
 
+type ProgramLayout = MainLayout | "BEFORE_RACE_RESERVATION"
+
 function frameCandidates(request: CanonicalPlanGenerationRequest, cycle: 1 | 2 | 3,
-  checkSafety: boolean, settings: Settings, layout: MainLayout = "CURRENT"): readonly [PlanCandidate, PlanCandidate] | null {
+  checkSafety: boolean, settings: Settings, layout: ProgramLayout = "CURRENT"): readonly [PlanCandidate, PlanCandidate] | null {
   const ledger = compileExposureLedger(request.formation)
   if (ledger.kind !== "valid" || (ledger.mainExposureCount !== 2 && ledger.mainExposureCount !== 3)) return null
   const generated = checkSafety ? generatePlanCandidates(request) : null
   if (checkSafety && generated?.kind !== "generated") return null
   const candidates = generated?.kind === "generated" ? generated.candidates
-    : createDeterministicCandidates(request, { ...ledger, mainExposureCount: ledger.mainExposureCount }, layout)
+    : createDeterministicCandidates(request, { ...ledger, mainExposureCount: ledger.mainExposureCount },
+      layout === "BEFORE_RACE_RESERVATION" ? "CURRENT" : layout)
   const bound = candidates.map(candidate => {
     // Explicit goal RP replaces every QUALITY prescription below. Binding an
     // ordinary MAIN first would calculate and discard a different recipe.
@@ -265,6 +268,13 @@ function frameCandidates(request: CanonicalPlanGenerationRequest, cycle: 1 | 2 |
       : bindDefaultCatalogSessions(candidate.sessions, 10000, request.profile.experienceBand, cycle)
     const sessions = ordinary
       .map((session, index) => {
+        // Preserve the spacing calculation and the full calendar. The event
+        // owns this slot; do not schedule an extra run or move it to D-1.
+        if (layout === "CURRENT" && cycle === 3 && settings.dateChoice.kind === "DEADLINE" && session.day === 10) {
+          if (session.role === "QUALITY") return null
+          return { day: session.day, slot: session.slot, role: "REST", plannedEnergyIntent: "RECOVERY_INTENT",
+            prescription: { kind: "REST" } } satisfies PlanSession
+        }
         if (!settings.goalPaceConfirmed || session.role !== "QUALITY") return session
         const options = goalPaceSessionOptions(candidate.sessions[index]!, settings)
         return options.length ? options[(cycle + session.day) % options.length]! : null
@@ -328,11 +338,11 @@ export function projectGoalTrainingProgramFrames(program: Pick<GoalTrainingProgr
 }
 
 function makeProgram(settings: Settings, window: GoalProgramWindow, gate: SafetyGateDecision,
-  checkSafety: boolean, layout: MainLayout = "CURRENT"): GoalTrainingProgram | null {
+  checkSafety: boolean, layout: ProgramLayout = "CURRENT"): GoalTrainingProgram | null {
   const inputs = settingsInputs(settings)
   const frames: GoalTrainingProgramFrame[] = []
   for (const cycle of [1, 2, 3] as const) {
-    const request = requestFor(window, cycle, inputs, gate, layout)
+    const request = requestFor(window, cycle, inputs, gate, layout === "BEFORE_RACE_RESERVATION" ? "CURRENT" : layout)
     const candidates = frameCandidates(request, cycle, checkSafety, settings, layout)
     if (!candidates) return null
     const candidate = candidates.find(item => item.kind === inputs.candidateKind)!
@@ -422,7 +432,7 @@ const VALIDATION_REPLAY_MAX_ENTRIES = 32
 const VALIDATION_REPLAY_MAX_BYTES = 4 * 1024 * 1024
 let validationReplaySource = "", validationReplayBytes = 0
 
-function validationReplayKey(settings: Settings, window: GoalProgramWindow, layout: MainLayout): string {
+function validationReplayKey(settings: Settings, window: GoalProgramWindow, layout: ProgramLayout): string {
   // Catalog JSON is mutable at the module boundary. A changed sequence or
   // eligibility must invalidate old recipes even when its declared hash is unchanged.
   const source = JSON.stringify({ source: GOAL_TRAINING_PROGRAM_SOURCE, catalog: ALL_WORKOUT_CATALOG })
@@ -456,14 +466,17 @@ export function validateGoalTrainingProgram(value: unknown):
     if (!settings || !isValidIsoDate(program.window.startDate)) return { kind: "invalid", code: "INVALID_SETTINGS" }
     const resolved = resolveGoalProgramWindow(settings.dateChoice, program.window.startDate)
     if (resolved.kind !== "ready") return { kind: "invalid", code: "INVALID_WINDOW" }
-    const current = validateReplay(program, settings, resolved.window, "CURRENT")
+    let current = validateReplay(program, settings, resolved.window, "CURRENT")
+    if (resolved.window.deadline && current.kind === "invalid" && current.code === "SOURCE_REPLAY_MISMATCH") {
+      current = validateReplay(program, settings, resolved.window, "BEFORE_RACE_RESERVATION")
+    }
     // A program saved before 2026-12-25 keeps the dates it was accepted with.
     return current.kind === "invalid" && current.code === "SOURCE_REPLAY_MISMATCH"
       ? validateReplay(program, settings, resolved.window, "BEFORE_FRAME_SPACING") : current
   } catch { return { kind: "invalid", code: "INVALID_PROGRAM" } }
 }
 
-function validateReplay(program: GoalTrainingProgram, settings: Settings, window: GoalProgramWindow, layout: MainLayout):
+function validateReplay(program: GoalTrainingProgram, settings: Settings, window: GoalProgramWindow, layout: ProgramLayout):
   ReturnType<typeof validateGoalTrainingProgram> {
   const key = validationReplayKey(settings, window, layout)
   const retained = validationReplays.get(key)

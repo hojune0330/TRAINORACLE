@@ -488,6 +488,9 @@ export function GoalTrainingProgramFlow({ onClose, onOpenActive }: {
           const position = `${day.date}:${session.slot}`
           const progress = !preview && actual && stored?.cycles.find(cycle => cycle.cycle === actual.cycle)?.latestPlan
             ?.progress.find(item => item.sessionDay === actual.session.day && item.sessionSlot === session.slot)?.state
+          if (source.window.deadline === day.date && session.role === "REST") {
+            return <p key={position} className="goal-program__start-hint">10km 대회일이에요. 따로 잡힌 훈련은 없어요.</p>
+          }
           return <React.Fragment key={position}><GoalProgramSession session={session} date={day.date}
             label={preview && first?.date === day.date ? "첫 훈련" : session.role === "QUALITY" ? "주요 훈련" : "쉬운 훈련"} />
             {progress && <p className="goal-program__start-hint">진행 표시 · {progress === "COMPLETED" ? "완료로 표시했어요. 실제 수행 내용은 훈련 기록에서 확인해요." : progress === "SKIPPED" ? "건너뜀" : progress === "RESTED" ? "휴식" : "몸 상태 확인"}</p>}

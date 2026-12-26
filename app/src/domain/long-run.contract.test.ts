@@ -4,8 +4,9 @@ import { initializeCanonicalJournalFixture } from "../test/canonical-journal-fix
 import { setActiveLocalAccount } from "./account/local-journal-ownership"
 import { longRunOptions } from "./catalog-condition-review"
 import { isoShift } from "./dates"
+import { FIELD_PROVENANCE } from "./field-provenance"
 import { isLongRun, longRunDays } from "./long-run"
-import { addLongRun, earliestLongRunDay, withoutLongRun } from "./long-run-plan"
+import { addLongRun, earliestLongRunDay, steadyDayOptions, withoutLongRun } from "./long-run-plan"
 import { generatePlanFromDraft, selectPlanForActivation } from "./plan-beta-flow"
 import { linkedEvidence } from "./coach-observation.test-fixture"
 import { JOURNAL_STORAGE_KEY } from "./journal-storage-keys"
@@ -61,12 +62,36 @@ describe("the long run", () => {
     for (const option of plan.generated.candidates) {
       const runs = option.sessions.filter(isLongRun)
       expect(runs).toHaveLength(1)
-      expect(runs[0]!.day).toBeGreaterThanOrEqual(6)
+      expect(runs[0]!.day).toBe(7)
       expect(runs[0]!.prescription).toMatchObject({ durationMinutes: { minimum: 60, maximum: 60 } })
     }
     const saved = await saveSelectedPlanCandidate({ candidateId: plan.generated.candidates[0].candidateId, startDate: input.startDate! },
       plan.generated, plan.gate, plan.intake, plan.athleteEvidence, () => true, state, plan.cycleDraft)
     expect(saved.kind).toBe("saved")
+  })
+
+  it("does not repeat a Sunday run when the runner actually logged only 40 of 60 minutes", async () => {
+    const state = await finishWithLongRun()
+    const next = intake("2027-01-11", 7, { trainingFocus: "BASE_INTENT" })
+    const prior = linkedEvidence(state, 3, "2027-01-10T09:00:00Z", "EASY")
+    const minutes = (value: string) => localStorage.setItem(JOURNAL_STORAGE_KEY, JSON.stringify(prior.map(entry =>
+      entry.date === "2027-01-10" ? { ...entry, durationMin: value, fieldProvenance: {
+        ...entry.fieldProvenance, durationMin: { provenance: FIELD_PROVENANCE.explicit },
+      } } : entry)))
+    minutes("40")
+    expect(draft(next, state).generated.candidates.every(c => !c.sessions.some(isLongRun))).toBe(true)
+    minutes("60")
+    expect(draft(next, state).generated.candidates.every(c => c.sessions.some(isLongRun))).toBe(true)
+  })
+
+  it("falls back to Saturday when Sunday's actual time budget is too short", async () => {
+    const state = await finishWithLongRun()
+    const next = intake("2027-01-11", 7, { trainingFocus: "BASE_INTENT" })
+    const schedule = next.personalSchedule!
+    const adjusted = { ...next, personalSchedule: { ...schedule, days: schedule.days.map((d, i) =>
+      i === 6 ? { ...d, maxMinutes: 50 } : d) } }
+    const plan = draft(adjusted, state)
+    expect(plan.generated.candidates[0].sessions.filter(isLongRun).map(s => s.day)).toEqual([6])
   })
 
   it("rechecks the archived long run on activation even if an old offer was created without it", async () => {
@@ -81,6 +106,19 @@ describe("the long run", () => {
     }
     expect(activate(5)).toMatchObject({ kind: "rejected", code: "CYCLE_SCHEDULE_REVIEW" })
     expect(activate(6).kind).toBe("selected")
+  })
+
+  it("offers a reviewed continuous easy run for the chosen day, never treating it as a completed long run", async () => {
+    const input = intake("2027-01-04", 7, { trainingFocus: "BASE_INTENT", experienceBand: "DEVELOPING" })
+    const plan = draft(input)
+    expect(longRunOptions(plan.generated, input)).toEqual([])
+    const choice = steadyDayOptions(plan.generated, input, 1, 7).find(o => o.seconds === 30 * 60)
+    expect(choice).toBeDefined()
+    expect(choice!.plan.candidates[0].sessions.some(isLongRun)).toBe(false)
+    expect(choice!.plan.candidates[0].sessions.filter(s => s.day !== 7)).toEqual(plan.generated.candidates[0].sessions.filter(s => s.day !== 7))
+    const saved = await saveSelectedPlanCandidate({ candidateId: choice!.plan.candidates[0].candidateId, startDate: input.startDate! },
+      choice!.plan, plan.gate, plan.intake, plan.athleteEvidence)
+    expect(saved.kind).toBe("saved")
   })
 
   it("keeps two days before the next hard day, also across the plan boundary", () => {

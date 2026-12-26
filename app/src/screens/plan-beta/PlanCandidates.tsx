@@ -51,6 +51,7 @@ import { CatalogCycleSummary } from "./CatalogCycleSummary"
 import { AlternativeReview, CoachMethodChoice, type CoachChoice } from "./CoachMethodChoice"
 import { PlanLoadChoice, type MainCountChoice } from "./PlanLoadChoice"
 import { WeeklyLoadChoice } from "./WeeklyLoadChoice"
+import { SteadyRunDay } from "./SteadyRunDay"
 import { addLongRun, withoutLongRun } from "../../domain/long-run-plan"
 import { isLongRun } from "../../domain/long-run"
 import type { ThirdMainDecision } from "../../domain/third-main"
@@ -173,6 +174,7 @@ export function PlanCandidates({
     readonly earliestLongRun: number
     readonly onLongRunChange: (next: PlanGenerationSuccess) => void
     readonly onWeekChange?: (next: PlanGenerationSuccess) => void
+    readonly canAdjustEasyDay?: boolean
     readonly thirdMain?: ThirdMainDecision | undefined
     readonly onMainCountChange?: MainCountChoice["onChange"]
   } | undefined
@@ -387,9 +389,7 @@ export function PlanCandidates({
         onApply={next => { if (localAccountScopeIsCurrent(accountScope)) loadChoice.onWeekChange?.(next) }} /> : null
   const longRuns = React.useMemo(() => {
     if (!showLoad) return []
-    const options = longRunOptions(generated, intake, selectedCandidate.kind, earliestLongRun)
-    // Best days first. Next to hard days only a few make sense.
-    return generated.candidates[0].sessions.some(s => s.role === "QUALITY") ? options.slice(0, 3) : options
+    return longRunOptions(generated, intake, selectedCandidate.kind, earliestLongRun)
   }, [showLoad, generated, intake, selectedCandidate.kind, earliestLongRun])
   const withoutLong = React.useMemo(() => showLoad && longRunDay !== undefined ? withoutLongRun(generated) : null,
     [showLoad, longRunDay, generated])
@@ -646,6 +646,9 @@ export function PlanCandidates({
         </>}
         choices={<>
           {!cycleSummary?.weekMinutes && weekly}
+          {weekly && loadChoice?.canAdjustEasyDay && !longRunDay && <SteadyRunDay key={generated.pairId + accountScope}
+            plan={generated} intake={intake} start={startDate} earliest={earliestLongRun}
+            onChange={next => { if (localAccountScopeIsCurrent(accountScope)) loadChoice.onWeekChange?.(next) }} />}
           {onReviewSchedule && !scheduleMessage && !instantAdjustment && !saveError &&
             <button type="button" className="plan-text-action" disabled={!canRevise || !canReviewConfiguration}
               onClick={editSchedule}>{intake.personalSchedule?.days.every(d => d.maxMinutes !== undefined)

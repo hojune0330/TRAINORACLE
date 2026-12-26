@@ -137,10 +137,11 @@ describe("three-frame goal program", () => {
       .toEqual({ kind: "start-in-past", requiredStartDate: "2026-10-10", suggestedStartDate: "2026-10-11" })
   })
 
-  it("keeps every hard day at least three days before the race and three days apart", () => {
+  it.each([3, 4, 5, 6, "EVERY_DAY"] as const)("reserves the race date and keeps hard days three days apart for %s", availableDayCount => {
     const day = 86_400_000
-    for (const availableDayCount of [3, 4, 5, 6, "EVERY_DAY"] as const) for (const experienceBand of ["NEW_TO_RUNNING", "DEVELOPING", "EXPERIENCED"] as const) {
+    for (const experienceBand of ["NEW_TO_RUNNING", "DEVELOPING", "EXPERIENCED"] as const) {
       const value = program({ availableDayCount, experienceBand, dateChoice: { kind: "DEADLINE", deadline: "2026-11-08" } })
+      expect(value.days.at(-1)).toMatchObject({ date: "2026-11-08", session: { role: "REST", prescription: { kind: "REST" } } })
       const hard = value.days.filter(entry => entry.session.role === "QUALITY").map(entry => Date.parse(entry.date))
       expect(Date.parse("2026-11-08") - hard.at(-1)!).toBeGreaterThanOrEqual(3 * day)
       expect(hard.slice(1).every((date, index) => date - hard[index]! >= 3 * day)).toBe(true)

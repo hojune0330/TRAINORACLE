@@ -1484,6 +1484,7 @@ function LegacyPlanBeta({
             earliestLongRun: earliestLongRun ?? 1,
             onLongRunChange: next => changePlan(next, true),
             onWeekChange: next => changePlan(next, false, true),
+            canAdjustEasyDay: allowFreshEdit,
             ...(untouched && thirdMainDays(generatedIntake) ? { thirdMain, onMainCountChange: change => {
               if (selectionWrite.current || !localAccountScopeIsCurrent(draftAccountScope)) return
               const { thirdMainDay: _wish, ...rest } = generatedIntake

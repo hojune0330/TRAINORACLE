@@ -8,6 +8,7 @@ import { bounded, reviewedLowerSession } from "./catalog-dose-options"
 import type { CoachDecision } from "./coach-decision"
 import { isCatalogEnvironmentRequirement } from "./catalog-schedule-conditions"
 import { todayISO } from "./journal-store"
+import { isLongRun } from "./long-run"
 import { PLAN_EXECUTION_CHANGES } from "./journal-schema"
 import { planBetaStateV3Schema, type PlanBetaIntake, type PlanBetaStateV3 } from "./plan-beta-schema"
 import { retainedMainSchedule, type RetainedSchedule } from "./retained-main-schedule"
@@ -323,7 +324,7 @@ function evidenceFor(response: PlanCycleResponse | null | undefined, predecessor
     const comparable = ["WITHIN_RANGE", "ABOVE_RANGE", "BELOW_RANGE"].includes(row.comparison)
     if (row.mainRecoveryConflict !== undefined && (row.mainRecoveryConflict !== true || row.role !== "QUALITY"
       || row.comparison !== "CHANGED_SESSION" || row.adaptationEligibility === "CONFIRMED" || row.reportedChange)) return mismatch()
-    if (row.durationConflict !== undefined && (row.durationConflict !== true || row.role !== "QUALITY"
+    if (row.durationConflict !== undefined && (row.durationConflict !== true || (row.role !== "QUALITY" && !isLongRun(session))
       || row.comparison !== "CHANGED_SESSION" || row.adaptationEligibility === "CONFIRMED" || row.reportedChange)) return mismatch()
     const progress = predecessor.progress.find(p => p.sessionDay === row.day && p.sessionSlot === row.slot)?.state
     if (comparable && (progress === "SKIPPED" || progress === "RESTED"
