@@ -555,6 +555,70 @@ it.each(["last readback", "commit send"])("blocks a consent change at %s even wi
   service.close()
 })
 
+it.each(["SELECT", "SAVE_HISTORY"] as const)("does not publish %s when consent changes during ACK", async kind => {
+  rememberStorageConsentRevision(COLLECTION_OWNER, 3)
+  const { service, server, stores } = setup()
+  expect(await service.hydrate()).toBe(true)
+  const ack = vi.mocked(stores.manifests.buffer.ack).getMockImplementation()!
+  vi.mocked(stores.manifests.buffer.ack).mockImplementationOnce(async (...args) => {
+    const saved = await ack(...args)
+    rememberStorageConsentRevision(COLLECTION_OWNER, 4)
+    return saved
+  })
+  const packet = accountPlanPacketFixture(3)
+  const result = await service.mutate(kind === "SELECT" ? select(packet) : { kind, packet }, service.snapshot().fingerprint!)
+  expect([...stores.manifests.rows.values()][0]).toMatchObject({ state: "DRAFT_ACKNOWLEDGED", pending: null })
+  expect(result).toBe("STALE")
+  expect(service.snapshot()).toMatchObject({ status: "IDLE", confirmedDocument: null, currentPlan: null, totalPlans: 0 })
+  expect(await service.retry(() => true)).toBe("STALE")
+  expect(await service.hydrate()).toBe(true)
+  expect(service.snapshot().totalPlans).toBe(1)
+  expect(service.snapshot().currentPlan?.planId ?? null).toBe(kind === "SELECT" ? server.index()!.currentPlanId : null)
+  expect(server.client.readIndex).toHaveBeenCalledTimes(2)
+  expect(server.client.stage).toHaveBeenCalledTimes(2)
+  expect(server.client.commit).toHaveBeenCalledOnce()
+  expect(stores.manifests.buffer.ack).toHaveBeenCalledOnce()
+  service.close()
+})
+
+it.each(["ACK", "observe", "observe ABA", "unchanged"] as const)(
+  "rechecks a recovered receipt before publishing a newer index: %s", async phase => {
+    rememberStorageConsentRevision(COLLECTION_OWNER, 3)
+    let epoch = 0
+    const { service, server, stores } = setup(undefined, { epoch: () => epoch })
+    expect(await service.hydrate()).toBe(true)
+    server.loseResponse()
+    expect(await service.mutate(select(), service.snapshot().fingerprint!)).toBe("PENDING")
+    server.seed(emptyAccountPlanDocument())
+    const ack = vi.mocked(stores.manifests.buffer.ack).getMockImplementation()!
+    vi.mocked(stores.manifests.buffer.ack).mockImplementationOnce(async (...args) => {
+      const saved = await ack(...args)
+      if (phase === "ACK") rememberStorageConsentRevision(COLLECTION_OWNER, 4)
+      return saved
+    })
+    const observe = vi.mocked(stores.manifests.buffer.importRemote).getMockImplementation()!
+    vi.mocked(stores.manifests.buffer.importRemote).mockImplementationOnce(async (...args) => {
+      const saved = await observe(...args)
+      if (phase === "observe") rememberStorageConsentRevision(COLLECTION_OWNER, 4)
+      if (phase === "observe ABA") epoch += 2
+      return saved
+    })
+    expect(await service.hydrate()).toBe(phase === "unchanged")
+    expect(stores.manifests.buffer.ack).toHaveBeenCalledOnce()
+    expect(stores.manifests.buffer.importRemote).toHaveBeenCalledTimes(phase === "ACK" ? 0 : 1)
+    expect([...stores.manifests.rows.values()][0]).toMatchObject({ state: "DRAFT_ACKNOWLEDGED", pending: null })
+    expect(service.snapshot()).toMatchObject({ status: phase === "unchanged" ? "EMPTY" : "IDLE",
+      confirmedDocument: phase === "unchanged" ? emptyAccountPlanDocument() : null, currentPlan: null })
+    service.close()
+    const reopened = setup(server, {}, stores).service
+    expect(await reopened.hydrate()).toBe(true)
+    expect(reopened.snapshot().status).toBe("EMPTY")
+    expect(server.client.stage).toHaveBeenCalledTimes(2)
+    expect(server.client.commit).toHaveBeenCalledOnce()
+    reopened.close()
+  },
+)
+
 it("receipt loss leaves a stable segmented operation across reopen and retry, without optimistic confirmation", async () => {
   const { service, server, stores } = setup()
   await service.hydrate(); server.loseResponse()

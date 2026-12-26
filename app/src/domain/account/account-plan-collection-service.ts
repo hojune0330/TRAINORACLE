@@ -225,6 +225,7 @@ export function createAccountPlanCollectionService(input: AccountPlanCollectionS
       change(old?.blocked ? "CONFLICT" : "PENDING"); return old?.blocked ? "CONFLICT" : "PENDING"
     }
     const pending = await local().pending(); check()
+    if (!pending && status === "IDLE" && revision > 0) return "STALE"
     if (!pending) return status === "CONFLICT" ? "CONFLICT" : confirmed ? "ACCOUNT" : "FAILED"
     if (!online()) { change("PENDING"); return "PENDING" }
     // A retry must use the original operation's revision, never a later grant.
@@ -256,11 +257,21 @@ export function createAccountPlanCollectionService(input: AccountPlanCollectionS
       if (revision === result.receipt.revision && index
         && accountPlanFingerprint(index) !== accountPlanFingerprint(pending.next.index)) throw Error("INVALID")
       if (!await local().ack(pending.operationId, result.receipt.revision)) throw Error("CONFLICT")
-      check()
+      const acknowledgedCurrent = () => {
+        if (transferCurrent() && current()) return true
+        // ACK is durable. Keep the revision floor, but require a fresh read rather than a resend.
+        revision = Math.max(revision, result.receipt.revision)
+        confirmed = null; index = null; legacy = null
+        historyLoaded = false; historyStatus = "IDLE"; historyCompleted = 0
+        change("IDLE")
+        return false
+      }
+      if (!acknowledgedCurrent()) return "STALE"
       if (revision > result.receipt.revision) {
         // An old receipt settles that operation, not a newer index already observed by this device.
         if (!index || !confirmed) throw Error("INVALID")
-        await local().observe(index, revision); check()
+        await local().observe(index, revision)
+        if (!acknowledgedCurrent()) return "STALE"
         change(index.plans.length ? "READY" : "EMPTY")
         return "ACCOUNT"
       }
