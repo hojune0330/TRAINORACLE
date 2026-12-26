@@ -5,6 +5,7 @@ import { PLAN_EXECUTION_CHANGES, type JournalEntry, type PlanExecutionChange, ty
 import { planBetaStateV3Schema, type PlanBetaState } from "./plan-beta-schema"
 import { isoShift } from "./dates"
 import { parseDurationMin } from "./numeric-input"
+import { isLongRun } from "./long-run"
 import { createPlannedSessionLogDraft, plannedSessionLinkSchema, resolveCurrentPlannedSession } from "./planned-session-link"
 import { linkedAfterActivation, resolveExecutionReplanSource } from "./execution-replan-source"
 import { hasCompleteCycleHistory } from "./plan-current-cycle-context"
@@ -76,11 +77,11 @@ function mainRecoveryConflict(entry: PostSessionEntry): boolean {
 }
 
 function hasDurationConflict(entry: PostSessionEntry, session: PlanSession): boolean {
-  if (session.role !== "QUALITY" || entry.activityOutcome !== "COMPLETED" || !entry.plannedSessionLink
+  if ((session.role !== "QUALITY" && !isLongRun(session)) || entry.activityOutcome !== "COMPLETED" || !entry.plannedSessionLink
     || entry.planExecutionRelation === "MODIFIED" || entry.planExecutionRelation === "NOT_APPLICABLE"
     || entry.fieldProvenance?.durationMin?.provenance !== FIELD_PROVENANCE.explicit) return false
   const minutes = parseDurationMin(entry.durationMin)
-  if (minutes === null) return false
+  if (minutes === null) return isLongRun(session)
   const workout = linkedCatalogWorkout(entry.plannedSessionLink, session)
   if (!workout) return false
   // A reported total cannot confirm completion. Count only mandatory timed
@@ -165,6 +166,9 @@ function comparisonFor(entry: PostSessionEntry, session: PlanSession, execution?
 function adaptationEligibility(entry: PostSessionEntry, session: PlanSession, durationConflict = false): NonNullable<PlanJournalEvidenceRow["adaptationEligibility"]> {
   if (journalNeedsCyclePainReview(entry)) return "PAIN_SIGNAL"
   if (durationConflict || mainRecoveryConflict(entry)) return "UNCONFIRMED"
+  // A completed outing is not proof that the scheduled easy run was done.
+  if (session.role === "EASY" && (entry.planExecutionRelation !== "AS_PLANNED" ||
+    entry.objectiveDataState === "CONFLICT" || entry.objectiveDataState === "REVIEW_REQUIRED")) return "UNCONFIRMED"
   return entry.activityOutcome === "COMPLETED" && entry.activitySlot === session.slot
     && entry.painCheckStatus === "NO_SIGNAL_REPORTED"
     && entry.fieldProvenance?.activityOutcome?.provenance === "EXPLICIT"

@@ -658,6 +658,12 @@ export function loadPlanMethodHistory(eventDistanceM?: number): readonly MethodH
   return loadPlanMethodHistorySnapshot(eventDistanceM).history
 }
 
+/** A stopped plan reserves no future dates. Keep its end separate from the immutable snapshot. */
+export function readArchivedPlanWindows() {
+  const rows = readPlanHistory()
+  return rows?.flatMap(row => "originalPlan" in row ? [{ plan: row.originalPlan, archivedAt: row.archivedAt }] : []) ?? null
+}
+
 /** Scoped, read-only originals. Legacy summaries cannot reconstruct prescriptions. */
 export function readArchivedOriginalPlans() {
   const rows = readPlanHistory()

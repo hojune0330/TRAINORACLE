@@ -1,14 +1,13 @@
 import type { JournalEntry } from "./journal-schema"
 import { hasPrivateMemoText } from "./private-memo-vault"
 import { JOURNAL_STORAGE_KEY } from "./journal-storage-keys"
-import { announceLocalJournalChange } from "./journal-change-events"
+import { announceLocalJournalChange, JOURNAL_STORAGE_PROBE_KEY } from "./journal-change-events"
 import { protectDeviceStorageAfterWrite } from "./device-storage-protection"
 import { journalWriteRetainsBodyMetadata } from "./body-part-metadata"
 import { canonicalJournalAccess, canonicalJournalRawStorage } from "./canonical-journal-access"
 import { CANONICAL_JOURNAL_MANIFEST_KEY, isCanonicalJournalWritable } from "./canonical-journal-storage"
 
-export { JOURNAL_STORAGE_KEY }
-export const JOURNAL_STORAGE_PROBE_KEY = "__to_probe__"
+export { JOURNAL_STORAGE_KEY, JOURNAL_STORAGE_PROBE_KEY }
 
 function sameEpoch(storage: Storage, epoch: string | null): boolean {
   try { return canonicalJournalRawStorage(storage).getItem(CANONICAL_JOURNAL_MANIFEST_KEY) === epoch }

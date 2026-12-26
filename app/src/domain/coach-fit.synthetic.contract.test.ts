@@ -16,7 +16,7 @@ import { longRunOptions } from "./catalog-condition-review"
 import { replaceCandidateCatalogWorkout } from "./catalog-plan-binding"
 import { generatePlanFromDraft, selectPlanForActivation } from "./plan-beta-flow"
 import { readArchivedOriginalPlans, readPlanBetaStateFromStorage, savePlanBetaState, type PlanBetaIntake } from "./plan-beta-store"
-import { nextScheduleDraft, scheduleProblem, sessionUpperSeconds } from "./plan-schedule"
+import { nextScheduleDraft, scheduleProblem, scheduleTimeProblems, sessionUpperSeconds } from "./plan-schedule"
 import { planBetaStateV3Schema, type PlanBetaStateV3 } from "./plan-beta-schema"
 import { derivePlanCycleResponse } from "./plan-cycle-response"
 import { linkedEvidence } from "./coach-observation.test-fixture"
@@ -214,7 +214,13 @@ async function run(row: Runner, mode: Mode) {
   const assess = (candidate: PlanCandidate) => {
     const selection = selectPlanForActivation(candidate.candidateId, generated, gate, { ...intake, startDate }, athleteEvidence)
     const issue = scheduleProblem(intake, candidate.sessions)
-    expect(review.options.find(x => x.candidate === candidate)?.problem).toEqual(issue)
+    // Saving stops at the first conflict. The coach should explain the tightest day.
+    const shown = review.options.find(x => x.candidate === candidate)?.problem
+    const shortfall = (p: NonNullable<typeof issue>) => p.requiredSeconds! - p.limitSeconds!
+    const conflicts = issue?.kind === "TIME" ? scheduleTimeProblems(intake, candidate.sessions) : []
+    const worst = conflicts.length && conflicts.every(p => p.kind === "TIME")
+      ? conflicts.reduce((a, b) => shortfall(b) > shortfall(a) ? b : a) : issue
+    expect(shown, id).toEqual(worst)
     if (issue) expect(selection).toMatchObject({ kind: "rejected", code: "PERSONAL_SCHEDULE_CONFLICT" })
     return { ...measure(row, candidate), selected: selection.kind === "selected" }
   }
@@ -556,6 +562,122 @@ it("only counts an unknown time budget after the runner supplies it", async () =
   expect(state.intake.personalSchedule).toEqual(limit)
   expect(sessions(state.activePlan).every(s => s.total && s.total <= 3000)).toBe(true)
 }, 30000)
+
+const tempoDraft = (caps: number[]) => withQuickDefaults({
+  startDate, eventDistanceM: 10000, eventGroup: "TEN_K", experienceBand: "EXPERIENCED",
+  availableDayCount: 3, trainingTimePreference: "MORNING", requestedFrameLength: 7, trainingFocus: "LT_INTENT",
+  personalSchedule: { startDate, days: caps.map((maxMinutes, i) => ({
+    date: isoShift(startDate, i * 2), slot: "AM" as const, maxMinutes,
+  })) },
+})
+
+it("offers a different threshold method only when the whole week fits, without accepting or saving it", async () => {
+  await reset()
+  const trial = (caps: number[]) => {
+    const result = generatePlanFromDraft(tempoDraft(caps), "NO_KNOWN_RISK")
+    if (result.kind !== "generated") throw Error(result.code)
+    const preview = previewCoachMethod(result.generated, result.intake, "TEMPO")
+    if (preview.kind !== "time") throw Error(preview.kind)
+    return { ...result, preview }
+  }
+  for (const caps of [[60, 20, 60], [60, 45, 60], [60, 46, 60], [10, 47, 60]]) {
+    expect(trial(caps).preview).not.toHaveProperty("alternative")
+  }
+  const { generated, intake, preview, gate, athleteEvidence } = trial([20, 47, 20])
+  expect(preview).toMatchObject({ method: "TEMPO", alternative: { method: "CRUISE", days: [3], seconds: 2780 } })
+  expect(readPlanBetaStateFromStorage().kind).toBe("missing")
+  const selected = previewCoachMethod(generated, intake, "CRUISE")
+  if (selected.kind !== "review") throw Error(selected.kind)
+  expect(selected.changes.filter(c => c.dropsWalk).map(c => c.day)).toEqual([1, 5])
+  const accepted = previewCoachMethod(generated, intake, "CRUISE", selected.key)
+  if (accepted.kind !== "ready") throw Error(accepted.kind)
+  const actual = accepted.plan.candidates.find(c => c.kind === accepted.candidateKind)!
+  expect(sessions(actual).map(s => [s.day, s.total])).toEqual([[1, 1200], [3, 2780], [5, 1200]])
+  expect(scheduleProblem(intake, actual.sessions)).toBeNull()
+  expect(readPlanBetaStateFromStorage().kind).toBe("missing")
+  const saved = await saveSelectedPlanCandidate({ candidateId: actual.candidateId, startDate }, accepted.plan, gate, intake, athleteEvidence)
+  if (saved.kind !== "saved") throw Error(saved.code)
+  expect(readPlanBetaStateFromStorage()).toEqual({ kind: "loaded", state: saved.state })
+  expect(saved.state.activePlan.sessions).toEqual(actual.sessions)
+})
+
+it.each([
+  { limits: [20, 60, 20], changed: [1, 5] },
+  { limits: [20, 60, 35], changed: [1, 5] },
+  { limits: [20, 60, 60], changed: [1] },
+  { limits: [20, 60, 60], changed: [1], compareB: true },
+  { limits: [32, 60, 32], changed: [1, 5] },
+])("fits a requested tempo to $limits only after reviewing the shorter support runs (case %$)", async ({ limits, changed, compareB }) => {
+  await reset()
+  const draft = tempoDraft
+  const result = generatePlanFromDraft(draft(limits), "NO_KNOWN_RISK", undefined, undefined, undefined, undefined, undefined, "TEMPO")
+  if (result.kind !== "generated") throw Error(result.code)
+  const { generated, methodPreview: preview, gate, intake, athleteEvidence } = result
+  expect(preview?.kind).toBe("review")
+  if (preview?.kind !== "review") throw Error("Expected consent")
+  expect(preview.changes.filter(c => c.to.seconds < c.from.seconds && c.day !== 3).map(c => c.day)).toEqual(changed)
+  expect(readPlanBetaStateFromStorage().kind).toBe("missing")
+  expect(previewCoachMethod(generated, intake, "TEMPO", "not-this-offer").kind).toBe("review")
+  const accepted = previewCoachMethod(generated, intake, "TEMPO", preview.key)
+  if (accepted.kind !== "ready") throw Error("Confirmed choice rejected")
+  const full = generatePlanFromDraft(draft([90, 90, 90]), "NO_KNOWN_RISK")
+  if (full.kind !== "generated") throw Error(full.code)
+  const requested = previewCoachMethod(full.generated, full.intake, "TEMPO")
+  const withoutLimits = requested.kind === "review"
+    ? previewCoachMethod(full.generated, full.intake, "TEMPO", requested.key) : requested
+  if (withoutLimits.kind !== "ready") throw Error("No reference tempo")
+  expect(accepted.candidateKind).toBe(limits[2] === 35 ? "CONSERVATIVE" : "BALANCED")
+  for (const [i, candidate] of accepted.plan.candidates.entries()) {
+    const untouched = limits[2] === 35 && i === 0
+    if (untouched) {
+      expect(scheduleProblem(intake, candidate.sessions)).toMatchObject({ day: 5, kind: "TIME" })
+      expect(selectPlanForActivation(candidate.candidateId, accepted.plan, gate, intake).kind).toBe("rejected")
+      expect(preview.changes.find(c => c.day === 5)).toMatchObject({ dropsWalk: true, moreRunning: true })
+    } else expect(scheduleProblem(intake, candidate.sessions)).toBeNull()
+    const expected = withoutLimits.plan.candidates[i]!
+    for (const session of candidate.sessions) {
+      const original = expected.sessions.find(s => s.day === session.day && s.slot === session.slot)!
+      if (session.role === "EASY" && !(untouched && session.day === 5) &&
+        sessionUpperSeconds(original)! > limits[(session.day - 1) / 2]! * 60) {
+        const canKeepBreaks = limits[(session.day - 1) / 2] === 32
+        expect(sessionUpperSeconds(session)).toBe(canKeepBreaks ? 1920 : 1200)
+        expect(sessions(candidate).find(s => s.day === session.day)?.method).toBe(canKeepBreaks ? "BASE:WALK_BREAKS" : "BASE:CONTINUOUS")
+      } else expect(session).toEqual(original)
+    }
+    expect(sessions(candidate).find(s => s.day === 3)?.method).toBe("LT:CONTINUOUS")
+  }
+  const noTime = generatePlanFromDraft(draft([60, 35, 60]), "NO_KNOWN_RISK")
+  if (noTime.kind !== "generated") throw Error(noTime.code)
+  expect(previewCoachMethod(noTime.generated, noTime.intake, "TEMPO", preview.key)).toMatchObject({
+    kind: "time", problem: { day: 3, kind: "TIME" },
+  })
+  const candidate = accepted.plan.candidates.find(c => c.kind === (compareB ? "CONSERVATIVE" : accepted.candidateKind))!
+  if (compareB) expect(sessions(candidate).at(-1)).toMatchObject({ total: 2100, method: "BASE:PROGRESSIVE_EASY" })
+  const save = await saveSelectedPlanCandidate({ candidateId: candidate.candidateId, startDate },
+    accepted.plan, gate, intake, athleteEvidence)
+  if (save.kind !== "saved") throw Error(save.code)
+  expect(readPlanBetaStateFromStorage()).toEqual({ kind: "loaded", state: save.state })
+  expect(save.state.activePlan.sessions).toEqual(candidate.sessions)
+  const state = planBetaStateV3Schema.parse({ ...save.state, progress: candidate.sessions
+    .filter(s => s.role !== "REST").map(s => ({ sessionDay: s.day, sessionSlot: s.slot, state: "COMPLETED" })) })
+  const nextDate = isoShift(startDate, 7)
+  vi.setSystemTime(new Date(isoShift(startDate, 6) + "T12:00:00Z"))
+  expect(savePlanBetaState(state).ok).toBe(true)
+  vi.setSystemTime(new Date(nextDate + "T03:00:00Z"))
+  const personalSchedule = nextScheduleDraft(state.intake.personalSchedule!, 7, nextDate)
+  const next = generatePlanFromDraft({ ...state.intake, startDate: nextDate, personalSchedule }, "NO_KNOWN_RISK",
+    undefined, undefined, undefined, state)
+  if (next.kind !== "generated") throw Error(next.code)
+  const fit = reviewPlanFit(next.generated, next.intake, defaultInstantCandidate(next.generated))
+  const repeat = fit.recommended ?? fit.choice?.candidate
+  if (!repeat) throw Error("No matching week after saving")
+  expect(scheduleProblem(next.intake, repeat.sessions)).toBeNull()
+  expect(sessions(repeat).map(s => s.code)).toEqual(sessions(candidate).map(s => s.code))
+  const savedAgain = await saveSelectedPlanCandidate({ candidateId: repeat.candidateId, startDate: nextDate },
+    next.generated, next.gate, next.intake, next.athleteEvidence, () => true, state, next.cycleDraft)
+  if (savedAgain.kind !== "saved") throw Error(savedAgain.code)
+  expect(readPlanBetaStateFromStorage()).toEqual({ kind: "loaded", state: savedAgain.state })
+})
 
 it("checks extra availability without turning a team practice into a free Wednesday", async () => {
   const row = cases.find(r => r[0] === "E04")!

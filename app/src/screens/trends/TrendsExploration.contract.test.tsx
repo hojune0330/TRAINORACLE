@@ -169,14 +169,22 @@ describe("Trends exploration hub", () => {
     const onOracleSectionChange = vi.fn()
     render(<Trends oracleV2Enabled onOpenRunningProfile={onOpenRunningProfile} onOpenOracleLibrary={onOpenOracleLibrary} onOracleSectionChange={onOracleSectionChange} />)
 
-    await user.click(screen.getByRole("button", { name: "취향" }))
+    const menu = within(screen.getByRole("navigation", { name: "오라클 메뉴" }))
+    const firstVisit = within(screen.getByRole("region", { name: "첫 운동 기록" }))
+    const shortcut = firstVisit.getByRole("button", { name: "러닝 취향 보기" })
+    expect(shortcut).toBeVisible()
+    await user.click(menu.getByRole("button", { name: "취향" }))
     expect(onOpenRunningProfile).toHaveBeenCalledOnce()
-    expect(screen.queryByRole("button", { name: "러닝 취향 보기" })).toBeNull()
+    expect(screen.queryByRole("heading", { name: "최고기록 살펴보기" })).toBeNull()
+    await user.click(shortcut)
+    expect(onOpenRunningProfile).toHaveBeenCalledTimes(2)
+    expect(onOpenOracleLibrary).not.toHaveBeenCalled()
 
-    await user.click(screen.getByRole("button", { name: "읽을거리" }))
+    await user.click(menu.getByRole("button", { name: "읽을거리" }))
     expect(onOpenOracleLibrary).toHaveBeenCalledOnce()
+    expect(onOpenRunningProfile).toHaveBeenCalledTimes(2)
     expect(onOracleSectionChange).not.toHaveBeenCalled()
-    expect(screen.getByRole("button", { name: "분석" })).toHaveAttribute("aria-current", "page")
+    expect(menu.getByRole("button", { name: "분석" })).toHaveAttribute("aria-current", "page")
   })
 
   it("keeps the V1 reading section useful without claiming the V2 library is available", async () => {
@@ -214,17 +222,21 @@ describe("Trends exploration hub", () => {
 
   it("omits the unavailable file-analysis choice but keeps import directly available", async () => {
     vi.stubEnv("VITE_FEATURE_FILE_ANALYSIS_TCX", "false")
+    const user = userEvent.setup()
     const onOpenImport = vi.fn()
     render(<Trends onOpenImport={onOpenImport} />)
 
+    const importButton = screen.getByRole("button", { name: "운동 파일 가져오기" })
+    expect(importButton).toBeVisible()
+    expect(importButton.closest("details")).toBeNull()
+    await user.click(importButton)
+    expect(onOpenImport).toHaveBeenCalledOnce()
+    await user.click(screen.getByRole("button", { name: "다른 분석 보기" }))
     const choices = screen.getByRole("group", { name: "훈련 분석 자세히 보기" })
-    expect(within(choices).queryByRole("button", { name: "파일 분석" })).not.toBeInTheDocument()
+    expect(choices).toBeVisible()
+    expect(screen.queryByRole("button", { name: "파일 분석" })).not.toBeInTheDocument()
     expect(within(choices).getAllByRole("button")).toHaveLength(4)
     expect(screen.queryByText(/파일 분석은 준비 중/u)).not.toBeInTheDocument()
-    const importButton = screen.getByRole("button", { name: "운동 파일 가져오기" })
-    expect(importButton.closest("details")).toBeNull()
-    await userEvent.setup().click(importButton)
-    expect(onOpenImport).toHaveBeenCalledOnce()
   })
 
   it("keeps pending-file and provenance-exclusion notices visible", async () => {

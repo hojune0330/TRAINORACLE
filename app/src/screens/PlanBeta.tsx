@@ -18,6 +18,7 @@ import type { SafetyGateDecision } from "@impl/safety-gate/gate"
 import {
   confirmCycleEdit,
   evaluatePlanSafety,
+  firstLongRunDayForDraft,
   forgetCyclePreview,
   generatePlanFromDraft,
 } from "../domain/plan-beta-flow"
@@ -64,15 +65,14 @@ import {
 } from "./plan-beta/plan-selection"
 import type { CandidateSelection } from "./plan-beta/plan-selection"
 import { planErrorMessage } from "./plan-beta/plan-feedback"
-import { cacheConfirmedAthleteRecords } from "../domain/athlete-records"
+import { activeAthleteRecordsStorageKey, cacheConfirmedAthleteRecords } from "../domain/athlete-records"
 import { readEligibleAccountPaceRecords } from "../domain/account/eligible-account-pace-records"
 import { ACCOUNT_ATHLETE_RECORD_EVENT, readAccountAthleteRecordsState } from "../domain/account/account-athlete-record-service"
 import { InstantPlanEntryForm } from "../components/instant-plan/InstantPlanEntryForm"
 import type { InstantPlanEntry } from "../domain/instant-plan-contract"
 import { prepareAccountInstantPlanEntry } from "../domain/account/instant-plan-record-save"
 import { prepareInstantIntake, refreshNoRecordFocus } from "./plan-beta/instant-plan-intake"
-import { confirmedAvailability, nextFrameWindow, nextScheduleDraft, previousSlotsForReview } from "../domain/plan-schedule"
-import { earliestLongRunDay } from "../domain/long-run-plan"
+import { confirmedAvailability, nextFrameWindow, nextScheduleDraft, previousSlotsForReview, slotsForReview, type ScheduleProblem } from "../domain/plan-schedule"
 import { thirdMainDays, type ThirdMainDecision } from "../domain/third-main"
 import { PersonalScheduleEditor } from "./plan-beta/PersonalScheduleEditor"
 import { NextFrameTime } from "./plan-beta/NextFrameTime"
@@ -579,7 +579,9 @@ function LegacyPlanBeta({
     displayed?: PlanGenerationSuccess["candidates"][number]
   } | null>(null)
   const [chosenMethod, setChosenMethod] = React.useState<{ plan: PlanGenerationSuccess; method: CoachMethod } | null>(null)
-  const [editingSchedule, setEditingSchedule] = React.useState<PlanGenerationSuccess | null>(null)
+  const [editingSchedule, setEditingSchedule] = React.useState<{
+    plan: PlanGenerationSuccess; problem?: ScheduleProblem | undefined
+  } | null>(null)
   // A preference belongs only to this new draft. No device profile and no
   // automatic reuse of a previous confirmation when the calendar changes.
   const draftMethod = React.useRef<CoachMethod | undefined>(undefined)
@@ -636,12 +638,27 @@ function LegacyPlanBeta({
       if (current.confirmed && current.ownerId) cacheConfirmedAthleteRecords(current.records, current.ownerId)
       setAthleteRecords([...readEligibleAccountPaceRecords()])
     }
+    // Refresh the picker, never the selected pace or a plan already under review.
+    // A storage event is not an account confirmation and must not refill the cache.
+    const readChoices = () => setAthleteRecords([...readEligibleAccountPaceRecords()])
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === null || event.key === activeAthleteRecordsStorageKey()) readChoices()
+    }
+    const offOwner = onLocalJournalScopeChange(readChoices)
     window.addEventListener(ACCOUNT_ATHLETE_RECORD_EVENT, refresh)
-    return () => window.removeEventListener(ACCOUNT_ATHLETE_RECORD_EVENT, refresh)
+    window.addEventListener("storage", onStorage)
+    return () => {
+      offOwner()
+      window.removeEventListener(ACCOUNT_ATHLETE_RECORD_EVENT, refresh)
+      window.removeEventListener("storage", onStorage)
+    }
   }, [])
   const [recordsOpen, setRecordsOpen] = React.useState(false)
   const [recordReturnCount, setRecordReturnCount] = React.useState(0)
   const [candidateStartDate, setCandidateStartDate] = React.useState(todayISO)
+  const earliestLongRun = React.useMemo(() => generated && !stored
+    ? firstLongRunDayForDraft(candidateStartDate, nextPredecessor) : undefined,
+  [candidateStartDate, nextPredecessor, generated, stored])
   const [selectedRecordId, setSelectedRecordId] = React.useState<string | null>(null)
   const [detailedSessionTarget, setDetailedSessionTarget] = React.useState<PlanSessionTarget | null>(null)
   const [candidateSessionTargets, setCandidateSessionTargets] = React.useState<CandidateSessionTargets>({})
@@ -903,7 +920,7 @@ function LegacyPlanBeta({
         setGenerated(result.generated)
         if (result.methodPreview?.kind === "ready") {
           setChosenMethod({ plan: result.generated, method: result.methodPreview.method })
-          setCandidateKindSelection({ pairId: result.generated.pairId, kind: result.generated.candidates[0].kind })
+          setCandidateKindSelection({ pairId: result.generated.pairId, kind: result.methodPreview.candidateKind })
         } else if (result.methodPreview) {
           setMethodRequest({ original: result.generated, preview: result.methodPreview })
         }
@@ -1335,11 +1352,16 @@ function LegacyPlanBeta({
       prescriptionBinding.kind === "fallback" && (!selectedRecordId || prescriptionBinding.code === "PACE_TARGET_FALLBACK_NO_EXPLICIT_TEMPLATE") &&
       !detailedSessionTarget && !Object.keys(candidateSessionTargets).length && !generatedIntake.firstQualityOnly
     const untouched = generated === uneditedPlan.current || generated === longRunPlan.current
-    const allowLoad = !stored && !targetRaceDate && currentCheck !== null && !initialConfirmed && !recordConfirmationPending &&
+    const canReviewLoad = !targetRaceDate && currentCheck !== null && !initialConfirmed && !recordConfirmationPending &&
       !generatedIntake.selectedDetailedTemplateRef && !generatedIntake.firstQualityOnly && prescriptionBinding.kind === "fallback" &&
       (!selectedRecordId || prescriptionBinding.code === "PACE_TARGET_FALLBACK_NO_EXPLICIT_TEMPLATE") &&
       !detailedSessionTarget && !Object.keys(candidateSessionTargets).length
-    const changePlan = (next: PlanGenerationSuccess, longRunOnly: boolean) => {
+    const allowLoad = canReviewLoad && !stored
+    // A successor deliberately keeps its last saved plan open until selection.
+    // Only the easy-day adjustment can cross this boundary, never extra MAINs.
+    const allowWeek = allowLoad || (canReviewLoad && nextPredecessor && cycleDraft && cycleSummary &&
+      !cycleSummary.painReview && !cycleSummary.reviewCount && sameStoredContent(stored, nextPredecessor))
+    const changePlan = (next: PlanGenerationSuccess, longRunOnly: boolean, easyOnly = false) => {
       if (selectionWrite.current) return
       if (cycleDraft) {
         const edited = confirmCycleEdit(cycleDraft, generated, next, generatedIntake)
@@ -1353,13 +1375,18 @@ function LegacyPlanBeta({
         setCandidateKindSelection({ pairId: next.pairId, kind: candidateKindSelection.kind })
       setInitialConfirmed(null); setRetrySelection(null); setErrorCode(null)
       // The main work is unchanged, so what the last plan showed still holds.
-      if (!longRunOnly) setCycleSummary(null)
+      if (!longRunOnly && !easyOnly) setCycleSummary(null)
       setGenerated(next)
     }
     const allowMethod = allowFreshEdit && generatedIntake.secondSessionMode === "SINGLE_SESSION_ONLY"
       && !generatedIntake.personalSchedule?.otherTrainingDates
-    if (allowFreshEdit && editingSchedule === generated && generatedIntake.personalSchedule) {
-      return <PersonalScheduleEditor initial={generatedIntake.personalSchedule} startDate={candidateStartDate}
+    const editableSchedule = allowFreshEdit ? generatedIntake.personalSchedule ??
+      (allowMethod ? slotsForReview(generated.candidates[0], candidateStartDate) : undefined) : undefined
+    const reviewSchedule = editableSchedule
+      ? (problem?: ScheduleProblem) => setEditingSchedule({ plan: generated, problem }) : undefined
+    if (editingSchedule?.plan === generated && editableSchedule) {
+      return <PersonalScheduleEditor initial={editableSchedule} startDate={candidateStartDate}
+        initialProblem={editingSchedule.problem}
         minStartDate={todayISO()} frameLength={generatedIntake.requestedFrameLength}
         doubleAllowed={generatedIntake.secondSessionMode === "RECOVERY_PM_ALLOWED"} disabled={selectionSaving}
         onCancel={() => setEditingSchedule(null)} onApply={(schedule, frame, twice) => {
@@ -1412,7 +1439,7 @@ function LegacyPlanBeta({
       uneditedPlan.current = preview.plan
       setThirdMain(result.thirdMain)
       chooseDraftMethod(method)
-      setCandidateKindSelection({ pairId: preview.plan.pairId, kind: preview.plan.candidates[0].kind })
+      setCandidateKindSelection({ pairId: preview.plan.pairId, kind: preview.candidateKind })
       rememberChoices("trainingFocus")
       setDraft(next); setGate(result.gate); setPrescriptionBinding(result.prescriptionBinding)
       setGeneratedIntake(result.intake); setGeneratedEvidence(result.athleteEvidence); setGenerated(preview.plan)
@@ -1423,7 +1450,8 @@ function LegacyPlanBeta({
         chooseDraftMethod(chosenMethod?.plan === generated ? chosenMethod.method : undefined)
         setMethodRequest(null)
       }}
-        onEditSchedule={generatedIntake.personalSchedule ? () => setEditingSchedule(generated) : undefined}
+        onEditSchedule={reviewSchedule && preview.kind === "time" ? () => reviewSchedule(preview.problem) : undefined}
+        onAlternative={method => requestMethod(method, methodRequest.displayed)}
         onAccept={key => requestMethod(preview.method, methodRequest.displayed, key)} />
     }
     const initialMain: InitialMainCandidateReview | undefined = stored === null && nextPredecessor === null && cycleDraft === null
@@ -1451,7 +1479,7 @@ function LegacyPlanBeta({
         <PlanCandidates
           generated={generated}
           onCloseDraft={nextPredecessor ? closeNextDraft : undefined}
-          onReviewSchedule={allowFreshEdit && generatedIntake.personalSchedule ? () => setEditingSchedule(generated) : undefined}
+          onReviewSchedule={reviewSchedule}
           coachChoice={allowMethod ? {
             onChoose: requestMethod, ...(chosenMethod?.plan === generated ? { method: chosenMethod.method } : {}),
           } : undefined}
@@ -1469,9 +1497,11 @@ function LegacyPlanBeta({
           cycleSummary={cycleSummary}
           onRebuildCycle={() => generateCandidates(generatedIntake)}
           onCatalogChange={next => changePlan(next, false)}
+          onWeekChange={allowWeek ? next => changePlan(next, false, true) : undefined}
           loadChoice={allowLoad ? {
-            earliestLongRun: earliestLongRunDay(nextPredecessor, candidateStartDate),
+            earliestLongRun: earliestLongRun ?? 1,
             onLongRunChange: next => changePlan(next, true),
+            canAdjustEasyDay: allowFreshEdit,
             ...(untouched && thirdMainDays(generatedIntake) ? { thirdMain, onMainCountChange: change => {
               if (selectionWrite.current || !localAccountScopeIsCurrent(draftAccountScope)) return
               const { thirdMainDay: _wish, ...rest } = generatedIntake

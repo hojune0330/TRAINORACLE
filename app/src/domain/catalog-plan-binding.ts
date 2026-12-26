@@ -4,6 +4,7 @@ import { isInitialCandidatePair } from "@impl/plan-generator/support-only-candid
 import { bindCatalogSession } from "@impl/prescription/catalog-session-binding"
 import { copyWorkoutCalculationInputs, type WorkoutCalculationInputs } from "@impl/prescription/all-workout-calculator"
 import type { PlanGenerationSuccess, PlanSession } from "@impl/plan-generator/types"
+import { carryWeekLimit, weekLimit } from "./plan-week-limit"
 
 // Only retain transitions for successor previews, including multi-session pace edits.
 type Edit = { fingerprint: string; parent?: PlanGenerationSuccess; replay?: (base: PlanGenerationSuccess) => PlanGenerationSuccess | null }
@@ -43,7 +44,7 @@ export function replayCycleChoices(previous: PlanGenerationSuccess, refreshed: P
     if (!rebound) return null
     next = rebound
   }
-  return next
+  return carryWeekLimit(next, weekLimit(previous)) ? next : null
 }
 
 export function replaceCandidateCatalogWorkout(generated: PlanGenerationSuccess, address: { day: number; slot: "AM" | "PM" },
@@ -67,6 +68,28 @@ export function replaceCandidateCatalogWorkout(generated: PlanGenerationSuccess,
   const params = copyWorkoutCalculationInputs(inputs)
   return rebindEdit(generated, address, candidates,
     base => replaceCandidateCatalogWorkout(base, address, id, params, acceptLongerDuration, scope))
+}
+
+// A and B may use different breaks. Rebind them independently in one edit,
+// without registering an intermediate pair that removes either runner's walks.
+export function shortenEasyPair(plan: PlanGenerationSuccess, address: { day: number; slot: "AM" | "PM" },
+  ids: readonly [string, string]): PlanGenerationSuccess | null {
+  const choices = [ids[0], ids[1]] as const
+  const candidates = plan.candidates.map((candidate, i) => {
+    const source = candidate.sessions.find(s => s.day === address.day && s.slot === address.slot)
+    if (source?.role !== "EASY" || source.plannedEnergyIntent !== "BASE_INTENT" ||
+      source.prescription.kind !== "RPE_TIME_RANGE") return null
+    const binding = source.prescription.catalogWorkout
+    if (!binding || binding.acceptedDurationSeconds || binding.inputs.confirmedRequirements.length) return null
+    if (binding.catalogId === choices[i]) return candidate
+    const replacement = bindCatalogSession(source, choices[i]!, binding.inputs)
+    if (!replacement || replacement.prescription.kind !== "RPE_TIME_RANGE" ||
+       replacement.prescription.durationMinutes.maximum >= source.prescription.durationMinutes.maximum ||
+       replacement.prescription.rpe.minimum > source.prescription.rpe.minimum ||
+       replacement.prescription.rpe.maximum > source.prescription.rpe.maximum) return null
+    return { ...candidate, sessions: candidate.sessions.map(s => s === source ? replacement : s) }
+  })
+  return rebindEdit(plan, address, candidates, base => shortenEasyPair(base, address, choices))
 }
 
 /** Give one easy day the run its own plan already uses on another easy day. The two
@@ -94,6 +117,7 @@ function rebindEdit(generated: PlanGenerationSuccess, address: { day: number; sl
   const pair = rebindCandidatePairIdentity([first, second])
   if (!pair.every(isVerifiedPlanCandidate) || !isInitialCandidatePair(pair[0], pair[1])) return null
   const next = { ...generated, candidates: pair, pairId: pair[0].pairId }
+  if (!carryWeekLimit(next, weekLimit(generated))) return null
   const preview = previews.get(generated)
   if (preview && preview.fingerprint === fingerprint(generated)) {
     const position = { day: address.day, slot: address.slot }

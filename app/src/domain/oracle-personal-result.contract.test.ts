@@ -5,8 +5,14 @@ import type { JournalEntry } from "./journal-schema"
 import { buildOraclePersonalResult, type OracleTopicId } from "./oracle-personal-result"
 import { createPlannedSessionLogDraft } from "./planned-session-link"
 import { deriveCandidateId } from "@impl/plan-generator/candidate-identity"
-import { planBetaStateV3Schema } from "./plan-beta-schema"
+import type { PlanSession } from "@impl/plan-generator/types"
+import { bindCatalogSession, resolveCatalogBinding } from "@impl/prescription/catalog-session-binding"
+import { reviewedLowerSession } from "./catalog-dose-options"
+import { linkedEvidence } from "./coach-observation.test-fixture"
+import { advancePeriodizationContext, createInitialPeriodizationContext } from "./periodization-lineage"
+import { planBetaStateV3Schema, type PlanBetaStateV3 } from "./plan-beta-schema"
 import { stateFixture } from "./plan-beta-store.test-fixture"
+import { derivePlanCycleResponse } from "./plan-cycle-response"
 
 const provenance = {
   system: { provenance: FIELD_PROVENANCE.explicit },
@@ -64,8 +70,11 @@ function stateWithTwoSessions() {
   const state = planBetaStateV3Schema.parse(stateFixture())
   const first = state.activePlan.sessions[0]
   if (first === undefined) throw new Error("fixture session missing")
+  return withSessions(state, [first, { ...first, day: 2 }])
+}
+
+function withSessions(state: PlanBetaStateV3, sessions: PlanSession[]) {
   if (!("formationKind" in state.activePlan.frame)) throw new Error("canonical frame missing")
-  const sessions = [first, { ...first, day: 2 }]
   const candidateId = deriveCandidateId(state.activePlan.candidateId, {
     kind: state.activePlan.candidateKind,
     eventDistanceM: state.activePlan.eventDistanceM,
@@ -80,6 +89,33 @@ function stateWithTwoSessions() {
     ...state,
     activePlan: { ...state.activePlan, candidateId, sessions },
   })
+}
+
+// Reconstruct a saved pair without enabling new reductions in the decision engine.
+function tempoHistory() {
+  const base = planBetaStateV3Schema.parse(stateFixture())
+  const first = base.activePlan.sessions[0]
+  if (first?.role !== "EASY") throw Error("Missing fixture run")
+  const main = bindCatalogSession({ ...first, role: "QUALITY", plannedEnergyIntent: "LT_INTENT" },
+    "P-LT-C", { eventDistanceM: base.activePlan.eventDistanceM, experience: base.intake.experienceBand,
+      availableSeconds: null, confirmedRequirements: [], fiveK: null, segmentPaces: [] }, true)
+  if (main?.prescription.kind !== "RPE_TIME_RANGE" || !main.prescription.catalogWorkout) throw Error("Missing tempo")
+  const workout = resolveCatalogBinding(main.prescription.catalogWorkout)
+  const lower = workout && reviewedLowerSession(main, workout)
+  if (!lower) throw Error("Missing saved tempo configuration")
+  function cycle(session: PlanSession, startDate: string, prior?: PlanBetaStateV3) {
+    const sessions = [session, { ...session, day: 5 }]
+    const state = withSessions(base, sessions)
+    const generatedAt = startDate + "T03:00:00.000Z"
+    const periodization = prior?.periodization ? advancePeriodizationContext(prior.periodization, generatedAt)
+      : createInitialPeriodizationContext(state.activePlan.candidateId, generatedAt)
+    return planBetaStateV3Schema.parse({ ...state, intake: { ...state.intake, startDate }, generatedAt, periodization,
+      progress: sessions.map(s => ({ sessionDay: s.day, sessionSlot: s.slot, state: "COMPLETED" })) })
+  }
+  const prior = cycle(main, "2027-01-01")
+  const current = cycle(lower.session, "2027-01-11", prior)
+  return { prior, current, past: linkedEvidence(prior, 9, "2027-01-10T03:00:00Z"),
+    recent: linkedEvidence(current, 9, "2027-01-17T03:00:00Z") }
 }
 
 function linkedEntry(day: number, rpe: number): Extract<JournalEntry, { kind: "post-session" }> {
@@ -181,7 +217,7 @@ describe("buildOraclePersonalResult", () => {
     expect(result.actionLabel).toBe("계획에서 훈련 기록하기")
   })
 
-  it("wraps two linked above-range RPE results without suggesting a smaller plan", () => {
+  it("wraps two linked above-range easy runs without suggesting a smaller plan", () => {
     const result = buildOraclePersonalResult({
       topicId: "priority",
       entries: [linkedEntry(1, 9), linkedEntry(2, 9)],
@@ -194,6 +230,28 @@ describe("buildOraclePersonalResult", () => {
     expect(result.rows.map((row) => row.value)).toEqual([9, 9])
     expect(result.source).toContain("연결 2건")
     expect(result.notice).toBeUndefined()
+  })
+
+  it.each(["focus", "priority"] as const)("keeps the next action alongside the saved change and question in %s", topicId => {
+    const { prior, current, past, recent } = tempoHistory()
+    const ordinary = buildOraclePersonalResult({ topicId, planState: prior, entries: past, today: "2027-01-10",
+      planHistory: { kind: "loaded", plans: [] } })
+    expect(ordinary.headline).toContain("이틀 모두 9점으로 목표보다 힘들었어요")
+    expect(ordinary.summary).toContain("양은 그대로예요")
+    expect(ordinary.summary).toContain("조금 천천히 시작해요")
+    expect(ordinary.action).toBe("plan")
+
+    const entries = [...past, ...recent]
+    const planHistory = { kind: "loaded" as const, plans: [prior] }
+    const today = "2027-01-18"
+    const { decision } = derivePlanCycleResponse(entries, current, planHistory, today)
+    expect(decision).toMatchObject({ action: "HOLD", reason: "ABOVE_AT_LIMIT",
+      previousChange: expect.stringContaining("20분에서 18분"), next: expect.stringContaining("구성을 검토"),
+      nextQuestion: expect.stringContaining("언제부터 힘들었나요?") })
+    const result = buildOraclePersonalResult({ topicId, planState: current, entries, planHistory, today })
+    expect(result).toMatchObject({ status: "partial", action: "journal", headline: decision!.observation,
+      reviewDay: { date: recent[1]!.date, slot: recent[1]!.activitySlot } })
+    expect(result.summary).toBe([decision!.previousChange, decision!.next, decision!.nextQuestion].join(" "))
   })
 
   it("uses monthly descriptive trend APIs without making an improvement claim", () => {

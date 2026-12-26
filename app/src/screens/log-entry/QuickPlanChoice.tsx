@@ -3,7 +3,7 @@ import { ChevronRight } from "lucide-react"
 import { subscribeCoachAccess } from "../../domain/account/coach-access"
 import { captureCoachScope, coachScopeCurrent } from "../../domain/coach-scope"
 import { isoShift, isValidIsoDate } from "../../domain/dates"
-import { LOCAL_JOURNALS_CHANGED } from "../../domain/journal-change-events"
+import { LOCAL_JOURNALS_CHANGED, watchJournalEvents } from "../../domain/journal-change-events"
 import { loadEntriesForPlanSafety, plannedSessionAlreadyLogged, todayISO } from "../../domain/journal-store"
 import { loadVersionedPlanBetaState } from "../../domain/plan-beta-store"
 import { createPlannedSessionLogDraft, type PlannedSessionLink } from "../../domain/planned-session-link"
@@ -55,10 +55,10 @@ export function QuickPlanChoice({ date, onPick }: {
   useLayoutEffect(() => {
     const off = subscribeCoachAccess(refresh)
     const events = ["focus", "pageshow", "storage", LOCAL_JOURNALS_CHANGED]
-    for (const name of events) window.addEventListener(name, refresh)
+    const offEvents = watchJournalEvents(events, refresh)
     return () => {
       off()
-      for (const name of events) window.removeEventListener(name, refresh)
+      offEvents()
     }
   }, [])
   const sessions = openSessions(date)

@@ -109,9 +109,17 @@ export function fitsShorterWeek(previous: PlanBetaStateV3, candidate: PlanCandid
   if (!before || !after || after.total > before.total || after.work > before.work
     || after.distance > before.distance || after.repeats > before.repeats) return false
   // A smaller weekly total must not hide a harder individual session.
-  return candidate.sessions.filter(s => s.role === "QUALITY").every(session => {
+  return runs(candidate.sessions).every(session => {
     const source = previous.activePlan.sessions.find(s => s.day === session.day && s.slot === session.slot
       && s.role === session.role && s.plannedEnergyIntent === session.plannedEnergyIntent)
+    if (session.role !== "QUALITY") {
+      if (session.role !== "EASY" || !source) return true
+      const limit = sessionUpperSeconds(source), seconds = sessionUpperSeconds(session)
+      return limit !== null && seconds !== null && seconds <= limit &&
+        source.prescription.kind === "RPE_TIME_RANGE" && session.prescription.kind === "RPE_TIME_RANGE" &&
+        session.prescription.rpe.minimum <= source.prescription.rpe.minimum &&
+        session.prescription.rpe.maximum <= source.prescription.rpe.maximum
+    }
     const old = source?.prescription.kind === "RPE_TIME_RANGE" && source.prescription.catalogWorkout
     const next = session.prescription.kind === "RPE_TIME_RANGE" && session.prescription.catalogWorkout
     const prior = old && resolveCatalogBinding(old), target = next && resolveCatalogBinding(next)

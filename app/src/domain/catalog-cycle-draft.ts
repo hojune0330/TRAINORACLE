@@ -2,6 +2,11 @@ import { canonicalJsonFingerprint } from "@impl/plan-generator/candidate-identit
 import type { PlanBetaStateV3 } from "./plan-beta-schema"
 import { derivePlanCycleResponse, type PlanCycleResponse } from "./plan-cycle-response"
 import { loadEntriesForPlanSafety, todayISO } from "./journal-store"
+import { confirmedEffort } from "./cycle-effort"
+import { FIELD_PROVENANCE } from "./field-provenance"
+import type { JournalEntry } from "./journal-schema"
+import { parseDurationMin } from "./numeric-input"
+import { busiest, validWeekMinutes, type DayTime } from "./plan-week-limit"
 import { readArchivedOriginalPlans } from "./plan-beta-store"
 import { localAccountScopeSnapshot } from "./account/local-account-scope"
 import { currentConfirmedAccountJournalVersions } from "./account/account-journal-projection"
@@ -41,10 +46,40 @@ function editedTimeLimits(current: PlanBetaStateV3, originals: readonly PlanBeta
   return Array.from(limits.values()).sort((a, b) => a.day - b.day || a.slot.localeCompare(b.slot))
 }
 
+// Compare the busiest actual seven days with the same window used by the
+// planner. Never extrapolate a week from missing or merely date-matched logs.
+function loggedWeek(state: PlanBetaStateV3, response: PlanCycleResponse, entries: readonly JournalEntry[]) {
+  if (state.intake.personalSchedule?.otherTrainingDates ||
+    state.intake.secondSessionMode !== "SINGLE_SESSION_ONLY" || response.painReview ||
+    response.rejectedLinkCount || response.duplicateCount || response.conflictCount ||
+    response.historyReadIncomplete || state.activePlan.selectionActor !== "SELF") return
+  const sessions = state.activePlan.sessions.filter(s => s.role !== "REST")
+  if (!sessions.length || sessions.length !== response.rows.length) return
+  const days: DayTime[] = []
+  for (const session of sessions) {
+    const row = response.rows.find(r => r.day === session.day && r.slot === session.slot)
+    if (!row || row.source !== "ACTIVE" || !confirmedEffort(row) || row.reportedChange) return
+    const matches = entries.filter(e => e.kind === "post-session" && e.date === row.date &&
+      e.plannedSessionLink?.plannedSessionId === row.plannedSessionId)
+    const entry = matches[0]
+    if (matches.length !== 1 || entry?.kind !== "post-session" || entry.activityOutcome !== "COMPLETED" ||
+      entry.planExecutionRelation !== "AS_PLANNED" || entry.fieldProvenance?.durationMin?.provenance !== FIELD_PROVENANCE.explicit ||
+      entry.objectiveDataState === "CONFLICT" || entry.objectiveDataState === "REVIEW_REQUIRED") return
+    const duration = parseDurationMin(entry.durationMin)
+    if (duration === null || duration > 24 * 60) return
+    days.push({ day: session.day, seconds: duration * 60 })
+  }
+  const { frame } = state.activePlan
+  const length = ("projectionLengthDays" in frame && frame.projectionLengthDays) || Math.ceil(frame.lengthDays)
+  const minutes = Math.floor(Math.round(busiest(days, length).seconds * 1000) / 60_000)
+  return validWeekMinutes(minutes) ? minutes : undefined
+}
+
 /** Only structured comparison rows enter the key. Private text is never retained. */
 export function readCatalogCycleDraftSource(predecessor: PlanBetaStateV3 | AdjustedCyclePredecessor,
   adjustedEvidence?: AdjustedCycleEvidence): {
   readonly response: PlanCycleResponse
+  readonly weekMinutes?: number
   readonly timeLimits: readonly EditedTimeLimit[]
   readonly context: CatalogCycleDraftContext
 } | null {
@@ -65,9 +100,11 @@ export function readCatalogCycleDraftSource(predecessor: PlanBetaStateV3 | Adjus
   if (!response) return null
   const timeLimits = predecessor.version === 3
     ? editedTimeLimits(predecessor, history?.kind === "loaded" ? history.plans : []) : []
-  return { response, timeLimits,
+  const weekMinutes = predecessor.version === 3 ? loggedWeek(predecessor, response, observed) : undefined
+  return { response, timeLimits, ...(weekMinutes && { weekMinutes }),
     context: { version: 1, sourceFingerprint: canonicalJsonFingerprint("catalog-cycle-source-v1", {
     account, journalVersions, predecessor,
+    ...(weekMinutes && { weekMinutes }),
     ...(response.decision ? { decision: response.decision } : {}),
     ...(timeLimits.length ? { timeLimits } : {}),
     rows: [...response.rows].sort((a, b) => a.currentPlannedSessionId.localeCompare(b.currentPlannedSessionId)

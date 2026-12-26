@@ -6,7 +6,7 @@ export const LONG_RUN_IDS = ["X-BASE-03", "X-BASE-04"] as const
 /** Days between two long runs, inside a plan and across the boundary. */
 export const LONG_RUN_SPACING_DAYS = 6
 /** Days from a long run to the next hard day. The day after a hard day is fine. */
-const BEFORE_MAIN_DAYS = 2
+export const BEFORE_MAIN_DAYS = 2
 
 type Session = Pick<PlanSession, "day" | "slot" | "role"> & { readonly prescription: unknown }
 

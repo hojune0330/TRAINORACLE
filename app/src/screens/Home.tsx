@@ -18,7 +18,7 @@ import { homeSessionRecords } from "../domain/home-session-records"
 import { homeCycle, homeWeek } from "../domain/home-board"
 import type { InstantPlanEntry } from "../domain/instant-plan-contract"
 import { LatestJournalDay } from "./home/LatestJournalDay"
-import { LOCAL_JOURNALS_CHANGED } from "../domain/journal-change-events"
+import { journalStorageListener, LOCAL_JOURNALS_CHANGED } from "../domain/journal-change-events"
 import type { LogEntryType } from "./log-entry/shared"
 import type { OracleTopicId } from "../domain/oracle-exploration"
 import { activeLocalAccount, localJournalScopeGeneration, onLocalJournalScopeChange } from "../domain/account/local-journal-ownership"
@@ -74,17 +74,18 @@ export function Home({
   const athleteRecords = useAthleteRecordsSnapshot()
   React.useEffect(() => {
     const refresh = () => setRevision(value => value + 1)
+    const storage = journalStorageListener(refresh)
     const unsubscribe = onLocalJournalScopeChange(refresh)
     window.addEventListener(ACCOUNT_PLAN_EVENT, refresh)
     window.addEventListener("trainoracle:account-journals-changed", refresh)
     window.addEventListener(LOCAL_JOURNALS_CHANGED, refresh)
-    window.addEventListener("storage", refresh)
+    window.addEventListener("storage", storage)
     return () => {
       unsubscribe()
       window.removeEventListener(ACCOUNT_PLAN_EVENT, refresh)
       window.removeEventListener("trainoracle:account-journals-changed", refresh)
       window.removeEventListener(LOCAL_JOURNALS_CHANGED, refresh)
-      window.removeEventListener("storage", refresh)
+    window.removeEventListener("storage", storage)
     }
   }, [])
   const entries = journalSnapshot.entries

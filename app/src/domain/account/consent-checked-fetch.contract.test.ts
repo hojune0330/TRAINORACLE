@@ -81,6 +81,43 @@ describe("own-account settings metadata transport", () => {
     expect(transport).not.toHaveBeenCalled()
   })
 })
+describe("request-local send purposes", () => {
+  const collection = origin + "/functions/v1/account-plan-collection"
+  const writes = {
+    stage: { path: collection, body: JSON.stringify({ action: "stage", ownerId: A, part: { synthetic: true } }) },
+    commit: { path: collection, body: JSON.stringify({ action: "commit", request: { synthetic: true } }) },
+    "goal-index": { path: origin + "/functions/v1/account-journal",
+      body: JSON.stringify({ action: "save", document: { kind: "GOAL_PROGRAM_INDEX" } }) },
+  }
+  const purposes = ["stage", "commit", "goal-index"] as const
+  it.each(purposes.flatMap(purpose => purposes.map(target => ({ purpose, target }))))(
+    "binds a $purpose marker to its own write when sent to $target", async ({ purpose, target }) => {
+      const review = vi.fn(() => true)
+      const registration = purpose === "goal-index" ? registerCollectionSendGuard(review) : registerCollectionSendGuard(review, purpose)
+      const transport = vi.fn<typeof fetch>().mockResolvedValueOnce(Response.json(receipt)).mockResolvedValueOnce(Response.json({}))
+      const { path, body } = writes[target]
+      try {
+        const response = await createConsentCheckedFetch(origin, transport)(path, {
+          ...init, body, headers: { ...init.headers, [LOCAL_COLLECTION_SEND_GUARD_HEADER]: registration.nonce },
+        })
+        if (target !== purpose) {
+          expect(response.status).toBe(403)
+          expect(review).not.toHaveBeenCalled()
+          expect(transport).not.toHaveBeenCalled()
+          return
+        }
+        expect(response.status).toBe(200)
+        expect(review).toHaveBeenCalled()
+        expect(transport).toHaveBeenCalledTimes(2)
+        expect(transport.mock.calls[1]?.[0]).toBe(path)
+        expect(transport.mock.calls[1]?.[1]?.body).toBe(body)
+        for (const [, options] of transport.mock.calls) {
+          expect(new Headers(options?.headers).has(LOCAL_COLLECTION_SEND_GUARD_HEADER)).toBe(false)
+        }
+      } finally { registration.release() }
+    })
+})
+
 describe("request-local collection send review", () => {
   const commitPath = origin + "/functions/v1/account-plan-collection"
   const guardedInit = (nonce: string): RequestInit => ({ ...init,
@@ -96,7 +133,7 @@ describe("request-local collection send review", () => {
     { path: commitPath, method: "POST", body: '{"action":"readIndex"}' },
     { path: commitPath, method: "POST", body: "invalid-json" },
   ])("does not forward an internal guard outside the permitted commit: %j", async value => {
-    const registration = registerCollectionSendGuard(() => true), transport = vi.fn<typeof fetch>()
+    const registration = registerCollectionSendGuard(() => true, "commit"), transport = vi.fn<typeof fetch>()
     try {
       const request = { ...guardedInit(registration.nonce), method: value.method, body: value.body }
       expect((await createConsentCheckedFetch(origin, transport)(value.path, request)).status).toBe(403)
@@ -105,7 +142,7 @@ describe("request-local collection send review", () => {
   })
   it("a released or throwing review cannot start a consent request", async () => {
     for (const throwing of [false, true]) {
-      const registration = registerCollectionSendGuard(() => { if (throwing) throw new Error("expired"); return true })
+      const registration = registerCollectionSendGuard(() => { if (throwing) throw new Error("expired"); return true }, "commit")
       const transport = vi.fn<typeof fetch>()
       try {
         if (!throwing) registration.release()
@@ -115,7 +152,7 @@ describe("request-local collection send review", () => {
     }
   })
   it("a release during consent prevents a late transport even if the captured callback remains true", async () => {
-    const registration = registerCollectionSendGuard(() => true)
+    const registration = registerCollectionSendGuard(() => true, "commit")
     let release!: (value: Response) => void
     const held = new Promise<Response>(resolve => { release = resolve })
     const transport = vi.fn<typeof fetch>().mockReturnValueOnce(held)
@@ -128,10 +165,10 @@ describe("request-local collection send review", () => {
       expect(new Headers(transport.mock.calls[0]?.[1]?.headers).has(LOCAL_COLLECTION_SEND_GUARD_HEADER)).toBe(false)
     } finally { registration.release() }
   })
-  it("the actual SDK timeout signal replacement retains the same request review", async () => {
+  it.each(["stage", "commit"] as const)("the actual SDK timeout signal replacement retains the %s review", async action => {
     const original = new AbortController()
     let fresh = true, release!: (value: Response) => void, reached!: () => void
-    const registration = registerCollectionSendGuard(() => fresh)
+    const registration = registerCollectionSendGuard(() => fresh, action)
     const held = new Promise<Response>(resolve => { release = resolve })
     const started = new Promise<void>(resolve => { reached = resolve })
     const transport = vi.fn<typeof fetch>().mockImplementation(async (_url, options) => {
@@ -142,12 +179,12 @@ describe("request-local collection send review", () => {
     })
     const sdk = createClient(origin, "synthetic-public", {
       global: { fetch: createConsentCheckedFetch(origin, transport) },
-      auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: "wrapped-collection-review" },
+      auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: `wrapped-collection-review-${action}` },
     })
     try {
       await sdk.auth.initialize()
       const sending = sdk.functions.invoke("account-plan-collection", {
-        body: { action: "commit", request: { synthetic: true } },
+        body: action === "stage" ? { action, ownerId: A, part: { synthetic: true } } : { action, request: { synthetic: true } },
         headers: { Authorization: authorization, "x-trainoracle-storage-revision": "1",
           [LOCAL_COLLECTION_SEND_GUARD_HEADER]: registration.nonce },
         signal: original.signal, timeout: 30_000,
@@ -160,7 +197,7 @@ describe("request-local collection send review", () => {
     } finally { registration.release() }
   })
   it("strips the marker from a Request override and preserves the exact commit body", async () => {
-    const registration = registerCollectionSendGuard(() => true)
+    const registration = registerCollectionSendGuard(() => true, "commit")
     const request = guardedInit(registration.nonce)
     const transport = vi.fn<typeof fetch>().mockResolvedValueOnce(new Response(JSON.stringify(receipt)))
       .mockImplementationOnce(async (input, options) => {

@@ -55,7 +55,10 @@ export type ActivePlanEditPreparation = (
   | { kind: "blocked"; reasonCode: ActivePlanEditReasonCode; message: string; permittedTargets: readonly ActivePlanEditTarget[] }
 ) & { excluded?: readonly ActivePlanEditExclusion[] }
 
+type ScheduleCheck = (sessions: readonly Session[]) => boolean
+
 export type PrepareActivePlanEditInput = {
+  checkSchedule?: ScheduleCheck
   state: PlanBetaStateV3
   entries: readonly JournalEntry[]
   today: string
@@ -161,7 +164,7 @@ function eligible(state: PlanBetaStateV3, entries: readonly JournalEntry[], addr
     && !protectedKeys.has(key(address))
 }
 
-function withinExistingScheduleGates(before: readonly Session[], after: readonly Session[], state: PlanBetaStateV3): boolean {
+function withinExistingScheduleGates(before: readonly Session[], after: readonly Session[], state: PlanBetaStateV3, checkSchedule?: ScheduleCheck): boolean {
   if (new Set(after.map(s => key(s))).size !== after.length) return false
   const byDay = new Map<number, Session[]>()
   for (const session of after) byDay.set(session.day, [...(byDay.get(session.day) ?? []), session])
@@ -177,9 +180,10 @@ function withinExistingScheduleGates(before: readonly Session[], after: readonly
   const oldGaps = oldMain.slice(1).map((p, i) => p - oldMain[i]!)
   return newMain.length === oldMain.length
     && (!oldGaps.length || newMain.slice(1).every((p, i) => p - newMain[i]! >= Math.min(...oldGaps)))
+    && (!checkSchedule || checkSchedule(after))
 }
 
-function permitted(state: PlanBetaStateV3, entries: readonly JournalEntry[], today: string, protectedKeys: Set<string>, noFixedFutureCommitments: boolean): ActivePlanEditTarget[] {
+function permitted(state: PlanBetaStateV3, entries: readonly JournalEntry[], today: string, protectedKeys: Set<string>, noFixedFutureCommitments: boolean, checkSchedule?: ScheduleCheck): ActivePlanEditTarget[] {
   const sessions = state.activePlan.sessions
   const maxDay = visibleProjectionLength(state)
   return sessions.filter(source => source.day <= maxDay && eligible(state, entries, source, today, protectedKeys)
@@ -198,7 +202,7 @@ function permitted(state: PlanBetaStateV3, entries: readonly JournalEntry[], tod
         && withinExistingScheduleGates(sessions, sessions.map(s => same(s, address)
           ? { ...target, day: source.day, slot: source.slot } as Session
           : same(s, { day: target.day, slot: target.slot })
-            ? { ...source, day: target.day, slot: target.slot } as Session : s), state))
+            ? { ...source, day: target.day, slot: target.slot } as Session : s), state, checkSchedule))
         .map(target => ({ day: target.day, slot: target.slot } as const)) : []
       const actions: ActivePlanEditAction[] = ["CATALOG"]
       if (source.prescription.kind === "RPE_TIME_RANGE") {
@@ -210,6 +214,7 @@ function permitted(state: PlanBetaStateV3, entries: readonly JournalEntry[], tod
 }
 
 export function listPermittedActivePlanEditTargets(input: {
+  checkSchedule?: ScheduleCheck
   state: PlanBetaStateV3
   entries: readonly JournalEntry[]
   today: string
@@ -218,7 +223,7 @@ export function listPermittedActivePlanEditTargets(input: {
   const parsed = planBetaStateV3Schema.safeParse(input.state)
   if (!parsed.success || !isValidIsoDate(input.today) || !("formationKind" in parsed.data.activePlan.frame)
     || parsed.data.activePlan.selectionActor !== "SELF" || !parsed.data.intake.startDate) return []
-  return permitted(parsed.data, input.entries, input.today, protectedAddresses(parsed.data, input.entries, input.today), input.noFixedFutureCommitments)
+  return permitted(parsed.data, input.entries, input.today, protectedAddresses(parsed.data, input.entries, input.today), input.noFixedFutureCommitments, input.checkSchedule)
 }
 
 /** Creates an immutable preview. Storage, archival, and the applied-edit receipt belong to the caller. */
@@ -237,7 +242,7 @@ export function prepareActivePlanEdit(input: PrepareActivePlanEditInput): Active
   if (!input.unstartedConfirmed) return block("UNSTARTED_CONFIRMATION_REQUIRED", "대상 훈련이 시작되지 않았음을 확인해 주세요.")
 
   const protectedKeys = protectedAddresses(state, input.entries, input.today)
-  const permittedTargets = permitted(state, input.entries, input.today, protectedKeys, input.noFixedFutureCommitments)
+  const permittedTargets = permitted(state, input.entries, input.today, protectedKeys, input.noFixedFutureCommitments, input.checkSchedule)
   const projectionLengthDays = visibleProjectionLength(state)
   const source = state.activePlan.sessions.find(s => same(s, input.source))
   if (!source || input.source.day > projectionLengthDays || !eligible(state, input.entries, input.source, input.today, protectedKeys)) {
@@ -277,8 +282,8 @@ export function prepareActivePlanEdit(input: PrepareActivePlanEditInput): Active
     sessions = state.activePlan.sessions.map(s => same(s, input.source)
       ? { ...target!, day: source.day, slot: source.slot } as Session
       : same(s, requestedTarget) ? { ...source, day: target!.day, slot: target!.slot } as Session : s)
-    if (!withinExistingScheduleGates(state.activePlan.sessions, sessions, state)) {
-      return block("SCHEDULE_GATE_FAILED", "기존 주요 훈련 간격이나 하루 슬롯 조건을 지키는 이동 자리가 없어요.", permittedTargets)
+    if (!withinExistingScheduleGates(state.activePlan.sessions, sessions, state, input.checkSchedule)) {
+      return block("SCHEDULE_GATE_FAILED", "훈련 간격과 가능한 시간에 맞는 다른 날을 골라 주세요.", permittedTargets)
     }
   } else if (input.action === "PACE_REFERENCE") {
     const replacements = input.replacements
@@ -318,6 +323,9 @@ export function prepareActivePlanEdit(input: PrepareActivePlanEditInput): Active
       return block("TARGET_UNAVAILABLE", "변경된 강도 또는 더 긴 시간은 변경 전후 안내를 확인한 뒤 선택해야 해요.", permittedTargets)
     }
     sessions = state.activePlan.sessions.map(s => same(s, input.source) ? replacement : s)
+    if (input.checkSchedule && !input.checkSchedule(sessions)) {
+      return block("SCHEDULE_GATE_FAILED", "훈련 간격과 가능한 시간에 맞는 구성을 골라 주세요.", permittedTargets)
+    }
   }
   if (activePlanEditFingerprint(sessions) === activePlanEditFingerprint(state.activePlan.sessions)) {
     return block("TARGET_UNAVAILABLE", "현재 구성과 같은 변경안은 적용할 필요가 없어요.", permittedTargets)

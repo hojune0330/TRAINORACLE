@@ -3,6 +3,7 @@ import React from "react"
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { generatePlanFromDraft } from "../../domain/plan-beta-flow"
+import { previewCoachMethod } from "../../domain/coach-method"
 import { PlanCandidates } from "./PlanCandidates"
 import * as templateOptions from "./plan-template-options"
 import { defaultInstantCandidate } from "./instant-plan-projection"
@@ -48,6 +49,83 @@ function setup() {
 }
 
 describe("candidate-owned optional recommendation preference", () => {
+  it("requires a separate dated review when B drops a walking break after the runner accepted A", () => {
+    const startDate = "2027-01-04"
+    vi.setSystemTime(new Date(startDate + "T03:00:00Z"))
+    const result = generatePlanFromDraft({
+      eventGroup: "TEN_K", eventDistanceM: 10000, competitionDivision: "OPEN",
+      experienceBand: "EXPERIENCED", availableDayCount: 3, requestedFrameLength: 7,
+      trainingFocus: "LT_INTENT", secondSessionMode: "SINGLE_SESSION_ONLY", trainingTimePreference: "MORNING",
+      selectedDetailedTemplateRef: null, startDate,
+      personalSchedule: { startDate, days: [20, 60, 60].map((maxMinutes, i) => ({
+        date: isoShift(startDate, i * 2), slot: "AM" as const, maxMinutes,
+      })) },
+    }, "NO_KNOWN_RISK")
+    if (result.kind !== "generated") throw Error(result.code)
+    const review = previewCoachMethod(result.generated, result.intake, "TEMPO")
+    if (review.kind !== "review") throw Error(review.kind)
+    const accepted = previewCoachMethod(result.generated, result.intake, "TEMPO", review.key)
+    if (accepted.kind !== "ready") throw Error(accepted.kind)
+    const props = { ...result, generated: accepted.plan, startDateValue: startDate,
+      athleteRecords: [], selectedRecordId: null, comparisonRecordId: null,
+      recordConfirmationPending: false, onSelectRecord: vi.fn(), onCompareRecord: vi.fn(), onConfirmRecord: vi.fn(),
+      onBack: vi.fn(), onSelect: vi.fn() }
+    render(<PlanCandidates {...props} />)
+    const chooseB = () => fireEvent.click(screen.getByRole("button", { name: "B안 선택" }))
+    expect(screen.queryByText(/쉬운 훈련 시간만/)).toBeNull()
+    chooseB()
+    const change = screen.getByRole("region", { name: "B안으로 바꾸면" })
+    expect(change).toHaveTextContent("01/08")
+    expect(change).toHaveTextContent("걷는 구간이 빠져요")
+    expect(change).toHaveTextContent("23분 → 35분")
+    expect(screen.queryByRole("button", { name: "이 일정으로 시작" })).toBeNull()
+    fireEvent.click(within(change).getByRole("button", { name: "원래 계획으로 돌아가기" }))
+    expect(screen.getByRole("button", { name: "A안 선택됨" })).toHaveAttribute("aria-pressed", "true")
+    chooseB()
+    fireEvent.click(screen.getByRole("button", { name: "확인하고 B안 선택" }))
+    expect(props.onSelect).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole("button", { name: "이 일정으로 시작" }))
+    expect(props.onSelect).toHaveBeenCalledWith({ candidateId: accepted.plan.candidates[1].candidateId, startDate })
+  })
+
+  it("lets the runner keep the main workout and explicitly shorten only the easy days before starting", () => {
+    const startDate = "2026-09-05"
+    const result = generatePlanFromDraft({
+      eventGroup: "TEN_K", eventDistanceM: 10000, competitionDivision: "OPEN",
+      experienceBand: "EXPERIENCED", availableDayCount: 3, requestedFrameLength: 7,
+      trainingFocus: "LT_INTENT", secondSessionMode: "SINGLE_SESSION_ONLY", trainingTimePreference: "MORNING",
+      selectedDetailedTemplateRef: null, startDate,
+      personalSchedule: { startDate, days: [20, 60, 20].map((maxMinutes, i) => ({
+        date: isoShift(startDate, i * 2), slot: "AM" as const, maxMinutes,
+      })) },
+    }, "NO_KNOWN_RISK")
+    if (result.kind !== "generated") throw Error(result.code)
+    const change = vi.fn<(next: React.ComponentProps<typeof PlanCandidates>["generated"]) => void>()
+    const props = { ...result, startDateValue: startDate, athleteRecords: [], selectedRecordId: null, comparisonRecordId: null,
+      recordConfirmationPending: false, onSelectRecord: vi.fn(), onCompareRecord: vi.fn(), onConfirmRecord: vi.fn(),
+      onReviewSchedule: vi.fn(), onCatalogChange: change, onBack: vi.fn(), onSelect: vi.fn() }
+    const view = render(<PlanCandidates {...props} />)
+    expect(screen.queryByRole("button", { name: "이 일정으로 시작" })).toBeNull()
+    fireEvent.click(screen.getByRole("button", { name: "운동할 날짜와 시간 바꾸기" }))
+    expect(props.onReviewSchedule).toHaveBeenCalledOnce()
+    expect(change).not.toHaveBeenCalled()
+    expect(screen.getByRole("alert")).toHaveTextContent("걷지 않고 이어 달려요")
+    fireEvent.click(screen.getByRole("button", { name: "이지런만 20분으로 줄여 보기" }))
+    expect(change).toHaveBeenCalledOnce()
+    expect(props.onSelect).not.toHaveBeenCalled()
+    const edited = change.mock.calls[0]![0]
+    const steps = edited.candidates.map(c => c.sessions.flatMap(s => s.prescription.kind === "RPE_TIME_RANGE" &&
+      s.prescription.catalogWorkout ? [resolveCatalogBinding(s.prescription.catalogWorkout)?.steps] : []))
+    expect(steps[0]).toEqual(steps[1])
+    expect(edited.candidates[0].sessions.find(s => s.role === "QUALITY")).toEqual(
+      result.generated.candidates[0].sessions.find(s => s.role === "QUALITY"))
+    view.rerender(<PlanCandidates {...props} generated={edited} />)
+    fireEvent.click(screen.getByText("다른 계획 보기"))
+    expect(screen.getByRole("region", { name: "두 계획 핵심 비교" })).toHaveTextContent("두 안의 일정과 훈련이 같아요.")
+    fireEvent.click(screen.getByRole("button", { name: "이 일정으로 시작" }))
+    expect(props.onSelect).toHaveBeenCalledWith({ candidateId: edited.candidates[0].candidateId, startDate })
+  })
+
   it("shows actual QUALITY prescription steps with date and amounts without selecting silently", () => {
     const { props } = setup()
     const candidate = defaultInstantCandidate(props.generated)
@@ -145,6 +223,8 @@ describe("candidate-owned optional recommendation preference", () => {
     render(<PlanCandidates {...eligibleProps} startDateValue="2026-09-05" />)
     const alternate = props.generated.candidates.find(candidate => candidate.kind !== "BALANCED")!
     fireEvent.click(screen.getByRole("button", { name: "B안 선택" }))
+    expect(screen.getByRole("region", { name: "B안으로 바꾸면" })).toHaveTextContent("23분 → 35분")
+    fireEvent.click(screen.getByRole("button", { name: "확인하고 B안 선택" }))
     expect(screen.getByRole("button", { name: "B안 선택됨" })).toHaveAttribute("aria-pressed", "true")
     expect(screen.getByRole("region", { name: "이번 훈련" })).toBeVisible()
     fireEvent.click(screen.getByText("훈련 자세히"))

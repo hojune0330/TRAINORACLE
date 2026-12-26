@@ -12,11 +12,12 @@ import { readCatalogCycleDraftSource, catalogCycleDraftSourceStillCurrent } from
 import { saveSelectedPlanCandidate } from "../screens/plan-beta/plan-selection"
 import { setActiveLocalAccount } from "./account/local-journal-ownership"
 import * as mutationLock from "./plan-mutation-lock"
+import { LOWER_AFTER_REPEATED_ABOVE } from "./repeated-above-policy"
 
 const intake = { eventGroup: "FIVE_K" as const, eventDistanceM: 5000 as const, competitionDivision: "OPEN" as const,
   experienceBand: "EXPERIENCED" as const, availableDayCount: "EVERY_DAY" as const, requestedFrameLength: 9 as const,
   trainingFocus: "LT_INTENT" as const, secondSessionMode: "RECOVERY_PM_ALLOWED" as const,
-  trainingTimePreference: "MORNING" as const, selectedDetailedTemplateRef: null, startDate: "2026-09-20" }
+  trainingTimePreference: "MORNING" as const, selectedDetailedTemplateRef: null, startDate: "2026-09-22" }
 
 function setup() {
   const first = generatePlanFromDraft(intake, "NO_KNOWN_RISK")
@@ -31,7 +32,7 @@ function setup() {
     generated = changed
   }
   const selected = selectPlanForActivation(generated.candidates[0].candidateId, generated, first.gate,
-    first.intake, first.athleteEvidence, new Date("2026-09-20T00:00:00Z"))
+    first.intake, first.athleteEvidence, new Date(intake.startDate + "T00:00:00Z"))
   if (selected.kind !== "selected") throw Error(selected.code)
   const predecessor = planBetaStateV3Schema.parse({ ...selected.state, progress: selected.state.activePlan.sessions.map(s => ({
     sessionDay: s.day, sessionSlot: s.slot, state: "COMPLETED",
@@ -64,12 +65,17 @@ beforeEach(async () => {
 afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); setActiveLocalAccount(null) })
 
 describe("actual journal -> successor draft -> stored detail", () => {
-  it("uses real linked RPE in normal next-frame generation and saves the exact lower configuration", async () => {
+  it("keeps the exact workout after repeated high RPE and saves it with a slower-start cue", async () => {
+    expect(LOWER_AFTER_REPEATED_ABOVE).toBe(false)
     const { predecessor, entries, next } = setup(), result = next()
     if (result.kind !== "generated") throw Error(result.kind)
-    expect(result.cycleSummary?.reducedCount).toBeGreaterThanOrEqual(2)
-    expect(result.generated.candidates[0].sessions.filter(s => s.role === "QUALITY").every(s =>
-      s.prescription.kind === "RPE_TIME_RANGE" && s.prescription.catalogWorkout?.catalogId === "P-LT-B-480")).toBe(true)
+    expect(result.cycleSummary).toMatchObject({ status: "MAINTAINED", responseStatus: "COMPLETE_RESPONSE",
+      reducedCount: 0, maintainedCount: entries.length, reviewCount: 0,
+      decision: { action: "KEEP", reason: "REPEATED_ABOVE", next: expect.stringContaining("천천히") } })
+    const previous = predecessor.activePlan.sessions.filter(s => s.role === "QUALITY").map(s => s.prescription)
+    for (const candidate of result.generated.candidates) {
+      expect(candidate.sessions.filter(s => s.role === "QUALITY").map(s => s.prescription)).toEqual(previous)
+    }
     expect(readPlanBetaStateFromStorage()).toEqual({ kind: "loaded", state: predecessor })
     const saved = await saveSelectedPlanCandidate({ candidateId: result.generated.candidates[0].candidateId, startDate: "2026-10-01" },
       result.generated, result.gate, result.intake, result.athleteEvidence, () => true, predecessor, result.cycleDraft)

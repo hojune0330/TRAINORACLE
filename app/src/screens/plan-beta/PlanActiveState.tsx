@@ -19,7 +19,7 @@ import type {
 } from "../../domain/plan-beta-store"
 import { ActivePlan } from "./ActivePlan"
 import { OraclePlanReviewButton } from "../../components/OraclePlanReviewButton"
-import { evaluatePlanSafety, type PlanCurrentCheck } from "../../domain/plan-beta-flow"
+import { activeEditScheduleCheck, evaluatePlanSafety, type PlanCurrentCheck } from "../../domain/plan-beta-flow"
 import {
   recheckStoredDetailedPrescriptionAuthority,
   type StoredPaceTargetPrescription,
@@ -40,7 +40,7 @@ import { listPermittedActivePlanEditTargets } from "../../domain/active-plan-edi
 import { prepareCurrentActivePlanEdit, applyActivePlanEdit, type ActivePlanEditSelection } from "../../domain/active-plan-edit-store"
 import { useEligibleAccountPaceRecords } from "../../hooks/useEligibleAccountPaceRecords"
 import { areCatalogPaceSourcesCurrent } from "../../domain/account/eligible-account-pace-records"
-import { LOCAL_JOURNALS_CHANGED } from "../../domain/journal-change-events"
+import { LOCAL_JOURNALS_CHANGED, watchJournalEvents } from "../../domain/journal-change-events"
 import { localJournalScopeGeneration, onLocalJournalScopeChange } from "../../domain/account/local-journal-ownership"
 import { localAccountScopeIsCurrent, localAccountScopeSnapshot } from "../../domain/account/local-account-scope"
 import type { InstantPlanUnavailableReason } from "../../domain/instant-plan-contract"
@@ -141,8 +141,8 @@ export function PlanActiveState({
       setError(null); setRetry(null); setExecutionMessage(null); refreshEditContext()
     })
     const events = [LOCAL_JOURNALS_CHANGED, "trainoracle:account-journals-changed", "storage", "focus"]
-    events.forEach(event => window.addEventListener(event, refreshEditContext))
-    return () => { unsubscribe(); events.forEach(event => window.removeEventListener(event, refreshEditContext)) }
+    const offEvents = watchJournalEvents(events, refreshEditContext)
+    return () => { unsubscribe(); offEvents() }
   }, [])
   const closeEditor = () => { setEditing(null); setEditTarget(undefined) }
   const editApplied = (next: typeof state, replaced = false) => {
@@ -163,7 +163,8 @@ export function PlanActiveState({
   }
   const editRead = loadEntriesForPlanSafety()
   const editOptions = state.version === 3 && editRead.status === "complete"
-    ? listPermittedActivePlanEditTargets({ state, entries: editRead.entries, today, noFixedFutureCommitments: true }) : []
+    ? listPermittedActivePlanEditTargets({ state, entries: editRead.entries, today, noFixedFutureCommitments: true,
+      checkSchedule: activeEditScheduleCheck(state) }) : []
   const editSelection: ActivePlanEditSelection | undefined = editTarget === undefined ? undefined : {
     source: editTarget, action: editOptions.find(option => option.address.day === editTarget.day && option.address.slot === editTarget.slot)?.actions.includes("DURATION") ? "DURATION" : "CATALOG",
     unstartedConfirmed: false, noFixedFutureCommitments: false,

@@ -1,6 +1,6 @@
 import React from "react"
 import { afterEach, beforeEach, expect, it, vi } from "vitest"
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react"
 import { markAccountJournalFullListConfirmed, resetAccountJournalProjection, setAccountJournalProjectionStatus } from "../../domain/account/account-journal-projection"
 import { setActiveLocalAccount } from "../../domain/account/local-journal-ownership"
 import { rememberStorageConsentRevision } from "../../domain/account/storage-consent-revision"
@@ -96,10 +96,17 @@ it("never revives a selected workout after an account round trip", async () => {
 it("requires explicit separation and keeps the ordinary answers", async () => {
   await select()
   review()
-  fireEvent.click(screen.getByRole("checkbox", { name: "계획에도 완료 표시 남기기" }))
+  const progress = screen.getByRole("checkbox", { name: "계획에도 완료 표시" })
+  expect(progress).not.toBeChecked()
+  fireEvent.click(progress)
+  expect(progress).toBeChecked()
+  expect(screen.getByRole("button", { name: "저장하고 계획에 완료 표시" })).toBeEnabled()
   withdraw()
+  expect(context()).toBeNull()
   expect(screen.queryByRole("checkbox")).toBeNull()
   expect(screen.getByRole("button", { name: "이대로 저장" })).toBeDisabled()
+  expect(save).not.toHaveBeenCalled()
+  expect(service.mutate).not.toHaveBeenCalled()
   click("계획과 따로 기록하기")
   click("이대로 저장")
   expect(save).toHaveBeenCalledOnce()
@@ -127,16 +134,22 @@ it("rechecks access even before a change notification arrives", async () => {
 })
 it("hides partial-change coaching questions and drops their answers on separation", async () => {
   await select()
-  click("일부만 했거나 내용을 바꿨어요")
+  click("일부만 했거나 바꿨어요")
   click("오후")
   click(/^힘든 정도 6/)
   click("없어요")
-  const question = screen.getByText(/^무엇이 달랐나요/)
-  fireEvent.click(question.closest("fieldset")!.querySelector("button")!)
+  const question = screen.getByRole("group", { name: "무엇이 달랐나요?" })
+  const change = within(question).getByRole("button", { name: "시간을 줄였어요" })
+  fireEvent.click(change)
+  expect(change).toHaveAttribute("aria-pressed", "true")
   withdraw()
   expect(screen.queryByText(/^무엇이 달랐나요/)).toBeNull()
+  expect(screen.getByRole("button", { name: "이대로 저장" })).toBeDisabled()
+  expect(save).not.toHaveBeenCalled()
   click("계획과 따로 기록하기")
   click("이대로 저장")
+  expect(save).toHaveBeenCalledOnce()
+  expect(service.mutate).not.toHaveBeenCalled()
   const entry = save.mock.calls[0]![0]
   expect(entry).toMatchObject({ activityOutcome: "PARTIAL", activitySlot: "PM", rpe: 6 })
   expect(entry).not.toHaveProperty("planExecutionChange")

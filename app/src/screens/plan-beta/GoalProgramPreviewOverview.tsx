@@ -42,7 +42,9 @@ export function GoalProgramPreviewOverview({ source, disabled = false, onEditSch
       <p>{scheduleOrigin === "DEFAULT" ? "3일은 훈련일 기본값이에요. 개인에게 필요한 횟수를 계산한 값은 아니에요." : scheduleOrigin === "USER" ? "훈련할 날 수는 직접 선택한 값이에요." : "훈련일이 직접 선택인지 기본값인지는 확인할 수 없어요."}</p>
       <p>10km {source.goalMinutes}분은 입력한 목표예요. 지금 실력을 계산한 값은 아니에요.</p>
     </details>
-    {source.window.deadline && <p className="goal-preview__deadline">대회 {dayLabel(source.window.deadline)}. 강한 훈련은 대회 3일 전까지만 넣어요. 훈련량은 자동으로 줄이지 않아요.</p>}
+    {source.window.deadline && <p className="goal-preview__deadline">대회 {dayLabel(source.window.deadline)}. {workouts.some(d => d.date === source.window.deadline)
+      ? "대회와 훈련이 겹쳐요. 훈련표를 다시 확인해 주세요."
+      : "강한 훈련은 대회 3일 전까지만 넣어요. 훈련량은 자동으로 줄이지 않아요."}</p>}
   </section>
 }
 
@@ -59,7 +61,7 @@ export function GoalProgramSession({ session, date, label }: { session: PlanSess
     {damaged ? <p role="alert">이 훈련의 구간을 확인하지 못했어요. 확인되지 않은 시간이나 속도는 표시하지 않아요.</p> : drawn ? <div className="coach-brief__detail">
       <WorkoutBrief session={session} />
     </div> : <>
-      {session.prescription.kind === "RPE_TIME_RANGE" && session.role === "QUALITY" && <p>시간·힘든 정도 안내예요. 반복 횟수와 회복 시간은 아직 정하지 않았어요. 총 시간을 계속 강하게 달리는 시간으로 쓰지 마세요.</p>}
+      {session.prescription.kind === "RPE_TIME_RANGE" && session.role === "QUALITY" && <p>총시간 내내 강하게 뛰지 마세요. 반복과 회복은 따로 정해 주세요.</p>}
       {projectInstantExecutionSteps(session).map((step, index) => <p key={index}><strong>{step.label}</strong> · {step.instruction}</p>)}
     </>}
   </section>

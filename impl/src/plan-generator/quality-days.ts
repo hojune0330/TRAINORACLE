@@ -71,7 +71,7 @@ export function qualityDaysBeforeRace(
   latestMainDay: number,
   earliestMainDay = 1,
 ): readonly number[] {
-  const kept = days.filter(day => day <= latestMainDay)
+  const kept = days.filter(day => day >= earliestMainDay && day <= latestMainDay)
   if (kept.length === days.length) return days
   const allowed = availableDays.filter(day => day <= latestMainDay && day >= earliestMainDay)
   const last = kept.at(-1)
@@ -107,8 +107,8 @@ export function plannedQualityDays(
   if (last === undefined) {
     if (first >= earliestMainDay) return previous
     const later = availableDays.filter(day => day >= earliestMainDay)
-    const kept = later.find(day => spaced(day, frame + first)) ?? later[0] ?? availableDays.at(-1)
-    return kept === undefined ? previous : Object.freeze([kept])
+    const kept = later.find(day => spaced(day, frame + first)) ?? later[0]
+    return Object.freeze(kept === undefined ? [] : [kept])
   }
 
   const split = (from: number, nextFirst?: number): readonly number[] | undefined => {
@@ -133,6 +133,6 @@ export function plannedQualityDays(
     .find((pair): pair is readonly [number, number] => pair[1] !== undefined)
   if (soonest) return split(earliestMainDay, usualFirst) ?? Object.freeze(soonest)
   // Distance comes before the number of hard days.
-  const single = availableDays.find(day => day >= earliestMainDay) ?? availableDays.at(-1)
-  return single === undefined ? usual : Object.freeze([single])
+  const single = availableDays.find(day => day >= earliestMainDay)
+  return Object.freeze(single === undefined ? [] : [single])
 }

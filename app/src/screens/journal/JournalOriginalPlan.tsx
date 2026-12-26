@@ -6,6 +6,7 @@ import { PLAN_EXECUTION_CHANGE_LABELS } from "../../domain/journal-schema"
 import { readJournalOriginalPlan } from "../../domain/journal-original-plan"
 import { onLocalJournalScopeChange } from "../../domain/account/local-journal-ownership"
 import { loadEntriesForPlanSafety } from "../../domain/journal-store"
+import { journalStorageListener } from "../../domain/journal-change-events"
 import { collectSessionExplanationEvidence } from "../../domain/session-explanation-evidence"
 import { WorkoutBoard } from "../../components/WorkoutPicture"
 import { SessionExplanationEntry } from "../plan-beta/SessionExplanation"
@@ -34,8 +35,9 @@ export function JournalOriginalPlan({ entry }: { readonly entry: PostSessionEntr
   React.useEffect(() => {
     const clear = () => { pending.current++; setLoading(false); setLookup(null); if (details.current) details.current.open = false }
     const unsubscribe = onLocalJournalScopeChange(clear)
-    window.addEventListener("storage", clear)
-    return () => { pending.current++; unsubscribe(); window.removeEventListener("storage", clear) }
+    const storage = journalStorageListener(clear)
+    window.addEventListener("storage", storage)
+    return () => { pending.current++; unsubscribe(); window.removeEventListener("storage", storage) }
   }, [])
   React.useEffect(() => {
     const refresh = () => { if (details.current?.open && captureCoachScope()) setLookup(readJournalOriginalPlan(entry, undefined, undefined, readMultiEvidence)) }

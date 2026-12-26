@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, cleanup, fireEvent } from '@testing-library/react'
+import { render, screen, cleanup } from '@testing-library/react'
 import { generatePlanFromDraft, selectPlanForActivation } from './plan-beta-flow'
 import { replaceCandidateCatalogWorkout } from './catalog-plan-binding'
 import { planBetaStateV3Schema } from './plan-beta-schema'
@@ -17,6 +17,8 @@ import { ALL_WORKOUT_CATALOG, catalogMethodIdentity } from '@impl/prescription/a
 import { isVerifiedPlanCandidate } from '@impl/plan-generator/adaptation'
 import { derivePlanCycleResponse } from './plan-cycle-response'
 import { resolveCatalogCycleSuccessor } from './catalog-cycle-successor'
+import { nextFrameWindow } from './plan-schedule'
+import * as policy from './repeated-above-policy'
 import { CatalogCycleSummary } from '../screens/plan-beta/CatalogCycleSummary'
 import * as lockModule from './plan-mutation-lock'
 import * as accountDomain from './account/account-plan-domain'
@@ -69,16 +71,18 @@ function fixture(id = 'P-LT-B', changes = {}) {
       } }
   })
   storeEntries(entries)
+  const window = nextFrameWindow(predecessor, '2026-10-01')
+  const request = (confirmation?: string | null) => generatePlanFromDraft({ ...first.intake, startDate: '2026-10-01' },
+    'NO_KNOWN_RISK', undefined, undefined, undefined, predecessor, confirmation)
   const next = () => {
-    const result = generatePlanFromDraft({ ...first.intake, startDate: '2026-10-01' },
-      'NO_KNOWN_RISK', undefined, undefined, undefined, predecessor)
+    const result = request(window.continuedKey)
     if (result.kind !== 'generated') throw Error('Fixture next: ' + (result.kind === 'rejected' ? result.code : result.kind))
     return result
   }
   const save = (result: ReturnType<typeof next>, context = result.cycleDraft) => saveSelectedPlanCandidate(
     { candidateId: result.generated.candidates[0].candidateId, startDate: '2026-10-01' },
     result.generated, result.gate, result.intake, result.athleteEvidence, () => true, predecessor, context)
-  return { predecessor, entries, first, generated, next, save }
+  return { predecessor, entries, first, generated, request, next, save }
 }
 
 beforeEach(async () => {
@@ -89,9 +93,26 @@ beforeEach(async () => {
 })
 afterEach(() => { cleanup(); vi.useRealTimers(); vi.restoreAllMocks(); vi.unstubAllGlobals(); setActiveLocalAccount(null) })
 
-describe('independent real reduction and transactional boundaries', () => {
+describe('independent successor policy and transactional boundaries', () => {
+  it('requires confirmation of the gap and keeps both workouts under the release policy', () => {
+    expect(policy.LOWER_AFTER_REPEATED_ABOVE).toBe(false)
+    const f = fixture(), before = storedBytes()
+    expect(f.request()).toEqual({ kind: 'rejected', code: 'CYCLE_GAP_REVIEW' })
+    expect(f.request('unrelated-confirmation')).toEqual({ kind: 'rejected', code: 'CYCLE_GAP_REVIEW' })
+    const result = f.next()
+    expect(result.cycleSummary).toMatchObject({ status: 'MAINTAINED', reducedCount: 0, maintainedCount: 2,
+      decision: { action: 'KEEP', reason: 'REPEATED_ABOVE' } })
+    for (const candidate of result.generated.candidates) {
+      expect(main(candidate.sessions).map(s => binding(s)?.catalogId)).toEqual(['P-LT-B', 'P-LT-B'])
+    }
+    expect(storedBytes()).toBe(before)
+    render(<CatalogCycleSummary summary={result.cycleSummary!} startDate="2026-10-01" />)
+    expect(screen.getByRole('status').textContent).toBe('양은 그대로예요. 조금 천천히 시작해요.')
+  })
+
   it.each([['P-LT-B', 'LT_INTENT', 'P-LT-B-480'], ['P-VO2-2', 'VO2_INTENT', 'P-VO2-2-5']])(
-    'calculates and stores real lower %s and preserves predecessor and journals', async (id, focus, lower) => {
+    'legacy policy simulation: stores lower %s and reopens it under the release policy', async (id, focus, lower) => {
+      const legacy = vi.spyOn(policy, 'LOWER_AFTER_REPEATED_ABOVE', 'get').mockReturnValue(true)
       const f = fixture(id, { trainingFocus: focus }), before = storedBytes(), result = f.next()
       expect(result.cycleSummary?.reducedCount).toBe(main(f.predecessor.activePlan.sessions).length)
       expect(storedBytes()).toBe(before)
@@ -108,13 +129,15 @@ describe('independent real reduction and transactional boundaries', () => {
         expect(recoveries.every(r => oldRecoveries.some(o => o.intent === r.intent && o.seconds!.minimum <= r.seconds!.minimum))).toBe(true)
       }
       const saved = await f.save(result)
-      expect(saved.kind).toBe('saved')
+      legacy.mockRestore()
+      expect(policy.LOWER_AFTER_REPEATED_ABOVE).toBe(false)
+      if (saved.kind !== 'saved') throw Error(saved.code)
+      if (saved.state.version !== 3) throw Error('Expected current stored plan')
+      expect(readPlanBetaStateFromStorage()).toEqual({ kind: 'loaded', state: saved.state })
       expect(readArchivedOriginalPlans()).toMatchObject({ kind: 'loaded', plans: expect.arrayContaining([f.predecessor]) })
       expect(localStorage.getItem(JOURNAL_STORAGE_KEY)).toBe(JSON.stringify(f.entries))
-      if (saved.kind === 'saved' && saved.state.version === 3) {
-        expect(saved.state.periodization!.frameOrdinal).toBe(f.predecessor.periodization!.frameOrdinal + 1)
-        expect(saved.state.activePlan.sessions).toEqual(result.generated.candidates[0].sessions)
-      }
+      expect(saved.state.periodization!.frameOrdinal).toBe(f.predecessor.periodization!.frameOrdinal + 1)
+      expect(saved.state.activePlan.sessions).toEqual(result.generated.candidates[0].sessions)
     })
 
   it('rejects changed RPE during lock wait without writes', async () => {
@@ -267,15 +290,14 @@ describe('independent evidence and first generation', () => {
 
   it('renders no false maintained claim when no predecessor MAIN can be recovered', () => {
     const f = fixture('P-LT-B')
-    const target = generatePlanFromDraft({ ...intake, startDate: '2026-10-01' }, 'NO_KNOWN_RISK')
+    const target = generatePlanFromDraft({ ...intake, trainingFocus: 'VO2_INTENT', startDate: '2026-10-01' }, 'NO_KNOWN_RISK')
     if (target.kind !== 'generated') throw Error('Bad target')
-    const predecessor = planBetaStateV3Schema.parse({ ...f.predecessor, activePlan: {
-      ...f.predecessor.activePlan, sessions: f.predecessor.activePlan.sessions } })
-    const response = derivePlanCycleResponse(f.entries, predecessor)
-    const next = resolveCatalogCycleSuccessor({ generated: target.generated, predecessor, response, evaluatedAt: new Date() })
-    expect(next.summary.appliedCount).toBeGreaterThan(0)
+    const response = derivePlanCycleResponse(f.entries, f.predecessor)
+    const next = resolveCatalogCycleSuccessor({ generated: target.generated, predecessor: f.predecessor, response, evaluatedAt: new Date() })
+    expect(next.summary).toMatchObject({ status: 'INCOMPATIBLE', reason: 'INCOMPATIBLE_SCOPE',
+      appliedCount: 0, maintainedCount: 0, reducedCount: 0 })
     render(<CatalogCycleSummary summary={next.summary} startDate="2026-10-01" />)
-    fireEvent.click(screen.getByText('이전 수행을 어떻게 반영했나요?'))
     expect(screen.getByRole('status').textContent).toBe(next.summary.headline)
+    expect(screen.getByRole('status').textContent).toContain('상세 훈련을 이어오지 않았어요')
   })
 })

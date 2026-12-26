@@ -2,15 +2,52 @@ import type { PlanGenerationSuccess, PlanSession } from "@impl/plan-generator/ty
 import { longRunOptions, type LongRunOption } from "./catalog-condition-review"
 import { replaceCandidateCatalogWorkout, restoreCandidateEasyRun } from "./catalog-plan-binding"
 import { confirmedEffort } from "./cycle-effort"
+import { runningShape } from "./coach-method"
+import { scheduleProblem } from "./plan-schedule"
 import { isoShift } from "./dates"
 import { isLongRun, LONG_RUN_SPACING_DAYS, longRunDays } from "./long-run"
 import type { PlanBetaIntake, PlanBetaStateV3 } from "./plan-beta-schema"
 import type { PlanCycleResponse } from "./plan-cycle-response"
-import { scheduleProblem } from "./plan-schedule"
 
 const bindingOf = (session: PlanSession | undefined) =>
   session?.prescription.kind === "RPE_TIME_RANGE" ? session.prescription.catalogWorkout : undefined
 const slotOf = (session: PlanSession) => session.slot === "PM" ? "PM" as const : "AM" as const
+
+// Shorter steady runs are normal easy days, not evidence for a long run.
+// A change from run/walk to continuous always needs review on this date.
+export function steadyDayOptions(plan: PlanGenerationSuccess, intake: PlanBetaIntake, earliest: number, day: number) {
+  const [a, b] = plan.candidates
+  if (intake.secondSessionMode !== "SINGLE_SESSION_ONLY" || intake.personalSchedule?.otherTrainingDates ||
+    intake.firstQualityOnly || intake.selectedDetailedTemplateRef || intake.trainingFocus === "RECOVERY_INTENT" ||
+    !longRunDays(a.sessions, intake.requestedFrameLength, earliest).includes(day) ||
+    a.sessions.some(isLongRun) || a.selectedEnergyIntent !== intake.trainingFocus) return []
+  const source = a.sessions.find(s => s.day === day)
+  const other = b.sessions.find(s => s.day === day)
+  if (!source || !other || source.slot !== other.slot ||
+    [source, other].some(s => s.role !== "EASY" || s.plannedEnergyIntent !== "BASE_INTENT" ||
+      !bindingOf(s) || bindingOf(s)?.acceptedDurationSeconds || bindingOf(s)?.inputs.confirmedRequirements.length)) return []
+  const before = runningShape(source), companion = runningShape(other)
+  if (!before?.totalRun || !companion || source.prescription.kind !== "RPE_TIME_RANGE") return []
+  const rpe = source.prescription.rpe
+  const inputs = { eventDistanceM: intake.eventDistanceM, experience: intake.experienceBand,
+    availableSeconds: null, confirmedRequirements: [], fiveK: null, segmentPaces: [] }
+  const address = { day, slot: slotOf(source) }
+  return ["P-BASE-C-1200", "P-BASE-C-1500", "P-BASE-C", "X-BASE-01"].flatMap(id => {
+    if (id === bindingOf(source)?.catalogId) return []
+    const next = replaceCandidateCatalogWorkout(plan, address, id, inputs, false, "BALANCED_EASY_ONLY")
+      ?? replaceCandidateCatalogWorkout(plan, address, id, inputs)
+    const updated = next?.candidates[0].sessions.find(s => s.day === day)
+    const run = updated && runningShape(updated)
+    const alternative = next?.candidates[1].sessions.find(s => s.day === day)
+    const second = alternative && runningShape(alternative)
+    if (!second || second.totalRun > companion.totalRun || second.seconds > companion.seconds ||
+      (alternative !== other && (second.walks < companion.walks || second.longest > companion.longest))) return []
+    if (!next || !run?.continuous || run.seconds > before.seconds || run.totalRun > before.totalRun ||
+      updated?.prescription.kind !== "RPE_TIME_RANGE" || updated.prescription.rpe.maximum > rpe.maximum ||
+      updated.prescription.rpe.minimum > rpe.minimum || scheduleProblem(intake, next.candidates[0].sessions)) return []
+    return [{ id, day, plan: next, seconds: run.seconds, before, rpe: updated.prescription.rpe }]
+  })
+}
 
 /** First day of a plan starting on `startDate` that is far enough from the last long run. */
 export function earliestLongRunDay(previous: PlanBetaStateV3 | null | undefined, startDate: string): number {
@@ -26,21 +63,32 @@ export function earliestLongRunDay(previous: PlanBetaStateV3 | null | undefined,
 /** The next plan keeps the long run only when the last one was really done, at
  * the planned effort or easier. Same workout, never a longer one. */
 export function carryLongRun(generated: PlanGenerationSuccess, intake: PlanBetaIntake, startDate: string | undefined,
-  previous: PlanBetaStateV3, response: PlanCycleResponse): PlanGenerationSuccess {
+  previous: PlanBetaStateV3, response: PlanCycleResponse, earliest?: number): PlanGenerationSuccess {
   const session = previous.activePlan.sessions.find(isLongRun) as PlanSession | undefined
   const binding = bindingOf(session)
   if (!session || !binding || !startDate || previous.activePlan.selectionActor !== "SELF"
     || previous.intake.eventDistanceM !== intake.eventDistanceM || previous.intake.experienceBand !== intake.experienceBand
     || intake.trainingFocus === "RECOVERY_INTENT" || intake.personalSchedule?.otherTrainingDates
-    || response.painReview || response.historyReadIncomplete || response.rejectedLinkCount) return generated
+    || response.painReview || response.historyReadIncomplete || response.rejectedLinkCount ||
+    response.conflictCount || response.duplicateCount) return generated
   const row = response.rows.find(r => r.day === session.day && r.slot === session.slot && r.role === "EASY")
-  if (!row || !confirmedEffort(row) || row.comparison === "ABOVE_RANGE") return generated
-  const sessions = generated.candidates[0].sessions
-  for (const day of longRunDays(sessions, intake.requestedFrameLength, earliestLongRunDay(previous, startDate))) {
-    const target = sessions.find(s => s.day === day && s.role === "EASY" && s.plannedEnergyIntent === "BASE_INTENT")
-    const next = target && replaceCandidateCatalogWorkout(generated, { day, slot: slotOf(target) },
-      binding.catalogId, binding.inputs, binding.acceptedDurationSeconds !== undefined)
-    if (next?.candidates.some(candidate => !scheduleProblem(intake, candidate.sessions))) return next
+  if (!row || row.source !== "ACTIVE" || !confirmedEffort(row) || row.comparison === "ABOVE_RANGE" ||
+    row.durationConflict || row.reportedChange) return generated
+  // A previous 60-minute session may have fit A's envelope but not B's. The
+  // proof is the completed session, not an override flag from one envelope.
+  const firstDay = earliest ?? earliestLongRunDay(previous, startDate)
+  const usualDay = new Date(row.date + "T00:00:00Z").getUTCDay()
+  const familiar = (o: LongRunOption) =>
+    new Date(isoShift(startDate, o.day - 1) + "T00:00:00Z").getUTCDay() === usualDay
+      ? (o.slot === row.slot ? 2 : 1) : 0
+  for (const candidate of generated.candidates) {
+    // Spacing and actual availability come first. Among safe dates, a
+    // runner's Sunday morning should not drift to Saturday every cycle.
+    const offer = longRunOptions(generated, intake, candidate.kind, firstDay)
+      .sort((a, b) => familiar(b) - familiar(a)).find(o =>
+      o.catalogId === binding.catalogId && o.catalogFingerprint === binding.catalogFingerprint &&
+      session.prescription.kind === "RPE_TIME_RANGE" && session.prescription.durationMinutes.maximum * 60 === o.seconds)
+    if (offer) return addLongRun(generated, intake, offer, firstDay) ?? generated
   }
   return generated
 }

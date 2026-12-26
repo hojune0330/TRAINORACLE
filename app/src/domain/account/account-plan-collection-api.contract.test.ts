@@ -41,6 +41,40 @@ function archiveRequest() {
   return accountPlanCollectionCommit(prepareAccountPlanCollectionTransfer({ ownerId: OWNER,
     operationId: OTHER, expectedRevision: 1, previous, next, archiveReviewRequired: true })!)
 }
+function snapshotPart() {
+  const doc = emptyAccountPlanDocument()
+  doc.data.plans.push(accountPlanEntry(accountPlanPacketFixture(3)))
+  return splitAccountPlanCollection(doc).snapshots[0]!
+}
+it.each(["stage", "commit"] as const)("rejects %s when its review expires at the last await", async action => {
+  let fresh = true
+  const deps = dependencies(null)
+  deps.invoke.mockImplementation(async () => ({
+    data: {
+      get kind() {
+        // The response has arrived. Invalidate between parsing it and resuming the public method.
+        queueMicrotask(() => { fresh = false })
+        return action === "stage" ? "staged" : "conflict"
+      },
+    }, error: null,
+  }))
+  const client = createAccountPlanCollectionClient(OWNER, () => true, deps)
+  const result = action === "stage" ? client.stage(OWNER, snapshotPart(), 0, () => fresh)
+    : client.commit(archiveRequest(), () => fresh)
+  await expect(result).rejects.toMatchObject({ code: "STALE" })
+  expect(deps.invoke).toHaveBeenCalledOnce()
+})
+it("checks the stage review again after acquiring the session", async () => {
+  let fresh = true
+  const deps = dependencies({ kind: "staged" })
+  deps.auth.getSession.mockImplementation(async () => {
+    fresh = false
+    return { data: { session: { access_token: "synthetic-token-A", user: { id: OWNER } } }, error: null }
+  })
+  const client = createAccountPlanCollectionClient(OWNER, () => true, deps)
+  await expect(client.stage(OWNER, snapshotPart(), 0, () => fresh)).rejects.toMatchObject({ code: "STALE" })
+  expect(deps.invoke).not.toHaveBeenCalled()
+})
 it.each(["client", "session"] as const)("does not send a reviewed archive that expires while awaiting %s", async boundary => {
   const deps = dependencies({ kind: "conflict" })
   let fresh = true, release!: () => void, reached!: () => void
@@ -74,38 +108,41 @@ it("a throwing send-review callback fails closed before SDK access", async () =>
   expect(deps.client).not.toHaveBeenCalled()
   expect(deps.invoke).not.toHaveBeenCalled()
 })
-it.each([false, true])("releases the local send marker when SDK transport finishes (failed: %s)", async failed => {
-  const request = archiveRequest(), deps = dependencies({ kind: "conflict" })
-  let nonce: string | null = null
-  deps.invoke.mockImplementation(async (_name, options) => {
-    nonce = new Headers(options.headers).get(LOCAL_COLLECTION_SEND_GUARD_HEADER)
-    expect(nonce).toMatch(/^[0-9a-f-]{36}$/u)
-    expect(options.body).toEqual({ action: "commit", request })
-    expect(JSON.stringify(options.body)).not.toContain("archiveReviewRequired")
-    if (failed) throw new Error("synthetic transport failure")
-    return { data: { kind: "conflict" }, error: null }
-  })
-  const sending = createAccountPlanCollectionClient(OWNER, () => true, deps).commit(request, () => true)
+it.each([["stage", false], ["stage", true], ["commit", false], ["commit", true]] as const)(
+  "releases the %s marker when SDK transport finishes (failed: %s)", async (action, failed) => {
+  const body = action === "stage" ? { action, ownerId: OWNER, part: snapshotPart() } : { action, request: archiveRequest() }
+  const deps = dependencies({ kind: action === "stage" ? "staged" : "conflict" })
+  if (failed) deps.invoke.mockRejectedValueOnce(new Error("synthetic transport failure"))
+  const client = createAccountPlanCollectionClient(OWNER, () => true, deps)
+  const sending = body.action === "stage" ? client.stage(OWNER, body.part, 1, () => true) : client.commit(body.request, () => true)
   if (failed) await expect(sending).rejects.toMatchObject({ code: "UNAVAILABLE" })
+  else if (action === "stage") await expect(sending).resolves.toBeUndefined()
   else await expect(sending).resolves.toEqual({ kind: "conflict" })
+  expect(deps.invoke).toHaveBeenCalledOnce()
+  const options = deps.invoke.mock.calls[0]![1]
+  const nonce = new Headers(options.headers).get(LOCAL_COLLECTION_SEND_GUARD_HEADER)
+  expect(nonce).toMatch(/^[0-9a-f-]{36}$/u)
+  expect(options.body).toEqual(body)
+  expect(JSON.stringify(options.body)).not.toContain("archiveReviewRequired")
   const transport = vi.fn<typeof fetch>()
   const token = `x.${btoa(JSON.stringify({ sub: OWNER }))}.x`
   const response = await createConsentCheckedFetch("https://synthetic.supabase.co", transport)(
     "https://synthetic.supabase.co/functions/v1/account-plan-collection", {
       method: "POST", headers: { Authorization: `Bearer ${token}`, [LOCAL_COLLECTION_SEND_GUARD_HEADER]: nonce! },
-      body: JSON.stringify({ action: "commit", request }),
+      body: JSON.stringify(body),
     })
   expect(response.status).toBe(403)
   expect(transport).not.toHaveBeenCalled()
 })
-it.each(["consent", "consent body"] as const)("actual SDK cannot send an archive that expires during the %s await", async boundary => {
+it.each([["stage", "consent"], ["stage", "consent body"], ["commit", "consent"], ["commit", "consent body"]] as const)(
+  "actual SDK cannot send a %s that expires during the %s await", async (action, boundary) => {
   const origin = "https://synthetic.supabase.co"
   const token = `x.${btoa(JSON.stringify({ sub: OWNER }))}.x`
   const consent = { userId: OWNER, revision: 1, purposeVersion: "2026-10-05",
     healthStorage: true, journalTextStorage: true, operationsReady: true }
   rememberStorageConsentRevision(OWNER, 1)
   const request = archiveRequest()
-  expect(pinStorageOperationRevision(OWNER, request.operationId)).toBe(1)
+  if (action === "commit") expect(pinStorageOperationRevision(OWNER, request.operationId)).toBe(1)
   let fresh = true, release!: () => void, reached!: () => void
   const held = new Promise<void>(resolve => { release = resolve })
   const started = new Promise<void>(resolve => { reached = resolve })
@@ -123,13 +160,13 @@ it.each(["consent", "consent body"] as const)("actual SDK cannot send an archive
       { headers: { "Content-Type": "application/json" } })
   })
   const sdk = createClient(origin, "synthetic-anon", {
-    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: `archive-await-${boundary}` },
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: `${action}-await-${boundary}` },
     global: { fetch: createConsentCheckedFetch(origin, transport) },
   })
   await sdk.auth.initialize()
   vi.spyOn(sdk.auth, "getSession").mockResolvedValue({ data: { session: { user: { id: OWNER }, access_token: token } as Session }, error: null })
   const api = createAccountPlanCollectionClient(OWNER, () => true, { client: async () => sdk, owner: () => OWNER })
-  const sending = api.commit(request, () => fresh)
+  const sending = action === "stage" ? api.stage(OWNER, snapshotPart(), 1, () => fresh) : api.commit(request, () => fresh)
   await started
   // A distinct read must remain reachable while this guarded request is waiting.
   const unrelated = api.readIndex()

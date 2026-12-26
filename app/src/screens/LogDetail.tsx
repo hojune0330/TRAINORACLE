@@ -20,7 +20,7 @@ import { ENERGY_SYSTEM_META, type EnergySystemKey } from "../domain/energy-syste
 import type { JournalEntry, PostSessionEntry, EveningEntry, RaceEntry } from "../domain/journal-store"
 import { journalRpeLabel } from "../domain/quick-journal"
 import { entriesForDate, loadJournalEntriesSnapshot, deleteEntry, restoreDeletedEntry } from "../domain/journal-store"
-import { LOCAL_JOURNALS_CHANGED } from "../domain/journal-change-events"
+import { journalStorageListener, LOCAL_JOURNALS_CHANGED } from "../domain/journal-change-events"
 import { TRASH_RETENTION_DAYS } from "../domain/journal-trash"
 import { hasImportedField, isImportedField } from "../domain/field-provenance"
 import { painLevelsRequireReview } from "../safety/memo-safety"
@@ -324,18 +324,19 @@ function LogDetailJournal({ date, onBack, onAddEntry, onEditEntry, onJournalSave
   }
   React.useEffect(() => {
     const refresh = () => setRev(value => value + 1)
+    const storage = journalStorageListener(refresh)
     const unsubscribe = onLocalJournalScopeChange(refresh)
     if (!usesSuppliedEntries) {
       window.addEventListener("trainoracle:account-journals-changed", refresh)
       window.addEventListener(LOCAL_JOURNALS_CHANGED, refresh)
-      window.addEventListener("storage", refresh)
+      window.addEventListener("storage", storage)
       window.addEventListener("focus", refresh)
     }
     return () => {
       unsubscribe()
       window.removeEventListener("trainoracle:account-journals-changed", refresh)
       window.removeEventListener(LOCAL_JOURNALS_CHANGED, refresh)
-      window.removeEventListener("storage", refresh)
+      window.removeEventListener("storage", storage)
       window.removeEventListener("focus", refresh)
     }
   }, [usesSuppliedEntries])

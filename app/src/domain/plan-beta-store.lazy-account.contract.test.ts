@@ -4,7 +4,9 @@ import { accountPlanPacketFixture } from "./account/account-plan.test-fixtures"
 import { accountPlanEntry, emptyAccountPlanDocument } from "./account/account-plan-document-schema"
 import { setActiveLocalAccount } from "./account/local-journal-ownership"
 import { readJournalOriginalPlan } from "./journal-original-plan"
+import { generatePlanFromDraft } from "./plan-beta-flow"
 import { readPlanBetaStateFromStorage } from "./plan-beta-store"
+import { stateFixture } from "./plan-beta-store.test-fixture"
 import { createPlannedSessionLogDraft } from "./planned-session-link"
 import type { RetainedMultiAdjustedEvidenceV3 } from "./selected-multi-adjusted-plan-v3"
 
@@ -16,10 +18,15 @@ vi.mock("./account/account-plan-service", async importOriginal => ({
   accountPlanService: () => ({ snapshot: runtime.snapshot }),
 }))
 
-function accountView(packet: ReturnType<typeof accountPlanPacketFixture>) {
+function accountView(packet?: ReturnType<typeof accountPlanPacketFixture>) {
+  const document = emptyAccountPlanDocument()
+  if (!packet) return { document, confirmedDocument: document, historyLoaded: true, currentPlan: null }
+  const entry = accountPlanEntry(packet)
+  document.data.currentPlanId = entry.planId
+  document.data.plans.push(entry)
   return {
-    document: {},
-    currentPlan: { kind: "read_only" as const, packet },
+    document, confirmedDocument: document, historyLoaded: true,
+    currentPlan: { planId: entry.planId, kind: "read_only" as const, packet },
   }
 }
 
@@ -28,7 +35,14 @@ beforeEach(async () => {
   window.localStorage.clear()
   window.sessionStorage.clear()
   await initializeCanonicalJournalFixture()
-  runtime.snapshot.mockReset()
+  // Generating the V6 fixture also checks the account's archived plans.
+  runtime.snapshot.mockReset().mockReturnValue(accountView())
+})
+
+it("does not treat an unloaded account history as an empty archive during generation", () => {
+  runtime.snapshot.mockReturnValue({ ...accountView(), historyLoaded: false })
+  expect(generatePlanFromDraft(stateFixture().intake, "NO_KNOWN_RISK"))
+    .toEqual({ kind: "rejected", code: "CYCLE_EVIDENCE_UNAVAILABLE" })
 })
 
 it("does not read multi-plan evidence for an account V3 plan", () => {
@@ -78,11 +92,8 @@ it.each(["switch", "aba"] as const)("does not return an old account journal orig
   if (session === undefined) throw Error("Expected V6 session")
   const draft = createPlannedSessionLogDraft(packet.state.selection, session, packet.state.selection.generatedAt)
   if (draft === null) throw Error("Expected linked V6 journal")
-  const entry = accountPlanEntry(packet), empty = emptyAccountPlanDocument()
-  const document = { ...empty, data: { ...empty.data, currentPlanId: entry.planId, plans: [entry] } }
   runtime.snapshot.mockClear()
-  runtime.snapshot.mockReturnValue({ document, confirmedDocument: document,
-    currentPlan: { planId: entry.planId, kind: "read_only", packet } })
+  runtime.snapshot.mockReturnValue(accountView(packet))
   setActiveLocalAccount("scope-a")
   const readMultiEvidence = vi.fn(() => {
     setActiveLocalAccount("scope-b")
@@ -101,12 +112,10 @@ it("does not read unrelated account V6 evidence before a linked V3 history entry
   const session = linked.state.activePlan.sessions[0]!
   const draft = createPlannedSessionLogDraft(linked.state, session, linked.state.generatedAt)
   if (draft === null) throw Error("Expected linked V3 journal")
-  const unrelatedEntry = accountPlanEntry(unrelated), linkedEntry = accountPlanEntry(linked)
-  const empty = emptyAccountPlanDocument()
-  const document = { ...empty, data: { ...empty.data, currentPlanId: linkedEntry.planId, plans: [unrelatedEntry, linkedEntry] } }
+  const view = accountView(linked)
+  view.document.data.plans.unshift(accountPlanEntry(unrelated))
   runtime.snapshot.mockClear()
-  runtime.snapshot.mockReturnValue({ document, confirmedDocument: document,
-    currentPlan: { planId: linkedEntry.planId, kind: "read_only", packet: linked } })
+  runtime.snapshot.mockReturnValue(view)
   const readMultiEvidence = vi.fn(() => [])
 
   expect(readJournalOriginalPlan({ id: "account-linked-v3", date: draft.date, plannedSessionLink: draft.link }, [], [], readMultiEvidence))

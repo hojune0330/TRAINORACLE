@@ -4,6 +4,9 @@ import { evaluateD9ColloquialLayer } from "@impl/d9/evaluator"
 import { mapD9ResultToRveSignal } from "@impl/rve/signal"
 import { saveSelectedPlanCandidate } from "../screens/plan-beta/plan-selection"
 import { initializeCanonicalJournalFixture } from "../test/canonical-journal-fixture"
+import { applyActivePlanEdit, prepareCurrentActivePlanEdit } from "./active-plan-edit-store"
+import { prepareActivePlanEdit } from "./active-plan-edit"
+import { loadVersionedPlanBetaState } from "./plan-beta-store"
 import { setActiveLocalAccount } from "./account/local-journal-ownership"
 import { isoShift } from "./dates"
 import { generateGoalTrainingProgram, validateGoalTrainingProgram } from "./goal-training-program"
@@ -92,6 +95,27 @@ describe("hard days across consecutive plans", () => {
     expect(restart(done, "2027-01-05")[0]).toBe(4)
   })
 
+  it("asks for other dates instead of squeezing a hard day into the last unavailable gap", async () => {
+    const first = await next(intake("2027-01-04", 7, every(7)))
+    vi.setSystemTime(new Date("2027-01-05T09:00:00Z"))
+    const done = { ...first, progress: [{ sessionDay: 2, sessionSlot: "AM" as const, state: "COMPLETED" as const }] }
+    expect(savePlanBetaState(done).ok).toBe(true)
+    const limited = intake("2027-01-05", 7, [1, 2, 3])
+    expect(generateReplacementPlanFromDraft(limited, "NO_KNOWN_RISK")).toMatchObject({
+      kind: "rejected", code: "CYCLE_SCHEDULE_REVIEW",
+    })
+    expect(generateReplacementPlanFromDraft({ ...limited, trainingFocus: "BASE_INTENT" }, "NO_KNOWN_RISK").kind).toBe("generated")
+    expect(restart(done, "2027-01-05", [1, 2, 4])).toEqual([4])
+  })
+
+  it("does not lose the last hard day when starting without an active predecessor", async () => {
+    const first = await next(intake("2027-01-04", 7, every(7)))
+    vi.setSystemTime(new Date("2027-01-06T03:00:00Z"))
+    expect(archiveAndClearActivePlan(first).ok).toBe(true)
+    const second = await next(intake("2027-01-06", 7, every(7)))
+    expect(dates(second)[0]).toBe("2027-01-08")
+  })
+
   it("reads the same from the journal alone, and does not wait for a session that was not done", async () => {
     const first = await next(intake("2027-01-04", 7, every(7)))
     expect(restart(first, "2027-01-05")[0]).toBe(2)
@@ -109,6 +133,47 @@ describe("hard days across consecutive plans", () => {
     expect(second.intake.startDate).toBe("2027-01-06")
     expect(restart(second, "2027-01-06")[0]).toBe(3)
     expect(dates(first)[0]).toBe("2027-01-05")
+  })
+
+  const swap = (day: number, target: number) => ({
+    action: "SWAP" as const, source: { day, slot: "AM" as const }, target: { day: target, slot: "AM" as const },
+    noFixedFutureCommitments: true, unstartedConfirmed: true,
+  })
+
+  it("does not move a saved main into the gap after an archived main, even through a stale edit", async () => {
+    const first = await next(intake("2027-01-04", 7, every(7)))
+    vi.setSystemTime(new Date("2027-01-06T03:00:00Z"))
+    const done = planBetaStateV3Schema.parse({ ...first, progress: [{ sessionDay: 2, sessionSlot: "AM", state: "COMPLETED" }] })
+    expect(savePlanBetaState(done).ok).toBe(true)
+    expect(archiveAndClearActivePlan(done).ok).toBe(true)
+    const second = await next(intake("2027-01-06", 7, every(7)))
+    expect(dates(second)[0]).toBe("2027-01-08")
+    const stale = prepareActivePlanEdit({ ...swap(3, 1), state: second, entries: [], today: "2027-01-06",
+      now: new Date().toISOString(), timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone })
+    if (stale.kind !== "ready") throw Error(stale.reasonCode)
+    expect((await applyActivePlanEdit(stale.proposal, true)).kind).toBe("blocked")
+    for (const day of [1, 2]) {
+      const edit = await prepareCurrentActivePlanEdit(swap(3, day))
+      expect(edit.kind).toBe("blocked")
+      expect(edit.permittedTargets.find(t => t.address.day === 3)?.swapTargets).not.toContainEqual({ day, slot: "AM" })
+    }
+    expect(loadVersionedPlanBetaState()).toEqual(second)
+    expect((await prepareCurrentActivePlanEdit(swap(6, 7))).kind).toBe("ready")
+  })
+
+  it("uses corrected progress for an unchanged workout across a later edit, not its old completion mark", async () => {
+    const first = await next(intake("2027-01-04", 7, every(7)))
+    vi.setSystemTime(new Date("2027-01-05T09:00:00Z"))
+    const done = planBetaStateV3Schema.parse({ ...first, progress: [{ sessionDay: 2, sessionSlot: "AM", state: "COMPLETED" }] })
+    expect(savePlanBetaState(done).ok).toBe(true)
+    const edit = await prepareCurrentActivePlanEdit(swap(6, 7))
+    if (edit.kind !== "ready") throw Error(edit.reasonCode)
+    const applied = await applyActivePlanEdit(edit.proposal, true)
+    if (applied.kind !== "applied") throw Error(applied.message)
+    expect(restart(applied.state, "2027-01-05")[0]).toBe(4)
+    const corrected = planBetaStateV3Schema.parse({ ...applied.state, progress: [{ sessionDay: 2, sessionSlot: "AM", state: "SKIPPED" }] })
+    expect(restart(corrected, "2027-01-05")[0]).toBe(2)
+    expect(loadVersionedPlanBetaState()).toEqual(corrected)
   })
 
   it("asks for other dates when the only hard day of a first-only plan would come too soon", async () => {

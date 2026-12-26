@@ -5,7 +5,7 @@ import { localAccountScopeSnapshot } from "../domain/account/local-account-scope
 import { onLocalJournalScopeChange } from "../domain/account/local-journal-ownership"
 import { readArchivedOriginalPlans } from "../domain/plan-beta-store"
 import type { PlanJournalHistory } from "../domain/plan-journal-evidence"
-import { LOCAL_JOURNALS_CHANGED } from "../domain/journal-change-events"
+import { journalStorageListener, LOCAL_JOURNALS_CHANGED } from "../domain/journal-change-events"
 import { loadEntriesForPlanSafety } from "../domain/journal-store"
 import { accountJournalProjectionStatus } from "../domain/account/account-journal-projection"
 import { canRequestCoachHistory, useCoachHistoryAllowed, useCoachingRead } from "./useCoachingRead"
@@ -34,13 +34,14 @@ export function usePlanEvidenceHistory(active: boolean, readHistory: () => PlanJ
   useEffect(() => {
     const unsubscribe = onLocalJournalScopeChange(refresh)
     window.addEventListener(ACCOUNT_PLAN_EVENT, refresh)
-    window.addEventListener("storage", refresh)
+    const storage = journalStorageListener(refresh)
+    window.addEventListener("storage", storage)
     window.addEventListener(LOCAL_JOURNALS_CHANGED, refresh)
     window.addEventListener("trainoracle:account-journals-changed", refresh)
     return () => {
       unsubscribe()
       window.removeEventListener(ACCOUNT_PLAN_EVENT, refresh)
-      window.removeEventListener("storage", refresh)
+      window.removeEventListener("storage", storage)
       window.removeEventListener(LOCAL_JOURNALS_CHANGED, refresh)
       window.removeEventListener("trainoracle:account-journals-changed", refresh)
     }

@@ -5,13 +5,16 @@ import { aboveReducedLimit } from "./cycle-effort"
 import { retainedLimitBlocked, retainedLimitSource } from "./retained-cycle-limit"
 import { fitsShorterWeek } from "./retained-main-schedule"
 import { carryLongRun } from "./long-run-plan"
+import { BEFORE_MAIN_DAYS, isLongRun, LONG_RUN_SPACING_DAYS, longRunDays } from "./long-run"
 import { proposeNextWork } from "./coach-decision"
 import { previewCoachMethod, retainEasyChoice, type CoachMethod, type CoachMethodPreview } from "./coach-method"
 import { captureCoachScope, coachScopeCurrent, coachWriteGuard, type CoachScope } from "./coach-scope"
 import { spreadTrainingDays } from "./plan-training-days"
 import { firstQualityOption, qualityChoiceMatches } from "./plan-quality-choice"
+import { respectsWeekLimit } from "./plan-week-limit"
+import { reviewSupportDays } from "./weekly-training-load"
 import { createPlannedSessionLogDraft } from "./planned-session-link"
-import { decideThirdMain, hardDatesBefore, thirdMainAllowed, type ThirdMainDecision } from "./third-main"
+import { decideThirdMain, trainingDatesBefore, thirdMainAllowed, type ThirdMainDecision } from "./third-main"
 import { limitReplacementRun } from "./first-quality-replacement"
 import { recentReviewSignal } from "./recent-pain-review"
 import { assertNever } from "@impl/shared/assert-never"
@@ -56,6 +59,7 @@ import {
 import { loadEntriesForPlanSafety, todayISO } from "./journal-store"
 import {
   loadPreviousContinuity,
+  readArchivedPlanWindows,
   readArchivedOriginalPlans,
   readPlanBetaStateFromStorage,
 } from "./plan-beta-store"
@@ -72,6 +76,7 @@ import { createPlanFormation } from "./plan-beta-formation"
 import type {
   PlanBetaIntake,
   PlanBetaState,
+  PlanBetaStateV3,
 } from "./plan-beta-store"
 import {
   detailedTemplateRefSchema,
@@ -86,6 +91,7 @@ import {
 } from "./plan-candidate-prescription"
 import { createInitialPeriodizationContext } from "./periodization-lineage"
 import type { PlanSessionTarget } from "./plan-session-target"
+import type { VersionedStoredPlanSession } from "./plan-session-schema"
 
 export type PlanCurrentCheck = "NO_KNOWN_RISK" | "REVIEW_REQUIRED"
 
@@ -166,32 +172,86 @@ const PLAN_DRAFT_KEYS = new Set([
   "firstQualityOnly", "recentTraining", "thirdMainDay",
 ])
 
-// The days between two plans count too. A hard day the athlete skipped or
-// rested through is not load; one that is still ahead is. Starting over more than
-// once must not hide the last one, and neither must doing it on the first day.
-function earliestMainDay(previous: import("./plan-beta-store").PlanBetaStateV3, startDate: string): number | undefined {
-  const journal = loadEntriesForPlanSafety(), entries = journal.status === "complete" ? journal.entries : []
-  const last = hardDatesBefore(plansSoFar() ?? [previous], startDate, (plan, session) => {
-    const link = createPlannedSessionLogDraft(plan, session, plan.generatedAt)?.link.plannedSessionId
-    return !!link && entries.some(entry => entry.kind === "post-session" && entry.plannedSessionLink?.plannedSessionId === link
-      && entry.activityOutcome !== "RESTED" && entry.activityOutcome !== "SKIPPED")
-  }).at(-1)
-  return [2, 3, 4].find(day => isoShift(startDate, day - 1 - MAIN_SPACING_DAYS) === last)
+function firstDayAfter(start: string, last: string | undefined, gap: number) {
+  if (!last) return 1
+  const allowed = isoShift(last, gap)
+  let day = 1
+  while (day <= gap && isoShift(start, day - 1) < allowed) day++
+  return day
 }
 
-/** Null when any part of the history cannot be read, so nothing is assumed about it. */
-function plansSoFar(): readonly import("./plan-beta-store").PlanBetaStateV3[] | null {
-  const current = readPlanBetaStateFromStorage(), archive = readArchivedOriginalPlans()
-  if (archive.kind !== "loaded" || (current.kind !== "loaded" && current.kind !== "missing")) return null
-  const plans = current.kind === "loaded" ? [current.state, ...archive.plans] : archive.plans
-  return plans.filter((plan): plan is import("./plan-beta-store").PlanBetaStateV3 => plan.version === 3)
+/** Use one set of dated sessions for spacing and for the optional third main.
+ * Edits retain generatedAt, so the current revision must be last for ties. */
+function loadTrainingCalendar(start: string, previous?: PlanBetaStateV3) {
+  const archive = readArchivedPlanWindows()
+  const current = previous ? { kind: "loaded", state: previous } as const : readPlanBetaStateFromStorage()
+  const complete = archive !== null && (current.kind === "loaded" || current.kind === "missing")
+  const windows = (archive ?? []).reverse().sort((a, b) => a.archivedAt.localeCompare(b.archivedAt))
+  const stopped = new Map(windows.map(w => [w.plan, todayISO(new Date(w.archivedAt))]))
+  const plans = windows.map(w => w.plan)
+  if (current.kind === "loaded" && current.state.version === 3) plans.push(current.state)
+  const journal = plans.length ? loadEntriesForPlanSafety() : null
+  const today = todayISO()
+  const linked = new Set(journal?.status === "complete" ? journal.entries.flatMap(entry =>
+    entry.kind === "post-session" && entry.date <= start && entry.date <= today &&
+      entry.plannedSessionLink && entry.date === entry.plannedSessionLink.plannedDate &&
+      entry.activityOutcome !== "RESTED" && entry.activityOutcome !== "SKIPPED"
+      ? [entry.plannedSessionLink.plannedSessionId] : []) : [])
+  const { hard, long, disputed } = trainingDatesBefore(plans, start, (plan, session) => {
+    if (!linked.size) return false
+    const id = createPlannedSessionLogDraft(plan, session, plan.generatedAt)?.link.plannedSessionId
+    return !!id && linked.has(id)
+  }, stopped)
+  return { plans: complete ? plans : null, hard, disputed, earliestLong: firstDayAfter(start, long.at(-1), LONG_RUN_SPACING_DAYS),
+    earliestMain: Math.max(firstDayAfter(start, hard.at(-1), MAIN_SPACING_DAYS), firstDayAfter(start, long.at(-1), BEFORE_MAIN_DAYS)) }
 }
 
-function thirdMainFor(intake: PlanBetaIntake, startDate: string, previous: import("./plan-beta-store").PlanBetaStateV3 | undefined) {
+/** Share one history snapshot across all proposed swaps. Saving gets a fresh check. */
+export function activeEditScheduleCheck(state: PlanBetaStateV3) {
+  const { intake, activePlan } = state
+  let calendar: ReturnType<typeof loadTrainingCalendar> | undefined
+  return (next: readonly VersionedStoredPlanSession[]) => {
+    if (scheduleProblem(intake, next, "adjusted")) return false
+    const mains = next.filter(s => s.role === "QUALITY")
+    const moved = mains.filter(s => !activePlan.sessions.some(old => old.role === "QUALITY" && old.day === s.day))
+    const runs = next.filter(isLongRun)
+    const changedRun = runs.some(s => !activePlan.sessions.some(old => isLongRun(old) && old.day === s.day))
+    if (!moved.length && !changedRun) return true
+    if (!intake.startDate) return false
+    calendar ??= loadTrainingCalendar(intake.startDate, state)
+    if (!calendar.plans || calendar.disputed || runs.length > 1) return false
+    const { earliestMain, earliestLong } = calendar
+    if (moved.some(s => s.day < earliestMain ||
+      mains.some(other => other !== s && Math.abs(other.day - s.day) < MAIN_SPACING_DAYS))) return false
+    return runs.every(s => longRunDays(next, intake.requestedFrameLength, changedRun ? earliestLong : 1).includes(s.day))
+  }
+}
+
+export function firstLongRunDayForDraft(start: string, previous?: PlanBetaStateV3 | null) {
+  if (!isValidIsoDate(start)) return Infinity
+  const calendar = loadTrainingCalendar(start, previous ?? undefined)
+  return calendar.plans && !calendar.disputed ? calendar.earliestLong : Infinity
+}
+
+function thirdMainFor(intake: PlanBetaIntake, startDate: string, previous: PlanBetaStateV3 | undefined,
+  calendar: ReturnType<typeof loadTrainingCalendar>) {
   if (!intake.thirdMainDay) return undefined
-  const reason = previous && readCatalogCycleDraftSource(previous)?.response.decision?.reason
-  return decideThirdMain({ intake, startDate, plans: plansSoFar(),
+  const response = previous && readCatalogCycleDraftSource(previous)?.response
+  const reason = response?.decision?.reason
+  const choice = decideThirdMain({ intake, startDate, plans: calendar.plans, hardDates: calendar.hard,
     lastPlanHard: reason === "REPEATED_ABOVE" || reason === "ABOVE_AT_LIMIT" })
+  if (choice !== "THREE" || !previous) return choice
+  if (!response || response.historyReadIncomplete || response.rejectedLinkCount ||
+    response.conflictCount || response.duplicateCount) return "HISTORY_UNREADABLE" as const
+  const mains = previous.activePlan.sessions.filter(s => s.role === "QUALITY")
+  // Missing logs are not skipped workouts. A confirmed missed MAIN must
+  // never be made up as an extra hard day in the next plan.
+  if (mains.some(s => previous.progress.some(p => p.sessionDay === s.day && p.sessionSlot === s.slot &&
+    (p.state === "SKIPPED" || p.state === "RESTED"))) || response.rows.some(r => r.role === "QUALITY" &&
+    (r.comparison === "NOT_PERFORMED" || r.reportedChange || r.durationConflict))) return "MAIN_NOT_FINISHED" as const
+  if (nextFrameWindow(previous, todayISO()).continuedKey) return "RETURN_REVIEW" as const
+  if (mains.length < 3 && reason === "SUPPORT_ABOVE") return "EASY_TOO_HARD" as const
+  return choice
 }
 
 function availabilityFor(intake: PlanBetaIntake): Pick<PlanProfile, "availableTrainingDays" | "availableTrainingSlots" | "firstQualityOnly"> {
@@ -371,6 +431,13 @@ export function generatePlanFromDraft(
   }
   // Never fill an unresolved carry-over with an unrelated freshly generated MAIN.
   const changedEasy = summary.removedEasyDay !== undefined || summary.movedEasyDay !== undefined
+  // Rebind the surviving easy days before comparing either the individual
+  // ceilings or the total. Dropping one day cannot fund longer runs on others.
+  if (!source.timeLimits.length) {
+    const retained = retainEasyChoice(next.generated, result.intake, predecessor, summary.status !== "INCOMPATIBLE")
+    if (!retained) return { kind: "rejected", code: "CYCLE_SCHEDULE_REVIEW" }
+    next = { ...next, generated: retained }
+  }
   if (changedEasy && (!summary.rows.length || summary.rows.some(row => !row.applied)
     || !next.generated.candidates.every(candidate => fitsShorterWeek(predecessor, candidate)))) {
     return { kind: "rejected", code: "CYCLE_SCHEDULE_REVIEW" }
@@ -382,20 +449,27 @@ export function generatePlanFromDraft(
     return issue?.kind === "DATE" || issue?.kind === "SLOT"
   })) return { kind: "rejected", code: "PERSONAL_SCHEDULE_CONFLICT" }
   if (!changedEasy && !source.timeLimits.length) {
-    const retained = retainEasyChoice(next.generated, result.intake, predecessor, summary.status !== "INCOMPATIBLE")
-    if (!retained) return { kind: "rejected", code: "CYCLE_SCHEDULE_REVIEW" }
-    next = { ...next, generated: carryLongRun(retained, result.intake, startDate, predecessor, source.response) }
+    const earliest = startDate && predecessor.activePlan.sessions.some(isLongRun)
+      ? firstLongRunDayForDraft(startDate, predecessor) : undefined
+    next = { ...next, generated: carryLongRun(next.generated, result.intake, startDate, predecessor, source.response, earliest) }
   }
   const decision = proposeNextWork(source.response.decision, predecessor, summary, next.generated.candidates[0].sessions, startDate)
   if (!coachScopeCurrent(scope)) return { kind: "rejected", code: "COACH_ACCESS_REQUIRED" }
   if (!startDate || (calendar?.continuedKey && confirmedContinuation !== calendar.continuedKey)) {
     return { kind: "rejected", code: "CYCLE_GAP_REVIEW" }
   }
+  const supportOffer = !calendar?.continuedKey && !changedEasy && summary.status !== "INCOMPATIBLE" &&
+    !source.timeLimits.length && !summary.reviewCount && reviewSupportDays(predecessor, source.response, next.generated, result.intake)
   return { ...result, generated: next.generated, cycleDraft: issuePreview(source.context, {
       plan: next.generated, scope, startDate, intake: intakeKey(result.intake), day: todayISO(evaluatedAt),
       ...(changedEasy ? { shorterThan: predecessor } : {}),
     }),
-    cycleSummary: decision ? { ...summary, decision } : summary }
+    cycleSummary: { ...summary, ...(decision ? { decision } : {}),
+      ...(supportOffer && { supportOffer }),
+      ...(source.weekMinutes && predecessor.intake.eventDistanceM === result.intake.eventDistanceM &&
+        predecessor.intake.trainingFocus === result.intake.trainingFocus &&
+        predecessor.intake.experienceBand === result.intake.experienceBand &&
+        !calendar?.continuedKey && { weekMinutes: source.weekMinutes }) } }
 }
 
 export function archivedFocusReview(intake: PlanBetaIntake) {
@@ -624,11 +698,17 @@ function generatePlanDraftWithContinuity(
   }
   const planStart = formationStartDate ?? intake.personalSchedule?.startDate ?? todayISO(evaluatedAt)
   const availability = availabilityFor(effectiveIntake)
-  const earliest = previous && earliestMainDay(previous, planStart)
+  const calendar = loadTrainingCalendar(planStart, previous)
+  const needsMain = effectiveIntake.trainingFocus !== "BASE_INTENT" && effectiveIntake.trainingFocus !== "RECOVERY_INTENT"
+  if (needsMain && calendar.disputed) return { kind: "rejected", code: "CYCLE_EXECUTION_CONFLICT" }
+  const earliest = needsMain && calendar.earliestMain > 1 ? calendar.earliestMain : undefined
+  if (earliest && !availability.availableTrainingDays.some(day => day >= earliest)) {
+    return { kind: "rejected", code: "CYCLE_SCHEDULE_REVIEW" }
+  }
   // A saved first-only choice is checked against its own dates alone, so its day cannot move.
   const onlyDay = effectiveIntake.firstQualityOnly && firstQualityOption(effectiveIntake)?.[0]
   if (earliest && onlyDay && onlyDay < earliest) return { kind: "rejected", code: "CYCLE_SCHEDULE_REVIEW" }
-  let thirdMain = thirdMainFor(effectiveIntake, planStart, previous)
+  let thirdMain = thirdMainFor(effectiveIntake, planStart, previous, calendar)
   const athleteEvidence = summarizeAthleteEvidence(safety.journalSource, evaluatedAt)
   const request = {
     kind: "PLAN_BETA_GENERATION_REQUEST",
@@ -820,7 +900,7 @@ export function selectPlanForActivation(
   if (canonicalCandidate === undefined) {
     return { kind: "rejected", code: "CANDIDATE_NOT_FOUND" }
   }
-  if ((intake.personalSchedule && !planIntakeSchema.safeParse(intake).success)
+  if (!respectsWeekLimit(generated) || (intake.personalSchedule && !planIntakeSchema.safeParse(intake).success)
     || !reservedDatesMatch(canonicalCandidate.candidateId, intake.personalSchedule)
     || firstQualityOnlyId(canonicalCandidate.candidateId) !== (intake.firstQualityOnly === true)
     || (intake.firstQualityOnly && (!planIntakeSchema.safeParse(intake).success
@@ -833,6 +913,18 @@ export function selectPlanForActivation(
   }
   if (unresolvedPlanMains(canonicalCandidate.sessions).length > 0) {
     return { kind: "rejected", code: "MAIN_CONFIGURATION_REQUIRED" }
+  }
+  if (intake.startDate && isValidIsoDate(intake.startDate) &&
+    canonicalCandidate.sessions.some(s => s.role === "QUALITY" || isLongRun(s))) {
+    const calendar = loadTrainingCalendar(intake.startDate)
+    if (calendar.disputed) return { kind: "rejected", code: "CYCLE_EXECUTION_CONFLICT" }
+    const sessions = canonicalCandidate.sessions
+    const runs = sessions.filter(isLongRun)
+    if (runs.length && !calendar.plans) return { kind: "rejected", code: "CYCLE_EVIDENCE_UNAVAILABLE" }
+    if (sessions.some(s => s.role === "QUALITY" && s.day < calendar.earliestMain) ||
+      runs.length > 1 || runs.some(s => !longRunDays(sessions, intake.requestedFrameLength, calendar.earliestLong).includes(s.day))) {
+      return { kind: "rejected", code: "CYCLE_SCHEDULE_REVIEW" }
+    }
   }
   const detailedReferences = canonicalCandidate.sessions.flatMap(session => session.prescription.kind === "PACE_TARGET"
     ? [{

@@ -1,8 +1,8 @@
-import { expect, test } from "@playwright/test"
+import { expect, test, type Page } from "@playwright/test"
 
 const DECORATION_KEY_V3 = "trainoracle.decorations.v3"
 
-async function seedEntry(page: import("@playwright/test").Page, id: string, title: string) {
+async function seedEntry(page: Page, id: string, title: string) {
   await page.addInitScript(([idArg, titleArg]: readonly [string, string]) => {
     if (window.localStorage.getItem("to-local-journal.migration.v1") !== null) return
     const now = new Date()
@@ -34,10 +34,18 @@ async function seedEntry(page: import("@playwright/test").Page, id: string, titl
   }, [id, title] as const)
 }
 
-async function openEditor(page: import("@playwright/test").Page, title: string) {
+async function openToday(page: Page, title: string) {
+  const today = page.getByRole("region", { name: "오늘의 기록", exact: true })
+  await today.getByRole("button", { name: "남긴 기록 1개", exact: true }).click()
+  await expect(page.getByText(title, { exact: true })).toBeVisible()
+  await expect(page.getByRole("button", { name: "일지 꾸미기 열기", exact: true })).toBeVisible()
+}
+
+async function openEditor(page: Page, title: string) {
   await page.goto("/?app=1")
-  await page.getByRole("button", { name: "남긴 기록 1개", exact: true }).click()
-  await page.getByRole("button", { name: "일지 꾸미기 열기" }).click()
+  await openToday(page, title)
+  await page.getByRole("button", { name: "일지 꾸미기 열기", exact: true }).click()
+  await expect(page.getByRole("dialog", { name: "일지 꾸미기", exact: true })).toBeVisible()
 }
 
 /* P5 계약 §3 게이트 7 — 입력→붙이기→드래그→새로고침→재편집→삭제 전 과정. */
@@ -68,24 +76,31 @@ test("attaches, moves, re-edits and deletes a text sticker across a refresh", as
   await expect(page.getByTestId("journal-decoration-asset-0")).toHaveText("오늘도 완주")
 
   // 드래그로 이동 → 저장 반영
+  const position = () => item.evaluate(node => ({ x: parseFloat(node.style.left), y: parseFloat(node.style.top) }))
+  const initial = await position()
+  await item.hover()
   const before = await item.boundingBox()
   if (before === null) throw new Error("missing item box")
-  await item.hover()
   await page.mouse.down()
   await page.mouse.move(before.x + before.width / 2 + 60, before.y + before.height / 2 + 50, { steps: 8 })
   await page.mouse.up()
-  await expect.poll(() => page.evaluate((key) => {
-    const raw = window.localStorage.getItem(key)
-    return raw?.includes('"text":"오늘도 완주"') ?? false
-  }, DECORATION_KEY_V3)).toBe(true)
+  // Text is saved on insertion. Wait for the drag (including inertia) to commit before reloading.
+  await expect.poll(() => page.evaluate(key => {
+    const sticker = JSON.parse(localStorage.getItem(key) ?? "null")?.pages[0]?.items[0]
+    return sticker?.itemId === "TEXT_STICKER" && sticker.text === "오늘도 완주" ? sticker.transform.yPercent : null
+  }, DECORATION_KEY_V3)).toBeGreaterThan(initial.y)
+  const moved = await position()
+  expect(moved.y).toBeGreaterThan(initial.y)
 
   // 새로고침 후 유지
   await page.reload()
-  await page.getByRole("button", { name: "남긴 기록 1개", exact: true }).click()
+  await openToday(page, "Text sticker journey check")
   await expect(page.getByTestId("journal-decoration-asset-0")).toHaveText("오늘도 완주")
+  await expect.poll(position).toEqual(moved)
 
   // 재편집: 연필 손잡이 (U5 — 더블탭 대체 경로)
-  await page.getByRole("button", { name: "일지 꾸미기 열기" }).click()
+  await page.getByRole("button", { name: "일지 꾸미기 열기", exact: true }).click()
+  await expect(page.getByRole("dialog", { name: "일지 꾸미기", exact: true })).toBeVisible()
   await page.getByTestId("journal-decoration-item-0").click()
   await page.getByTestId("journal-decoration-edit-text-0").click()
   await expect(page.getByTestId("journal-text-sticker-sheet")).toBeVisible()

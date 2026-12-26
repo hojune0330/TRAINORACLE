@@ -4,7 +4,9 @@ import { saveSelectedPlanCandidate } from "../screens/plan-beta/plan-selection"
 import { initializeCanonicalJournalFixture } from "../test/canonical-journal-fixture"
 import { setActiveLocalAccount } from "./account/local-journal-ownership"
 import { isoShift } from "./dates"
-import { generatePlanFromDraft } from "./plan-beta-flow"
+import { generatePlanFromDraft, generateReplacementPlanFromDraft } from "./plan-beta-flow"
+import { linkedEvidence } from "./coach-observation.test-fixture"
+import { JOURNAL_STORAGE_KEY } from "./journal-storage-keys"
 import { parsePlanBetaState, planBetaStateV3Schema, planIntakeSchema, type PlanBetaIntake, type PlanBetaStateV3 } from "./plan-beta-schema"
 import { savePlanBetaState } from "./plan-beta-store"
 import { spreadTrainingDays } from "./plan-training-days"
@@ -47,6 +49,29 @@ const dates = (state: PlanBetaStateV3) => mains(state).map(day => isoShift(state
 const between = (from: string, to: string) => (Date.parse(to) - Date.parse(from)) / 86400000
 
 describe("a third hard day", () => {
+  it("counts today's sixth hard day from the linked journal even without a second progress mark", async () => {
+    const one = await next(intake("2027-01-04", 9, wish))
+    const two = await next(intake("2027-01-13", 9, wish), one.state)
+    const today = dates(two.state).at(-1)!
+    const at = today + "T09:00:00Z"
+    vi.setSystemTime(new Date(at))
+    localStorage.setItem(JOURNAL_STORAGE_KEY, JSON.stringify(linkedEvidence(two.state, 6, at)))
+    const plan = generateReplacementPlanFromDraft(intake(today, 10, wish), "NO_KNOWN_RISK")
+    if (plan.kind !== "generated") throw Error(plan.code)
+    expect(plan.thirdMain).toBe("LIGHTER")
+    expect(plan.generated.candidates[0].sessions.filter(s => s.role === "QUALITY")).toHaveLength(2)
+    for (const state of ["SKIPPED", "RESTED"] as const) {
+      const conflict = planBetaStateV3Schema.parse({ ...two.state,
+        progress: [{ sessionDay: mains(two.state).at(-1), sessionSlot: "AM", state }] })
+      expect(savePlanBetaState(conflict).ok).toBe(true)
+      expect(generateReplacementPlanFromDraft(intake(today, 10, wish), "NO_KNOWN_RISK"))
+        .toMatchObject({ kind: "rejected", code: "CYCLE_EXECUTION_CONFLICT" })
+    }
+    expect(savePlanBetaState(two.state).ok).toBe(true)
+    expect(generateReplacementPlanFromDraft(intake(today, 10, wish), "NO_KNOWN_RISK"))
+      .toMatchObject({ kind: "generated", thirdMain: "LIGHTER" })
+  })
+
   it("never appears without the runner's own choice", async () => {
     const { thirdMainDay: _none, ...answered } = { ...intake("2027-01-04", 9), ...wish }
     const { state, plan } = await next(answered)
@@ -147,6 +172,9 @@ describe("a third hard day", () => {
     const skipped = planBetaStateV3Schema.parse({ ...state, progress: [{ sessionDay: 5, sessionSlot: "AM", state: "SKIPPED" }] })
     expect(savePlanBetaState(skipped).ok).toBe(true)
     expect(hardDatesBefore([skipped], "2027-01-13")).toEqual(["2027-01-05", "2027-01-11"])
+    const upcoming = draft(intake("2027-01-13", 9, wish), skipped)
+    expect(upcoming.thirdMain).toBe("MAIN_NOT_FINISHED")
+    expect(upcoming.generated.candidates[0].sessions.filter(s => s.role === "QUALITY")).toHaveLength(2)
     const replaced = { ...state, generatedAt: "2027-01-07T00:00:00.000Z", intake: { ...state.intake, startDate: "2027-01-07" } } as PlanBetaStateV3
     expect(hardDatesBefore([state, replaced], "2027-01-16")).toEqual(["2027-01-05", "2027-01-08", "2027-01-11", "2027-01-14"])
   })
