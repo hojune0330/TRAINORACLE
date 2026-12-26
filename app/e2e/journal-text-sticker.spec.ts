@@ -129,6 +129,32 @@ test("attaches, moves, re-edits and deletes a text sticker across a refresh", as
   expect(consoleErrors).toEqual([])
 })
 
+test("pencil editing interrupts a tap pair without disabling double-tap editing", async ({ page }) => {
+  const title = "Text sticker tap check"
+  await seedEntry(page, "text-sticker-taps", title)
+  await page.setViewportSize({ width: 320, height: 568 })
+  await openEditor(page, title)
+  await page.getByRole("button", { name: "글 스티커 도구" }).click()
+  await page.getByTestId("journal-text-sticker-input").fill("오늘도 완주")
+  await page.getByTestId("journal-text-sticker-confirm").click()
+
+  const item = page.getByTestId("journal-decoration-item-0")
+  const sheet = page.getByTestId("journal-text-sticker-sheet")
+  await expect(item).toBeVisible()
+  // 느린 기기에서도 연필 사용 전후 두 탭이 300ms 안에 들어오도록 한다.
+  await page.clock.setFixedTime(new Date())
+  await item.click()
+  await page.getByTestId("journal-decoration-edit-text-0").click()
+  await sheet.getByRole("button", { name: "글 스티커 입력 닫기" }).click()
+  await expect(sheet).toBeHidden()
+
+  await item.click()
+  await expect(sheet).toBeHidden()
+  await expect(item).toHaveAttribute("aria-pressed", "true")
+  await item.click()
+  await expect(page.getByRole("dialog", { name: "글 스티커 고치기" })).toBeVisible()
+})
+
 /* P5 계약 §3 게이트 6 — XSS 스모크: 마크업 입력이 텍스트 그대로 렌더된다. */
 test("renders markup-looking input as inert text (XSS smoke)", async ({ page }) => {
   const pageErrors: string[] = []
