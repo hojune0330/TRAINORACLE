@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test"
+import { chooseTile, tileValues } from "./workout-tiles"
 import { completeQuickPlan, refinePlan, openPlanChanges } from "./plan-flow"
 import { createPlannedSessionLogDraft } from "../src/domain/planned-session-link"
 import type { PlanBetaStateV3 } from "../src/domain/plan-beta-schema"
@@ -67,14 +68,13 @@ for (const [width, reduced] of [[320, true], [375, false], [1280, true]] as cons
     await page.getByRole("group", { name: "계획 확인·변경" })
       .getByRole("button", { name: "훈련 조절", exact: true }).click()
     const picker = page.locator(".catalog-workout-picker")
-    const addresses = await picker.getByRole("combobox", { name: "바꿀 일정" }).locator("option").evaluateAll(options =>
-      options.map(option => ({ value: (option as HTMLOptionElement).value, text: option.textContent ?? "" })))
+    const addresses = await tileValues(picker, "바꿀 날")
     let mainCount = 0
     for (const address of addresses) {
-      await picker.getByRole("combobox", { name: "바꿀 일정" }).selectOption(address.value)
-      if (await picker.getByRole("combobox", { name: "훈련 구성" }).locator('option[value="P-LT-B"]').count() === 0) continue
+      await chooseTile(picker, "바꿀 날", address)
+      if (!(await tileValues(picker, "훈련")).includes("P-LT-B")) continue
       mainCount += 1
-      await picker.getByRole("combobox", { name: "훈련 구성" }).selectOption("P-LT-B")
+      await chooseTile(picker, "훈련", "P-LT-B")
       const longer = picker.getByRole("checkbox", { name: /준비·회복·정리까지/u })
       if (await longer.count()) await longer.check()
       await picker.getByRole("button", { name: "이 구성으로 바꾸기" }).click()

@@ -1,0 +1,55 @@
+import type { ReactNode } from "react"
+import { OctagonAlert } from "lucide-react"
+import type { PlanSession } from "@impl/plan-generator/types"
+import { calculatedWorkoutSequence, type CalculatedWorkout } from "@impl/prescription/all-workout-calculator"
+import { EffortRuler } from "../../components/EffortRuler"
+import { catalogExecutionReading } from "../../domain/catalog-workout-reader"
+import { catalogPrescriptionBasis, sessionPrimaryBasis } from "../../domain/prescription-basis"
+import { sequencePhaseNotation } from "../../domain/workout-notation"
+import { catalogPicture, sessionPicture, type SessionPicture } from "../../domain/workout-shape"
+import { EXECUTION_STOP_CUE, sessionExecutionSteps } from "./labels"
+import "./coach-brief.css"
+
+const EFFORT = /힘든 정도\(RPE\) ([0-9]+(?:–[0-9]+)?)\/10/gu
+
+/** The reviewed wording, minus what the picture and the ruler already show. */
+function mainWording(detail: string, complete: boolean) {
+  if (complete) return [...new Set(detail.split(" · ").map(part => part.trim()).filter(part => part && !/[0-9]|걷기|조깅/u.test(part)))].join(", ")
+  const levels = new Set([...detail.matchAll(EFFORT)].map(match => match[1]))
+  return detail.replace(EFFORT, levels.size > 1 ? "힘든 정도 $1" : "").replace(/끝낸 뒤 /gu, "").replace(" 실제 힘든 정도(RPE)는 따로 기록해요.", "")
+    .split(" · ").map(part => part.trim()).filter(Boolean).join(", ").replace(/, →/gu, " →").replace(/,? \)/gu, ")")
+}
+
+type Frame = {
+  readonly results?: readonly number[] | undefined
+  /** Wraps the ruler when the screen has something to say about past results. */
+  readonly frame?: ((ruler: ReactNode) => ReactNode) | undefined
+}
+
+/** How hard, how to warm up, how to finish and when to stop. Everything the board does not already say. */
+function Brief({ picture: { shape, effort }, main, basis, results = [], frame }: Frame & {
+  readonly picture: SessionPicture; readonly main: string; readonly basis: string | null | undefined
+}) {
+  const ruler = <EffortRuler {...(effort && { goal: effort })} results={results} />
+  const rows = [["본운동", mainWording(main, shape.complete)], ["준비", shape.warmup], ["정리", shape.cooldown], ["기준", basis?.replace(/ · /gu, ", ")]] as const
+  return <>
+    {frame ? frame(ruler) : ruler}
+    {rows.some(row => row[1]) && <dl>{rows.map(([label, text]) => text && <div key={label}><dt>{label}</dt><dd>{text}</dd></div>)}</dl>}
+    <p className="coach-brief__stop"><OctagonAlert size={18} aria-hidden="true" />통증이나 어지럼이 있거나 자세가 무너지면 멈추세요.</p>
+  </>
+}
+
+export function WorkoutBrief({ session, ...frame }: Frame & { readonly session: PlanSession }) {
+  const picture = sessionPicture(session)
+  if (!picture) return null
+  const main = sessionExecutionSteps(session, true).find(step => step.role === "MAIN")?.detail.replace(EXECUTION_STOP_CUE, "").trim() ?? ""
+  return <Brief picture={picture} main={main} basis={sessionPrimaryBasis(session)} {...frame} />
+}
+
+/** The same for a workout that is still being chosen. */
+export function CatalogBrief({ workout }: { readonly workout: CalculatedWorkout }) {
+  const picture = catalogPicture(workout), sequence = calculatedWorkoutSequence(workout)
+  if (!picture) return null
+  const main = catalogExecutionReading(workout)?.phases.main ?? (sequence ? sequencePhaseNotation(sequence, "main", [], "PLAIN") : "")
+  return <Brief picture={picture} main={main} basis={workout.steps.some(step => step.referenceRecordId) ? catalogPrescriptionBasis(workout) : null} />
+}

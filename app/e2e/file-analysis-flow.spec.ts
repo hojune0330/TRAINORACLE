@@ -458,7 +458,7 @@ test("TCX account acknowledgement -> report -> pace plan saved/reopened -> confi
   await openComparison(page)
   const candidateDetails = page.getByRole("button", { name: "계획안 A 일정 펼치기" })
   if (await candidateDetails.count()) await candidateDetails.click()
-  await candidate.getByRole("button", { name: /훈련 내용 보기$/u }).filter({ hasText: /5 × 1km/u }).click()
+  await candidate.getByRole("button", { name: /훈련 내용 보기$/u }).filter({ hasText: /1km씩 5회|5 × 1km/u }).click()
   const previewReader = page.locator(".plan-day-reader[open]")
   await expect(previewReader).toBeVisible()
   await previewReader.getByRole("button", { name: "이 훈련을 하는 이유", exact: true }).click()

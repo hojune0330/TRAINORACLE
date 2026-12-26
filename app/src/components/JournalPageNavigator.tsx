@@ -10,7 +10,6 @@ type JournalPageNavigatorProps = {
 }
 
 export function JournalPageNavigator({ position, total, onPrevious, onNext, onBack, backDestination = "journal" }: JournalPageNavigatorProps) {
-  const progress = total <= 0 ? 0 : Math.min(100, Math.max(0, (position / total) * 100))
   const backLabel = backDestination === "home" ? "홈" : backDestination === "rewards" ? "꾸미기" : "일지"
   const backDescription = backDestination === "home" ? "홈으로 돌아가기"
     : backDestination === "rewards" ? "일지 꾸미기·포인트로 돌아가기" : "일지 목록으로 돌아가기"
@@ -29,10 +28,7 @@ export function JournalPageNavigator({ position, total, onPrevious, onNext, onBa
       )}
       <div className="journal-reader-position">
         <strong>하루 일지</strong>
-        <span>{position} / {total}</span>
-        <i className="journal-reader-position__track" aria-hidden="true">
-          <b style={{ width: `${progress}%` }} />
-        </i>
+        <span className="sr-only">{position} / {total}</span>
       </div>
       {onBack === undefined ? (
         <button type="button" className="journal-reader-nav__edge" onClick={onNext} disabled={onNext === undefined}>

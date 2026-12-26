@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test"
 import type { Locator, Page } from "@playwright/test"
 import { openPlanEntryTools } from "./plan-entry-options"
 import { completeDetailedPlan, completeQuickPlan, enterPlanWithoutRecord } from "./plan-flow"
-import { expectActivePlanHeading, openActiveSessionDetails } from "./active-plan-flow"
+import { expectActivePlanHeading, openActiveSessionDetails, openMemo } from "./active-plan-flow"
 import { EXECUTION_STOP_CUE } from "../src/screens/plan-beta/labels"
 
 test.use({ serviceWorkers: "block" })
@@ -137,20 +137,25 @@ test("generates a bounded two-a-day 9-day candidate", async ({ page }) => {
   await expectCanonicalPlanCandidates(page)
   const candidateSchedule = page.getByRole("button", { name: /^계획안 A 일정 (펼치기|접기)$/u })
   if (await candidateSchedule.getAttribute("aria-expanded") !== "true") await candidateSchedule.click()
-  const days = page.locator(".plan-candidate").first().locator(".plan-day-deck:visible .plan-schedule-preview > li")
+  // The comparison lists one row per workout; its own screen holds the rest.
+  const days = page.locator(".plan-candidate").first().getByRole("list", { name: "날짜별 계획 미리보기" }).locator("> li")
   await expect(days).toHaveCount(9)
   for (let day = 0; day < 9; day += 1) {
-    const sessions = days.nth(day).locator(".plan-day-card__session")
+    const sessions = days.nth(day).getByRole("button", { name: /훈련 내용 보기$/u })
     await expect(sessions).toHaveCount(2)
-    await expect(days.nth(day).locator('.plan-day-card__session[data-session-slot="AM"]')).toHaveCount(1)
-    await expect(days.nth(day).locator('.plan-day-card__session[data-session-slot="PM"]')).toHaveCount(1)
-    expect(await days.nth(day).locator('.plan-day-card__session[data-flow-kind="main"]').count()).toBeLessThanOrEqual(1)
+    await expect(sessions.first()).toHaveAccessibleName(/오전 훈련 내용 보기$/u)
+    await expect(sessions.last()).toHaveAccessibleName(/오후 훈련 내용 보기$/u)
+    expect(await days.nth(day).locator('[data-flow-kind="main"]').count()).toBeLessThanOrEqual(1)
   }
   // Catalog names describe the actual workout; the REC control identifies its purpose.
-  const recovery = days.first().locator('.plan-day-card__session[data-session-slot="PM"]')
+  const recovery = days.first().getByRole("button", { name: /오후 훈련 내용 보기$/u })
   await expect(recovery).toHaveAttribute("data-flow-kind", "recovery")
-  await expect(recovery.getByRole("button", { name: "회복 운동 REC 훈련 설명 보기", exact: true })).toBeVisible()
-  await expect(recovery.locator(".plan-session-metric")).toContainText(/RPE 1[–~]2/u)
+  await recovery.click()
+  const reader = page.locator(".plan-day-reader[open]")
+  await openMemo(reader)
+  await expect(reader.getByRole("article", { name: "훈련 메모 미리보기" }).filter({ visible: true })).toContainText(/1[–~]2\/10/u)
+  await reader.getByRole("button", { name: "회복 운동 REC 훈련 설명 보기", exact: true }).click()
+  await expect(reader.getByRole("note", { name: /회복 운동 REC/u })).toBeVisible()
 })
 
 test("keeps an evening two-a-day plan after selection and reload", async ({ page }) => {
@@ -162,20 +167,19 @@ test("keeps an evening two-a-day plan after selection and reload", async ({ page
   const candidateSchedule = page.getByRole("button", { name: /^계획안 A 일정 (펼치기|접기)$/u })
   if (await candidateSchedule.getAttribute("aria-expanded") !== "true") await candidateSchedule.click()
   const candidateQuality = page.locator(".plan-candidate").first()
-    .locator('.plan-day-card__session[data-session-slot="PM"][data-flow-kind="main"]').first()
-  const selectedTitle = await candidateQuality.getByRole("heading", { level: 3 }).innerText()
-  const selectedNotation = await candidateQuality.locator(".plan-session-metric").innerText()
-  await expect(candidateQuality.getByRole("list", { name: "훈련 실행 순서" })).toHaveCount(0)
-  await candidateQuality.getByRole("button", { name: /오후 훈련 내용 보기$/u }).click()
+    .locator('.plan-day-rows [data-flow-kind="main"]').first()
+  await expect(candidateQuality).toHaveAccessibleName(/오후 훈련 내용 보기$/u)
+  const selectedTitle = await candidateQuality.locator("strong").innerText()
+  await candidateQuality.click()
   const candidateReader = page.locator(".plan-day-reader[open]")
   await expect(candidateReader).toBeVisible()
-  const candidateSteps = candidateReader.getByRole("article", { name: "훈련 메모 미리보기" })
+  await candidateReader.locator("summary:visible", { hasText: /^메모로 보기$/u }).click()
+  const candidateSteps = candidateReader.locator('[data-session-slot="PM"]').getByRole("article", { name: "훈련 메모 미리보기" })
   await expect(candidateSteps).toHaveAttribute("data-view", "core")
   await expect(candidateSteps.getByRole("term")).toHaveText(["본운동"])
   await expect(candidateSteps.getByLabel("계획된 전체 시간")).toHaveCount(0)
   const selectedMain = await candidateSteps.getByRole("definition").innerText()
   // Preserve the selected work and recovery details across activation and reload.
-  expect(selectedNotation).toMatch(/@ RPE/u)
   expect(selectedMain).toMatch(/\d+(?:\.\d+)?분씩 \d+번/u)
   expect(selectedMain).toMatch(/힘든 정도\(RPE\) 7[–~]8\/10/u)
   expect(selectedMain).toMatch(/사이 \d+(?:분|초) 조깅/u)
@@ -191,12 +195,13 @@ test("keeps an evening two-a-day plan after selection and reload", async ({ page
 
   // Then
   await expectActivePlanHeading(page)
-  const qualityDay = await openActiveSessionDetails(page, /강한 유산소 반복/u)
+  const qualityDay = await openActiveSessionDetails(page, selectedTitle)
   // The helper selects PM while keeping AM reachable through its slot control.
   const qualitySession = qualityDay.locator('.plan-day-card__session[data-session-slot="PM"][data-flow-kind="main"]')
   await expect(qualitySession).toHaveCount(1)
-  await expect(qualitySession.getByRole("heading", { level: 3 })).toHaveText(selectedTitle)
+  await expect(qualitySession.getByRole("heading", { level: 3 })).toContainText(selectedTitle)
   const qualitySteps = qualitySession.getByRole("article", { name: "훈련 메모 미리보기" })
+  if (!await qualitySteps.isVisible()) await qualitySession.getByText("메모로 보기", { exact: true }).click()
   await expect(qualitySteps).toBeVisible()
   await expectInstructionCards(qualitySteps, selectedSteps)
   await expect(qualitySession).toContainText("오후")
@@ -227,11 +232,12 @@ test("keeps an evening two-a-day plan after selection and reload", async ({ page
   })).toBeVisible()
   await page.getByRole("navigation", { name: "주 탭" }).getByRole("button", { name: "훈련" }).click()
   await expectActivePlanHeading(page)
-  const reloadedDay = await openActiveSessionDetails(page, /강한 유산소 반복/u)
+  const reloadedDay = await openActiveSessionDetails(page, selectedTitle)
   const reloadedQualitySession = reloadedDay.locator('.plan-day-card__session[data-session-slot="PM"][data-flow-kind="main"]')
   await expect(reloadedQualitySession).toHaveCount(1)
-  await expect(reloadedQualitySession.getByRole("heading", { level: 3 })).toHaveText(selectedTitle)
+  await expect(reloadedQualitySession.getByRole("heading", { level: 3 })).toContainText(selectedTitle)
   const reloadedSteps = reloadedQualitySession.getByRole("article", { name: "훈련 메모 미리보기" })
+  if (!await reloadedSteps.isVisible()) await reloadedQualitySession.getByText("메모로 보기", { exact: true }).click()
   await expect(reloadedSteps).toBeVisible()
   await expect(reloadedSteps).toHaveAttribute("data-view", "core")
   await expect(reloadedSteps.getByRole("term")).toHaveText(["본운동"])

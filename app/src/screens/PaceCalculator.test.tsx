@@ -59,7 +59,7 @@ it("reuses a saved record from the first screen without entering the same event 
   fireEvent.click(screen.getByRole("button", { name: "직접 수정" }))
   fireEvent.change(screen.getByRole("textbox", { name: "초" }), { target: { value: "2" } })
   fireEvent.click(screen.getByRole("button", { name: "페이스 보기" }))
-  expect(screen.getByText("이번 계산에만 입력 · 저장되지 않음")).toBeVisible()
+  expect(screen.getByText("직접 입력한 기록")).toBeVisible()
   expect(screen.queryByText("저장한 경기 기록 · 2026-10-01")).toBeNull()
   expect(localStorage.getItem(activeAthleteRecordsStorageKey())).toBe(before)
 })
@@ -114,6 +114,8 @@ it("keeps the calculator open when its originating training changed", () => {
 it("lets a fixed split recover from an impossible total without silently changing it", () => {
   render(<Harness initial="result" request={{ record }} />)
   fireEvent.click(screen.getByRole("button", { name: "구간 시간" }))
+  expect(screen.queryByRole("button", { name: "1구간 시간 고정" })).not.toBeInTheDocument()
+  fireEvent.click(screen.getByRole("button", { name: "구간 시간 직접 정하기" }))
   expect(screen.getByRole("button", { name: "1구간 시간 고정" })).toHaveAttribute("aria-pressed", "false")
   fireEvent.click(screen.getByRole("button", { name: "1구간 시간 고정" }))
   expect(screen.getByRole("button", { name: "1구간 고정 해제" })).toHaveAttribute("aria-pressed", "true")
@@ -145,13 +147,8 @@ it("updates source-derived tables when a different record is selected", () => {
   expect(screen.queryByText("0:30.4")).not.toBeInTheDocument()
 })
 
-it("describes track guidance and its unavailable calculation before entry", () => {
+it("offers only tools that work, and says once that nothing is saved", () => {
   render(<Harness initial="result" request={{ record }} />)
   expect(screen.getByText("저장되지 않는 계산이에요.")).toBeVisible()
-  const trackAction = screen.getByRole("button", { name: /트랙 안내/u })
-  expect(trackAction).toHaveAccessibleName("트랙 안내 · 레인 계산은 아직 준비 중이에요")
-  expect(screen.getByText("트랙 안내: 레인 계산은 아직 준비 중이에요.")).toBeVisible()
-  fireEvent.click(trackAction)
-  expect(screen.getByRole("heading", { name: "트랙 안내" })).toBeVisible()
-  expect(screen.getByText(/공식 시설 기준 확인 후 제공할 예정/u)).toBeVisible()
+  expect(screen.queryByRole("button", { name: /트랙 안내/u })).not.toBeInTheDocument()
 })

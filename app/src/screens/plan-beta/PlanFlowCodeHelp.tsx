@@ -47,7 +47,7 @@ export function PlanFlowCodeHelp({
     if (portal === null || shell === null) return
     // The body portal cannot inherit the shell's measured footer reservation.
     const updateFooterHeight = () => {
-      const height = shell.querySelector(".app-tab-bar") === null ? "0px"
+      const height = portal.closest("dialog") !== null || shell.querySelector(".app-tab-bar") === null ? "0px"
         : window.getComputedStyle(shell).getPropertyValue("--app-shell-tab-bar-height").trim() || "68px"
       portal.style.setProperty("--app-shell-tab-bar-height", height)
     }
@@ -129,7 +129,8 @@ export function PlanFlowCodeHelp({
         >
           {content}
         </div>,
-        document.body,
+        // An open dialog covers the whole page, so its own card has to be inside it.
+        wrapRef.current?.closest("dialog") ?? document.body,
       ) : null}
     </span>
   )

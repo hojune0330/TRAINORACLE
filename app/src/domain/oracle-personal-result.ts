@@ -236,7 +236,7 @@ function planResult(
   if (planState === null) {
     return missingResult(
       "진행 중인 계획이 아직 없어요",
-      "현재 계획이 있으면 계획 RPE와 연결된 실제 RPE를 나란히 확인할 수 있어요.",
+      "현재 계획이 있으면 계획의 힘든 정도와 실제로 느낀 정도를 나란히 확인할 수 있어요.",
       "현재 계획 없음",
       "계획이 없을 때는 훈련 우선순위나 적응을 만들지 않습니다. 먼저 계획을 직접 선택하거나 만드세요.",
       "plan",
@@ -287,7 +287,7 @@ function planResult(
   const reviewDay = !pain && decision?.nextQuestion && decision.observedOn && decision.observedSlot
     ? { date: decision.observedOn, slot: decision.observedSlot } : undefined
   const action = reviewDay ? "journal"
-    : decision?.action === "REVIEW_LOWER" || decision?.reason === "FIRST_EFFORT" || decision?.reason === "MISSING_SESSION" ? "plan"
+    : decision?.reason === "REPEATED_ABOVE" || decision?.reason === "FIRST_EFFORT" || decision?.reason === "MISSING_SESSION" ? "plan"
     : pain || response.signal === "NO_LINKED_RESULTS" || topicId === "priority" ? "plan" : "journal"
   const conciseHeadline: Record<typeof response.signal, string> = {
     NO_LINKED_RESULTS: "이번 계획의 훈련 기록이 아직 없어요",
@@ -322,7 +322,7 @@ function planResult(
       : decision ? [decision.previousChange ?? decision.comparison?.note, decision.nextQuestion ?? decision.next].filter(Boolean).join(" ") : response.coachingNote ?? summary,
     source: `현재 계획 · 연결 ${response.linkedResultCount}건 · 비교 ${compared}건`,
     rows,
-    unit: "RPE",
+    unit: "힘든 정도",
     detail,
     action,
     ...(reviewDay && { reviewDay }),
@@ -337,7 +337,7 @@ function planResult(
       ? { notice: `강도 비교 불가 ${response.unknownCount}건 · 연결 불일치 ${response.rejectedLinkCount}건 · 기록 충돌 ${response.conflictCount}건` }
       : {}),
     requiredInput: status === "missing"
-      ? response.signal === "NO_LINKED_RESULTS" ? "현재 계획에 연결된 훈련 일지 1건" : "계획 RPE가 있는 연결 일지 1건"
+      ? response.signal === "NO_LINKED_RESULTS" ? "현재 계획에 연결된 훈련 일지 1건" : "계획한 힘든 정도가 있는 연결 일지 1건"
       : undefined,
     section: "summary",
     fingerprint: status === "missing" || response.historyReadIncomplete ? null : fingerprint({
@@ -346,7 +346,7 @@ function planResult(
       rows: scored
         .slice(0, 8)
         .map((row) => ({
-          label: `${row.date} · ${row.slot}`,
+          label: `${row.date} ${row.slot === "AM" ? "오전" : "오후"}`,
           value: row.actualRpe,
           planned: row.plannedRpe,
           comparison: row.comparison,
@@ -377,12 +377,12 @@ function trendResult(
     return {
       ...missingResult(
       "월별로 비교할 기록이 아직 없어요",
-      "거리 또는 RPE 기록이 있으면 월별로 보여드려요.",
+      "거리나 힘든 정도 기록이 있으면 월별로 보여드려요.",
       "월별 훈련 기록",
       "월별 기록의 차이만 표시하며, 조건이 같았는지·훈련 효과·향상 원인은 판단하지 않습니다.",
       "log",
       "훈련 기록 남기기",
-      "거리 또는 RPE가 있는 훈련 일지 1건 이상",
+      "거리나 힘든 정도가 있는 훈련 일지 1건 이상",
       "monthly",
       ),
       metric: primaryMetric,
@@ -390,7 +390,7 @@ function trendResult(
   }
   const metric = primary.length > 0 ? primaryMetric : "DISTANCE_KM"
   const isTwoMonth = data.length === 2
-  const unit = metric === "RPE" ? "RPE" : "km"
+  const unit = metric === "RPE" ? "힘든 정도" : "km"
   const rows = data.map((bucket) => ({
     label: bucket.label,
     value: bucket.median,
@@ -405,15 +405,15 @@ function trendResult(
   return {
     status,
     headline: metric === "RPE"
-      ? isTwoMonth ? "최근 두 달 월별 RPE를 비교했어요" : "최근 월별 RPE를 확인했어요"
+      ? isTwoMonth ? "최근 두 달 힘든 정도를 비교했어요" : "최근 월별 힘든 정도를 확인했어요"
       : isTwoMonth ? "최근 두 달 월별 거리 기록을 비교했어요" : "최근 월별 거리 기록을 확인했어요",
-    summary: metric === "RPE" ? "월별 훈련 한 번의 중간 RPE예요." : "월별 훈련 한 번의 중간 거리예요.",
+    summary: metric === "RPE" ? "월별 훈련 한 번의 중간 힘든 정도예요." : "월별 훈련 한 번의 중간 거리예요.",
     source: `월별 훈련 기록 · ${data.reduce((sum, bucket) => sum + bucket.n, 0)}개 기록 · ${data[0]?.label}~${data[data.length - 1]?.label}`,
     rows,
     unit,
     detail: "평균이 아닌 월별 중앙값입니다. 기록의 차이만 보여주며, 같은 조건이었는지·향상인지·원인이 무엇인지는 이 결과만으로 주장하지 않습니다.",
     action: metric === "RPE" ? "journal" : "trends",
-    actionLabel: metric === "RPE" ? "RPE 기록 보기" : "내 훈련 분석 열기",
+    actionLabel: metric === "RPE" ? "힘든 정도 기록 보기" : "내 훈련 분석 열기",
     ...(notices.length > 0 ? { notice: notices.join(" ") } : {}),
     metric,
     requiredInput: undefined,

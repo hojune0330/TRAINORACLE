@@ -151,7 +151,7 @@ export function buildOracleReport(input: OracleReportInput): OracleReport {
     const parsedExercise = entry?.kind === "post-session" ? exerciseLogSchema.safeParse(entry.exerciseLog) : null
     const exerciseCopies = performedEntries.filter(item => item.kind === "post-session" && item.id === observation.sourceRef.sourceId).map(item => item.kind === "post-session" ? JSON.stringify(item.exerciseLog) : "")
     const methodLabel = new Set(exerciseCopies).size === 1 && parsedExercise?.success && parsedExercise.data.components.some(component => component.kind === "INTERVALS") ? "반복 달리기" as const : undefined
-    const methodDetail = new Set(exerciseCopies).size === 1 && parsedExercise?.success ? parsedExercise.data.components.map(component => `${EXERCISE_KINDS[component.kind]}: ${component.rows.map(describeExerciseRow).join(" / ")}`).join(" · ") : undefined
+    const methodDetail = new Set(exerciseCopies).size === 1 && parsedExercise?.success ? parsedExercise.data.components.map(component => `${EXERCISE_KINDS[component.kind]}: ${component.rows.map(describeExerciseRow).join(" / ")}`).join("\n") : undefined
     if (Object.keys(metrics).length === 0 && energySystem === undefined && durationMin === null) return []
     return [{
       id: observation.sourceRef.sourceId,

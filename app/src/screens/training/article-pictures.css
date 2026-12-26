@@ -1,0 +1,24 @@
+.article-picture { min-width: 0; margin-block: var(--space-3); padding: 14px 12px 16px; border-radius: var(--r-action); background: var(--ink); color: var(--surface); font-family: var(--sans); word-break: keep-all; }
+.article-picture > p { margin: 0 0 4px; color: #aab4c8; font-size: 15px; }
+.article-picture div[role="img"] { display: grid; gap: 10px; min-width: 0; }
+.article-picture strong { font-size: 18px; }
+.article-picture small, .article-picture em, .article-picture__note { color: #aab4c8; font-size: 14px; font-style: normal; }
+.article-picture b { display: grid; place-items: center; border-radius: 4px; background: #35d0a5; color: var(--ink); font-size: 14px; font-variant-numeric: tabular-nums; forced-color-adjust: none; }
+.article-picture__reps { display: flex; flex: 1; align-items: end; min-width: 0; }
+.article-picture__reps > span { display: flex; flex: 1; align-items: end; min-width: 0; }
+.article-picture__reps > span:first-child { flex: 0 0 auto; }
+.article-picture__reps b { flex: 0 0 auto; width: 42px; height: 44px; }
+.article-picture__reps small { flex: 1; min-width: 26px; text-align: center; border-bottom: 2px solid #46536e; }
+.article-picture__sets { display: grid; gap: 6px; }
+.article-picture__sets em { padding-block: 2px; border-block: 1px dashed #46536e; text-align: center; }
+.article-picture__set { display: grid; gap: 6px; }
+.article-picture__set em { padding-block: 4px; border-block: 1px dashed #46536e; text-align: center; }
+.article-picture__ticks { display: flex; gap: 6px; }
+.article-picture__ticks b { flex: 1; height: 28px; }
+.article-picture__day { display: flex; gap: 8px; }
+.article-picture__day b { flex-basis: 0; min-height: 56px; min-width: 0; font-size: 16px; }
+.article-picture__range { position: relative; display: grid; grid-template-columns: repeat(6, 1fr); height: 130px; }
+.article-picture__range::before { content: ""; position: absolute; inset-inline: 0; bottom: 14%; height: 56%; border-radius: 4px; background: #46536e; }
+.article-picture__range > span { position: relative; }
+.article-picture__range i { position: absolute; left: 50%; display: grid; place-items: center; width: 34px; height: 34px; margin-bottom: -17px; border-radius: 50%; transform: translateX(-50%); background: #35d0a5; color: var(--ink); font: 700 15px/1 var(--sans); font-style: normal; forced-color-adjust: none; }
+.article-picture__range [data-out] i { background: var(--surface); outline: 2px dashed #f2a65a; outline-offset: 2px; }

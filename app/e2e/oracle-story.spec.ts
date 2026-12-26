@@ -15,13 +15,17 @@ async function openOracle(page: Page) {
 }
 
 async function openReportSettings(report: Awaited<ReturnType<typeof openOracle>>) {
-  if (await report.locator("details.oracle-report__more").count()) await openFold(report.page(), "자세히 보기")
-  const settings = report.locator("details.oracle-entry-settings")
-  const toggle = settings.getByText("최근 3개월", { exact: true })
-  await expect(toggle).toBeVisible()
-  await expect(settings).toHaveJSProperty("open", false)
-  await toggle.click()
-  await expect(settings).toHaveJSProperty("open", true)
+  let settings = report.locator("details.oracle-entry-settings")
+  if (await report.locator("details.oracle-report__more").count()) {
+    await openFold(report.page(), "자세히 보기")
+    settings = report.locator(".oracle-report__period-controls")
+  } else {
+    const toggle = settings.getByText("최근 3개월", { exact: true })
+    await expect(toggle).toBeVisible()
+    await expect(settings).toHaveJSProperty("open", false)
+    await toggle.click()
+    await expect(settings).toHaveJSProperty("open", true)
+  }
   await expect(settings.getByRole("button", { name: "내 기록", exact: true })).toHaveAttribute("aria-pressed", "true")
   await expect(settings.getByRole("button", { name: "3개월", exact: true })).toHaveAttribute("aria-pressed", "true")
   return settings

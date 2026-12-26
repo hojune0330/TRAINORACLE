@@ -23,8 +23,8 @@ describe("plan beta goal choice", () => {
     const choices = within(screen.getByRole("group", { name: "어떤 종목을 준비하세요?" }))
     const buttons = choices.getAllByRole("button")
     const events = [
-      ["800m", 800], ["1500m", 1500], ["3000m", 3000], ["5km", 5000],
-      ["10km", 10000], ["하프 마라톤", 21097], ["마라톤", 42195],
+      ["5km", 5000], ["10km", 10000], ["하프 마라톤", 21097], ["마라톤", 42195],
+      ["800m", 800], ["1500m", 1500], ["3000m", 3000],
     ] as const
     expect(buttons).toHaveLength(events.length)
     buttons.forEach((button, index) => {

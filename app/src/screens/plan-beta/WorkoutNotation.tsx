@@ -1,5 +1,5 @@
 import { TermHelp } from "../../components/TermHelp"
-import { sequenceWorkoutName, type WorkoutDisplaySession } from "../../domain/workout-notation"
+import { compactWorkoutName, sequenceWorkoutName, type WorkoutDisplaySession } from "../../domain/workout-notation"
 import type { PrescriptionSequenceV3 } from "@impl/prescription/sequence-v3"
 import type { PrescriptionSequence } from "@impl/prescription/sequence"
 import type { PlannedEnergyIntent } from "@impl/plan-generator/types"
@@ -27,7 +27,7 @@ export function WorkoutNotation({ sequence, intent, targets, showName = true }: 
     event.preventDefault(); event.stopPropagation(); detail.open = false
     detail.querySelector<HTMLElement>("summary")?.focus({ preventScroll: true })
   }}>
-    {showName && <strong>{sequenceWorkoutName(sequence, intent)}</strong>}
+    {showName && <strong>{compactWorkoutName(sequenceWorkoutName(sequence, intent))}</strong>}
     <p className="plan-detailed-prescription__notation"><code>{presentation.notation}</code><TermHelp term="training-notation" /></p>
     <EffortDetails explanations={presentation.explanations} />
   </div>

@@ -35,13 +35,13 @@ export function RacePreChecks({
 }) {
   return (
     <>
-      <FormSec lb="긴장도 · 선택 사항">
+      <FormSec lb="긴장도">
         <NumberToggleScale label="긴장도" length={10} selected={tension} onSelect={onTension} />
       </FormSec>
-      <FormSec lb="컨디션 · 선택 사항">
+      <FormSec lb="컨디션">
         <MoodToggleScale label="컨디션" selected={condition} onSelect={onCondition} />
       </FormSec>
-      <FormSec lb="목표 페이스 · 선택 사항" help="pace">
+      <FormSec lb="목표 페이스" help="pace">
         <div style={{ display: "grid", gridTemplateColumns: "1fr auto 1fr auto", gap: 7, alignItems: "center" }}>
           <input
             type="number"
@@ -80,7 +80,7 @@ export function RacePostMood({ selected, onSelect }: {
   readonly onSelect: (value: number | null) => void
 }) {
   return (
-    <FormSec lb="감정 · 선택 사항">
+    <FormSec lb="감정">
       <MoodToggleScale label="감정" selected={selected} onSelect={onSelect} />
     </FormSec>
   )

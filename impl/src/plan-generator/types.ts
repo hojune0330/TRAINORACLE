@@ -191,6 +191,10 @@ export type PlanCandidate = {
 
 export type PlanProfile = {
   readonly firstQualityOnly?: true
+  /** The runner chose three hard days and already trains that way. */
+  readonly thirdMainDay?: true
+  /** First day far enough from the last hard day of the plan before this one. */
+  readonly earliestMainDay?: number
   readonly eventGroup: PlanEventGroup
   readonly eventDistanceM: SupportedPlanEventDistanceM
   readonly experienceBand: ExperienceBand

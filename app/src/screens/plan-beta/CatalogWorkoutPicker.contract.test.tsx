@@ -1,6 +1,7 @@
 import { initializeCanonicalJournalFixture } from "../../test/canonical-journal-fixture"
 import React from "react"
-import { cleanup, fireEvent, render, screen } from "@testing-library/react"
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react"
+import { chooseTile, chosenTile, tileOf, tileValues } from "../../test/workout-tiles"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { ALL_WORKOUT_CATALOG, calculateCatalogWorkout, catalogMethodIdentity } from "@impl/prescription/all-workout-calculator"
 import { catalogRecommendationMethodKey } from "@impl/prescription/catalog-method-selection"
@@ -44,7 +45,7 @@ describe("catalog picker actionable and truthful review", () => {
     const snapshot = JSON.stringify(offer.generated), onChange = vi.fn()
     render(<CatalogWorkoutPicker generated={offer.generated} intake={result.intake} records={[record]} onChange={onChange} />)
     openPicker()
-    expect(screen.getByRole("combobox", { name: /^훈련 구성$/ })).toHaveValue("RP-HALF-DISTANCE")
+    expect(chosenTile("훈련")).toBe("RP-HALF-DISTANCE")
     expect(screen.queryByText(/이 구성은 현재 조건에서 고를 수 없어요/)).toBeNull()
     expect(JSON.stringify(offer.generated)).toBe(snapshot)
     expect(onChange).not.toHaveBeenCalled()
@@ -59,11 +60,11 @@ describe("catalog picker actionable and truthful review", () => {
     render(<CatalogWorkoutPicker generated={source.generated} intake={source.intake} records={[]} onChange={onChange} />)
     openPicker()
     expect(screen.getByRole("status")).toHaveTextContent("이 종목·경험 수준에 맞는 대체 훈련이 아직 없어요. 현재 훈련은 그대로예요.")
-    expect(screen.queryByRole("combobox", { name: "훈련 구성" })).toBeNull()
+    expect(screen.queryByRole("group", { name: "훈련" })).toBeNull()
     const easy = source.generated.candidates[0].sessions.find(s => s.role === "EASY")!
-    expect(screen.getByRole("combobox", { name: "바꿀 일정" })).toBeEnabled()
-    fireEvent.change(screen.getByRole("combobox", { name: "바꿀 일정" }), { target: { value: `${easy.day}:${easy.slot}` } })
-    expect(screen.getByRole("combobox", { name: "훈련 구성" })).toBeVisible()
+    expect(tileOf("바꿀 날", `${easy.day}:${easy.slot}`)).toBeEnabled()
+    chooseTile("바꿀 날", `${easy.day}:${easy.slot}`)
+    expect(screen.getByRole("group", { name: "훈련" })).toBeVisible()
     expect(onChange).not.toHaveBeenCalled()
     expect(JSON.stringify(source.generated)).toBe(snapshot)
   })
@@ -100,7 +101,7 @@ describe("catalog picker actionable and truthful review", () => {
     render(<CatalogWorkoutEditor intake={source.intake} records={[]} session={currentSession} drawHistory={new Map()}
       disabled={false} onCancel={vi.fn()} onSelect={onSelect} canSelect={() => true} onDraftChange={onDraftChange} />)
 
-    fireEvent.change(screen.getByRole("combobox", { name: "훈련 구성" }), { target: { value: alternative!.id } })
+    chooseTile("훈련", alternative!.id)
     expect(onDraftChange).toHaveBeenCalled()
     onDraftChange.mockClear()
     const longerConsent = screen.getByRole("checkbox", { name: /현재 계획보다 긴 구성/u })
@@ -122,8 +123,8 @@ describe("catalog picker actionable and truthful review", () => {
     const onChange = vi.fn()
     render(<CatalogWorkoutPicker generated={source.generated} intake={source.intake} records={[]} onChange={onChange} />)
     openPicker()
-    fireEvent.change(screen.getByRole("combobox", { name: "바꿀 일정" }), { target: { value: "4:AM" } })
-    fireEvent.change(screen.getByRole("combobox", { name: "훈련 구성" }), { target: { value: "P-BASE-C-1500" } })
+    chooseTile("바꿀 날", "4:AM")
+    chooseTile("훈련", "P-BASE-C-1500")
     expect(screen.getByRole("button", { name: "이 구성으로 바꾸기" })).toBeDisabled()
     fireEvent.click(screen.getByRole("checkbox", { name: /준비·회복·정리까지 최대/u }))
     expect(screen.getByRole("button", { name: "이 구성으로 바꾸기" })).toBeEnabled()
@@ -150,11 +151,10 @@ describe("catalog picker actionable and truthful review", () => {
     vi.spyOn(Math, "random").mockReturnValue(0)
     render(<CatalogWorkoutPicker generated={generated.generated} intake={generated.intake} records={[]} onChange={vi.fn()} />)
     openPicker()
-    const select = screen.getByRole("combobox", { name: "훈련 구성" }) as HTMLSelectElement
-    const seen = new Set([catalogRecommendationMethodKey(ALL_WORKOUT_CATALOG.find(e => e.id === select.value)!)])
+    const seen = new Set([catalogRecommendationMethodKey(ALL_WORKOUT_CATALOG.find(e => e.id === chosenTile("훈련"))!)])
     for (let index = 1; index < methodCount; index++) {
       fireEvent.click(screen.getByRole("button", { name: "같은 목적의 다른 훈련" }))
-      const entry = ALL_WORKOUT_CATALOG.find(e => e.id === select.value)!
+      const entry = ALL_WORKOUT_CATALOG.find(e => e.id === chosenTile("훈련"))!
       const identity = catalogRecommendationMethodKey(entry)
       expect(seen.has(identity)).toBe(false)
       expect(calculateCatalogWorkout(entry.id, inputs)?.unavailable).toEqual([])
@@ -162,27 +162,26 @@ describe("catalog picker actionable and truthful review", () => {
     }
   })
 
-  it("explains an empty immediate draw pool without inventing equipment confirmation", () => {
+  it("offers no draw that cannot be used and never invents an equipment confirmation", () => {
     const generated = generatePlanFromDraft({ ...fixture("NEW_TO_RUNNING").intake, trainingFocus: "ATP_PC_INTENT" }, "NO_KNOWN_RISK")
     if (generated.kind !== "generated") throw Error(generated.kind)
     render(<CatalogWorkoutPicker generated={generated.generated} intake={generated.intake} records={[]} onChange={vi.fn()} />)
     openPicker()
-    const select = screen.getByRole("combobox", { name: "훈련 구성" }) as HTMLSelectElement
-    const original = select.value
-    const draw = screen.getByRole("button", { name: "같은 목적의 다른 훈련" })
-    expect(draw).toBeDisabled()
-    fireEvent.click(draw)
-    expect(select.value).toBe(original)
-    expect(screen.getByText(/지금 바로 바꿀 수 있는 다른 구성이 없어요/)).toBeVisible()
+    expect(screen.queryByRole("button", { name: "같은 목적의 다른 훈련" })).toBeNull()
+    for (const checkbox of screen.queryAllByRole("checkbox")) expect(checkbox).not.toBeChecked()
+    for (const id of tileValues("훈련")) {
+      const needs = ALL_WORKOUT_CATALOG.find(e => e.id === id)!.requirements.length > 0
+      if (needs) expect(tileOf("훈련", id)).toHaveTextContent(/장소 확인|경험 확인/u)
+    }
   })
   it("never offers a workout outside the selected event or experience", () => {
     const source = fixture("NEW_TO_RUNNING")
     render(<CatalogWorkoutPicker generated={source.generated} intake={source.intake} records={[]} onChange={vi.fn()} />)
     openPicker()
-    const select = screen.getByRole("combobox", { name: "훈련 구성" }) as HTMLSelectElement
-    expect(select.options.length).toBeGreaterThan(0)
-    for (const option of Array.from(select.options)) {
-      const entry = ALL_WORKOUT_CATALOG.find(row => row.id === option.value)!
+    const offered = tileValues("훈련")
+    expect(offered.length).toBeGreaterThan(0)
+    for (const id of offered) {
+      const entry = ALL_WORKOUT_CATALOG.find(row => row.id === id)!
       expect(entry.eventDistances, entry.id).toContain(5000)
       expect(entry.experience, entry.id).toContain("NEW_TO_RUNNING")
       expect(entry.hold, entry.id).toBeNull()
@@ -193,12 +192,12 @@ describe("catalog picker actionable and truthful review", () => {
     const source = fixture()
     render(<CatalogWorkoutPicker generated={source.generated} intake={source.intake} records={[]} onChange={vi.fn()} />)
     openPicker()
-    fireEvent.change(screen.getByRole("combobox", { name: "훈련 구성" }), { target: { value: "X-LT-01" } })
+    chooseTile("훈련", "X-LT-01")
     expect(screen.getByRole("spinbutton", { name: /1000m 운동 구간/u })).toBeVisible()
     expect(screen.getByRole("button", { name: "이 구성으로 바꾸기" })).toBeDisabled()
   })
 
-  it("restores the exact applied record and duration acceptance when revisiting a workout", () => {
+  it("restores the exact applied record and asks for nothing again when revisiting a workout", () => {
     const source = fixture()
     const record = createSelfReportedAthleteRecord({ id: "review-current-5k", purpose: "RECENT_RESULT", eventDistanceM: 5000,
       performanceSeconds: 1111.7, achievedOn: "2026-09-01", seasonId: null }, new Date("2026-09-30T03:00:00Z"))!
@@ -211,7 +210,9 @@ describe("catalog picker actionable and truthful review", () => {
     render(<CatalogWorkoutPicker generated={changed!} intake={source.intake} records={[record]} onChange={vi.fn()} />)
     openPicker()
     expect(screen.getByRole("combobox", { name: "참고 페이스에 사용할 5km 기록" })).toHaveValue(record.id)
-    expect(screen.getByRole("checkbox", { name: /준비·회복·정리까지 최대/u })).toBeChecked()
+    // The longer time was accepted when it was applied.
+    expect(screen.queryByRole("checkbox", { name: /준비·회복·정리까지 최대/u })).toBeNull()
+    expect(screen.getByRole("button", { name: "이 구성으로 바꾸기" })).toBeDisabled()
     expect(screen.queryByRole("spinbutton")).toBeNull()
   })
 
@@ -229,7 +230,7 @@ describe("catalog picker actionable and truthful review", () => {
     expect(onSelect).not.toHaveBeenCalled()
   })
 
-  it("allows withdrawing the stored longer-duration confirmation until explicitly applied again", () => {
+  it("asks about the longer time again as soon as the applied workout changes, and forgets it on cancel", () => {
     const source = fixture(), onChange = vi.fn(), onPendingChange = vi.fn()
     const session = source.generated.candidates[0].sessions.find(s => s.role === "QUALITY")!
     const changed = replaceCandidateCatalogWorkout(source.generated, session, "X-LT-01", {
@@ -240,22 +241,19 @@ describe("catalog picker actionable and truthful review", () => {
     render(<CatalogWorkoutPicker generated={changed!} intake={source.intake} records={[]}
       onChange={onChange} onPendingChange={onPendingChange} />)
     openPicker()
-    const checkbox = screen.getByRole("checkbox", { name: /준비·회복·정리까지 최대/u })
-    expect(checkbox).toBeChecked()
-    fireEvent.click(checkbox)
-    expect(checkbox).not.toBeChecked()
-    expect(onPendingChange).toHaveBeenLastCalledWith(true)
-    expect(screen.getByRole("button", { name: "이 구성으로 바꾸기" })).toBeDisabled()
-    expect(screen.queryByRole("spinbutton")).toBeNull()
+    const longer = { name: /준비·회복·정리까지 최대/u }
+    expect(screen.queryByRole("checkbox", longer)).toBeNull()
     expect(screen.queryByText(/기준 기록을 찾을 수 없어/u)).toBeNull()
-    expect(onChange).not.toHaveBeenCalled()
-    fireEvent.click(checkbox)
-    expect(checkbox).toBeChecked()
+    chooseTile("훈련", "P-LT-B")
+    expect(onPendingChange).toHaveBeenLastCalledWith(true)
+    expect(screen.getByRole("checkbox", longer)).not.toBeChecked()
+    expect(screen.getByRole("button", { name: "이 구성으로 바꾸기" })).toBeDisabled()
+    fireEvent.click(screen.getByRole("checkbox", longer))
     expect(screen.getByRole("button", { name: "이 구성으로 바꾸기" })).toBeEnabled()
     expect(onChange).not.toHaveBeenCalled()
-    fireEvent.click(checkbox)
     fireEvent.click(screen.getByRole("button", { name: "변경 취소" }))
-    expect(screen.getByRole("checkbox", { name: /준비·회복·정리까지 최대/u })).toBeChecked()
+    expect(chosenTile("훈련")).toBe("X-LT-01")
+    expect(screen.queryByRole("checkbox", longer)).toBeNull()
     expect(onPendingChange).toHaveBeenLastCalledWith(false)
   })
 
@@ -264,7 +262,7 @@ describe("catalog picker actionable and truthful review", () => {
     render(<CatalogWorkoutPicker generated={source.generated} intake={source.intake} records={[]}
       onChange={onChange} />)
     openPicker()
-    fireEvent.change(screen.getByRole("combobox", { name: "훈련 구성" }), { target: { value: "X-LT-01" } })
+    chooseTile("훈련", "X-LT-01")
     const seconds = screen.getByRole("spinbutton", { name: /1000m 운동 구간/u })
     fireEvent.change(seconds, { target: { value: "300" } })
     fireEvent.click(screen.getByRole("checkbox", { name: /준비·회복·정리까지 최대/u }))
@@ -285,15 +283,15 @@ describe("catalog picker actionable and truthful review", () => {
     fireEvent.click(screen.getByText("일정 보고 바꾸기"))
     fireEvent.click(screen.getByRole("button", { name: "훈련 조절" }))
     expect(screen.getByRole("region", { name: "다른 훈련으로 바꾸기" })).toBeVisible()
-    fireEvent.change(screen.getByRole("combobox", { name: "훈련 구성" }), { target: { value: "X-LT-01" } })
+    chooseTile("훈련", "X-LT-01")
     expect(screen.getByRole("button", { name: "A안 선택됨" })).toBeDisabled()
     expect(screen.getByRole("button", { name: "이 일정으로 시작" })).toBeDisabled()
-    expect(screen.getByRole("combobox", { name: "바꿀 일정" })).toBeDisabled()
+    for (const day of within(screen.getByRole("group", { name: "바꿀 날" })).getAllByRole("button")) expect(day).toBeDisabled()
     expect(screen.getByText("바꾼 훈련을 적용하거나 취소해 주세요.")).toBeVisible()
     fireEvent.click(screen.getByRole("button", { name: "변경 취소" }))
     expect(screen.getByRole("button", { name: "A안 선택됨" })).toBeEnabled()
     expect(screen.getByRole("button", { name: "이 일정으로 시작" })).toBeEnabled()
-    expect(screen.getByRole("combobox", { name: "바꿀 일정" })).toBeEnabled()
+    for (const day of within(screen.getByRole("group", { name: "바꿀 날" })).getAllByRole("button")) expect(day).toBeEnabled()
     expect(onSelect).not.toHaveBeenCalled()
   })
 })

@@ -12,6 +12,8 @@ import {
   EVENT_LABELS,
 } from "./labels"
 import { PlanSchedulePreview } from "./PlanSchedulePreview"
+import { PlanStrip, longestSession } from "../../components/WorkoutPicture"
+import { courseDateLabel, planCourseDays } from "./PlanCourseMap"
 import { eventDistanceLabel } from "./plan-intake-navigation"
 import { isValidIsoDate } from "../../domain/dates"
 import { samePlanSessionTarget, type PlanSessionTarget } from "../../domain/plan-session-target"
@@ -31,7 +33,10 @@ export function CandidateSection({
   detailedTarget = null,
   onChangeSessionTarget,
   onTargetPendingChange,
+  longest = longestSession(candidate.sessions),
 }: {
+  /** The longest session among the plans being compared, so their signs share one scale. */
+  readonly longest?: number
   readonly candidate: PlanGenerationSuccess["candidates"][number]
   readonly startDate: string
   readonly canSelect: boolean
@@ -67,11 +72,11 @@ export function CandidateSection({
   return (
     <article className="plan-candidate" data-schedule-open={expanded || undefined} aria-labelledby={headingId}>
       <header>
-        <span>일정·운동 시간{recommended && <em className="plan-choice__badge">먼저 보기</em>}</span>
-        <h2 id={headingId}>{label.title}</h2>
+        <h2 id={headingId}>{label.title}</h2>{recommended && <em className="plan-choice__badge">추천</em>}
       </header>
+      <PlanStrip sessions={visibleSessions} longest={longest} days={planCourseDays(visibleSessions, Math.ceil(frameLengthDays), startDate)
+        .map(day => ({ day: day.day, name: courseDateLabel(day), label: String(day.date === null ? day.day : Number(day.date.slice(8))) }))} />
       <EasyTrainingTimes sessions={visibleSessions} />
-      <p className="plan-duration-total">{candidateDurationSummary(candidate)}</p>
       {isValidIsoDate(startDate) && (
         <>
           <button
@@ -87,6 +92,7 @@ export function CandidateSection({
           </button>
           <div id={scheduleId} hidden={!expanded}>
             <PlanSchedulePreview
+              presentation="rows"
               detailsId={`${scheduleId}-cards`}
               allowMemoExport={false}
               detailsExpanded={expanded}
@@ -113,6 +119,7 @@ export function CandidateSection({
       <details className="plan-candidate-explanation">
         <summary>계획안 {optionLetter} 세부 정보<ChevronDown size={16} aria-hidden="true" /></summary>
         <p>{label.detail}</p>
+        <p className="plan-duration-total">{candidateDurationSummary(candidate)}</p>
         <strong className="plan-candidate-summary">{candidateSharedSessionSummary(candidate)}</strong>
         <p>{eventDistanceLabel(candidate.eventDistanceM)} · {EVENT_LABELS[candidate.eventGroup].title} · {frameLengthDays}일</p>
         <div className="plan-session-legend" aria-label="훈련 수치와 의도 설명">

@@ -13,6 +13,10 @@ import { nextFrameWindow, nextScheduleDraft, sessionUpperSeconds } from "./plan-
 import { JOURNAL_STORAGE_KEY } from "./journal-storage-keys"
 import { isoShift } from "./dates"
 
+// Lowering after two hard sessions is off in the product. These tests keep the
+// retained calculation working, so they turn it on.
+vi.mock("./repeated-above-policy", () => ({ LOWER_AFTER_REPEATED_ABOVE: true }))
+
 const startDate = "2027-01-04"
 beforeEach(async () => {
   vi.useFakeTimers({ toFake: ["Date"] })

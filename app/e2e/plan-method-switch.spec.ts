@@ -104,7 +104,7 @@ test("switches method in place and saves only the reconfirmed prescription", asy
   await mainComparison.locator("summary").click()
   await showPurpose("일정·운동 시간")
   const candidateA = page.getByRole("region", { name: "다른 계획 비교", exact: true }).locator(".plan-candidate").first()
-  await candidateA.getByRole("button", { name: /훈련 내용 보기$/u }).filter({ hasText: /5 × 1km/u }).click()
+  await candidateA.getByRole("button", { name: /훈련 내용 보기$/u }).filter({ hasText: /1km씩 5회/u }).click()
   const reader = page.locator(".plan-day-reader[open]")
   await expect(reader).toBeVisible()
   await reader.getByRole("button", { name: "이 훈련을 하는 이유", exact: true }).click()

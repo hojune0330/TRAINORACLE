@@ -1,8 +1,8 @@
-import { cleanup, render, screen, within } from "@testing-library/react"
+import { cleanup, render, screen } from "@testing-library/react"
 import { afterEach, expect, it, vi } from "vitest"
 import { buildTrainingHomeViewModel, type HomePlan } from "../../domain/home-view-model"
 import type { HomeWeek } from "../../domain/home-board"
-import { CycleBars, WeekBoard, WorkoutHeadline } from "./HomeBoard"
+import { CycleBars, WeekBoard } from "./HomeBoard"
 import { TrainingHome } from "./TrainingHome"
 
 afterEach(cleanup)
@@ -27,22 +27,27 @@ it("leads this week with a distance, a count or an honest blank, never with zero
 
 it("tells the cycle in words and marks a day only when all its sessions have a record", () => {
   render(<CycleBars today="2026-12-26" recorded={key => key === "1:AM" || key === "3:AM"} days={[
-    { date: TODAY, work: [{ key: "1:AM", tone: "main" }, { key: "1:PM", tone: "base" }] },
+    { date: TODAY, work: [{ key: "1:AM", tone: "main", shape: null }, { key: "1:PM", tone: "base", shape: null }] },
     { date: "2026-12-26", work: [] },
-    { date: "2026-12-27", work: [{ key: "3:AM", tone: "recovery" }] },
+    { date: "2026-12-27", work: [{ key: "3:AM", tone: "recovery", shape: null }] },
   ]} />)
-  const bars = screen.getByRole("img", { name: "훈련 주기 3일. 12월 25일 주요 기록함 기본, 12월 26일 오늘 휴식, 12월 27일 회복 기록함" })
+  const bars = screen.getByRole("img", { name: "훈련 주기 3일. 12월 25일 금요일 주요 기록함 기본, 12월 26일 토요일 오늘 휴식, 12월 27일 일요일 회복 기록함" })
+  expect([...bars.querySelectorAll(".home-bars__weekday")].map(label => label.textContent)).toEqual(["금", "오늘", "일"])
+  expect([...bars.children].map(day => day.querySelector(".calendar-role-icon") !== null)).toEqual([false, true, false])
   const days = [...bars.children]
   expect(days.map(day => day.querySelectorAll("i").length)).toEqual([2, 0, 1])
-  expect(days.map(day => day.querySelector("svg") !== null)).toEqual([false, false, true])
+  expect(days.map(day => day.querySelector(".workout-sign, i") !== null)).toEqual([true, false, true])
   expect(days.map(day => day.hasAttribute("data-current"))).toEqual([false, true, false])
 })
 
-it("keeps every part of a prescription that has no single amount", () => {
-  render(<WorkoutHeadline name="중간에 걷는 조깅" notation="22분 · 힘든 정도 3–4/10 → 종료 뒤 2분 걷기 → 23분 · 힘든 정도 3–4/10" />)
-  expect(within(screen.getByRole("list")).getAllByRole("listitem").map(item => item.textContent))
-    .toEqual(["22분 · 힘든 정도 3–4/10", "종료 뒤 2분 걷기", "23분 · 힘든 정도 3–4/10"])
-  expect(document.querySelector(".home-board__amount")).toBeNull()
+it("draws a session only from its verified workout and marks it as a plain bar otherwise", () => {
+  const shape = { bars: [{ part: "work" as const, seconds: 60, effort: 7 }], amount: "1분", breaks: [], warmup: null, cooldown: null, complete: true }
+  render(<CycleBars today={TODAY} recorded={() => false} days={[
+    { date: TODAY, work: [{ key: "1:AM", tone: "main", shape }] }, { date: "2026-12-26", work: [{ key: "2:AM", tone: "base", shape: null }] }]} />)
+  const [drawn, plain] = [...screen.getByRole("img").children]
+  expect(drawn!.querySelectorAll(".workout-sign > i")).toHaveLength(1)
+  expect(plain!.querySelector(".workout-sign")).toBeNull()
+  expect(plain!.querySelector("i[data-level='base']")).not.toBeNull()
 })
 
 it("keeps one filled button and names each session on a day with two", () => {

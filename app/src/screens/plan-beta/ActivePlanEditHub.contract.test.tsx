@@ -13,7 +13,6 @@ describe("active plan edit hub", () => {
     render(<ActivePlanEditHub onClose={vi.fn()} onChoose={onChoose} />)
 
     const region = screen.getByRole("region", { name: "계획 수정" })
-    expect(region).toHaveTextContent("바꾸려는 범위를 선택해 주세요.")
     expect(within(region).getByRole("button", { name: "훈련 날짜 바꾸기" })).toBeVisible()
     expect(within(region).getByRole("button", { name: "훈련 내용 바꾸기" })).toBeVisible()
     expect(within(region).getByRole("button", { name: "남은 일정 다시 짜기" })).toBeVisible()

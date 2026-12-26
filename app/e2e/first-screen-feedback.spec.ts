@@ -160,7 +160,7 @@ test("shows a returning athlete's latest entry before the decoration studio", as
   // When: the athlete opens the first home screen.
   await expect(recentEntry).toBeVisible()
   await expect(recentEntry).toContainText("8월 10일 · 훈련")
-  await expect(recentEntry).toHaveAccessibleName("2026년 8월 10일 기록 1개 보기 · 훈련 1")
+  await expect(recentEntry).toHaveAccessibleName("2026년 8월 10일 기록 1개 보기 · 훈련 1, 8km")
   await expect(decorationEntry).toBeVisible()
 
   // Then: the latest journal appears before decoration, with no horizontal overflow.

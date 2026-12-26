@@ -102,9 +102,10 @@ function LegacyRepetitionEditor({ p, saved, link, value, onChange, inputs, clear
             <div className="planned-repetition-editor__numbers">
               <label>실제 회복 · 초<PlannedActualNumberInput label={`${key} 실제 회복`} inputKey={`repeat:${set}:${repetition}:recoverySeconds`} inputs={inputs}
                 value={row?.recoverySeconds} onValue={n => update(set, repetition, "recoverySeconds", n === undefined ? "" : String(n))} /></label>
-              <label>실제 회복 방식<select aria-label={`${key} 실제 회복 방식`} value={row?.recoveryMode ?? ""} onChange={event => update(set, repetition, "recoveryMode", event.target.value)}>
-                <option value="">미기록</option><option value="JOG">조깅</option><option value="WALK">걷기</option><option value="STAND">서서 쉬기</option>
-              </select></label>
+              <div className="planned-repetition-editor__mode app-choice-group" role="group" aria-label={`${key} 실제 회복 방식`}>
+                {(["JOG", "WALK", "STAND"] as const).map(mode => <button key={mode} type="button" className="app-choice-control" aria-pressed={row?.recoveryMode === mode}
+                  onClick={() => update(set, repetition, "recoveryMode", row?.recoveryMode === mode ? "" : mode)}>{mode === "JOG" ? "조깅" : mode === "WALK" ? "걷기" : "서서 쉬기"}</button>)}
+              </div>
             </div>
           </details>}
         </fieldset>

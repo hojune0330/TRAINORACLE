@@ -1,3 +1,4 @@
+import { isoShift, isValidIsoDate } from "../../domain/dates"
 import type {
   ExperienceBand,
   PlanCandidateKind,
@@ -10,7 +11,7 @@ import type {
 } from "@impl/plan-generator/types"
 import { resolveCatalogBinding } from "@impl/prescription/catalog-session-binding"
 import { calculatedWorkoutSequence } from "@impl/prescription/all-workout-calculator"
-import { sequencePhaseNotation, sessionWorkoutName, sessionWorkoutNotation, type WorkoutDisplaySession } from "../../domain/workout-notation"
+import { compactWorkoutName, sequencePhaseNotation, sessionWorkoutName, sessionWorkoutNotation, type WorkoutDisplaySession } from "../../domain/workout-notation"
 import { catalogExecutionReading, catalogWorkoutReader } from "../../domain/catalog-workout-reader"
 import type { InstantPlanStepRole } from "../../domain/instant-plan-contract"
 
@@ -50,7 +51,7 @@ export const EXPERIENCE_LABELS: Record<ExperienceBand, {
   DEVELOPING: {
     title: "훈련 계획에 맞춰 달려 본 경험이 있어요",
     detail: "꾸준히 달리고 있어요",
-    short: "꾸준히",
+    short: "계획 경험 있음",
   },
   EXPERIENCED: {
     title: "빠른 훈련과 쉬운 훈련을 나눠 꾸준히 해왔어요",
@@ -137,7 +138,7 @@ export function sessionLabel(session: WorkoutDisplaySession, plain = false, mode
     const reading = catalogWorkoutReader(session)
     if (reading) return reading.name
   }
-  return sessionWorkoutName(session)
+  return compactWorkoutName(sessionWorkoutName(session))
 }
 
 export function prescriptionLabel(session: PlanSession, plain = false): string {
@@ -150,6 +151,12 @@ export function prescriptionLabel(session: PlanSession, plain = false): string {
 
 export function sessionIntentLabel(session: PlanSession): string {
   return ENERGY_INTENT_LABELS[session.plannedEnergyIntent].title
+}
+
+/** "10월 3일 오전", or the plan day when no start date is chosen yet. */
+export function trainingDayLabel(startDate: string, day: number, slot: PlanSessionSlot): string {
+  const date = isValidIsoDate(startDate) ? isoShift(startDate, day - 1) : null
+  return `${date ? `${Number(date.slice(5, 7))}월 ${Number(date.slice(8))}일` : `${day}일 차`} ${sessionSlotLabel(slot)}`
 }
 
 export function sessionSlotLabel(slot: PlanSessionSlot): string {

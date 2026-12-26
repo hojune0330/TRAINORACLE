@@ -8,9 +8,12 @@ import { replaceActivePlanWithDraft } from "../../domain/active-plan-edit-store"
 import { planAnchorsStillCurrent } from "../../domain/plan-anchor-reconfirmation"
 import { PlanRefinePanel } from "./PlanRefinePanel"
 import { PlanIntake, type IntakeStep } from "./PlanIntake"
-import { eventGroupForDistance } from "./plan-intake-navigation"
+import { eventDistanceLabel, eventGroupForDistance } from "./plan-intake-navigation"
 import { planErrorMessage } from "./plan-feedback"
 import { PlanSchedulePreview } from "./PlanSchedulePreview"
+import { planCourseDays, courseDateLabel } from "./PlanCourseMap"
+import { PlanStrip, longestSession } from "../../components/WorkoutPicture"
+import { AppHeading } from "../../components/AppHeading"
 import { candidateLabel } from "./labels"
 import { resolveDetailedPlanTemplateOptions } from "./plan-template-options"
 import { usePlanDraftNavigationGuard } from "./usePlanDraftNavigationGuard"
@@ -24,6 +27,9 @@ import { confirmedAvailability, nextScheduleDraft, scheduleIntakeProblem, schedu
 import { explainScheduleProblem, reviewPlanFit } from "../../domain/coach-plan-fit"
 import { PersonalScheduleEditor } from "./PersonalScheduleEditor"
 import { useTaskFlowBack } from "../../hooks/useTaskFlowBack"
+import { Check, ChevronRight } from "lucide-react"
+import "./ActivePlanSessionEditor.css"
+import "./ActivePlanRebuildEditor.css"
 
 type Generated = Extract<PlanDraftGeneration, { kind: "generated" }>
 
@@ -47,7 +53,9 @@ export function ActivePlanRebuildEditor({ state, onCancel, onApplied, onManageRe
   const [evidenceFingerprint, setEvidenceFingerprint] = React.useState("")
   const previewAccess = React.useRef<CoachScope | null>(null)
   const heading = React.useRef<HTMLHeadingElement>(null)
+  const previewHeading = React.useRef<HTMLHeadingElement>(null)
   React.useLayoutEffect(() => { heading.current?.focus() }, [])
+  React.useLayoutEffect(() => { if (generated) { previewHeading.current?.focus(); previewHeading.current?.scrollIntoView?.({ block: "nearest" }) } }, [generated])
   const revision = React.useRef(0)
   const alive = React.useRef(true)
   const scopeInvalid = React.useRef(false)
@@ -202,38 +210,51 @@ export function ActivePlanRebuildEditor({ state, onCancel, onApplied, onManageRe
     onManageRecords={() => { setStep(null); if (onManageRecords) onManageRecords(); else setMessage("기준 기록은 기록 화면에서 먼저 확인해 주세요. 기존 계획은 그대로예요.") }} onOpenNotationReader={() => { setStep(null); setMessage("훈련표 표기는 계획의 자세히 보기에서 확인할 수 있어요.") }}
     onSafety={check => { invalidate(); setNoRisk(check === "NO_KNOWN_RISK"); setStep(null) }} onContinue={() => setStep(null)} />
   const candidate = generated?.generated.candidates.find(c => c.candidateId === candidateId)
-  return <section className="active-plan-edit-hub" role="region" aria-labelledby="active-plan-rebuild-heading">
-    <header className="active-plan-edit-hub__header"><h2 id="active-plan-rebuild-heading" ref={heading} tabIndex={-1}>새 계획 만들기</h2><button type="button" disabled={busy} onClick={onCancel}>취소</button></header>
-    <p>기존 조건을 가져왔어요. 바꿀 항목만 고르세요. 적용 전까지 지금 계획과 일지는 그대로예요.</p>
-    <label>시작 날짜<input type="date" required value={draft.startDate ?? ""} disabled={busy || uncertain}
+  const candidates = generated?.generated.candidates ?? []
+  const length = Math.ceil(draft.requestedFrameLength), start = draft.startDate ?? todayISO()
+  const longest = longestSession(candidates.flatMap(c => c.sessions))
+  return <section className="active-plan-session-editor plan-rebuild" role="region" aria-labelledby="active-plan-rebuild-heading">
+    <header className="active-plan-session-editor__header">
+      <AppHeading as="h2" variant="screen" id="active-plan-rebuild-heading" ref={heading} tabIndex={-1}>새 계획 만들기</AppHeading>
+      <button type="button" className="plan-text-action" disabled={busy} onClick={onCancel}>닫기</button>
+    </header>
+    <div className="active-plan-session-editor__form" hidden={generated !== null}>
+    <label className="plan-rebuild__row">시작 날짜<input type="date" required value={draft.startDate ?? ""} disabled={busy || uncertain}
       min={todayISO()} onChange={e => update({ ...draft, startDate: e.target.value })} /></label>
-    {datesNeedReview && <p role="status">이전 일정과 시작 날짜가 달라요. 이번에 운동할 날을 확인해 주세요.</p>}
-    <button type="button" disabled={busy || uncertain} onClick={() => { invalidate(); setEditingDates(true) }}>
-      {draft.personalSchedule ? "이번에 운동할 날짜와 시간 확인" : "날짜와 시간 직접 고르기"}
+    {datesNeedReview && <p role="status">시작 날짜가 바뀌었어요. 운동할 날을 다시 확인해 주세요.</p>}
+    <button type="button" className="plan-rebuild__row" disabled={busy || uncertain} onClick={() => { invalidate(); setEditingDates(true) }}>
+      {draft.personalSchedule ? "이번에 운동할 날짜와 시간 확인" : "날짜와 시간 직접 고르기"}<ChevronRight size={18} aria-hidden="true" />
     </button>
-    <PlanRefinePanel intake={draft} targetRaceDate={raceDate} detailedTemplateAvailable={resolveDetailedPlanTemplateOptions(draft).length > 0}
+    <PlanRefinePanel intake={draft} summary={`${eventDistanceLabel(draft.eventDistanceM)}, ${draft.availableDayCount === "EVERY_DAY" ? "매일" : `${length}일 중 ${draft.availableDayCount}일`}`} targetRaceDate={raceDate} detailedTemplateAvailable={resolveDetailedPlanTemplateOptions(draft).length > 0}
       onRefine={next => {
         if (busy || uncertain) return
         if (draft.personalSchedule && ["days", "frame-length", "two-a-day"].includes(next)) { invalidate(); setEditingDates(true) }
         else setStep(next)
       }} />
-    {raceDate && <div role="status">
-      <p>대회 날짜가 포함된 새 계획은 현재 미리보기까지만 지원해요. 날짜를 빼면 새 계획을 확인하고 적용할 수 있어요.</p>
-      <button type="button" disabled={busy || uncertain} onClick={() => { invalidate(); setRaceDate("") }}>대회 날짜 없이 만들기</button>
+    {raceDate && <div className="active-plan-session-editor__state" role="status">
+      <p>대회 날짜를 넣은 계획은 미리보기까지만 지원해요.</p>
+      <button type="button" className="app-choice-control" disabled={busy || uncertain} onClick={() => { invalidate(); setRaceDate("") }}>대회 날짜 없이 만들기</button>
     </div>}
-    <label><input type="checkbox" checked={noRisk} disabled={busy || uncertain} onChange={e => { invalidate(); setNoRisk(e.target.checked) }} />지금 통증이나 몸 상태 이상이 없어요</label>
-    <button type="button" disabled={!noRisk || busy || uncertain || datesNeedReview} onClick={generate}>새 계획안 보기</button>
-    {generated && <>
-      <label>훈련 구성<select value={candidateId ?? ""} disabled={busy || uncertain} onChange={e => setCandidateId(e.target.value)}>
-        {!candidateId && <option value="" disabled>훈련 구성 선택</option>}
-        {generated.generated.candidates.map(c => <option key={c.candidateId} value={c.candidateId}
-          disabled={!!draft.personalSchedule && !!scheduleProblem(generated.intake, c.sessions)}>{candidateLabel(c.kind, c.selectedEnergyIntent, true).title}</option>)}
-      </select></label>
-      {candidate && <PlanSchedulePreview sessions={candidate.sessions} startDate={draft.startDate ?? todayISO()} frameLengthDays={draft.requestedFrameLength} />}
-      <p>새 계획으로 시작하면 현재 계획의 원본과 진행 기록은 이전 계획에 보관해요.</p>
-      <button type="button" disabled={busy || uncertain || !noRisk || !candidate} onClick={() => void apply()}>{busy ? "새 계획 저장 중" : "이 새 계획으로 시작"}</button>
-    </>}
-    {message && <p role="alert">{message}</p>}
-    {recordReviewNeeded && onManageRecords && <button type="button" disabled={busy || uncertain} onClick={() => { invalidate(); onManageRecords() }}>기준 기록 확인하기</button>}
+    <label className="active-plan-session-editor__check"><input type="checkbox" checked={noRisk} disabled={busy || uncertain} onChange={e => { invalidate(); setNoRisk(e.target.checked) }} />지금 통증이나 몸 상태 이상이 없어요</label>
+    <button type="button" className="instant-plan__button" disabled={!noRisk || busy || uncertain || datesNeedReview} onClick={generate}>새 계획안 보기</button>
+    </div>
+    {generated && <div className="active-plan-session-editor__preview">
+      <h3 ref={previewHeading} tabIndex={-1}>{candidates.length > 1 ? "어떤 계획으로 할까요?" : "새 계획이에요"}</h3>
+      {candidates.length > 1 && <div className="plan-rebuild__candidates app-choice-group" role="group" aria-label="훈련 구성">
+        {candidates.map(c => <button key={c.candidateId} type="button" className="app-choice-control" aria-pressed={c.candidateId === candidateId}
+          disabled={busy || uncertain || !!draft.personalSchedule && !!scheduleProblem(generated.intake, c.sessions)} onClick={() => setCandidateId(c.candidateId)}>
+          <strong>{candidateLabel(c.kind, c.selectedEnergyIntent, true).title}</strong>
+          {c.candidateId === candidateId && <Check className="plan-rebuild__check" size={18} aria-hidden="true" />}
+          <PlanStrip sessions={c.sessions} longest={longest} days={planCourseDays(c.sessions, length, start).map(day =>
+            ({ day: day.day, name: courseDateLabel(day), label: String(day.date === null ? day.day : Number(day.date.slice(8))) }))} />
+        </button>)}
+      </div>}
+      {candidate && <PlanSchedulePreview key={candidate.candidateId} presentation="prescription-calendar" embedded displayMode="swipe" detailsExpanded={false}
+        showRpeGuide={false} showGuidance={false} sessions={candidate.sessions} startDate={start} frameLengthDays={draft.requestedFrameLength} />}
+      <button type="button" className="instant-plan__button" disabled={busy || uncertain || !noRisk || !candidate} onClick={() => void apply()}>{busy ? "새 계획 저장 중" : "이 새 계획으로 시작"}</button>
+      <button type="button" className="plan-text-action" disabled={busy || uncertain} onClick={() => { invalidate(); heading.current?.focus() }}>다시 고르기</button>
+    </div>}
+    {message && <p className="active-plan-session-editor__message" role="alert">{message}</p>}
+    {recordReviewNeeded && onManageRecords && <button type="button" className="app-choice-control" disabled={busy || uncertain} onClick={() => { invalidate(); onManageRecords() }}>기준 기록 확인하기</button>}
   </section>
 }

@@ -172,9 +172,9 @@ test("the first workout precedes the calendar and editing isolates its close act
   await expect(summary).toBeHidden()
   await brief.getByText("훈련 자세히").click()
   await expect(summary).toBeVisible()
-  const firstWorkout = summary.getByRole("region", { name: "첫 주요 훈련", exact: true })
-  await expect(firstWorkout).toBeVisible()
-  await expect(firstWorkout.getByRole("heading", { name: /7월 28일 화요일 오전 변속주/ })).toBeVisible()
+  await expect(brief.getByText("7월 28일 오전", { exact: true })).toBeVisible()
+  await expect(summary.getByText("본운동", { exact: true })).toBeVisible()
+  await page.getByText("일정 보고 바꾸기", { exact: true }).click()
   expect(await summary.evaluate((node, selector) => {
     const schedule = document.querySelector(selector)
     return schedule !== null && node.compareDocumentPosition(schedule) === Node.DOCUMENT_POSITION_FOLLOWING
@@ -192,7 +192,7 @@ test("the first workout precedes the calendar and editing isolates its close act
     .getByRole("button", { name: "닫기", exact: true })
   await expect(close).toBeVisible()
   expect(await close.evaluate(node => getComputedStyle(node).whiteSpace)).toBe("nowrap")
-  expect((await close.boundingBox())?.height).toBeGreaterThanOrEqual(44)
+  expect(Math.round((await close.boundingBox())?.height ?? 0)).toBeGreaterThanOrEqual(44)
   await expect(page.getByRole("button", { name: "개인 계획 파일 불러오기" })).toHaveCount(0)
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   const original = await page.evaluate(() => localStorage.getItem("trainoracle.plan-beta.v1"))

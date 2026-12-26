@@ -49,10 +49,11 @@
 @media (max-width: 350px) {
   .month-calendar__grid td button { min-height: 64px; }
   .journal-archive .cycle-calendar { padding-inline: 0; }
+  .journal-archive .cycle-calendar > :is(.cycle-calendar__controls, .calendar-range-return, .info-disclosure) { margin-inline: var(--space-4); }
 }
 .month-calendar__plan-event { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; column-gap: 2px; }
 .month-calendar__plan-event > svg { flex-shrink: 0; }
-.calendar-range-return { min-height: 44px; padding: 8px 0; border: 0; background: transparent; color: var(--brand); font: inherit; text-decoration: underline; cursor: pointer; }
+.calendar-range-return { min-height: 44px; padding: 8px 0; border: 0; background: transparent; color: var(--brand); font: 600 15px/1.5 var(--sans); cursor: pointer; }
 
 .calendar-training-mark, .calendar-color-guide__swatch { background: var(--calendar-unclassified); color: var(--ink); }
 .calendar-training-mark[data-tone="race"], .calendar-color-guide__swatch[data-tone="race"] { background: var(--calendar-race); }
@@ -107,10 +108,9 @@
   .calendar-training-mark[data-tone="main"] { border-block-width: 2px; }
 }
 .calendar-guidance, .calendar-guidance-actions { margin: var(--space-2) var(--space-3); color: var(--ink-2); font-size: var(--fs-caption); }
-.calendar-guidance-actions, .calendar-record-jumps { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
-.calendar-guidance-actions button, .calendar-record-jumps button { display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--app-touch-min); padding: var(--space-2); font: inherit; color: var(--brand); background: transparent; border: 1px solid var(--line); cursor: pointer; }
-.calendar-record-jumps button:disabled { color: var(--ink-3); cursor: default; }
-.calendar-record-jumps button, .calendar-guidance-actions button, .calendar-example-preview { border-radius: var(--r-action); }
+.calendar-guidance-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.calendar-guidance-actions button { display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--app-touch-min); padding: var(--space-2); font: inherit; color: var(--brand); background: transparent; border: 1px solid var(--line); cursor: pointer; }
+.calendar-guidance-actions button, .calendar-example-preview { border-radius: var(--r-action); }
 .journal-calendar-view { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: var(--space-2) 0 var(--space-3); }
 .journal-calendar-view button { min-height: var(--app-touch-min); padding: var(--space-2) var(--space-3); border: 1px solid transparent; border-radius: var(--r-action); background: var(--surface-2); color: var(--ink-2); font: inherit; cursor: pointer; }
 .journal-calendar-view button[aria-pressed="true"] { background: var(--category-journal-wash); color: var(--category-journal); border-color: currentColor; font-weight: 700; }

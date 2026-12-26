@@ -145,9 +145,9 @@ export function PlanActiveState({
     return () => { unsubscribe(); events.forEach(event => window.removeEventListener(event, refreshEditContext)) }
   }, [])
   const closeEditor = () => { setEditing(null); setEditTarget(undefined) }
-  const editApplied = (next: typeof state) => {
+  const editApplied = (next: typeof state, replaced = false) => {
     if (!localAccountScopeIsCurrent(renderOwner) || renderScopeGeneration !== localJournalScopeGeneration()) return
-    const message = "계획을 수정했어요. 이전 계획과 일지는 남겨두었어요."
+    const message = `${replaced ? "새 계획으로 바꿨어요" : "계획을 수정했어요"}. 이전 계획과 일지는 남겨두었어요.`
     closeEditor()
     setExecutionMessage(message)
     onStateChange(next, { candidateId: next.activePlan.candidateId, generatedAt: next.generatedAt,
@@ -440,7 +440,14 @@ export function PlanActiveState({
   )
   return (
     <div ref={editHeading}>
-      {editing === "new-plan" && state.version === 3 ? <ActivePlanRebuildEditor state={state} onCancel={closeEditor} onApplied={editApplied} onManageRecords={onManagePaceRecords} />
+      {editing === "hub" ? <ActivePlanEditHub onClose={closeEditor} onChoose={intent => setEditing(intent)}
+          availability={{
+            schedule: { available: state.version === 3, reason: "이전 형식의 계획은 원본을 그대로 보관해요." },
+            workout: { available: state.version === 3, reason: "이전 형식의 계획은 원본을 그대로 보관해요." },
+            remaining: { available: false, hidden: true },
+            "new-plan": { available: state.version === 3, reason: "이전 형식의 계획은 먼저 보관해 주세요." },
+          }} />
+        : editing === "new-plan" && state.version === 3 ? <ActivePlanRebuildEditor state={state} onCancel={closeEditor} onApplied={next => editApplied(next, true)} onManageRecords={onManagePaceRecords} />
         : (editing === "workout" || editing === "schedule") && state.version === 3 ? <ActivePlanSessionEditor
           state={state} intent={editing} selection={editSelection} onClose={closeEditor} onApplied={editApplied}
           sourceOptions={editOptions} entriesReady={editRead.status === "complete"}
@@ -493,13 +500,6 @@ export function PlanActiveState({
         onEditPlan={state.version === 3 && !pendingPain ? () => { setEditTarget(undefined); setEditing("hub") } : undefined}
         onManagePaceRecords={onManagePaceRecords}
         onEditSession={state.version === 3 && !pendingPain ? session => { setEditTarget({ day: session.day, slot: session.slot }); setEditing("workout") } : undefined}
-        futureTrainingEditor={editing === "hub" ? <ActivePlanEditHub onClose={closeEditor} onChoose={intent => setEditing(intent)}
-          availability={{
-            schedule: { available: state.version === 3, reason: "이전 형식의 계획은 원본을 그대로 보관해요." },
-            workout: { available: state.version === 3, reason: "이전 형식의 계획은 원본을 그대로 보관해요." },
-            remaining: { available: false, hidden: true },
-            "new-plan": { available: state.version === 3, reason: "이전 형식의 계획은 먼저 보관해 주세요." },
-          }} /> : undefined}
       />
       {!pendingPain && error !== null && (
         <div className="plan-inline-error" role="alert">{error}</div>

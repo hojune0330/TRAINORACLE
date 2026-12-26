@@ -33,9 +33,23 @@ afterEach(() => { cleanup(); localStorage.clear(); vi.clearAllMocks(); vi.useRea
 const open = () => fireEvent.click(screen.getByRole("button", { name: "자세히" }))
 const openCustomization = () => fireEvent.click(screen.getByText("꾸미기"))
 
+/** Its rest was never set, so there is no picture and the step guide stays. */
+function withoutPicture() {
+  const session = memoSessionFixture()
+  if (session.prescription.kind !== "PACE_TARGET") throw Error("Expected pace fixture")
+  const { sequence: _sequence, ...p } = session.prescription
+  return { ...session, prescription: { ...p, repetitionRecoverySeconds: null,
+    totals: { ...p.totals, uncomputableReasonCodes: ["WORK_DURATION_UNAVAILABLE", "REPETITION_RECOVERY_UNAVAILABLE"] } } } as typeof session
+}
+
 describe("workout memo read-only actions", () => {
+  it("shows no second drawing for a workout whose picture is already above", () => {
+    render(<WorkoutMemoTool session={memoSessionFixture()} mode="reader" date="2026-09-20" state="PLAN" />)
+    expect(screen.getByRole("article", { name: "훈련 메모 미리보기" })).toBeVisible()
+    expect(screen.queryByRole("region", { name: "한눈에 보기" })).toBeNull()
+  })
   it("matches visual depth to the reader while keeping diagram controls out of copy and PNG export", async () => {
-    const session = memoSessionFixture(), date = "2026-09-20"
+    const session = withoutPicture(), date = "2026-09-20"
     render(<WorkoutMemoTool session={session} mode="reader" date={date} state="PLAN" />)
     const paper = screen.getByRole("article", { name: "훈련 메모 미리보기" })
     const guide = screen.getByRole("region", { name: "한눈에 보기" })
@@ -62,7 +76,7 @@ describe("workout memo read-only actions", () => {
   it("keeps wording available without exporting and omits only the duplicate screen date", async () => {
     render(<WorkoutMemoTool session={memoSessionFixture()} mode="reader" date="2026-09-20" hideDate />)
     expect(screen.getByRole("article")).not.toHaveTextContent("2026.09.20")
-    fireEvent.change(screen.getByRole("combobox", { name: "메모 표현 방식" }), { target: { value: "COACH" } })
+    fireEvent.click(screen.getByRole("button", { name: "훈련 표기", pressed: false }))
     expect(screen.getByRole("article")).toHaveAttribute("data-wording", "COACH")
     fireEvent.click(screen.getByRole("button", { name: "메모 가져가기" }))
     fireEvent.click(screen.getByRole("button", { name: "텍스트 복사" }))
@@ -114,7 +128,7 @@ describe("workout memo read-only actions", () => {
     const session = memoSessionFixture()
     const first = render(<WorkoutMemoTool session={session} mode="reader" date="2026-09-20" state="PLAN" />)
     fireEvent.click(screen.getByRole("button", { name: "메모 가져가기" }))
-    fireEvent.change(screen.getByRole("combobox"), { target: { value: "COACH" } })
+    fireEvent.click(screen.getByRole("button", { name: "훈련 표기", pressed: false }))
     first.rerender(<WorkoutMemoTool session={{ ...session, slot: "AM" }} mode="reader" date="2026-09-21" state="PLAN" />)
     expect(screen.getByRole("article")).toHaveAttribute("data-view", "core")
     expect(screen.getByRole("article")).toHaveTextContent("2026.09.21")
@@ -141,7 +155,7 @@ describe("workout memo read-only actions", () => {
     expect(screen.getAllByRole("article")).toHaveLength(1)
     expect(screen.getAllByRole("group", { name: "메모 정보량" })).toHaveLength(1)
     fireEvent.click(within(exporter).getByRole("button", { name: "자세히" }))
-    fireEvent.change(within(exporter).getByRole("combobox"), { target: { value: "COACH" } })
+    fireEvent.click(within(exporter).getByRole("button", { name: "훈련 표기", pressed: false }))
     expect(within(exporter).getByRole("article")).toHaveAttribute("data-wording", "COACH")
     fireEvent.keyDown(exporter, { key: "Escape" })
     expect(screen.getByRole("article")).toHaveAttribute("data-view", "method")
@@ -357,7 +371,7 @@ describe("workout memo read-only actions", () => {
     fireEvent.click(screen.getByRole("button", { name: "간단히" }))
     openCustomization()
     expect(screen.queryByRole("group", { name: "메모 세부 보기" })).toBeNull()
-    fireEvent.change(screen.getByRole("combobox", { name: "메모 표현 방식" }), { target: { value: "COACH" } })
+    fireEvent.click(screen.getByRole("button", { name: "훈련 표기", pressed: false }))
     const preview = screen.getByRole("article", { name: "훈련 메모 미리보기" })
     expect(preview).toHaveAttribute("data-view", "core")
     expect(session.prescription.kind === "PACE_TARGET" && session.prescription.repetitionRecoverySeconds).toBe(150)
@@ -371,7 +385,7 @@ describe("workout memo read-only actions", () => {
     expect(preview).toHaveAttribute("data-view", "core")
     fireEvent.click(screen.getByRole("button", { name: "자세히" }))
     expect(preview).toHaveAttribute("data-view", "method")
-    fireEvent.change(screen.getByRole("combobox", { name: "메모 표현 방식" }), { target: { value: "PLAIN" } })
+    fireEvent.click(screen.getByRole("button", { name: "훈련 표기", pressed: true }))
     expect(preview).toHaveTextContent("2분 30초 조깅")
     expect(preview).toHaveTextContent("힘든 정도 2–3/10")
     expect(JSON.stringify(session)).toBe(before)
@@ -380,7 +394,7 @@ describe("workout memo read-only actions", () => {
     render(<WorkoutMemoTool session={memoSessionFixture()} state="HISTORICAL" />); open(); openCustomization()
     fireEvent.click(screen.getByRole("button", { name: "이미지 저장" }))
     await waitFor(() => expect(downloadMemo).toHaveBeenCalledTimes(1))
-    fireEvent.change(screen.getByRole("combobox", { name: "메모 표현 방식" }), { target: { value: "COACH" } })
+    fireEvent.click(screen.getByRole("button", { name: "훈련 표기", pressed: false }))
     fireEvent.click(screen.getByRole("button", { name: "이미지 저장" }))
     await waitFor(() => expect(downloadMemo).toHaveBeenCalledTimes(2))
     expect(vi.mocked(renderWorkoutMemoPng).mock.calls.map(call => call[0].wording)).toEqual(["PLAIN", "COACH"])

@@ -126,6 +126,11 @@ function ActivityDetail({ observation }: { readonly observation: FileObservation
       <div><dt>거리</dt><dd>{activityDistance(observation.distanceMeters)}</dd></div>
       <div><dt>{TIME[effectiveMeaning]}</dt><dd>{activityDuration(observation.durationSeconds)}</dd></div>
     </dl>
+    {(effectiveMeaning === "SOURCE_DEFINED" || effectiveMeaning === "UNKNOWN") && <p>
+      시간 종류가 미확정이라 시간 비교와 페이스 계산은 보류해요.
+    </p>}
+    <details className="imported-activity-detail__source">
+    <summary>파일 원본 정보</summary>
     <RecordSource source="파일에서 가져옴" format={observation.format.toUpperCase()}
       dateBasis={observation.timeZone ?? "지역 시간대 미확인 · 파일 날짜 유지"}
       originalTimeMeaning={TIME[observation.durationMeaning]}
@@ -143,10 +148,8 @@ function ActivityDetail({ observation }: { readonly observation: FileObservation
       <div><dt>저장된 자료</dt><dd>원본 구간 {observation.laps.length}개 · 센서 표본 {observation.detail?.samples.length ?? 0}개</dd></div>
     </dl>
     {(observation.dataLineage || observation.detail) && <p>원천은 기록에 저장된 표기이며, 제공자 인증 여부를 뜻하지 않아요.</p>}
-    {(effectiveMeaning === "SOURCE_DEFINED" || effectiveMeaning === "UNKNOWN") && <p>
-      시간 종류가 미확정이라 시간 비교와 페이스 계산은 보류해요.
-    </p>}
     {!observation.detail && <p>이 기록에는 센서 표본이 저장되지 않았어요. 원본 파일에 자료가 있다면 다시 가져올 수 있어요.</p>}
+    </details>
     </div>
     <div id={`${titleId}-panel-metrics`} role="tabpanel" aria-labelledby={`${titleId}-metrics`} hidden={view !== "metrics"}>
       {view === "metrics" && <ImportedActivityMetrics observation={observation} />}

@@ -56,13 +56,13 @@ it("uses one selected-day session list, with a whole-card reader destination and
   expect(open).toHaveClass("category-card")
   expect(open).toHaveTextContent("오전 · 주요")
   expect(open).toHaveTextContent("전체 30–40분 · 힘든 정도 6–7/10")
-  expect(open).toHaveAccessibleDescription("주요 · 템포 훈련 · LT · 전체 30–40분 · 힘든 정도 6–7/10")
+  expect(open).toHaveAccessibleDescription("주요 · 템포 훈련 · 전체 30–40분 · 힘든 정도 6–7/10")
   expect(open.querySelector("button")).toBeNull()
   expect(within(morning).getByRole("note", { name: "훈련 구성 확인" })).toHaveTextContent("이 시간 내내 강하게 뛰지 마세요.")
   expect(within(morning).getByRole("note", { name: "훈련 구성 확인" }).closest("details")).toBeNull()
   const journal = within(morning).getByRole("button", { name: "이 훈련 일지 쓰기" })
   expect(open).not.toContainElement(journal)
-  await user.click(within(open).getByRole("heading", { name: "템포 훈련 · LT" }))
+  await user.click(within(open).getByRole("heading", { name: "템포 훈련" }))
   const reader = screen.getByRole("dialog", { name: "2026년 8월 27일 목요일" })
   expect(within(reader).getByRole("group", { name: "8월 27일 목요일 오전 세션" })).toHaveTextContent("전체 30–40분 · 힘든 정도 6–7/10")
   expect(within(reader).getByText("오전 · 주요")).toBeVisible()
@@ -110,11 +110,8 @@ it("keeps one plan context and groups the daily view with keyboard-operable date
   await user.keyboard("{ArrowLeft}")
   expect(list).toHaveFocus()
   expect(screen.getByRole("button", { name: "8월 27일 목요일 선택" })).toHaveAttribute("aria-pressed", "true")
-  const guide = screen.getByText("약어")
-  expect(list.compareDocumentPosition(guide) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0)
-  await user.click(screen.getByRole("button", { name: "더보기" }))
-  await user.click(guide)
-  expect(screen.getByRole("button", { name: "주요 훈련 MAIN 일정표 구분 설명 보기" })).toBeVisible()
+  // Each day carries its own picture and words, so no list of abbreviations is needed.
+  expect(screen.queryByText("약어")).toBeNull()
   await user.click(within(tools).getByRole("radio", { name: "달력" }))
   expect(screen.getByRole("grid", { name: "2026년 8월 달력" })).toBeVisible()
   expect(screen.getByRole("heading", { name: "오늘 훈련" })).toBeVisible()
@@ -169,7 +166,7 @@ it("keeps the chosen view across remount, separates a new plan, and resets on an
   const state = plan(), user = userEvent.setup()
   const first = render(<ActivePlan state={state} {...callbacks} />)
   await user.click(screen.getByRole("radio", { name: "달력" }))
-  expect(screen.getByRole("button", { name: "오전 훈련 내용 보기 · 템포 훈련 · LT" })).toBeVisible()
+  expect(screen.getByRole("button", { name: "오전 훈련 내용 보기 · 템포 훈련" })).toBeVisible()
   first.unmount()
   const next = render(<ActivePlan state={state} {...callbacks} />)
   expect(screen.getByRole("radio", { name: "달력" })).toHaveAttribute("aria-checked", "true")
@@ -184,17 +181,18 @@ it("keeps the chosen view across remount, separates a new plan, and resets on an
 
 it.each([
   ["2026-08-28", "아직 시작일 전이에요. 아래에서 첫 일정을 확인해요."],
-  ["2026-08-01", "계획 기간이 끝났어요. 실제 수행 여부는 남긴 기록에서 확인해요."],
+  ["2026-08-01", "계획 기간이 끝났어요"],
 ])("keeps the date context when today is outside the plan starting %s", (startDate, message) => {
   render(<ActivePlan state={plan(startDate)} {...callbacks} />)
   expect(screen.getByText(message)).toBeVisible()
   expect(screen.queryByRole("button", { name: "오늘" })).toBeNull()
 })
 
-it("keeps blocked and rest context beside the selected-day list", () => {
+it("says a rest day once and keeps a blocked notice above the selected-day list", () => {
   const state = plan("2026-08-26")
   const view = render(<ActivePlan state={state} {...callbacks} />)
-  expect(screen.getByText("오늘은 계획에 정해진 휴식일이에요.")).toBeVisible()
+  expect(screen.queryByText("오늘은 계획에 정해진 휴식일이에요.")).toBeNull()
+  expect(screen.getByRole("heading", { level: 3, name: "휴식" })).toBeVisible()
   view.rerender(<ActivePlan state={state} {...callbacks} executionBlocked />)
   expect(screen.getByRole("alert")).toHaveTextContent("훈련을 불러올 수 없어요.")
   expect(screen.getByRole("radio", { name: "하루씩" })).toHaveAttribute("aria-checked", "true")

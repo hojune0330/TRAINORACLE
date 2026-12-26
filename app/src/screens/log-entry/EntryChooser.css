@@ -10,3 +10,6 @@ button.entry-chooser__option.category-card--row {
 @media (max-width: 350px) {
   .entry-chooser__options { margin-inline: 12px; }
 }
+.entry-chooser__today .category-card__description { display: flex; align-items: center; gap: var(--space-2); }
+.entry-chooser__today .category-card__description > :first-child { flex: 0 0 64px; }
+.entry-chooser__today .category-card__description > :first-child { padding: var(--space-1); border-radius: var(--r-md); background: var(--surface); }

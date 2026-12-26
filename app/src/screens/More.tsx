@@ -199,16 +199,16 @@ export function More({
         </MenuGroup>}
         </>}
         {activeView === "account" && <>
-        <MenuGroup title={onOpenAccount ? "계정과 앱" : "앱 보관 안내"}>
+        <MenuGroup title={onOpenAccount ? "계정과 앱" : "앱"}>
           {onOpenAccount && <MenuAction icon={CircleUserRound} label="계정 저장 상태 확인" onClick={onOpenAccount} />}
           <InstallShortcutMenuEntry />
         </MenuGroup>
         <DataSafetyNotice onOpenAccount={onOpenAccount} />
         </>}
         {activeView === "backup" && <>
-        <MenuGroup title="파일 백업과 복원">
+        <div className="more-screen__group">
           <SafeJournalExport onOpenRestore={onOpenRestore} />
-        </MenuGroup>
+        </div>
         <details className="more-screen__trash">
           <summary><Trash2 size={19} aria-hidden="true" /><span>휴지통 · {trashCount}개</span></summary>
           {trashCount === 0 ? <p>지운 일지가 없어요.</p> : <TrashBin onChanged={() => setTrashCount(loadTrash().length)} />}

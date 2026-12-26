@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test"
+import { openMemo } from "./active-plan-flow"
 import { openFold } from "./fold"
 import { completeDetailedPlan } from "./plan-flow"
 
@@ -136,6 +137,7 @@ test("shows an executable record-based workout and opens its same stored method"
   await workout.click()
   const reader = page.locator(".plan-day-reader[open]")
   const memo = reader.getByRole("article", { name: "훈련 메모 미리보기" })
+  await openMemo(reader)
   await expect(memo).toBeVisible()
   await expect(memo).toHaveAttribute("data-view", "core")
   await expect(memo.getByRole("term").filter({ hasText: /^(준비|정리)$/u })).toHaveCount(0)

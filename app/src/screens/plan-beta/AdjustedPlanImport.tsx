@@ -28,8 +28,8 @@ export function AdjustedPlanImport({ readEvidence = readOperatingAdjustedEvidenc
   const [message, setMessage] = React.useState<string | null>(null)
   const revision = React.useRef(0)
   React.useEffect(() => () => { revision.current += 1 }, [])
-  return <section className="adjusted-next-flow" aria-labelledby="plan-import-title">
-    <button type="button" onClick={() => { revision.current += 1; onBack() }}><ArrowLeft size={18} aria-hidden="true" />돌아가기</button>
+  return <section className="adjusted-next-flow plan-import" aria-labelledby="plan-import-title">
+    <button type="button" className="plan-back" onClick={() => { revision.current += 1; onBack() }}><ArrowLeft size={18} aria-hidden="true" />돌아가기</button>
     <h1 id="plan-import-title">계획 원본 불러오기</h1>
     <p>과거 계획을 보관함에 추가해 연결된 일지에서 확인할 수 있어요. 현재 훈련 일정은 바꾸지 않아요.</p>
     <label htmlFor="personal-plan-file">개인 보관용 계획 파일</label>
@@ -52,7 +52,7 @@ export function AdjustedPlanImport({ readEvidence = readOperatingAdjustedEvidenc
     {file && <>
       <p>파일에 계획 원본 {file.count}개가 있어요. 이미 있는 원본은 현재 것을 유지해요. 보관 한도 18개를 넘으면 기존 자료를 지우지 않고 중단해요.</p>
       <label><input type="checkbox" checked={confirmed} disabled={busy} onChange={event => setConfirmed(event.target.checked)} />내 계획 파일이며 현재 사용자 보관함에 추가할게요</label>
-      <button type="button" disabled={!confirmed || busy} onClick={async () => {
+      <button type="button" className="plan-select-action" disabled={!confirmed || busy} onClick={async () => {
         const ticket = revision.current
         setBusy(true); setMessage(null)
         const request = { raw: file.raw, confirmsOwnFile: confirmed, locks,

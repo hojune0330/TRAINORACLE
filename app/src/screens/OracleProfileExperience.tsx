@@ -24,6 +24,8 @@ import { VisualTrainingGuide } from "../components/VisualTrainingGuide"
 import { oracleTrainingVisual } from "../domain/training-visual-content"
 import type { OracleContentReading } from "../domain/oracle-content-reader"
 
+const MethodPictures = React.lazy(() => import("./training/MethodPictures"))
+
 export type OracleReadingDisplay = {
   state: "READY" | "PARTIAL" | "MISSING" | "UNAVAILABLE" | "REVOKED" | "EDUCATION"
   facts: readonly { label: string; value: string; source: string }[]
@@ -78,7 +80,7 @@ function responseLabel(response: OracleResponse | undefined) {
   return [...responseLabels, ...nonNumeric].find(([value]) => value === response)?.[1] ?? "아직 답하지 않음"
 }
 
-export function OracleProfileReader({ title, onClose, children, action, closeLabel = "돌아가기", initialFocusRef, contentKey = title }: { title: string; onClose: () => void; children: React.ReactNode | ((close: () => void, leave: (run: () => void) => void) => React.ReactNode); action?: { label: string; run: () => void; closeFirst?: boolean }; closeLabel?: string | null; initialFocusRef?: React.RefObject<HTMLElement | null>; contentKey?: string }) {
+export function OracleProfileReader({ title, onClose, children, action, closeLabel = null, initialFocusRef, contentKey = title }: { title: string; onClose: () => void; children: React.ReactNode | ((close: () => void, leave: (run: () => void) => void) => React.ReactNode); action?: { label: string; run: () => void; closeFirst?: boolean }; closeLabel?: string | null; initialFocusRef?: React.RefObject<HTMLElement | null>; contentKey?: string }) {
   const { reduced } = useCalendarMotion()
   const ref = React.useRef<HTMLDialogElement>(null)
   const body = React.useRef<HTMLDivElement>(null)
@@ -99,14 +101,19 @@ export function OracleProfileReader({ title, onClose, children, action, closeLab
 }
 const Reader = OracleProfileReader
 
+const ArticlePicture = React.lazy(() => import("./training/ArticlePictures"))
+
 function OracleArticleContent({ title, reading, headingRef }: { title: string; reading: OracleReadingDisplay; headingRef: React.RefObject<HTMLHeadingElement> }) {
   const visualGuide = reading.evidence ? oracleTrainingVisual(reading.evidence) : null
   return <>
     <p className="oracle-v2__eyebrow">{reading.state === "EDUCATION" ? "훈련 읽을거리" : reading.state === "READY" ? "확인한 자료 기준" : reading.state === "PARTIAL" ? "확인한 부분부터" : reading.state === "UNAVAILABLE" ? "자료를 확인하지 못했어요" : reading.state === "REVOKED" ? "공유가 종료됐어요" : "일반 해설"}</p>
     <AppHeading variant="screen" accent ref={headingRef} tabIndex={-1}>{title}</AppHeading>
     <dl className="oracle-v2__facts">{reading.facts.map((fact, index) => <div key={`${fact.label}-${index}`}><dt>{fact.label}</dt><dd>{fact.value}<small>{fact.source}</small></dd></div>)}</dl>
-    {visualGuide && <VisualTrainingGuide guide={visualGuide} />}
-    {reading.paragraphs.map((paragraph, index) => <p key={index}>{paragraph}</p>)}
+    {reading.evidence?.kind === "EDUCATION" ? <React.Suspense fallback={null}><ArticlePicture topic={reading.evidence.topicId} /></React.Suspense>
+      : visualGuide && <VisualTrainingGuide guide={visualGuide} />}
+    {reading.evidence?.kind === "EDUCATION" && reading.evidence.topicId === "D02" && <React.Suspense fallback={null}><MethodPictures methods={["TEMPO", "CRUISE"]} /></React.Suspense>}
+    {/* A quiz explanation waits for the quiz, where it follows the answer. */}
+    {reading.paragraphs.filter(paragraph => !paragraph.startsWith("해설:")).map((paragraph, index) => <p key={index}>{paragraph}</p>)}
     <InfoDisclosure title="이 풀이의 기준과 한계">{reading.limitations.map((line, index) => <p key={index}>{line}</p>)}</InfoDisclosure>
     {reading.evidence && <OracleReadingEvidence reading={reading.evidence} />}
   </>

@@ -96,12 +96,9 @@ describe("athlete persona prescription quality matrix", () => {
       if (fixture.availableDayCount === "EVERY_DAY") {
         const dayTen = candidate.sessions.filter((session) => session.day === 10)
         expect(dayTen).toHaveLength(1)
-        expect(dayTen[0]).toMatchObject({
-          day: 10,
-          slot: "AM",
-          role: "QUALITY",
-          plannedEnergyIntent: "VO2_INTENT",
-        })
+        expect(dayTen[0]).toMatchObject({ day: 10, slot: "AM", role: "EASY" })
+        // Day 10 would sit two days before the next plan's first hard day.
+        expect(candidate.sessions.filter(session => session.role === "QUALITY").map(session => session.day)).toEqual([2, 7])
       }
     }
 

@@ -9,6 +9,7 @@ import { AccountJournalHistory } from "./account/AccountJournalHistory"
 import { IndexCard, MoodStrip } from "../components/JournalPrimitives"
 import { BodyRecordSummary } from "../components/BodyRecordSummary"
 import { ImportedActivityDetail } from "../components/ImportedActivityDetail"
+import { shownNumber } from "../components/ImportedActivityMetrics"
 import { GarminJournalActivityDetail } from "../components/GarminActivityDetail"
 import { journalPainPartsForSafety } from "../domain/body-part-metadata"
 import { calendarDayLabel } from "../components/MonthCalendar"
@@ -23,9 +24,9 @@ import { LOCAL_JOURNALS_CHANGED } from "../domain/journal-change-events"
 import { TRASH_RETENTION_DAYS } from "../domain/journal-trash"
 import { hasImportedField, isImportedField } from "../domain/field-provenance"
 import { painLevelsRequireReview } from "../safety/memo-safety"
-import { cardDate, dowOf, seasonOf } from "../domain/dates"
+import { cardDate, weekdayName } from "../domain/dates"
 import { RaceSelfCheckSummary, SavedMemo } from "./log-entry/SavedEntryContext"
-import { EffortScale } from "./log-entry/IntensitySummaryPanel"
+import { EffortRuler } from "../components/EffortRuler"
 import { CheckinRow, EntryDeleteRow, ImportedChip, SyncChip, TopBar2 } from "./journal-detail-primitives"
 import { JournalDetailActions } from "./journal-detail-actions"
 import { JournalDecorationSurface } from "./journal/JournalDecorationSurface"
@@ -128,11 +129,20 @@ function reportedCompletion(entry: PostSessionEntry): string | null {
 function sessionSummary(entry: PostSessionEntry): string {
   const shownRpe = journalRpeLabel(entry)
   return compactSummary([
-    entry.distanceKm ? `${entry.distanceKm} km` : null,
-    entry.durationMin ? `${isImportedField("durationMin", entry.fieldProvenance) ? `${importedTimeLabel(entry)} ` : ""}${entry.durationMin}분` : null,
+    entry.distanceKm ? `${shownDistance(entry)} km` : null,
+    entry.durationMin ? `${isImportedField("durationMin", entry.fieldProvenance) ? `${importedTimeLabel(entry)} ` : ""}${shownDuration(entry)}분` : null,
     entry.avgPace ? `${entry.avgPace}/km` : null,
     shownRpe === null ? null : `힘든 정도 ${shownRpe}/10`,
   ])
+}
+
+// Imported values carry device precision; typed values are shown as typed.
+function shownDistance(entry: PostSessionEntry): string {
+  return isImportedField("distanceKm", entry.fieldProvenance) ? shownNumber(entry.distanceKm) : entry.distanceKm
+}
+
+function shownDuration(entry: PostSessionEntry): string {
+  return isImportedField("durationMin", entry.fieldProvenance) ? shownNumber(entry.durationMin, 1) : entry.durationMin
 }
 
 function importedTimeLabel(entry: PostSessionEntry): string {
@@ -455,33 +465,27 @@ function LogDetailJournal({ date, onBack, onAddEntry, onEditEntry, onJournalSave
           onClick={() => setSleepInnOpen(true)}><House size={17} aria-hidden="true" />우리 집 친구들</button>}>
 
       <div className="journal-detail-page__date" role="heading" aria-level={1} aria-label={`${calendarDayLabel(date)} 일지`}>
-        <IndexCard date={cardDate(date)} dow={dowOf(date)} season={seasonOf(date)} />
+        <IndexCard date={cardDate(date)} dow={weekdayName(date)} />
       </div>
 
-      {entries.length > 0 && (
+      {entries.length > 1 && (
         <div className="journal-day-overview" aria-label={`${countSummary} 기록`}>
           <div>
             <span>이날 기록</span>
             <strong>{entries.length}개</strong>
             <small>{countSummary}</small>
           </div>
-          {entries.length > 1 && (
-            <button
-              type="button"
-              aria-pressed={allEntriesExpanded}
-              onClick={toggleAllEntries}
-            >{allEntriesExpanded ? "간단히 보기" : "모두 펼쳐보기"}</button>
-          )}
+          <button
+            type="button"
+            aria-pressed={allEntriesExpanded}
+            onClick={toggleAllEntries}
+          >{allEntriesExpanded ? "간단히 보기" : "모두 펼쳐보기"}</button>
         </div>
       )}
 
       {!readOnly && justDeleted && (
-        <div data-testid="delete-undo" style={{
-          margin: "14px 20px 0", padding: "11px 13px",
-          border: "1px solid var(--ink)", background: "var(--surface)",
-          display: "grid", gridTemplateColumns: "1fr auto", gap: 10, alignItems: "center",
-        }}>
-          <div style={{ fontFamily: "var(--mono)", fontSize: "var(--fs-mono-xs)", color: "var(--ink-2)", lineHeight: 1.6 }}>
+        <div data-testid="delete-undo" className="journal-delete-undo">
+          <div>
             {justDeleted.label} 일지를 지웠어요.
             {justDeleted.trashed
               ? ` 휴지통에 ${TRASH_RETENTION_DAYS}일 동안 남아 있어요.`
@@ -494,12 +498,6 @@ function LogDetailJournal({ date, onBack, onAddEntry, onEditEntry, onJournalSave
               data-testid="delete-undo-button"
               aria-label={`${justDeleted.label} 일지 되돌리기`}
               onClick={() => undoRemove(justDeleted.id)}
-              style={{
-                minHeight: 44, padding: "0 12px",
-                border: "1px solid var(--ink)", background: "var(--ink)", color: "var(--bg)",
-                fontFamily: "var(--mono)", fontSize: "var(--fs-mono-sm)", fontWeight: 600, cursor: "pointer",
-                whiteSpace: "nowrap",
-              }}
             >되돌리기</button>
           )}
         </div>
@@ -508,10 +506,10 @@ function LogDetailJournal({ date, onBack, onAddEntry, onEditEntry, onJournalSave
       {!snapshot.complete && <p role="status">
         기록을 아직 모두 확인하지 못했어요. {entries.length > 0 ? "현재 불러온 내용만 표시해요." : "기록이 없는 상태로 표시하지 않아요."}
       </p>}
-      {snapshot.complete && initialEntryId !== undefined && targetKey === undefined && <p role="alert">
+      {snapshot.complete && initialEntryId !== undefined && targetKey === undefined && !justDeleted && <p role="alert">
         선택한 일지를 찾지 못했어요. 삭제되었거나 지금 계정에서 볼 수 없는 기록일 수 있어요.
       </p>}
-      {snapshot.complete && entries.length === 0 && (
+      {snapshot.complete && entries.length === 0 && !justDeleted && (
         <div className="journal-empty-state">
           <div className="hand" style={{ fontSize: 22, color: "var(--pencil)", lineHeight: 1.35 }}>
             이 날의 일지는 아직 비어 있어요.
@@ -535,9 +533,9 @@ function LogDetailJournal({ date, onBack, onAddEntry, onEditEntry, onJournalSave
           // A reconciled, previously classified journal keeps its existing classification.
           const unknownImportedKind = imported && entry.fieldProvenance?.system?.provenance !== "EXPLICIT"
             && (entry.system === "" || entry.system === "base" && entry.objectiveDataState === undefined)
-          const meta = unknownImportedKind ? { c: isGarminProviderEntry(entry) ? "DEVICE" : "FILE", n: "훈련 종류 미확인", cls: "rest", term: null }
+          const meta = unknownImportedKind ? { c: "", n: "훈련 종류 미확인", cls: "rest", term: null }
             : entry.system === ""
-            ? { c: "LOG", n: "빠른 기록", cls: "rest", term: null }
+            ? null
             : SYSTEM_META[entry.system] ?? { c: "??", n: entry.system, cls: "rest", term: null }
           const shownRpe = journalRpeLabel(entry)
           const bodyAnswer = !readOnly && !decorationStudio && readerControls != null
@@ -551,10 +549,11 @@ function LogDetailJournal({ date, onBack, onAddEntry, onEditEntry, onJournalSave
           const completionAnswer = !readOnly && quickTitle ? reportedCompletion(entry) : null
           const sessionTitle = completionAnswer || entry.title || "훈련 기록"
           const metrics = ([
-            ["거리", entry.distanceKm, "km"],
-            [importedTimeLabel(entry), entry.durationMin, "분"],
+            ["거리", shownDistance(entry), "km"],
+            [importedTimeLabel(entry), shownDuration(entry), "분"],
             ["평균 페이스", entry.avgPace, "/km"],
-            ["힘든 정도", shownRpe, "/10"],
+            // A chosen band has no single place on the ruler, so it stays in words.
+            ["힘든 정도", entry.rpe > 0 ? null : shownRpe, "/10"],
           ] as const).filter(([, value]) => value !== "" && value !== null)
           return (
             <JournalEntryDisclosure
@@ -573,8 +572,8 @@ function LogDetailJournal({ date, onBack, onAddEntry, onEditEntry, onJournalSave
             >
               <div className="journal-entry-card journal-entry-card--session">
                 <div className="journal-entry-card__meta">
-                  <span className={`etag ${meta.cls}`}><span className="d"></span><span className="c">{meta.c}</span><span className="n">{meta.n}</span></span>
-                  {meta.term !== null && <TermHelp term={meta.term} />}
+                  {meta && <span className={`etag ${meta.cls}`}><span className="d"></span><span className="n">{meta.n}</span></span>}
+                  {meta?.term && <TermHelp term={meta.term} />}
                   {storageLabel !== null && <SyncChip label={storageLabel} />}
                   {imported && <ImportedChip />}
                 </div>
@@ -587,10 +586,10 @@ function LogDetailJournal({ date, onBack, onAddEntry, onEditEntry, onJournalSave
                         <span className="journal-entry-metric__number">{value}</span>
                         <span className="journal-entry-metric__unit">{unit}</span>
                       </div>
-                      {label === "힘든 정도" && <EffortScale value={entry.rpe} />}
                     </div>
                   ))}
                 </div>}
+                {entry.rpe > 0 && <EffortRuler results={[entry.rpe]} />}
                 {entry.fileObservation && <ImportedActivityDetail observation={entry.fileObservation} />}
                 {open && !readOnly && isGarminProviderEntry(entry)
                   && <GarminJournalActivityDetail entryId={entry.id} durationMissing={entry.durationMin === ""} />}
@@ -684,7 +683,6 @@ function LogDetailJournal({ date, onBack, onAddEntry, onEditEntry, onJournalSave
 
       {entries.length > 0 && (
         <>
-          <div className="journal-day-end" data-testid="journal-day-end" aria-hidden="true"><span>기록 끝</span></div>
           {!readOnly && <JournalDetailActions
             date={date}
             entries={actionEntries}

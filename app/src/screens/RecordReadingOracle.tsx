@@ -5,6 +5,10 @@ import { ContextualIllustration } from "../components/ContextualIllustration"
 import { TaskGuide } from "../components/TaskGuide"
 import { useCalendarMotion } from "../hooks/useCalendarMotion"
 import { READING_EVENTS, parseReadingTime, readPersonalRecord, readTogetherRecords, readingTime, validReadingDate, type ReadingEventId, type ReadingRecord, type ReadingStage } from "../domain/record-reading-oracle"
+import { canonicalPaceDistance } from "@impl/prescription/record-pace"
+import { derivePaceRecordOptions } from "../domain/pace-record-options"
+import { useEligibleAccountPaceRecords } from "../hooks/useEligibleAccountPaceRecords"
+import { paceClock } from "../domain/pace-tools"
 import "./record-reading-oracle.css"
 
 type Draft = { eventId: ReadingEventId | null; time: string; date: string }
@@ -28,6 +32,14 @@ export function RecordReadingOracle({ stage, today, onStageChange, onBack, onClo
   const [error, setError] = React.useState<string | null>(null)
   const [chapter, setChapter] = React.useState(0)
   const { reduced } = useCalendarMotion()
+  const { records } = useEligibleAccountPaceRecords()
+  const [fromSaved, setFromSaved] = React.useState(false)
+  // Real results only: a goal is not a best record.
+  const saved = READING_EVENTS.flatMap(item => {
+    const group = derivePaceRecordOptions(records.filter(record => record.purpose !== "RACE_GOAL"), canonicalPaceDistance(item.meters), today)
+    const best = group.options.find(option => option.badges.includes("LIFETIME_BEST"))?.sourceSnapshot
+    return best ? [{ item, record: best }] : []
+  })
   const heading = React.useRef<HTMLHeadingElement>(null)
   const bodyRef = React.useRef<HTMLDivElement>(null)
   const chapterScrollRequested = React.useRef(false)
@@ -72,6 +84,7 @@ export function RecordReadingOracle({ stage, today, onStageChange, onBack, onClo
       setFriend(null)
       setConsent(false)
     } else {
+      setFromSaved(false)
       setOwnDraft(current => ({ ...current, ...patch }))
       setOwn(null)
       setFirstFriendConsent(false)
@@ -89,6 +102,13 @@ export function RecordReadingOracle({ stage, today, onStageChange, onBack, onClo
     const record = { eventId: draft.eventId, seconds, achievedOn: draft.date || null }
     if (isFriend) { setFriend(record); onStageChange("pair-result") }
     else { setOwn(record); onStageChange("self-result") }
+  }
+
+  const readSaved = ({ item, record }: typeof saved[number]) => {
+    setOwnDraft({ eventId: item.id, time: paceClock(record.performanceSeconds), date: record.achievedOn ?? "" })
+    setOwn({ eventId: item.id, seconds: record.performanceSeconds, achievedOn: record.achievedOn })
+    setFromSaved(true); setFirstFriendConsent(false)
+    onStageChange("self-result")
   }
 
   const startFriend = () => {
@@ -121,6 +141,11 @@ export function RecordReadingOracle({ stage, today, onStageChange, onBack, onClo
             setSubject(value); setOwnDraft(emptyDraft()); setFriendDraft(emptyDraft()); setOwn(null); setFriend(null); setConsent(false); setFirstFriendConsent(false)
           }}>{value === "self" ? "내 기록" : "친구 기록"}</button>)}
         </div>}
+        {visibleStage === "own-event" && subject === "self" && saved.length > 0 && <div className="record-reading__saved" role="group" aria-label="저장한 최고기록">
+          {saved.map(entry => <button type="button" key={entry.item.id} onClick={() => readSaved(entry)}>
+            <span>저장한 기록</span><strong>{entry.item.label} {paceClock(entry.record.performanceSeconds)}</strong><ArrowRight size={18} aria-hidden="true" /></button>)}
+          <p className="record-reading__muted">다른 기록은 아래에서 종목을 골라 적어요.</p>
+        </div>}
         {visibleStage.endsWith("event") ? <>
           <div className="record-reading__events app-choice-group track-distances" role="group" aria-label={entryIsFriend ? "친구 종목" : "내 종목"}>
             {READING_EVENTS.map(item => <button className="app-choice-control app-choice-control--answer" data-track-distance={item.meters < 5000 || undefined} type="button" key={item.id} onClick={() => {
@@ -151,7 +176,7 @@ export function RecordReadingOracle({ stage, today, onStageChange, onBack, onClo
           {chapters.map((label, index) => <button className="app-choice-control" type="button" key={label} aria-pressed={chapter === index} onClick={() => pickChapter(index)}>{label}</button>)}
         </div>
         <section key={`${visibleStage}-${chapter}`} className="record-reading__page">
-          <p className="record-reading__eyebrow">{chapter + 1} / 3 · {isPair ? "친구와 나" : "직접 입력한 최고기록"}</p>
+          <p className="record-reading__eyebrow">{chapter + 1} / 3 · {isPair ? "친구와 나" : fromSaved ? "저장한 경기 기록" : "직접 입력한 최고기록"}</p>
           <TaskGuide as="h1" ref={heading} tabIndex={-1}
             title={isPair ? chapter === 0 ? "나와 친구의 기록 비교" : chapter === 1 ? "함께 달리는 방법" : "비교에 사용한 기록" : chapter === 0 ? `${subject === "self" ? "내" : "친구의"} ${ownResult.event.label} 기록 요약` : chapter === 1 ? "400m 평균 시간" : "더 알 수 있는 기록"} />
 
@@ -197,7 +222,7 @@ export function RecordReadingOracle({ stage, today, onStageChange, onBack, onClo
         {!isPair && <button type="button" className="record-reading__primary" onClick={startFriend}><Users size={18} aria-hidden="true" />{subject === "self" ? "친구와 러닝 궁합 보기" : "내 기록과 러닝 궁합 보기"}<ArrowRight size={18} aria-hidden="true" /></button>}
         {isPair && <button type="button" className="record-reading__primary" onClick={() => onStageChange("friend-time")}>{subject === "self" ? "친구 기록 바꿔보기" : "내 기록 바꿔보기"}<ArrowRight size={18} aria-hidden="true" /></button>}
         <InfoDisclosure title="무엇을 근거로 풀었나요?">
-          <p>직접 입력한 종목·기록·달성일만 사용했어요. 일지 원문·비밀 메모·친구 계정은 읽지 않아요. 입력 기록의 진위는 확인하지 않았어요.</p>
+          <p>{fromSaved ? "고른 저장 기록과 직접 입력한 값의" : "직접 입력한"} 종목·기록·달성일만 사용했어요. 일지 원문·비밀 메모·친구 계정은 읽지 않아요. 입력 기록의 진위는 확인하지 않았어요.</p>
           <p>1km 평균은 기록 초 × 1000 ÷ 경기 거리, 400m 값은 기록 초 × 400 ÷ 경기 거리예요. 반올림해 소수 둘째 자리까지 표시하며 다른 종목 예상 기록이나 훈련 페이스를 만들지 않아요.</p>
           <p>달성일을 적었더라도 오늘의 체력으로 단정하지 않아요. 풀이에는 현재 몸 상태나 경기 조건이 반영되지 않았어요.</p>
           <p>입력과 풀이는 이 화면에서만 유지해요. 계획·일지·경기 기록에 자동 저장하지 않으며 AI 서비스로 보내지 않아요.</p>

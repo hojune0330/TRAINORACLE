@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from "@testing-library/react"
+import { cleanup, render, screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, beforeEach, expect, it, vi } from "vitest"
 import { AthleteRecords } from "./AthleteRecords"
@@ -24,7 +24,7 @@ it("keeps the user on an explanation after saving a linked record that exceeds t
   })
   const onSaved = vi.fn(), user = userEvent.setup()
   render(<AthleteRecords onBack={() => undefined} onSaved={onSaved} />)
-  expect(screen.getByRole("combobox", { name: "종목 거리" })).toHaveValue("10000")
+  expect(within(screen.getByRole("group", { name: "종목 거리" })).getByRole("button", { name: "10km", pressed: true })).toBeVisible()
   await user.click(screen.getByRole("button", { name: "시간 입력" }))
   await user.type(screen.getByRole("textbox", { name: "기록 분" }), "41")
   await user.type(screen.getByRole("textbox", { name: "기록 초" }), "1")

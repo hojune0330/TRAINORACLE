@@ -25,12 +25,6 @@ export function OraclePersonalResult({ result, onAction, onShowExample }: Oracle
     <p className="oracle-personal-result__summary">{result.summary}</p>
     {result.notice && <p className="oracle-personal-result__missing" role="status">{result.notice}</p>}
 
-    {result.status === "missing" && (
-      <p className="oracle-personal-result__missing" role="status">
-        필요한 입력: {result.requiredInput}
-      </p>
-    )}
-
     {result.status !== "missing" && <div className="oracle-personal-result__source">
       <span>출처</span><strong>{result.source}</strong><span>단위 · {result.unit}</span>
     </div>}

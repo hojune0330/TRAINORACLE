@@ -8,3 +8,18 @@
 .body-record-summary li { display: flex; flex-wrap: wrap; gap: 8px; padding: 8px 0; overflow-wrap: anywhere; }
 .body-record-summary li strong { flex: 1; }
 .body-record-summary li p { flex-basis: 100%; white-space: pre-wrap; margin: 0; }
+.journal-chip { color: var(--ink-2); font: 500 14px/1.4 var(--sans); white-space: nowrap; }
+.journal-delete-row { display: flex; justify-content: flex-end; margin-top: 12px; padding-top: 8px; border-top: 1px solid var(--line); }
+.journal-delete-row button { min-height: 44px; padding: 4px 2px; border: 0; background: none; color: var(--ink-2); font: 500 15px/1.4 var(--sans); cursor: pointer; }
+.journal-delete-row button:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.journal-delete-undo { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-3); margin: var(--space-4) 20px 0; padding: var(--space-3) var(--space-4); border: 1px solid var(--line); border-radius: var(--r-action); background: var(--surface); color: var(--ink); font: var(--fs-body-sm) / 1.6 var(--sans); }
+.journal-delete-undo button { min-height: 44px; padding-inline: var(--space-4); border: 0; border-radius: var(--r-action); background: var(--ink); color: var(--bg); font: 600 var(--fs-body) var(--sans); white-space: nowrap; cursor: pointer; }
+.imported-activity-detail__source > summary { min-height: 44px; padding-block: var(--space-3); cursor: pointer; font: var(--fs-body-sm) var(--sans); color: var(--ink-2); }
+.imported-activity-detail__source > summary { display: flex; align-items: center; list-style: none; }
+.imported-activity-detail__source > summary::-webkit-details-marker { display: none; }
+.imported-activity-detail__source > summary::after { content: ""; flex: none; width: 7px; height: 7px; margin: -4px 5px 0 auto; border: solid var(--ink-2); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.imported-activity-detail__source[open] > summary::after { margin-top: 4px; transform: rotate(225deg); }
+.journal-entry-card:has(.journal-original-plan[open] .execution-review .brief-effort) > .brief-effort { display: none; }
+.journal-confirmation .journal-confirmation__surface { border: 1px solid var(--line); border-radius: var(--r-action); box-shadow: none; font-family: var(--sans); }
+.journal-confirmation .journal-confirmation__description { font: var(--fs-body) / 1.6 var(--sans); }
+.journal-confirmation .journal-confirmation__button { min-height: 48px; border-radius: var(--r-action); font: 600 var(--fs-body) var(--sans); }

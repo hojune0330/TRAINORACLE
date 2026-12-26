@@ -6,6 +6,14 @@ export async function expectActivePlanHeading(page: Page, days = 9): Promise<voi
   })).toBeVisible()
 }
 
+/** A drawn workout keeps its full wording behind one line. */
+export async function openMemo(root: Locator): Promise<void> {
+  await root.first().waitFor({ state: "visible" })
+  for (const line of await root.locator("summary:visible").filter({ hasText: /^메모로 보기$/u }).all()) {
+    if (await line.evaluate(node => !(node.parentElement as HTMLDetailsElement).open)) await line.click()
+  }
+}
+
 export async function openActiveSessionDetails(
   page: Page,
   expectedText?: string | RegExp,
@@ -22,6 +30,8 @@ export async function openActiveSessionDetails(
       for (let index = 0; index < await records.count(); index += 1) await openSessionRecords(records.nth(index))
       if (expectedText === undefined) return reader
       const session = reader.locator("[data-session-slot]:visible")
+      if (await session.getByText(expectedText).first().isVisible()) return reader
+      await openMemo(session)
       if (await session.getByText(expectedText).first().isVisible()) return reader
       const notation = session.locator("details").filter({ has: page.getByText("기존 훈련 표기", { exact: true }) })
       for (let index = 0; index < await notation.count(); index += 1) {
@@ -59,8 +69,9 @@ export async function openActiveDayReader(page: Page, dayIndex = 0): Promise<Loc
   const date = (await dateChoice.getAttribute("aria-label"))?.replace(/ 선택$/u, "")
   expect(date).toBeTruthy()
   await expect(card.locator("header time")).toHaveCount(0)
-  const trigger = card.getByRole("button", { name: /전체 처방 보기$/u })
-  await expect(trigger).toHaveAccessibleName(`${date} 전체 처방 보기`)
+  // One session opens from its board, several from the day.
+  const trigger = card.getByRole("button", { name: /(?:전체 처방|훈련 내용) 보기$/u }).first()
+  await expect(trigger).toHaveAccessibleName(new RegExp(`^${date} (?:전체 처방|오[전후] 훈련 내용) 보기$`, "u"))
   await trigger.click()
   const reader = page.locator(".plan-day-reader[open]")
   await expect(reader).toBeVisible()

@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it } from "vitest"
+import { beforeAll, describe, expect, it, vi } from "vitest"
 import { initializeCanonicalJournalFixture } from "../test/canonical-journal-fixture"
 import { projectLowerDoseJournal } from "./account/account-plan-lower-dose"
 import { resolveCatalogCycleSuccessor } from "./catalog-cycle-successor"
@@ -10,6 +10,10 @@ import { planBetaStateV3Schema } from "./plan-beta-schema"
 import { derivePlanCycleResponse } from "./plan-cycle-response"
 import { collectPlanJournalEvidence } from "./plan-journal-evidence"
 import { createPlannedSessionLogDraft } from "./planned-session-link"
+
+// Lowering after two hard sessions is off in the product. These tests keep the
+// retained calculation working, so they turn it on.
+vi.mock("./repeated-above-policy", () => ({ LOWER_AFTER_REPEATED_ABOVE: true }))
 
 const explicit = explicitOrMissing(true)
 const history = { kind: "loaded", plans: [] } as const

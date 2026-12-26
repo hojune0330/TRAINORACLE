@@ -22,9 +22,8 @@ test("stores an achieved PB and an aspirational goal without choosing a pace anc
 }, testInfo) => {
   await openAthleteRecords(page)
 
-  await page.getByRole("combobox", { name: "기록 역할" })
-    .selectOption("PERSONAL_BEST")
-  await page.getByRole("combobox", { name: "종목 거리" }).selectOption("5000")
+  await page.getByRole("group", { name: "기록 역할", exact: true }).locator('[data-value="PERSONAL_BEST"]').click()
+  await page.getByRole("group", { name: "종목 거리", exact: true }).locator('[data-value="5000"]').click()
   await page.getByRole("button", { name: "시간 입력", exact: true }).click()
   await page.getByRole("textbox", { name: "기록 분" }).fill("18")
   await page.getByRole("textbox", { name: "기록 초" }).fill("30")
@@ -32,8 +31,7 @@ test("stores an achieved PB and an aspirational goal without choosing a pace anc
   await page.getByRole("textbox", { name: "달성일" }).fill("2024-03-10")
   await page.getByRole("button", { name: "기록 저장" }).click()
 
-  await page.getByRole("combobox", { name: "기록 역할" })
-    .selectOption("RACE_GOAL")
+  await page.getByRole("group", { name: "기록 역할", exact: true }).locator('[data-value="RACE_GOAL"]').click()
   await page.getByRole("button", { name: "시간 입력", exact: true }).click()
   await page.getByRole("textbox", { name: "기록 분" }).fill("17")
   await page.getByRole("textbox", { name: "기록 초" }).fill("30")
@@ -110,7 +108,7 @@ test("rejects invalid records and never migrates a legacy race note", async ({
   })
   await openAthleteRecords(page)
 
-  await page.getByRole("combobox", { name: "종목 거리" }).selectOption("CUSTOM")
+  await page.getByRole("group", { name: "종목 거리", exact: true }).locator('[data-value="CUSTOM"]').click()
   await page.getByRole("textbox", { name: "직접 입력 거리 (m)" }).fill("59")
   await page.getByRole("button", { name: "시간 입력", exact: true }).click()
   await expect(page.getByRole("alert")).toContainText("종목 거리는 60m 이상")
@@ -211,8 +209,8 @@ test("keeps an existing record after a partial save and allows a later retry", a
   })
   await openAthleteRecords(page)
 
-  await page.getByRole("combobox", { name: "기록 역할" }).selectOption("PERSONAL_BEST")
-  await expect(page.getByRole("combobox", { name: "기록 역할" })).toHaveValue("PERSONAL_BEST")
+  await page.getByRole("group", { name: "기록 역할", exact: true }).locator('[data-value="PERSONAL_BEST"]').click()
+  await expect(page.getByRole("group", { name: "기록 역할", exact: true }).locator('[data-value="PERSONAL_BEST"]')).toHaveAttribute("aria-pressed", "true")
   await page.getByRole("button", { name: "시간 입력", exact: true }).click()
   await page.getByRole("textbox", { name: "기록 분", exact: true }).fill("17")
   await page.getByRole("textbox", { name: "기록 초", exact: true }).fill("30")
@@ -231,8 +229,8 @@ test("keeps an existing record after a partial save and allows a later retry", a
     window.localStorage.getItem("trainoracle.athlete-records.v1") ?? "[]",
   ).map((record: { id: string }) => record.id))).toEqual(["existing-pb"])
 
-  await page.getByRole("combobox", { name: "기록 역할" }).selectOption("PERSONAL_BEST")
-  await expect(page.getByRole("combobox", { name: "기록 역할" })).toHaveValue("PERSONAL_BEST")
+  await page.getByRole("group", { name: "기록 역할", exact: true }).locator('[data-value="PERSONAL_BEST"]').click()
+  await expect(page.getByRole("group", { name: "기록 역할", exact: true }).locator('[data-value="PERSONAL_BEST"]')).toHaveAttribute("aria-pressed", "true")
   await page.getByRole("button", { name: "시간 입력", exact: true }).click()
   await page.getByRole("textbox", { name: "기록 분", exact: true }).fill("17")
   await page.getByRole("textbox", { name: "기록 초", exact: true }).fill("30")

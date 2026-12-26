@@ -49,7 +49,7 @@ test("same real calendar in journal and cycle, health details on demand, no reco
   }
   await page.getByRole("button", { name: "다음 달", exact: true }).click()
   await expect(page.getByRole("grid", { name: "2026년 10월 달력" })).toBeVisible()
-  await expect(page.getByText("2026-09-27 ~ 2026-10-06 · 10일 구간", { exact: true })).toBeVisible()
+  await expect(page.getByText("9월 27일 ~ 10월 6일")).toBeVisible()
   await page.getByRole("button", { name: /2026년 10월 1일 목요일.*경기/ }).click()
   await expect(reader.getByRole("heading", { name: /경기 전 기록/ })).toBeVisible()
   await expect(reader.getByText("4/10")).toBeVisible()

@@ -16,7 +16,7 @@ let locksDescriptor: PropertyDescriptor | undefined
 async function openFirstProgress(user: ReturnType<typeof userEvent.setup>) {
   await user.click(await screen.findByRole("radio", { name: "하루씩" }))
   const list = screen.getByRole("region", { name: "날짜별 훈련 목록" })
-  await user.click(within(list).getByRole("button", { name: "7월 24일 금요일 전체 처방 보기" }))
+  await user.click(within(list).getByRole("button", { name: /^7월 24일 금요일 오[전후] 훈련 내용 보기$/u }))
   const reader = within(await screen.findByRole("dialog", { name: "2026년 7월 24일 금요일" }))
   await user.click(reader.getByText("일지·진행 기록", { exact: true }))
   return reader

@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test"
+import { chosenTile } from "./workout-tiles"
 import { openPlanChanges } from "./plan-flow"
 
 test.use({ serviceWorkers: "block" })
@@ -66,8 +67,8 @@ test("current plans use catalog while the historical LT pilot keeps bounded alte
   await openPlanChanges(page)
   await page.getByRole("group", { name: "계획 확인·변경" })
     .getByRole("button", { name: "훈련 조절", exact: true }).click()
-  await expect(page.getByRole("combobox", { name: "바꿀 일정", exact: true })).toHaveValue("5:AM")
-  await expect(page.getByRole("combobox", { name: "훈련 구성", exact: true })).toBeVisible()
+  await expect(chosenTile(page, "바꿀 날")).toHaveAttribute("data-value", "5:AM")
+  await expect(chosenTile(page, "훈련")).toBeVisible()
   expect(await page.evaluate(() => localStorage.getItem("trainoracle.plan-beta.v1"))).toBeNull()
 
   // Retained historical raw-RPE scope, not a current catalog plan stripped of its binding.
@@ -80,7 +81,7 @@ test("current plans use catalog while the historical LT pilot keeps bounded alte
   const preview = dialog.getByRole("region", { name: "훈련 미리보기" })
   await preview.getByText("수행 표기·구간 상세", { exact: true }).click()
   await expect(preview.locator("code")).toHaveText("20분 · 힘든 정도 6–7/10 (제안)")
-  await expect(preview.getByText("템포런 · Tempo Run", { exact: true })).toBeVisible()
+  await expect(preview.getByText("템포런", { exact: true })).toBeVisible()
   const storage = await page.evaluate(() => JSON.stringify(localStorage))
   await dialog.getByRole("button", { name: "다른 훈련", exact: true }).click()
   await expect(preview.locator("code")).toHaveText("2 × 10분 · 힘든 정도 6–7/10 (제안) · 반복 사이 60초 조깅")

@@ -8,7 +8,7 @@ import {
   rebindCandidatePairIdentity,
 } from "./candidate-identity"
 import { makeCandidateSessions, type CandidateSessionBuildInput } from "./session-builder"
-import { plannedQualityDays } from "./quality-days"
+import { plannedQualityDays, previousQualityDays } from "./quality-days"
 import type {
   CanonicalPlanGenerationRequest,
   PlanBetaCode,
@@ -306,9 +306,15 @@ function supportedEventDistance(value: number): SupportedPlanEventDistanceM | nu
     : null
 }
 
-function balancedQualityDays(request: CanonicalPlanGenerationRequest): Pick<CandidateSessionBuildInput, "qualityDays" | "convertedEasyDay"> {
-  const { availableTrainingDays, experienceBand, firstQualityOnly } = request.profile
-  const days = plannedQualityDays(availableTrainingDays, experienceBand, request.selectedEnergyIntent)
+/** `BEFORE_FRAME_SPACING` only replays plans saved before 2026-12-25. */
+export type MainLayout = "CURRENT" | "BEFORE_FRAME_SPACING"
+
+function balancedQualityDays(request: CanonicalPlanGenerationRequest, layout: MainLayout): Pick<CandidateSessionBuildInput, "qualityDays" | "convertedEasyDay"> {
+  const { availableTrainingDays, experienceBand, firstQualityOnly, earliestMainDay, thirdMainDay } = request.profile
+  const days = layout === "CURRENT"
+    ? plannedQualityDays(availableTrainingDays, experienceBand, request.selectedEnergyIntent, request.requestedFrameLength,
+      earliestMainDay, thirdMainDay)
+    : previousQualityDays(availableTrainingDays, experienceBand, request.selectedEnergyIntent)
   if (firstQualityOnly !== true || days[1] === undefined) return { qualityDays: days }
   return { qualityDays: Object.freeze(days.slice(0, 1)), convertedEasyDay: days[1] }
 }
@@ -316,8 +322,9 @@ function balancedQualityDays(request: CanonicalPlanGenerationRequest): Pick<Cand
 export function createDeterministicCandidates(
   request: CanonicalPlanGenerationRequest,
   ledger: SelectableExposureLedger,
+  layout: MainLayout = "CURRENT",
 ): readonly [PlanCandidate, PlanCandidate] {
-  const placement = balancedQualityDays(request)
+  const placement = balancedQualityDays(request, layout)
   const balanced = buildCandidate({
     request,
     ledger,

@@ -65,3 +65,7 @@
   .execution-review__navigation { padding-inline: var(--space-1); }
   .execution-review__tabs button { padding-inline: var(--space-1); }
 }
+.execution-review details > summary { display: flex; align-items: center; list-style: none; }
+.execution-review details > summary::-webkit-details-marker { display: none; }
+.execution-review details > summary::after { content: ""; flex: none; width: 7px; height: 7px; margin: -4px 5px 0 auto; border: solid var(--ink-2); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.execution-review details[open] > summary::after { margin-top: 4px; transform: rotate(225deg); }

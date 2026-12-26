@@ -33,3 +33,4 @@
 .oracle-report__more > summary > svg { transition: transform 200ms var(--ease-out-strong, ease-out); }
 .oracle-report__more[open] > summary > svg { transform: rotate(180deg); }
 @media (prefers-reduced-motion: reduce) { .oracle-report__more > summary > svg { transition: none; } }
+.oracle-report__period-controls { display: grid; gap: var(--space-2); margin-block: var(--space-3); }

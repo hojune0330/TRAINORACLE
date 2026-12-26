@@ -12,7 +12,7 @@ export function importedActivityFactLabels(activity: ImportedActivity) {
   const timeLabel = durationLabel(meaning)
   const number = (value: string, unit: string, digits: number) => value === "" || !Number.isFinite(Number(value))
     ? "파일에 없음" : `${Number(value).toLocaleString("ko-KR", { maximumFractionDigits: digits })}${unit}`
-  return { file, summary, meaning, timeLabel, distance: number(summary.distanceKm, "km", 3), duration: number(summary.durationMin, "분", 2) }
+  return { file, summary, meaning, timeLabel, distance: number(summary.distanceKm, "km", 2), duration: number(summary.durationMin, "분", 2) }
 }
 
 /** Display facts and their meaning without promoting them to analysis evidence. */

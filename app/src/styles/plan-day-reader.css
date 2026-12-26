@@ -47,7 +47,7 @@
 .plan-day-reader .plan-session-content .plan-session-metric { font-family: var(--sans); font-size: 1rem; line-height: 1.6; }
 .plan-day-reader .plan-session-execution, .plan-day-reader .plan-session-steps { font-size: 1rem; line-height: 1.7; }
 .plan-day-reader .plan-session-records { border-block: 1px solid var(--line); scroll-margin-top: 16px; }
-.plan-session-records > summary { display: list-item; min-height: 44px; padding-block: 10px; cursor: pointer; font-weight: 600; }
+.plan-session-records > summary { min-height: 44px; padding-block: 10px; cursor: pointer; font-weight: 600; }
 .plan-session-records[open] { padding-bottom: 12px; }
 .plan-session-records h3 { margin: 0 0 12px; font-size: 1rem; }
 .plan-day-reader .active-plan__actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }

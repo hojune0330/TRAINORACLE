@@ -1,0 +1,149 @@
+/* One picture of a workout everywhere: width is time, height is how hard it should feel. */
+.workout-profile { display: grid; gap: 6px; margin-top: 8px; }
+.workout-profile__bars { display: flex; align-items: end; gap: 2px; height: calc(var(--top, 10) * 6.5px); border-bottom: 2px solid var(--board-line, var(--line-2)); }
+.workout-profile__bars[data-dense] { gap: 1px; }
+.workout-profile__bars i, .workout-sign i { flex: var(--time) 1 0; height: calc(var(--effort) * 10%); border-radius: 2px 2px 0 0; forced-color-adjust: none; }
+.workout-profile__bars i { height: calc(var(--effort) * 6.5px); min-width: 2px; background: var(--board-line, var(--line-2)); }
+.workout-profile__bars i:is([data-part="work"], [data-part="rise"], [data-part="fall"]) { background: var(--board-accent, var(--brand)); }
+/* A run-up is a slope, never one more repeat. */
+:is(.workout-profile__bars, .workout-sign) i[data-part="rise"] { clip-path: polygon(0 80%, 100% 0, 100% 100%, 0 100%); }
+:is(.workout-profile__bars, .workout-sign) i[data-part="fall"] { clip-path: polygon(0 0, 100% 80%, 100% 100%, 0 100%); }
+.workout-profile__bars i[data-part="rise"] + i[data-part="work"], .workout-profile__bars i[data-part="fall"] { margin-left: -2px; }
+.workout-profile__bars i[data-walk], .workout-sign i[data-walk] { opacity: .55; }
+.workout-profile__ends { display: flex; justify-content: space-between; color: var(--board-quiet, var(--ink-2)); font: 500 14px/1.3 var(--sans); }
+
+.workout-sign { --sign: var(--brand); --sign-quiet: #b4c0cf; display: inline-flex; flex: none; align-items: end; justify-content: center; width: calc(var(--sign-width, 36px) * var(--share, 1)); height: 20px; }
+.workout-sign i { min-width: 0; background: var(--sign-quiet); border-radius: 1px 1px 0 0; }
+.workout-sign i:is([data-part="work"], [data-part="rise"], [data-part="fall"]) { min-width: 2px; background: var(--sign); }
+.workout-sign i[data-part="rest"] { min-width: 1px; height: 8%; }
+.workout-sign[data-dense] i[data-part="work"] { min-width: 1px; }
+
+.workout-board {
+  --board: var(--ink);
+  --board-text: var(--surface);
+  --board-quiet: #aab4c8;
+  --board-line: #46536e;
+  --board-accent: #35d0a5;
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  padding: 18px 20px 14px;
+  border-radius: var(--r-action);
+  background: var(--board);
+  color: var(--board-text);
+  text-align: start;
+  word-break: keep-all;
+}
+.workout-board__when { color: var(--board-quiet); font: 500 15px/1.4 var(--sans); }
+.workout-board__title { display: block; min-width: 0; }
+.workout-board__name { display: block; font: 700 20px/1.35 var(--sans); overflow-wrap: anywhere; }
+.workout-board__name[data-lead] { font-size: 26px; font-weight: 800; }
+.workout-board__amount { display: block; font: 800 clamp(38px, 12.5vw, 52px)/1.15 var(--sans); letter-spacing: -.04em; }
+.workout-board__amount[data-long] { font-size: clamp(30px, 9vw, 40px); }
+.workout-board__facts { display: flex; flex-wrap: wrap; gap: 0 16px; color: var(--board-quiet); font: 500 16px/1.5 var(--sans); font-variant-numeric: tabular-nums; }
+.workout-board[data-bare] { padding: 0; border-radius: 0; background: none; color: inherit; }
+
+/* Nothing to do is not one more dark board. */
+.workout-board[data-rest] { --board: var(--surface); --board-text: var(--ink); --board-quiet: var(--ink-2); --board-accent: var(--brand); gap: 12px; padding-block: 20px; border: 1px solid var(--line); }
+.workout-board[data-rest] .workout-board__title { display: flex; align-items: center; gap: 10px; }
+.workout-board[data-rest] .workout-board__title > .workout-board__name + svg { margin-inline-start: auto; color: var(--ink-2); }
+.workout-board__next { display: flex; align-items: center; gap: 12px; padding-top: 12px; border-top: 1px solid var(--line); color: var(--board-quiet); font: 500 16px/1.5 var(--sans); }
+.workout-board__next b { color: var(--board-text); font-weight: 700; }
+.workout-board__next .workout-sign { --sign-width: 48px; height: 26px; border-bottom: 2px solid var(--line-2); }
+
+.plan-day-reader .workout-board[data-rest] { margin-bottom: 16px; }
+
+/* Plan calendars: the picture replaces the role words, which stay for assistive tech. */
+.plan-day-board { display: block; width: 100%; min-width: 0; padding: 0; border: 0; border-radius: var(--r-action); background: none; font: inherit; text-align: start; cursor: pointer; touch-action: manipulation; }
+.plan-day-board:focus-visible { outline: 3px solid var(--brand); outline-offset: 3px; }
+.plan-day-board .workout-board__when { display: flex; align-items: center; gap: 8px; }
+.plan-day-board .workout-board__when > svg { margin-inline-start: auto; }
+.app-shell .plan-day-board .workout-board__when strong { color: var(--board-accent); font: 700 15px/1.4 var(--sans); }
+.app-shell .plan-date-rail .plan-date-rail__roles > span:has(.workout-sign) { padding: 4px 0 0; background: none; }
+.app-shell .plan-date-rail .workout-sign { --sign-width: 40px; height: 22px; border-bottom: 1px solid var(--line-2); }
+.calendar-training-mark[data-sign] .workout-sign { --sign-width: 100%; width: calc(100% * var(--share, 1)); max-width: 64px; }
+@media (max-width: 767px) {
+  /* The class is doubled so these win whatever order the style files load in. */
+  .app-shell .calendar-training-mark.calendar-training-mark[data-sign] { grid-template-columns: minmax(0, 1fr); justify-items: center; margin-inline: 0; border: 0; background: none; padding: 2px 0; }
+  .app-shell .calendar-training-mark.calendar-training-mark[data-sign] :is(.calendar-training-mark__slot, .calendar-training-mark__role) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .app-shell .calendar-training-mark.calendar-training-mark[data-sign] .calendar-training-mark__label { max-width: 100%; text-align: center; }
+  .app-shell .plan-training-flow[data-presentation="prescription-calendar"] .month-calendar__grid td[data-in-range] button[data-date] { min-height: 92px; padding-inline: 2px; text-align: center; }
+  .app-shell .plan-training-flow[data-presentation="prescription-calendar"] .month-calendar__date-heading { justify-content: center; min-height: 32px; }
+}
+
+/* Choosing by picture. */
+.workout-tiles { display: grid; gap: 10px; min-width: 0; }
+.workout-tiles__label { color: var(--ink); font: 700 16px/1.4 var(--sans); }
+.workout-tiles__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(148px, 100%), 1fr)); gap: 10px; }
+.workout-tiles[data-days] .workout-tiles__grid { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; }
+.app-shell .workout-tile { position: relative; display: grid; align-content: start; justify-items: start; justify-content: stretch; gap: 2px; min-width: 0; min-height: 96px; padding: 14px 12px 12px; border: 1px solid var(--line-2); border-radius: var(--r-action); background: var(--surface); color: var(--ink); font: 700 16px/1.35 var(--sans); text-align: start; word-break: keep-all; overflow-wrap: anywhere; cursor: pointer; touch-action: manipulation; }
+.app-shell .workout-tiles[data-days] .workout-tile { min-height: 84px; padding: 10px; font-size: 15px; }
+.app-shell .workout-tile[aria-pressed="true"] { border-color: var(--brand); outline: 1px solid var(--brand); background: color-mix(in srgb, var(--brand) 8%, var(--surface)); }
+.app-shell .workout-tile:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
+.app-shell .workout-tile:disabled { color: var(--ink-3); cursor: default; }
+.workout-tile__sign { display: flex; align-items: end; width: 100%; height: 30px; margin-bottom: 6px; }
+.workout-tile__sign .workout-sign { --sign-width: 100%; height: 28px; }
+.workout-tile__sign:has(> .workout-sign) { border-bottom: 1px solid var(--line-2); }
+.workout-tile__amount { color: var(--ink-2); font: 600 15px/1.35 var(--sans); font-variant-numeric: tabular-nums; }
+.workout-tile__needs { display: inline-flex; align-items: center; gap: 4px; color: var(--ink-2); font: 500 14px/1.35 var(--sans); }
+.workout-tile__check { position: absolute; top: 8px; right: 8px; color: var(--brand); }
+.app-shell .workout-tiles__more { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; border: 0; background: none; color: var(--brand); font: 700 15px/1.4 var(--sans); cursor: pointer; }
+
+/* A whole plan as one row of signs. */
+.plan-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(28px, 1fr)); gap: 10px 4px; }
+.plan-strip[data-row] { gap: 0 3px; }
+.plan-strip > span { display: grid; grid-template-rows: 26px auto; justify-items: center; align-items: end; grid-auto-flow: row; min-width: 0; }
+.plan-strip > span:has(.workout-sign + .workout-sign) { grid-template-rows: 26px 26px auto; }
+.plan-strip > span[data-rest]::before { content: ""; width: 100%; height: 2px; background: var(--line-2); }
+.plan-strip .workout-sign { --sign-width: 100%; height: 24px; border-bottom: 2px solid var(--line-2); }
+.plan-strip small { color: var(--ink-2); font: 600 14px/1.6 var(--sans); font-variant-numeric: tabular-nums; }
+
+/* Two plans side by side in time. */
+.app-shell .plan-candidate > header { display: flex; align-items: baseline; gap: 8px; }
+.app-shell .plan-candidate > header .plan-choice__badge { margin: 0; }
+.app-shell .plan-candidate { display: grid; gap: 14px; padding: 18px 0; border-bottom: 1px solid var(--line); }
+.app-shell .plan-candidate > * { margin: 0; }
+.app-shell .plan-candidate .plan-easy-times { margin: 0; }
+.app-shell .plan-candidate .plan-easy-times dl > div { padding: 0; border: 0; justify-content: space-between; }
+.app-shell .plan-candidate .plan-easy-times dt { display: flex; gap: 8px; flex: 0 1 auto; font: 500 16px/1.5 var(--sans); }
+.app-shell .plan-candidate .plan-easy-times dt span { color: var(--ink-2); font: inherit; }
+.app-shell .plan-candidate .plan-easy-times dd { font: 700 16px/1.5 var(--sans); }
+.app-shell .plan-candidate-comparison { margin: 0; padding: 0 0 4px; border: 0; }
+.app-shell .plan-candidate-comparison__intro { margin: 0; color: var(--ink); font: 600 16px/1.5 var(--sans); word-break: keep-all; }
+
+/* The recorded plan and the answer after it. */
+.app-shell .planned-workout-context__picture { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 10px; min-height: 44px; margin: 0; color: var(--ink-2); font: 500 16px/1.4 var(--sans); word-break: keep-all; }
+.planned-workout-context__picture strong { color: var(--ink); font-weight: 700; }
+.planned-workout-context__picture small { font: inherit; }
+.planned-workout-context__picture .workout-sign { --sign-width: 48px; height: 24px; border-bottom: 2px solid var(--line-2); }
+.app-shell .saved-plan-feedback { display: grid; gap: 4px; margin-block: 4px 12px; }
+.app-shell .saved-plan-feedback .brief-effort { margin-bottom: 8px; }
+.app-shell .saved-plan-feedback strong { color: var(--ink); font: 700 18px/1.45 var(--sans); word-break: keep-all; }
+.app-shell .saved-plan-feedback p { margin: 0; color: var(--ink-2); font: 500 16px/1.5 var(--sans); word-break: keep-all; }
+.app-shell .plan-candidate-list { border-top-color: var(--line); }
+
+/* A saved record in the month: as high as it felt. */
+.app-shell .month-calendar .calendar-training-mark__amount { font: 700 14px/1.3 var(--sans); font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+.app-shell .execution-review .workout-board { margin-block: 4px 12px; }
+.app-shell .execution-review .brief-effort, .app-shell .journal-entry-card .brief-effort { margin-block: 12px; }
+.app-shell .month-calendar[data-presentation="journal-archive"] .calendar-training-mark[data-sign] .workout-sign { --sign-width: 14px; width: 14px; height: 26px; justify-self: center; }
+.app-shell .month-calendar[data-presentation="journal-archive"] .calendar-training-mark[data-sign] { border: 0; background: none; justify-items: center; }
+
+/* Answers told apart by a picture. */
+.plan-choice__sign { display: inline-flex; flex: 0 0 52px; align-items: center; justify-content: center; gap: 2px; color: var(--brand); }
+.plan-choice__sign .workout-sign { --sign-width: 48px; height: 28px; border-bottom: 1px solid var(--line-2); }
+.plan-choice__sign svg[data-warn] { color: var(--warn); }
+.app-shell .plan-choice:has(> .plan-choice__sign) { justify-content: flex-start; }
+.app-shell .plan-choice:has(> .plan-choice__sign) > svg { margin-inline-start: auto; }
+.training-term .workout-board { margin-block: 12px 4px; }
+.plan-choice__sign .workout-sign { display: inline-flex; gap: 0; }
+
+/* A board is as tall as what it says. Stretching an easy day to a hard day's height left a hole in the middle of it. */
+.app-shell .plan-day-deck[data-prescription-calendar-view="list"] .plan-schedule-preview[data-display-mode="swipe"] { align-items: start; overflow-y: hidden; }
+/* The list is as tall as the day that is open, so a rest day leaves no hole below it. */
+.app-shell .plan-day-deck[data-prescription-calendar-view="list"] .plan-schedule-preview[data-display-mode="swipe"] > li:not([data-active-card]) { height: 1px; }
+.plan-load:empty { display: none; }
+:is(.app-shell, .plan-day-reader) .coach-brief__stop { display: flex; align-items: flex-start; gap: 8px; margin: 0; font: 500 15px/1.5 var(--sans); word-break: keep-all; }
+.coach-brief__stop > svg { flex: none; margin-top: 3px; color: var(--warn); }
+.plan-schedule-preview > li > header:has(> span:only-of-type:empty):has(> em:empty) { display: none; }
+.method-pictures { display: grid; gap: 12px; margin-block: 16px; }

@@ -1,0 +1,135 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { decideSafetyGate } from "@impl/safety-gate/gate"
+import { evaluateD9ColloquialLayer } from "@impl/d9/evaluator"
+import { mapD9ResultToRveSignal } from "@impl/rve/signal"
+import { saveSelectedPlanCandidate } from "../screens/plan-beta/plan-selection"
+import { initializeCanonicalJournalFixture } from "../test/canonical-journal-fixture"
+import { setActiveLocalAccount } from "./account/local-journal-ownership"
+import { isoShift } from "./dates"
+import { generateGoalTrainingProgram, validateGoalTrainingProgram } from "./goal-training-program"
+import { generatePlanFromDraft, selectPlanForActivation } from "./plan-beta-flow"
+import { parsePlanBetaState, planBetaStateV3Schema, type PlanBetaIntake, type PlanBetaStateV3 } from "./plan-beta-schema"
+import { savePlanBetaState } from "./plan-beta-store"
+import { spreadTrainingDays } from "./plan-training-days"
+
+// Plans saved before 2026-12-25 put the second hard day on the last date.
+const saved = vi.hoisted(() => ({ before: false }))
+vi.mock("@impl/plan-generator/quality-days", async original => {
+  const actual = await original<typeof import("@impl/plan-generator/quality-days")>()
+  return { ...actual, plannedQualityDays: (...args: Parameters<typeof actual.plannedQualityDays>) => saved.before
+    ? actual.previousQualityDays(args[0], args[1], args[2]) : actual.plannedQualityDays(...args) }
+})
+
+beforeEach(async () => {
+  localStorage.clear(); sessionStorage.clear(); setActiveLocalAccount(null); saved.before = false
+  await initializeCanonicalJournalFixture()
+  vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(new Date("2027-01-04T03:00:00Z"))
+})
+afterEach(() => { vi.useRealTimers(); setActiveLocalAccount(null) })
+
+type Frame = 7 | 9 | 9.5 | 10
+type Days = readonly number[]
+function intake(startDate: string, frame: Frame, days: Days, more: Partial<PlanBetaIntake> = {}): PlanBetaIntake {
+  const every = days.length === Math.ceil(frame)
+  return { startDate, eventGroup: "TEN_K", eventDistanceM: 10000, competitionDivision: "OPEN", experienceBand: "DEVELOPING",
+    availableDayCount: every ? "EVERY_DAY" : days.length as 3 | 4 | 5 | 6, requestedFrameLength: frame,
+    trainingFocus: "LT_INTENT", secondSessionMode: "SINGLE_SESSION_ONLY", trainingTimePreference: "MORNING",
+    selectedDetailedTemplateRef: null,
+    personalSchedule: { startDate, days: days.map(day => ({ date: isoShift(startDate, day - 1), slot: "AM" as const })) }, ...more }
+}
+
+async function next(input: PlanBetaIntake, predecessor?: PlanBetaStateV3) {
+  vi.setSystemTime(new Date(input.startDate + "T03:00:00Z"))
+  const plan = generatePlanFromDraft(input, "NO_KNOWN_RISK", undefined, undefined, undefined, predecessor)
+  if (plan.kind !== "generated") throw Error(JSON.stringify(plan))
+  const result = await saveSelectedPlanCandidate({ candidateId: plan.generated.candidates[0].candidateId, startDate: input.startDate! },
+    plan.generated, plan.gate, plan.intake, plan.athleteEvidence, () => true, predecessor, plan.cycleDraft)
+  if (result.kind !== "saved") throw Error(result.code)
+  return planBetaStateV3Schema.parse(result.state)
+}
+const mains = (state: PlanBetaStateV3) => state.activePlan.sessions.filter(s => s.role === "QUALITY").map(s => s.day)
+const dates = (state: PlanBetaStateV3) => mains(state).map(day => isoShift(state.intake.startDate!, day - 1))
+const gaps = (all: readonly string[]) => all.slice(1).map((date, i) => (Date.parse(date) - Date.parse(all[i]!)) / 86400000)
+const every = (frame: Frame) => spreadTrainingDays("EVERY_DAY", frame)
+
+describe("hard days across consecutive plans", () => {
+  it.each([7, 9, 9.5, 10] as const)("keeps at least three days for someone free every day over three %s-day plans", async frame => {
+    const all: string[] = []
+    let state: PlanBetaStateV3 | undefined, start = "2027-01-04"
+    for (let cycle = 0; cycle < 3; cycle++) {
+      state = await next(intake(start, frame, every(frame)), state)
+      all.push(...dates(state))
+      start = isoShift(start, Math.ceil(frame))
+    }
+    expect(all).toHaveLength(6)
+    expect(Math.min(...gaps(all))).toBeGreaterThanOrEqual(3)
+  })
+
+  it("starts the first hard day later when the last plan ended with one", async () => {
+    const first = await next(intake("2027-01-04", 7, [1, 3, 5, 7]))
+    expect(mains(first)).toEqual([3, 7])
+    const second = await next(intake("2027-01-11", 7, every(7)), first)
+    expect(mains(second)).toEqual([3, 6])
+    expect(gaps([...dates(first), ...dates(second)])).toEqual([4, 3, 3])
+    // The plan after that returns to its usual dates.
+    expect(mains(await next(intake("2027-01-18", 7, every(7)), second))).toEqual([2, 6])
+  })
+
+  it("does not wait for a hard day the athlete skipped", async () => {
+    const first = await next(intake("2027-01-04", 7, [1, 3, 5, 7]))
+    const skipped = planBetaStateV3Schema.parse({ ...first,
+      progress: [{ sessionDay: 7, sessionSlot: "AM", state: "SKIPPED" }] })
+    expect(savePlanBetaState(skipped).ok).toBe(true)
+    expect(mains(await next(intake("2027-01-11", 7, every(7)), skipped))).toEqual([2, 6])
+  })
+
+  it("leaves three days after a plan saved with the previous dates", async () => {
+    saved.before = true
+    const old = await next(intake("2027-01-04", 10, every(10)))
+    expect(mains(old)).toEqual([2, 10])
+    saved.before = false
+    expect(parsePlanBetaState(JSON.parse(JSON.stringify(old)))).not.toBeNull()
+    const following = await next(intake("2027-01-14", 10, every(10)), old)
+    expect(mains(following)).toEqual([3, 8])
+    expect(gaps([...dates(old), ...dates(following)])).toEqual([8, 3, 5])
+  })
+
+  it.each(["MORNING", "EVENING"] as const)("still opens a first-only plan saved with the previous dates (%s)", async trainingTimePreference => {
+    saved.before = true
+    const { personalSchedule: _none, ...plain } = intake("2027-01-04", 9, every(9), { trainingTimePreference, firstQualityOnly: true })
+    const draft = generatePlanFromDraft(plain, "NO_KNOWN_RISK")
+    if (draft.kind !== "generated") throw Error(JSON.stringify(draft))
+    const old = selectPlanForActivation(draft.generated.candidates[0].candidateId, draft.generated, draft.gate, draft.intake, draft.athleteEvidence)
+    saved.before = false
+    if (old.kind !== "selected") throw Error(old.code)
+    expect(parsePlanBetaState(JSON.parse(JSON.stringify(old.state)))).not.toBeNull()
+    // Neither layout allows a hard day that was moved by hand.
+    const moved = JSON.parse(JSON.stringify(old.state)) as PlanBetaStateV3
+    const quality = moved.activePlan.sessions.find(s => s.role === "QUALITY")!
+    Object.assign(quality, { day: 4 })
+    expect(parsePlanBetaState(moved)).toBeNull()
+  })
+
+  it.each([6, "EVERY_DAY"] as const)("still opens a goal program saved with the previous dates (%s)", availableDayCount => {
+    const safetyGate = decideSafetyGate(mapD9ResultToRveSignal(evaluateD9ColloquialLayer("통증은 없고 몸 상태는 평소와 같아요")))
+    const make = () => {
+      const result = generateGoalTrainingProgram({ goalMinutes: 45, dateChoice: { kind: "START", startDate: "2027-01-04" },
+        today: "2027-01-04", generatedAt: "2027-01-04T00:00:00.000Z", experienceBand: "DEVELOPING", availableDayCount,
+        trainingTimePreference: "MORNING", longerDurationConfirmed: true, safetyGate })
+      if (result.kind !== "ready") throw Error(JSON.stringify(result))
+      return JSON.parse(JSON.stringify(result.program)) as typeof result.program
+    }
+    const hard = (program: ReturnType<typeof make>) => program.days.filter(d => d.session.role === "QUALITY").map(d => d.date)
+    saved.before = true
+    const old = make()
+    saved.before = false
+    const current = make()
+    expect(Math.min(...gaps(hard(old)))).toBeLessThan(3)
+    expect(Math.min(...gaps(hard(current)))).toBeGreaterThanOrEqual(3)
+    expect(hard(current)).toHaveLength(hard(old).length)
+    expect(validateGoalTrainingProgram(old)).toEqual({ kind: "valid", program: old })
+    expect(validateGoalTrainingProgram(current)).toEqual({ kind: "valid", program: current })
+    const mixed = { ...current, frames: [old.frames[0], ...current.frames.slice(1)] }
+    expect(validateGoalTrainingProgram(mixed).kind).toBe("invalid")
+  })
+})

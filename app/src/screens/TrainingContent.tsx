@@ -14,8 +14,6 @@ import type { TrainingMethodCompatibilityStatus } from "../domain/training-metho
 import { InfoDisclosure } from "../components/InfoDisclosure"
 import { ContextualIllustration } from "../components/ContextualIllustration"
 import { AppHeading } from "../components/AppHeading"
-import { VisualTrainingGuide } from "../components/VisualTrainingGuide"
-import { trainingVisualForArticle } from "../domain/training-visual-content"
 import { CategoryCard } from "../components/CategoryCard"
 import { TrainingLexicon } from "./TrainingLexicon"
 import { useTaskFlowBack } from "../hooks/useTaskFlowBack"
@@ -23,6 +21,8 @@ import { localJournalScopeGeneration } from "../domain/account/local-journal-own
 import { useNavigationReturnFrame } from "../hooks/useNavigationReturnFrame"
 import { captureReaderPosition, restoreReaderPosition, type ReaderPosition } from "../navigation/readerPosition"
 import { requestBrowserBackLayer } from "../navigation/browserNavigation"
+
+const MethodPictures = React.lazy(() => import("./training/MethodPictures"))
 
 const SOURCE_STATE_LABEL: Record<TrainingContentSourceState, string> = {
   DIRECT_SOURCE_REOPENED: "원문 확인 자료",
@@ -80,7 +80,6 @@ export function TrainingContent({ onBack, backOwner = "screen" }: {
 
   if (selected !== null) {
     const article = trainingContentById(selected)
-    const visualGuide = trainingVisualForArticle(article.id)
     const isSaved = saved.includes(selected)
     const compatibility = deriveTrainingMethodCompatibility({
       article,
@@ -95,6 +94,7 @@ export function TrainingContent({ onBack, backOwner = "screen" }: {
           <span className="training-content-article__category">{article.category}</span>
           <AppHeading variant="screen" accent tabIndex={-1}>{article.title}</AppHeading>
           <p className="training-content-article__lead">{article.summary}</p>
+          {article.id === "CRUISE_INTERVALS" && <React.Suspense fallback={null}><MethodPictures methods={["TEMPO", "CRUISE"]} /></React.Suspense>}
           <button
             className="training-content-article__save"
             type="button"
@@ -113,7 +113,6 @@ export function TrainingContent({ onBack, backOwner = "screen" }: {
             <AppHeading as="h2" variant="section">무엇을 훈련하나요?</AppHeading>
             <p>{article.whatItTrains}</p>
           </section>
-          {visualGuide && <VisualTrainingGuide guide={visualGuide} />}
           <section className="training-content-article__compatibility" aria-labelledby="training-method-compatibility-title">
             <div className="training-content-article__compatibility-head">
               <Scale aria-hidden="true" size={18} />
@@ -123,7 +122,7 @@ export function TrainingContent({ onBack, backOwner = "screen" }: {
               </div>
               <strong data-status={compatibility.status}>{COMPATIBILITY_LABEL[compatibility.status]}</strong>
             </div>
-            <InfoDisclosure title="어떤 점이 맞고, 어떤 점을 확인해야 하나요?">
+            <InfoDisclosure title="맞는 점과 확인할 점">
             {compatibility.supports.length > 0 && (
               <CompatibilityGroup title="맞는 조건" items={compatibility.supports} />
             )}

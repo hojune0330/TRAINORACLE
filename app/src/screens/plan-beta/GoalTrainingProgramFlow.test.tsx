@@ -291,8 +291,8 @@ describe("GoalTrainingProgramFlow", () => {
     await user.click(screen.getByRole("button", { name: "이 조건으로 다시 보기" }))
     expect(screen.getByRole("alert")).toBeVisible()
     await user.click(screen.getByRole("button", { name: "변경 취소" }))
-    expect(screen.getByText("훈련일 기본값")).toBeVisible()
     expect(screen.getByRole("button", { name: "훈련 횟수 바꾸기" })).toHaveFocus()
+    expect(screen.getByText(/^3일은 훈련일 기본값이에요/u)).toBeInTheDocument()
     await user.click(screen.getByRole("button", { name: "훈련 횟수 바꾸기" }))
     expect(screen.getByRole("radio", { name: "3일" })).toBeChecked()
     expect(mocks.createPreview).toHaveBeenCalledTimes(2)
@@ -344,8 +344,9 @@ describe("GoalTrainingProgramFlow", () => {
       trainingTimePreference: "VARIES",
       goalPaceConfirmed: false,
     }))
-    expect(screen.getByText("미리보기 · 아직 시작하지 않았어요")).toBeVisible()
-    expect(screen.getByText("훈련일 기본값")).toBeVisible()
+    expect(screen.getByText("시작 전 미리보기")).toBeVisible()
+    await user.click(screen.getByText("계획을 만든 기준"))
+    expect(screen.getByText(/^3일은 훈련일 기본값이에요/u)).toBeVisible()
     expect(mocks.generate).not.toHaveBeenCalled()
     expect(mocks.save).not.toHaveBeenCalled()
     expect(mocks.apply).not.toHaveBeenCalled()
@@ -360,8 +361,9 @@ describe("GoalTrainingProgramFlow", () => {
     await user.click(screen.getByRole("button", { name: "다음" }))
     await user.click(screen.getByRole("button", { name: "달리기를 막 시작했어요" }))
     await user.click(screen.getByRole("button", { name: /시간 기준으로 훈련/u }))
-    expect(screen.getByText(/대회 날짜 · 2026-11-15/u)).toHaveTextContent("대회 전 훈련량은 자동으로 줄이지 않아요.")
-    expect(screen.getByText(/대회 날짜 · 2026-11-15/u)).toBeVisible()
+    const deadline = screen.getByText(/^대회 11\/15 /u)
+    expect(deadline).toHaveTextContent("대회 전 훈련량은 자동으로 줄이지 않아요.")
+    expect(deadline).toBeVisible()
     expect(mocks.save).not.toHaveBeenCalled()
   })
 
@@ -451,7 +453,7 @@ describe("GoalTrainingProgramFlow", () => {
     await user.click(screen.getByRole("button", { name: "통증·몸 이상이 있거나 잘 모르겠어요" }))
 
     expect(screen.getByRole("alert")).toHaveTextContent("몸 상태 확인 필요")
-    expect(screen.getByText("미리보기 · 아직 시작하지 않았어요")).toBeVisible()
+    expect(screen.getByText("시작 전 미리보기")).toBeVisible()
     expect(mocks.generate).not.toHaveBeenCalled()
     expect(mocks.save).not.toHaveBeenCalled()
     expect(mocks.apply).not.toHaveBeenCalled()
@@ -492,12 +494,12 @@ describe("GoalTrainingProgramFlow", () => {
     await user.click(screen.getByRole("button", { name: "목표·날짜 바꾸기" }))
 
     expect(screen.getByLabelText("시작일")).toHaveValue("2026-10-18")
-    expect(screen.getByText("10km 45분 목표 · 한 달 · 9.5일 × 3")).toBeVisible()
+    expect(screen.getByText("10km 45분 목표, 한 달 훈련표")).toBeVisible()
     await user.click(screen.getByRole("button", { name: "목표 다시 선택" }))
     await user.click(screen.getByRole("button", { name: "40분 목표" }))
 
     expect(screen.getByLabelText("시작일")).toHaveValue("2026-10-18")
-    expect(screen.getByText("10km 40분 목표 · 한 달 · 9.5일 × 3")).toBeVisible()
+    expect(screen.getByText("10km 40분 목표, 한 달 훈련표")).toBeVisible()
     await user.click(screen.getByRole("button", { name: "변경 취소" }))
     expect(screen.getByRole("heading", { name: "10km 45분 목표" })).toBeVisible()
     expect(mocks.createPreview).toHaveBeenCalledTimes(1)
@@ -511,12 +513,12 @@ describe("GoalTrainingProgramFlow", () => {
     expect(screen.getByRole("heading", { name: "달리기 경험은 어느 정도인가요?" })).toBeVisible()
     await user.click(screen.getByRole("button", { name: /빠른 훈련과 쉬운 훈련/u }))
     expect(screen.getByRole("heading", { name: "어떤 방식으로 훈련할까요?" })).toHaveFocus()
-    expect(screen.getByRole("button", { name: /목표 속도로 연습/u })).toHaveTextContent("1km에 4분 30초 · 속도가 적힌 구간에서만 따라요")
+    expect(screen.getByRole("button", { name: /목표 속도로 연습/u })).toHaveTextContent("1km에 4분 30초")
     expect(mocks.createPreview).not.toHaveBeenCalled()
     await user.click(screen.getByRole("button", { name: /목표 속도로 연습/u }))
 
     expect(mocks.createPreview).toHaveBeenCalledWith(expect.objectContaining({ goalPaceConfirmed: true }))
-    expect(screen.getByText("목표 속도 · 1km 4분 30초")).toBeVisible()
+    expect(screen.getByText("목표 속도 1km 4분 30초")).toBeInTheDocument()
     await user.click(screen.getByRole("button", { name: "계획 시작하기" }))
     await user.click(screen.getByRole("button", { name: "통증 없고 평소와 같아요 · 확인하고 계획 시작" }))
 
@@ -646,7 +648,7 @@ describe("GoalTrainingProgramFlow", () => {
     await user.click(screen.getByRole("button", { name: "계획 시작하기" }))
     await user.click(screen.getByRole("button", { name: "통증 없고 평소와 같아요 · 확인하고 계획 시작" }))
     expect(await screen.findByRole("status")).toHaveTextContent("동기화 대기 중")
-    expect(screen.getByText("미리보기 · 아직 시작하지 않았어요")).toBeVisible()
+    expect(screen.getByText("시작 전 미리보기")).toBeVisible()
     expect(screen.getByRole("button", { name: "통증 없고 평소와 같아요 · 확인하고 계획 시작" })).toBeDisabled()
     expect(mocks.apply).not.toHaveBeenCalled()
   })
@@ -755,7 +757,7 @@ describe("GoalTrainingProgramFlow", () => {
     currentDocument = makeStoredDocument(programFor(latestPreview))
     mocks.storageStatus.mockReturnValue("READY")
     act(() => mocks.subscribe.mock.calls.at(-1)?.[0]())
-    expect(screen.getByText("10km 40분 목표 · 한 달 · 9.5일 × 3")).toBeVisible()
+    expect(screen.getByText("10km 40분 목표, 한 달 훈련표")).toBeVisible()
     expect(mocks.save).not.toHaveBeenCalled()
   })
 
@@ -785,7 +787,7 @@ describe("GoalTrainingProgramFlow", () => {
     expect(mocks.createPreview).toHaveBeenLastCalledWith(expect.objectContaining({
       dateChoice: { kind: "START", startDate: "2026-10-12" }, goalMinutes: 45, goalPaceConfirmed: true,
     }))
-    expect(screen.getByText("미리보기 · 아직 시작하지 않았어요")).toBeVisible()
+    expect(screen.getByText("시작 전 미리보기")).toBeVisible()
     expect(mocks.save).not.toHaveBeenCalled()
   })
 
@@ -824,7 +826,7 @@ describe("GoalTrainingProgramFlow", () => {
     await user.click(screen.getByRole("button", { name: "두 훈련표 확인" }))
     await user.click(screen.getByRole("button", { name: "계정 훈련표 사용" }))
     expect(await screen.findByRole("heading", { name: "10km 45분 목표" })).toBeVisible()
-    expect(screen.queryByText("미리보기 · 아직 시작하지 않았어요")).not.toBeInTheDocument()
+    expect(screen.queryByText("시작 전 미리보기")).not.toBeInTheDocument()
     expect(screen.getByText("계정에서 확인한 훈련표")).toBeVisible()
     expect(mocks.apply).not.toHaveBeenCalled()
     expect(mocks.save).not.toHaveBeenCalled()

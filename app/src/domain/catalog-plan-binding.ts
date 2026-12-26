@@ -3,7 +3,7 @@ import { isVerifiedPlanCandidate } from "@impl/plan-generator/adaptation"
 import { isInitialCandidatePair } from "@impl/plan-generator/support-only-candidate-pair"
 import { bindCatalogSession } from "@impl/prescription/catalog-session-binding"
 import { copyWorkoutCalculationInputs, type WorkoutCalculationInputs } from "@impl/prescription/all-workout-calculator"
-import type { PlanGenerationSuccess } from "@impl/plan-generator/types"
+import type { PlanGenerationSuccess, PlanSession } from "@impl/plan-generator/types"
 
 // Only retain transitions for successor previews, including multi-session pace edits.
 type Edit = { fingerprint: string; parent?: PlanGenerationSuccess; replay?: (base: PlanGenerationSuccess) => PlanGenerationSuccess | null }
@@ -64,6 +64,31 @@ export function replaceCandidateCatalogWorkout(generated: PlanGenerationSuccess,
     if (!replacement) return null
     return { ...candidate, sessions: candidate.sessions.map((s, i) => i === index ? replacement : s) }
   })
+  const params = copyWorkoutCalculationInputs(inputs)
+  return rebindEdit(generated, address, candidates,
+    base => replaceCandidateCatalogWorkout(base, address, id, params, acceptLongerDuration, scope))
+}
+
+/** Give one easy day the run its own plan already uses on another easy day. The two
+ * plans use different runs, so a single workout id cannot restore both. */
+export function restoreCandidateEasyRun(generated: PlanGenerationSuccess, address: { day: number; slot: "AM" | "PM" },
+  isOrdinary: (session: PlanSession) => boolean): PlanGenerationSuccess | null {
+  const candidates = generated.candidates.map(candidate => {
+    const index = candidate.sessions.findIndex(s => s.day === address.day && s.slot === address.slot && s.role === "EASY")
+    if (index < 0) return null
+    for (const other of candidate.sessions) {
+      const binding = other.prescription.kind === "RPE_TIME_RANGE" ? other.prescription.catalogWorkout : undefined
+      if (other === candidate.sessions[index] || other.role !== "EASY" || !binding || !isOrdinary(other)) continue
+      const replacement = bindCatalogSession(candidate.sessions[index]!, binding.catalogId, binding.inputs)
+      if (replacement) return { ...candidate, sessions: candidate.sessions.map((s, i) => i === index ? replacement : s) }
+    }
+    return null
+  })
+  return rebindEdit(generated, address, candidates, base => restoreCandidateEasyRun(base, address, isOrdinary))
+}
+
+function rebindEdit(generated: PlanGenerationSuccess, address: { day: number; slot: "AM" | "PM" },
+  candidates: readonly (PlanGenerationSuccess["candidates"][number] | null)[], again: NonNullable<Edit["replay"]>): PlanGenerationSuccess | null {
   const first = candidates[0], second = candidates[1]
   if (!first || !second || candidates.length !== 2) return null
   const pair = rebindCandidatePairIdentity([first, second])
@@ -72,13 +97,11 @@ export function replaceCandidateCatalogWorkout(generated: PlanGenerationSuccess,
   const preview = previews.get(generated)
   if (preview && preview.fingerprint === fingerprint(generated)) {
     const position = { day: address.day, slot: address.slot }
-    const params = copyWorkoutCalculationInputs(inputs)
     const slotIdentity = (plan: PlanGenerationSuccess) => canonicalJsonFingerprint("cycle-edit-slot", plan.candidates.map(c =>
       [c.kind, c.sessions.find(s => s.day === position.day && s.slot === position.slot)]))
     const before = slotIdentity(generated)
     previews.set(next, { fingerprint: fingerprint(next), parent: generated,
-      replay: base => before === slotIdentity(base)
-        ? replaceCandidateCatalogWorkout(base, position, id, params, acceptLongerDuration, scope) : null })
+      replay: base => before === slotIdentity(base) ? again(base) : null })
   }
   return next
 }

@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test"
+import { openMemo } from "./active-plan-flow"
 import { completeQuickPlan, openPlanChanges } from "./plan-flow"
 
 for (const width of [320, 375]) {
@@ -11,7 +12,7 @@ for (const width of [320, 375]) {
     await completeQuickPlan(page, { event: "800m" })
     await openPlanChanges(page)
     const start = page.getByRole("button", { name: "이 일정으로 시작", exact: true })
-    const overview = page.getByRole("region", { name: "선택한 계획 요약", exact: true })
+    const overview = page.getByRole("region", { name: "이번 훈련", exact: true })
     const calendar = page.getByRole("region", { name: "이번 일정", exact: true })
     expect(await overview.evaluate(element => Boolean(element.compareDocumentPosition(document.querySelector(".instant-plan__start-action")!) & Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true)
     expect((await start.boundingBox())!.y).toBeLessThan((await calendar.boundingBox())!.y)
@@ -42,6 +43,7 @@ for (const width of [320, 375]) {
     await page.keyboard.press("Enter")
     await expect(page.getByRole("dialog")).toBeVisible()
     const instructions = page.getByRole("dialog").getByRole("article", { name: "훈련 메모 미리보기" })
+    await openMemo(page.getByRole("dialog"))
     await expect(instructions).toContainText("분")
     await expect(instructions).toContainText("힘든 정도")
     await expect(instructions).not.toContainText("min")

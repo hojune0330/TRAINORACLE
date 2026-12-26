@@ -31,6 +31,9 @@ it("keeps time choices compact and reveals the real schedule on request", () => 
   expect(props.onToggleSchedule).toHaveBeenCalledOnce()
   view.rerender(<CandidateSection {...props} expanded />)
   expect(flow).toBeVisible()
+  // One short row per day, rest days too, and no role codes.
+  expect(flow.querySelectorAll("li")).toHaveLength(days)
+  expect(flow.textContent).not.toMatch(/BASE|OFF|MAIN|RPE/u)
   expect(screen.getByRole("button", { name: "계획안 A 일정 접기" })).toHaveAttribute("aria-expanded", "true")
 })
 

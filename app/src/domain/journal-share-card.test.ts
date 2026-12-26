@@ -19,6 +19,11 @@ describe("journal share projection", () => {
     expect(journalShareCard({ ...entry, date: "2026-02-30" })).toBeNull()
     expect(journalShareCard({ ...entry, distanceKm: "0", durationMin: "0", avgPace: "" })?.metrics[0]?.value).toBe("0 km")
   })
+  it("rounds the long decimals a watch hands over instead of dropping the distance", () => {
+    expect(journalShareCard({ ...entry, distanceKm: "5.904421" })?.metrics[0]?.value).toBe("5.9 km")
+    expect(journalShareCard({ ...entry, distanceKm: "21.0975" })?.metrics[0]?.value).toBe("21.1 km")
+    expect(journalShareCard({ ...entry, distanceKm: "5.904" })?.metrics[0]?.value).toBe("5.904 km")
+  })
   it("retains the example label in export and does not derive pace from two values", () => {
     const card = journalShareCard({ ...entry, avgPace: "" })!
     expect(card.metrics).toHaveLength(2)

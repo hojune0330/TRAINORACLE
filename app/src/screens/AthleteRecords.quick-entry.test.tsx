@@ -1,4 +1,4 @@
-import { cleanup, render, screen, fireEvent } from "@testing-library/react"
+import { cleanup, render, screen, fireEvent, within } from "@testing-library/react"
 import { afterEach, beforeEach, expect, it, vi } from "vitest"
 import { AthleteRecords } from "./AthleteRecords"
 import { loadAthleteRecords } from "../domain/athlete-records"
@@ -8,8 +8,8 @@ afterEach(() => { cleanup(); vi.restoreAllMocks() })
 
 it("highest-record entry defaults to PB and stores exact decimal seconds with no invented date", async () => {
   render(<AthleteRecords onBack={() => undefined} initialPurpose="PERSONAL_BEST" />)
-  expect(screen.getByRole("combobox", { name: "기록 역할" })).toHaveValue("PERSONAL_BEST")
-  fireEvent.change(screen.getByRole("combobox", { name: "종목 거리" }), { target: { value: "800" } })
+  expect(within(screen.getByRole("group", { name: "기록 역할" })).getByRole("button", { name: "개인 최고", pressed: true })).toBeVisible()
+  fireEvent.click(within(screen.getByRole("group", { name: "종목 거리" })).getByRole("button", { name: "800m" }))
   fireEvent.click(screen.getByRole("button", { name: "시간 입력" }))
   fireEvent.change(screen.getByLabelText("기록 분"), { target: { value: "2" } })
   fireEvent.change(screen.getByLabelText("기록 초"), { target: { value: "1.5" } })
@@ -20,8 +20,8 @@ it("highest-record entry defaults to PB and stores exact decimal seconds with no
   expect(screen.getByLabelText("기록 분")).toHaveValue("2")
   expect(screen.getByLabelText("기록 초")).toHaveValue("1.5")
   fireEvent.click(screen.getByRole("button", { name: "이전" }))
-  expect(screen.getByRole("combobox", { name: "종목 거리" })).toHaveValue("800")
-  expect(screen.getByRole("combobox", { name: "기록 역할" })).toHaveValue("PERSONAL_BEST")
+  expect(within(screen.getByRole("group", { name: "종목 거리" })).getByRole("button", { name: "800m", pressed: true })).toBeVisible()
+  expect(within(screen.getByRole("group", { name: "기록 역할" })).getByRole("button", { name: "개인 최고", pressed: true })).toBeVisible()
   fireEvent.click(screen.getByRole("button", { name: "시간 입력" }))
   expect(screen.getByLabelText("기록 분")).toHaveValue("2")
   expect(screen.getByLabelText("기록 초")).toHaveValue("1.5")
@@ -65,7 +65,7 @@ it("clears a saved custom-distance draft so returning does not ask to discard a 
   fireEvent.click(screen.getByRole("button", { name: "시간 입력" }))
   expect(screen.getByLabelText("기록 분")).toHaveAttribute("placeholder", "예: 20")
   fireEvent.click(screen.getByRole("button", { name: "이전" }))
-  fireEvent.change(screen.getByRole("combobox", { name: "종목 거리" }), { target: { value: "CUSTOM" } })
+  fireEvent.click(within(screen.getByRole("group", { name: "종목 거리" })).getByRole("button", { name: "직접 입력" }))
   fireEvent.change(screen.getByLabelText("직접 입력 거리 (m)"), { target: { value: "400" } })
   fireEvent.click(screen.getByRole("button", { name: "시간 입력" }))
   fireEvent.change(screen.getByLabelText("기록 초"), { target: { value: "55" } })

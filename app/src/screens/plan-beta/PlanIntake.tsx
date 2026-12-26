@@ -1,6 +1,8 @@
 import React from "react"
 import { RunProgress } from "../../coach/RunProgress"
-import { ArrowLeft, CalendarDays, ChevronRight, Medal, Pencil } from "lucide-react"
+import { ArrowLeft, CalendarDays, CircleCheck, ChevronRight, Medal, Moon, Pencil, Sun, Sunrise, TriangleAlert } from "lucide-react"
+import { WorkoutSign } from "../../components/WorkoutPicture"
+import { catalogPicture } from "../../domain/workout-shape"
 import {
   EXPERIENCE_BANDS,
   TRAINING_TIME_PREFERENCES,
@@ -17,8 +19,9 @@ import { todayISO } from "../../domain/journal-store"
 import { COMPETITION_DIVISIONS } from "../../domain/plan-beta-schema"
 import type { CompetitionDivision } from "../../domain/plan-beta-schema"
 import type { PlanBetaIntake } from "../../domain/plan-beta-store"
-import { coachMethods, type CoachMethod } from "../../domain/coach-method"
+import { coachMethods, focusExample, type CoachMethod } from "../../domain/coach-method"
 import { MethodMenu } from "./CoachMethodChoice"
+import { ExperienceSign } from "./ExperienceSign"
 import {
   ENERGY_INTENT_LABELS,
   EXPERIENCE_LABELS,
@@ -169,7 +172,8 @@ export function PlanIntake({
       </div>}
       <div className="plan-heading-row">
         <h1 ref={questionRef} tabIndex={-1} id="plan-intake-title">{meta.title}</h1>
-        {meta.helpTerm !== null && <TermHelp term={meta.helpTerm} />}
+        {/* The note below the body question carries the same help, so it is not offered twice. */}
+        {meta.helpTerm !== null && !(step === "safety" && !refining) && <TermHelp term={meta.helpTerm} />}
       </div>
       {showQuickProgress && <div className="plan-intake__quick-progress" aria-live="polite" aria-atomic="true">
         <RunProgress course="intake" current={quickQuestionNumber} />
@@ -239,6 +243,7 @@ export function PlanIntake({
               key={value}
               title={EXPERIENCE_LABELS[value].title}
               detail=""
+              sign={<ExperienceSign band={value} />}
               selected={draft.experienceBand === value}
               onClick={() => onExperience(value)}
             />
@@ -254,6 +259,7 @@ export function PlanIntake({
               key={value}
               title={ENERGY_INTENT_LABELS[value].title}
               detail={ENERGY_INTENT_LABELS[value].detail}
+              sign={<FocusSign focus={value} draft={draft} />}
               selected={draft.trainingFocus === value}
               recommended={value === RECOMMENDED_ANSWERS.trainingFocus}
               onClick={() => { onMethod?.(); onFocus(value) }}
@@ -329,6 +335,7 @@ export function PlanIntake({
               key={preference}
               title={trainingTimeLabel(preference).title}
               detail={trainingTimeLabel(preference).detail}
+              sign={TIME_SIGNS[preference]}
               selected={draft.trainingTimePreference === preference}
               recommended={preference === RECOMMENDED_ANSWERS.trainingTimePreference}
               onClick={() => onTrainingTime(preference)}
@@ -340,6 +347,7 @@ export function PlanIntake({
             <Choice
               title="하루 한 번 운동"
               detail="하루에 운동 하나"
+              sign={<Sun size={22} />}
               selected={draft.secondSessionMode === "SINGLE_SESSION_ONLY"}
               recommended
               onClick={() => onSecondSession("SINGLE_SESSION_ONLY")}
@@ -347,6 +355,7 @@ export function PlanIntake({
             <Choice
               title="하루 두 번 운동할게요"
               detail="오전·오후 두 칸. 힘든 훈련은 하나만"
+              sign={<><Sun size={20} /><Moon size={20} /></>}
               selected={draft.secondSessionMode === "RECOVERY_PM_ALLOWED"}
               onClick={() => onSecondSession("RECOVERY_PM_ALLOWED")}
             />
@@ -366,12 +375,14 @@ export function PlanIntake({
             <Choice
               title="통증은 없고 몸 상태는 평소와 같아요"
               detail=""
+              sign={<CircleCheck size={24} />}
               selected={false}
               onClick={() => onSafety("NO_KNOWN_RISK")}
             />
             <Choice
               title="통증·부상·몸 이상이 있거나 잘 모르겠어요"
               detail=""
+              sign={<TriangleAlert size={24} data-warn />}
               selected={false}
               onClick={() => onSafety("REVIEW_REQUIRED")}
             />
@@ -429,6 +440,17 @@ export function PlanIntake({
       )}
     </section>
   )
+}
+
+const TIME_SIGNS = { MORNING: <Sunrise size={22} />, EVENING: <Moon size={22} />, VARIES: <><Sunrise size={20} /><Moon size={20} /></> } as const satisfies Record<TrainingTimePreference, React.ReactNode>
+
+/** What a kind of training looks like, from one reviewed workout. Not the dose of this plan. */
+function FocusSign({ focus, draft: { eventDistanceM, experienceBand } }: { readonly focus: PlannedEnergyIntent; readonly draft: IntakeDraft }) {
+  const shape = React.useMemo(() => {
+    const workout = focusExample(focus, { ...(eventDistanceM !== undefined && { eventDistanceM }), ...(experienceBand !== undefined && { experienceBand }) })
+    return workout && catalogPicture(workout)?.shape
+  }, [focus, eventDistanceM, experienceBand])
+  return shape ? <WorkoutSign shape={shape} /> : null
 }
 
 /** 훈련 종류: "골고루(MIX)"를 맨 앞에. 회복만은 맨 뒤. 값은 그대로. */

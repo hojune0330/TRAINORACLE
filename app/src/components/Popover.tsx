@@ -40,6 +40,8 @@ export function usePopover(): {
     }
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
+        // Inside a dialog the same key would close the dialog as well.
+        e.preventDefault()
         setOpen(false)
         wrapRef.current?.querySelector<HTMLButtonElement>("button")?.focus({ preventScroll: true })
       }

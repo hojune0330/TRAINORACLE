@@ -23,8 +23,7 @@ async function confirmedPersonalPlan() {
   await user.click(screen.getByRole("button", { name: /빠른 훈련과 쉬운 훈련을 나눠 꾸준히 해왔어요/u }))
   await user.click(screen.getByRole("button", { name: /^매일/u }))
   await user.click(screen.getByRole("button", { name: /통증은 없고 몸 상태는 평소와 같아요/u }))
-  await user.click(screen.getByRole("button", { name: "기준 기록 확인하기" }))
-  await user.click(screen.getByRole("button", { name: "이 기록으로 개인 페이스 적용" }))
+  await user.click(screen.getByRole("button", { name: "이 기록이 맞아요" }))
   expect(screen.getByRole("button", { name: "이 일정으로 시작" })).toBeEnabled()
   return user
 }
@@ -54,6 +53,7 @@ describe("personal plan refinement without a dead end", () => {
       await user.click(workout.getByRole("button", { name: /^경험 바꾸기/u }))
       await user.click(screen.getByRole("button", { name: answer }))
       expect(screen.getByRole("button", { name: "이 일정으로 시작" })).toBeEnabled()
+      expect(screen.queryByRole("button", { name: "이 기록이 맞아요" })).toBeNull()
       expect(screen.queryByRole("button", { name: "기준 기록 확인하기" })).toBeNull()
       await user.click(screen.getByRole("button", { name: "이 일정으로 시작" }))
       const stored = loadPlanBetaState()

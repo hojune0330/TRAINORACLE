@@ -24,12 +24,15 @@ export function PlanRefinePanel({
   /** 상세 훈련표를 고를 수 있는 조합인지(고를 수 없는 조합에서는 줄을 숨겨 글자 피로를 줄인다). */
   detailedTemplateAvailable,
   purpose,
+  summary,
 }: {
   readonly intake: PlanBetaIntake
   readonly targetRaceDate?: string
   readonly onRefine: (step: IntakeStep) => void
   readonly detailedTemplateAvailable: boolean
   readonly purpose?: "schedule" | "workout"
+  /** What the settings are now, when they come from a plan already in use rather than from the defaults. */
+  readonly summary?: string
 }) {
   const changed = new Set(customizedFromDefaults(intake))
   const primary: readonly RefineRow[] = [
@@ -106,7 +109,7 @@ export function PlanRefinePanel({
         <SlidersHorizontal size={16} aria-hidden="true" />
         <span>
           계획 다듬기
-          <small>{changed.size === 0 ? "지금은 기본 설정이에요" : `${changed.size}개 바꿨어요`}</small>
+          <small>{summary ?? (changed.size === 0 ? "지금은 기본 설정이에요" : `${changed.size}개 바꿨어요`)}</small>
         </span>
         <ChevronRight className="plan-refine__chevron" size={16} aria-hidden="true" />
       </summary>

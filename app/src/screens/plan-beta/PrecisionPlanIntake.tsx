@@ -14,6 +14,7 @@ import { trainingTimeLabel } from "./plan-intake-meta"
 import { PlanIntake } from "./PlanIntake"
 import type { CoachMethod } from "../../domain/coach-method"
 import { PersonalScheduleEditor } from "./PersonalScheduleEditor"
+import { resolveDetailedPlanTemplateOptions } from "./plan-template-options"
 import type { IntakeStep } from "./PlanIntake"
 import { QUICK_INTAKE_DEFAULTS } from "./plan-intake-navigation"
 import {
@@ -36,10 +37,6 @@ const CHAPTERS: readonly { readonly id: ChapterId; readonly title: string; reado
   { id: "schedule", title: "훈련 일정", description: "훈련일과 달력 길이, 운동 시간대를 정해요.", questions: ["start-date", "frame-length", "days", "training-time", "two-a-day"] },
   { id: "workout", title: "훈련 구성", description: "훈련 목적과 상세 페이스 안내를 골라요.", questions: ["focus", "template"] },
 ]
-
-const OPTIONAL_QUESTIONS = new Set<PrecisionQuestion>([
-  "race-date", "start-date", "frame-length", "training-time", "two-a-day", "focus", "template",
-])
 
 const QUESTION_FIELDS: Partial<Record<PrecisionQuestion, PrecisionPlanField>> = {
   experience: "experienceBand", "frame-length": "requestedFrameLength",
@@ -137,11 +134,14 @@ export function PrecisionPlanIntake(props: PrecisionPlanIntakeProps) {
     const chapter = chapters.find(item => item.questions.includes(question))
     if (chapter) setScreen({ kind: "question", chapter: chapter.id, question })
   }
-  const nextInChapter = (chapter: ChapterId, question: PrecisionQuestion) => {
+  // A question with a single possible answer is not asked. It stays in the summary.
+  const onlyAnswer = (question: PrecisionQuestion, answers: Partial<PlanBetaIntake>) =>
+    question === "template" && resolveDetailedPlanTemplateOptions(answers).length === 0
+  const nextInChapter = (chapter: ChapterId, question: PrecisionQuestion, answers = draft) => {
     const chapterIndex = chapters.findIndex(item => item.id === chapter)
     const questions = chapters[chapterIndex]?.questions ?? []
     const index = questions.indexOf(question)
-    const next = questions[index + 1]
+    const next = questions.slice(index + 1).find(item => !onlyAnswer(item, answers))
     if (next !== undefined) {
       setScreen({ kind: "question", chapter, question: next })
       return
@@ -192,25 +192,8 @@ export function PrecisionPlanIntake(props: PrecisionPlanIntakeProps) {
     props.onDraftChange(nextDraft, nextOrigins)
   }
 
-  const skipQuestion = (chapter: ChapterId, question: PrecisionQuestion) => {
-    const field = QUESTION_FIELDS[question]
-    if (question === "race-date") {
-      update("targetRaceDate", "", "DEFAULT")
-    } else if (question === "start-date") {
-      update("startDate", today, "DEFAULT")
-    } else if (question === "focus") {
-      props.onMethod?.()
-      props.onDraftChange({ ...draft, trainingFocus: QUICK_INTAKE_DEFAULTS.trainingFocus, selectedDetailedTemplateRef: null },
-        { ...origins, trainingFocus: "DEFAULT", selectedDetailedTemplateRef: "DEFAULT" })
-    } else if (field !== undefined) {
-      const defaults: Partial<PlanBetaIntake> = {
-        competitionDivision: "NOT_PROVIDED", requestedFrameLength: QUICK_INTAKE_DEFAULTS.requestedFrameLength,
-        trainingTimePreference: QUICK_INTAKE_DEFAULTS.trainingTimePreference, secondSessionMode: QUICK_INTAKE_DEFAULTS.secondSessionMode,
-        trainingFocus: QUICK_INTAKE_DEFAULTS.trainingFocus, selectedDetailedTemplateRef: null,
-      }
-      const value = defaults[field as keyof PlanBetaIntake]
-      if (value !== undefined) update(field as keyof PlanBetaIntake, value as never, "DEFAULT")
-    }
+  const startToday = (chapter: ChapterId, question: PrecisionQuestion) => {
+    update("startDate", today, "DEFAULT")
     nextInChapter(chapter, question)
   }
 
@@ -223,8 +206,12 @@ export function PrecisionPlanIntake(props: PrecisionPlanIntakeProps) {
       nextDraft.selectedDetailedTemplateRef = null
       nextOrigins.selectedDetailedTemplateRef = "DEFAULT"
     }
+    if (question === "focus" && nextDraft.selectedDetailedTemplateRef === undefined && onlyAnswer("template", nextDraft)) {
+      nextDraft.selectedDetailedTemplateRef = null
+      nextOrigins.selectedDetailedTemplateRef = "DEFAULT"
+    }
     props.onDraftChange(nextDraft, nextOrigins)
-    if (screen.kind === "question") nextInChapter(screen.chapter, question)
+    if (screen.kind === "question") nextInChapter(screen.chapter, question, nextDraft)
   }
 
   const keepCurrentAndContinue = (chapter: ChapterId, question: PrecisionQuestion) => nextInChapter(chapter, question)
@@ -239,7 +226,7 @@ export function PrecisionPlanIntake(props: PrecisionPlanIntakeProps) {
           <AppHeading as="h1" variant="screen" id="precision-intake-title">기록·일정 직접 설정</AppHeading>
           <SlidersHorizontal aria-hidden="true" size={19} />
         </div>
-        <p>필요한 카드만 열어 한 장씩 고르세요. 건너뛴 항목은 기본 설정으로 둘 수 있어요.</p>
+        <p>바꿀 것만 고르세요. 안 고른 항목은 기본 설정으로 해요.</p>
       </header>
       <section className="precision-intake__entry" aria-label="목표와 기록 입력">
         <div><strong>목표 종목·기록</strong><span>{draft.eventDistanceM === undefined ? "종목을 먼저 선택해 주세요" : `${draft.eventDistanceM}m 목표`}</span></div>
@@ -273,7 +260,7 @@ export function PrecisionPlanIntake(props: PrecisionPlanIntakeProps) {
         <ArrowLeft aria-hidden="true" size={17} />설정 목차
       </button>
       <AppHeading as="h1" variant="screen" id="precision-review-title">계획 기준 확인</AppHeading>
-      <p className="precision-intake__review-note">이 항목을 확인한 다음 몸 상태를 확인해요. 아직 계획은 만들거나 저장하지 않았어요.</p>
+      <p className="precision-intake__review-note">아직 계획은 만들거나 저장하지 않았어요.</p>
       {!validStartDate && <p role="alert" className="precision-intake__error">시작 날짜를 오늘 또는 이후로 확인해 주세요.</p>}
       {!validSchedule && <p role="alert" className="precision-intake__error">직접 고른 일정과 시작 날짜, 기간을 다시 확인해 주세요.</p>}
       {!validRaceDate && <p role="alert" className="precision-intake__error">대회 날짜를 오늘보다 뒤의 실제 날짜로 확인해 주세요.</p>}
@@ -281,7 +268,7 @@ export function PrecisionPlanIntake(props: PrecisionPlanIntakeProps) {
         onJump={jumpToField} />
       <div className="precision-intake__footer">
         <button type="button" className="app-choice-control" disabled={disabled} onClick={props.onCancel}>취소</button>
-        <button type="button" className="app-choice-control app-choice-control--primary" disabled={disabled
+        <button type="button" className="instant-plan__button" disabled={disabled
           || draft.eventDistanceM === undefined || draft.experienceBand === undefined || draft.availableDayCount === undefined
           || !validStartDate || !validRaceDate || !validSchedule}
           onClick={() => props.onComplete(draft, origins)}>
@@ -359,9 +346,9 @@ export function PrecisionPlanIntake(props: PrecisionPlanIntakeProps) {
     return <section className="precision-intake" aria-labelledby="precision-question-title">
       <button className="plan-back" type="button" disabled={disabled} onClick={() => setScreen({ kind: "chapters" })}><ArrowLeft aria-hidden="true" size={17} />설정 목차</button>
       <nav className="precision-intake__jumpbar" aria-label="직접 설정 목차 이동">
-        {CHAPTERS.map((item, index) => <button key={item.id} type="button" className="plan-text-action"
+        {CHAPTERS.map(item => <button key={item.id} type="button" className="plan-text-action"
           aria-current={item.id === chapter ? "step" : undefined} disabled={disabled} onClick={() => jumpToChapter(item.id)}>
-          {item.title} {index + 1}/{CHAPTERS.length}
+          {item.title}
         </button>)}
         <button type="button" className="plan-text-action" disabled={disabled} onClick={() => setScreen({ kind: "review" })}>선택한 조건</button>
       </nav>
@@ -381,7 +368,7 @@ export function PrecisionPlanIntake(props: PrecisionPlanIntakeProps) {
           자동 배치로 전환
         </button>
         <div className="precision-intake__footer">
-          <button type="button" className="app-choice-control app-choice-control--primary" disabled={disabled || !valid || !validSchedule}
+          <button type="button" className="instant-plan__button" disabled={disabled || !valid || !validSchedule}
             onClick={() => nextInChapter(chapter, question)}>이 일정으로 계속</button>
         </div>
       </> : <>
@@ -394,8 +381,8 @@ export function PrecisionPlanIntake(props: PrecisionPlanIntakeProps) {
       </label>
       {!valid && <p role="alert" className="precision-intake__error">오늘 또는 이후의 실제 날짜를 골라주세요.</p>}
       <div className="precision-intake__footer">
-        <button type="button" className="app-choice-control" disabled={disabled} onClick={() => skipQuestion(chapter, question)}>오늘부터 · 기본값</button>
-        <button type="button" className="app-choice-control app-choice-control--primary" disabled={disabled || !valid}
+        <button type="button" className="app-choice-control" disabled={disabled} onClick={() => startToday(chapter, question)}>오늘부터 · 기본값</button>
+        <button type="button" className="instant-plan__button" disabled={disabled || !valid}
           onClick={() => keepCurrentAndContinue(chapter, question)}>이 날짜로 계속</button>
       </div>
       {editSchedule}
@@ -403,18 +390,14 @@ export function PrecisionPlanIntake(props: PrecisionPlanIntakeProps) {
     </section>
   }
 
-  const isOptional = OPTIONAL_QUESTIONS.has(question)
-  const chapterQuestions = chapters.find(item => item.id === chapter)?.questions ?? []
-  const chapterPosition = chapterQuestions.indexOf(question) + 1
   return <section className="precision-intake" aria-labelledby="plan-intake-title">
     <div className="precision-intake__question-nav">
       <button className="plan-back" type="button" disabled={disabled} onClick={() => setScreen({ kind: "chapters" })}><ArrowLeft aria-hidden="true" size={17} />설정 목차</button>
-      <span>이번 단계 질문 {chapterPosition}/{chapterQuestions.length}</span>
     </div>
     <nav className="precision-intake__jumpbar" aria-label="직접 설정 목차 이동">
-      {CHAPTERS.map((item, index) => <button key={item.id} type="button" className="plan-text-action"
+      {CHAPTERS.map(item => <button key={item.id} type="button" className="plan-text-action"
         aria-current={item.id === chapter ? "step" : undefined} disabled={disabled} onClick={() => jumpToChapter(item.id)}>
-        {item.title} {index + 1}/{CHAPTERS.length}
+        {item.title}
       </button>)}
       <button type="button" className="plan-text-action" disabled={disabled} onClick={() => setScreen({ kind: "review" })}>선택한 조건</button>
     </nav>
@@ -453,13 +436,10 @@ export function PrecisionPlanIntake(props: PrecisionPlanIntakeProps) {
       onSafety={() => undefined}
       onContinue={() => undefined}
     />
-    {question !== "race-date" && <div className="precision-intake__question-actions">
-      {isOptional && <button type="button" className="plan-text-action" disabled={disabled} onClick={() => skipQuestion(chapter, question)}>
-        {skipLabel(question)}으로 건너뛰기
-      </button>}
-      {canKeep && <button type="button" className="app-choice-control" disabled={disabled} onClick={() => keepCurrentAndContinue(chapter, question)}>
+    {question !== "race-date" && canKeep && <div className="precision-intake__question-actions">
+      <button type="button" className="app-choice-control" disabled={disabled} onClick={() => keepCurrentAndContinue(chapter, question)}>
         현재 값 유지하고 계속
-      </button>}
+      </button>
     </div>}
     {question === "experience" && !canKeep && <p className="precision-intake__required">경험은 계획을 만들기 전에 선택해 주세요.</p>}
     {question === "days" && !canKeep && <p className="precision-intake__required">훈련할 날은 계획을 만들기 전에 선택해 주세요.</p>}
@@ -498,6 +478,8 @@ export function PrecisionPlanSummary({ draft, instantEntry, origins, startDate, 
   ]
   return <div className="precision-intake__summary" aria-label="계획 설정과 출처">
     {rows.map(row => {
+      // The read-only summary lists what was chosen. Defaults are reviewed before making the plan.
+      if (!onJump && row.field && origins[row.field] === "DEFAULT") return null
       const present = row.field === "startDate" ? Boolean(startDate)
         : row.field === "targetRaceDate" ? Boolean(targetRaceDate)
           : row.field !== undefined && draft[row.field as keyof PlanBetaIntake] !== undefined
@@ -506,9 +488,8 @@ export function PrecisionPlanSummary({ draft, instantEntry, origins, startDate, 
       const origin = row.field ? origins[row.field] ?? inferredOrigin : undefined
       return <div className="precision-intake__summary-row" key={row.label}>
       <span>{row.label}</span>
-      <strong>{row.value}</strong>
-      <small>{row.field ? precisionOriginLabel(origin) : "기존 입력"}</small>
-      {onJump && row.field && <button type="button" className="plan-text-action" aria-label={`${row.label} 설정으로 이동`} onClick={() => onJump(row.field)}><Pencil aria-hidden="true" size={14} />수정</button>}
+      <p><strong>{row.value}</strong> <small>{row.field ? precisionOriginLabel(origin) : "기존 입력"}</small></p>
+      {onJump && row.field && <button type="button" className="plan-text-action" aria-label={`${row.label} 설정으로 이동`} onClick={() => onJump(row.field)}><Pencil aria-hidden="true" size={16} /></button>}
     </div>})}
   </div>
 }
@@ -527,19 +508,6 @@ function defaultLabel(field: keyof typeof QUICK_INTAKE_DEFAULTS): string {
     case "secondSessionMode": return "하루 한 번"
     case "trainingFocus": return ENERGY_INTENT_LABELS[QUICK_INTAKE_DEFAULTS.trainingFocus].title.split(" · ")[0] ?? ""
     case "selectedDetailedTemplateRef": return "시간·힘든 정도"
-    default: return "기본 설정"
-  }
-}
-
-function skipLabel(question: PrecisionQuestion): string {
-  switch (question) {
-    case "race-date": return "날짜 없이 계속"
-    case "start-date": return "오늘부터 · 기본값"
-    case "frame-length": return `${QUICK_INTAKE_DEFAULTS.requestedFrameLength}일 기본값`
-    case "training-time": return `${trainingTimeLabel(QUICK_INTAKE_DEFAULTS.trainingTimePreference).title} 기본값`
-    case "two-a-day": return "하루 한 번 · 기본값"
-    case "focus": return `${ENERGY_INTENT_LABELS[QUICK_INTAKE_DEFAULTS.trainingFocus].title.split(" · ")[0]} 기본값`
-    case "template": return "시간·힘든 정도 · 기본값"
     default: return "기본 설정"
   }
 }

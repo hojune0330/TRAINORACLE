@@ -126,7 +126,7 @@ describe("home hub destinations and information", () => {
     } } } satisfies TrainingHomeViewModel
     render(<TrainingHome model={model} onOpenNextTraining={openNext} onOpenPlan={openPlan} />)
     const next = screen.getByRole("article", { name: "오늘 훈련" })
-    expect(next).toHaveTextContent(/오후.*주요.*템포 훈련/s)
+    expect(next).toHaveTextContent(/오후.*템포 훈련/s)
     // Legacy quality instructions stay explicit; the redundant footer is removed.
     expect(next).toHaveTextContent(/전체 25–40분\s*힘든 정도 5–6\/10/)
     expect(next).not.toHaveTextContent("오후 훈련도 있어요")

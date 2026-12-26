@@ -5,7 +5,8 @@
 }
 .plan-candidates .plan-result-header:has(> .plan-back:last-child) .plan-heading-row {
   min-width: 0;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  gap: 4px;
 }
 .plan-candidates .plan-result-header:has(> .plan-back:last-child) h1 {
   font-size: var(--fs-app-section-title);
@@ -17,58 +18,28 @@
 .plan-candidates[data-brief="true"] .instant-plan--recommendation > .instant-plan__decision {
   margin-top: var(--space-2);
 }
-.plan-candidates[data-brief="true"] .plan-cycle-summary {
-  margin-block: 0 var(--space-2);
-}
-.plan-candidates[data-brief="true"] .plan-cycle-summary summary {
-  color: var(--brand);
-  font-size: var(--fs-body-sm);
-  min-height: var(--app-touch-min);
-  line-height: 1.45;
+.plan-candidates .plan-cycle-summary {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--ink-2);
+  font: 500 16px/1.5 var(--sans);
   word-break: keep-all;
 }
-.plan-candidates .instant-plan .coach-brief {
-  display: grid;
-  gap: var(--space-1);
-  margin-top: var(--space-1);
-  min-width: 0;
-}
-.coach-brief__time {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1) var(--space-3);
-  color: var(--ink-2);
-  font-size: var(--fs-body-sm);
-  font-variant-numeric: tabular-nums;
-}
-.coach-brief__work {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-}
-.coach-brief__work > div {
-  min-width: 0;
-  display: grid;
-  gap: var(--space-1);
-}
-.coach-brief__work img {
-  flex: none;
-  width: min(21%, 4.5rem);
-  height: auto;
-  object-fit: contain;
-}
-.plan-candidates .coach-brief h3 {
-  font-size: var(--fs-app-title);
-  line-height: 1.35;
-  color: var(--ink);
-  font-weight: 750;
-}
-.coach-brief h3 strong {
-  color: var(--brand);
-  display: inline-block;
-  margin-inline-start: .25em;
-}
+.plan-candidates .plan-cycle-summary p { margin: 0; color: inherit; font: inherit; }
+.plan-candidates .plan-cycle-summary > [role="status"] { color: var(--ink); font-weight: 700; }
+.plan-candidates .plan-cycle-summary strong { color: var(--ink); }
+.plan-cycle-summary__change { margin: 0; }
+.plan-cycle-summary__change > div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; }
+.plan-cycle-summary__change dd { margin: 0; }
+.plan-cycle-summary__change dd:last-child { color: var(--ink); font-weight: 700; }
+.coach-brief { display: grid; min-width: 0; margin-top: var(--space-1); }
+.coach-brief__detail { display: grid; gap: 20px; padding-block: 4px 12px; }
+.app-shell .coach-brief__detail dl:not(.plan-cycle-summary__change) { display: grid; gap: 10px; margin: 0; padding-top: 16px; border-top: 1px solid var(--line); }
+.coach-brief__detail dl:not(.plan-cycle-summary__change) > div { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 8px; }
+.app-shell .coach-brief__detail dt { color: var(--ink-2); font: 500 16px/1.5 var(--sans); }
+.app-shell .coach-brief__detail dd { margin: 0; color: var(--ink); font: 600 16px/1.5 var(--sans); word-break: keep-all; overflow-wrap: anywhere; }
+.app-shell .coach-brief__stop { margin: 0; color: var(--ink-2); font: 500 15px/1.5 var(--sans); word-break: keep-all; }
 .coach-brief > details {
   min-width: 0;
 }
@@ -97,47 +68,17 @@
 }
 .coach-disclosure > summary svg { flex: none; }
 .plan-candidates .plan-result-options > summary { color: var(--ink-2); }
-.coach-brief > details > p {
-  margin-block: var(--space-2);
-  color: var(--ink-2);
-  font-size: var(--fs-body-sm);
-}
 .coach-method {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
 }
-.coach-method__select {
-  position: relative;
-  min-width: 0;
-  max-width: 100%;
-  color: var(--brand);
-}
-.coach-method .coach-method__select select,
-.plan-choice-list .coach-method__select select {
-  appearance: none;
-  max-width: 100%;
-  font: inherit;
-  color: inherit;
-  font-size: var(--fs-body-sm);
-  font-weight: 650;
-  min-height: var(--app-touch-min);
-  background: transparent;
-  border: 1px solid var(--line);
-  border-radius: var(--r-action);
-  padding-inline: .85rem 2.25rem;
-  cursor: pointer;
-}
-.coach-method__select select:disabled {
-  color: var(--ink-3);
-}
-.coach-method__select svg {
-  position: absolute;
-  inset: 50% .7rem auto auto;
-  transform: translateY(-50%);
-  pointer-events: none;
-}
+.coach-method__menu { flex: 1 1 100%; min-width: 0; }
+.coach-method__menu > .workout-tiles { padding-block: 4px 16px; }
+.coach-method__menu .workout-tiles__label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.catalog-detail { min-width: 0; }
+.catalog-detail > * { min-width: 0; margin: 0; }
 .plan-candidates[data-brief="true"] .instant-plan__decision .instant-plan__secondary {
   font-size: var(--fs-body-sm);
   min-height: var(--app-touch-min);
@@ -195,4 +136,7 @@
   background: var(--brand);
   border-radius: var(--r-action);
   cursor: pointer;
+}
+@media screen and (max-width: 359px) {
+  .plan-candidates .plan-result-header:has(> .plan-back:last-child) h1 { font-size: 17px; letter-spacing: -.03em; white-space: nowrap; }
 }

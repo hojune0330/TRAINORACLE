@@ -41,7 +41,7 @@ async function savedEntry() {
   return loaded
 }
 function expand() {
-  const details = screen.getByText("계획한 훈련과 비교하기").closest("details")!
+  const details = screen.getByText("계획과 비교").closest("details")!
   act(() => { details.open = true; fireEvent(details, new Event("toggle")) })
   return details
 }

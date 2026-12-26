@@ -22,7 +22,7 @@ it("names storage without advertising an unavailable account destination", () =>
   fireEvent.click(screen.getByRole("button", { name: "기록 보관" }))
   expect(screen.getByRole("heading", { name: "기록 보관", level: 1 })).toBeVisible()
   expect(screen.queryByRole("button", { name: "계정 저장 상태 확인" })).toBeNull()
-  expect(screen.getByRole("region", { name: "앱 보관 안내" })).toBeVisible()
+  expect(screen.getByRole("region", { name: "앱" })).toBeVisible()
 })
 
 it("replays the app introduction and returns to its exact opener and reader scroll", async () => {

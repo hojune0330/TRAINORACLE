@@ -21,7 +21,11 @@ afterEach(() => {
 const startDate = "2099-04-29"
 const button = (name: string | RegExp) => screen.getByRole("button", { name })
 const click = (name: string | RegExp) => fireEvent.click(button(name))
-const change = (name: string | RegExp, value: string) => fireEvent.change(screen.getByLabelText(name), { target: { value } })
+const change = (name: string | RegExp, value: string) => {
+  const field = screen.getByLabelText(name)
+  if (field.getAttribute("role") === "group") fireEvent.click(field.querySelector(`[data-value="${value}"]`)!)
+  else fireEvent.change(field, { target: { value } })
+}
 const apply = "이 일정으로 정하기"
 const slot = "선택한 날에 함께 적용 시간대"
 const cap = "선택한 날에 함께 적용 하루 최대(분)"
@@ -43,7 +47,7 @@ function setup(draft: PrecisionPlanIntakeProps["draft"] = {}) {
       onOpenNotationReader={vi.fn()} onComplete={onComplete} onCancel={vi.fn()} />
   }
   render(<Flow />)
-  click(/훈련 일정 2/)
+  click(/^훈련 일정$/)
   return { onDraftChange, onStartDateChange, onComplete }
 }
 
@@ -52,7 +56,7 @@ it("passes only explicitly chosen dates, slots and limits through the precision 
   click("날짜와 시간 직접 고르기")
   change("시작 날짜", "2099-04-30")
   change("기간", "7")
-  expect(screen.queryAllByRole("button", { pressed: true })).toHaveLength(0)
+  expect(within(screen.getByRole("group", { name: "운동할 날" })).queryAllByRole("button", { pressed: true })).toHaveLength(0)
   click(/5월 6일 /)
   click(/4월 30일 /)
   click(/5월 2일 /)
@@ -129,7 +133,7 @@ it("separates app days from external dates and reports missing slots and invalid
   fireEvent.click(choices[1]!)
   fireEvent.click(choices[3]!)
   const chooser = screen.getByLabelText(external)
-  expect(within(chooser).getByRole("option", { name: /4월 30일/ })).toBeDisabled()
+  expect(within(chooser).getByRole("button", { name: "2099-04-30 외부 훈련 추가" })).toBeDisabled()
   change(external, "2099-05-05")
   change(external, startDate)
   expect(screen.getByRole("alert")).toHaveTextContent("팀 훈련일은 비워 뒀어요. 운동할 날을 하루 더 골라 주세요.")
@@ -140,7 +144,7 @@ it("separates app days from external dates and reports missing slots and invalid
   expect(screen.getByRole("alert")).toHaveTextContent(/4월 30일.*시간대/)
   change(slot, "PM")
   click("날짜별 설정")
-  expect(within(screen.getByLabelText("수정할 날짜")).getAllByRole("option")).toHaveLength(3)
+  expect(within(screen.getByLabelText("수정할 날짜")).getAllByRole("button")).toHaveLength(3)
   change(/4월 30일 .* 시간대/, "BOTH")
   for (const period of ["오전", "오후"]) {
     const field = new RegExp("4월 30일 .* " + period + " 최대")
@@ -186,7 +190,7 @@ it("leaves three app days with seven external dates and requires a morning on th
   click("날짜와 시간 직접 고르기")
   const team = [1, 2, 3, 5, 6, 7, 8].map(i => isoShift(startDate, i))
   for (const date of team) change(external, date)
-  expect(screen.getByLabelText(external)).toBeDisabled()
+  for (const free of within(screen.getByLabelText(external)).getAllByRole("button", { pressed: false })) expect(free).toBeDisabled()
   const choices = dates().filter(day => !day.hasAttribute("disabled"))
   expect(choices).toHaveLength(3)
   for (const day of choices) fireEvent.click(day)
@@ -257,7 +261,7 @@ it.each([7, 9, 9.5, 10] as const)("keeps exact dates and slots in both engine op
   if (frame > 9) {
     change("수정할 날짜", "2099-05-08")
     const last = screen.getByLabelText(/5월 8일 .* 시간대/)
-    expect(within(last).queryByRole("option", { name: "오후" })).toBeNull()
+    expect(within(last).queryByRole("button", { name: "오후" })).toBeNull()
   }
   click(apply)
   click("선택한 조건")
@@ -433,7 +437,7 @@ it.each([false, true])("preserves app and external dates through local start (ch
     expect(button(isoShift(start, 1) + " 선택 해제")).toBeVisible()
     change("시작 날짜", confirmedStart)
     expect(screen.getByLabelText(cap)).toHaveValue("120")
-    expect(screen.getByLabelText(slot)).toHaveValue("PM")
+    expect(within(screen.getByLabelText(slot)).getByRole("button", { pressed: true })).toHaveTextContent("오후")
     click(apply)
     click("선택한 조건")
     click("몸 상태 확인으로")

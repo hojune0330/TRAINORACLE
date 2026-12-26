@@ -638,7 +638,7 @@ it("retains a multi-plan journal original and reads the exact slot after the act
   expect(original.explanation).toEqual(retained[0]!.slots.find(s => s.address.day === slot.day && s.address.slot === slot.slot)!.explanation)
   render(React.createElement(MultiPlanEvidenceContext.Provider, { value: () => retained },
     React.createElement(JournalOriginalPlan, { entry: loaded })))
-  const details = screen.getByText("계획한 훈련과 비교하기").closest("details")!
+  const details = screen.getByText("계획과 비교").closest("details")!
   details.open = true
   fireEvent(details, new Event("toggle"))
   expect(screen.queryByText("저장 당시 기록으로 계산한 참고 시간")).toBeNull()

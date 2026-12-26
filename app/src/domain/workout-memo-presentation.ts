@@ -13,10 +13,6 @@ export const WORKOUT_MEMO_VIEWS = [
   { id: "method", group: "detail", label: "방법", layout: "full" },
   { id: "explained", group: "detail", label: "설명까지", layout: "full" },
 ] as const satisfies readonly { readonly id: WorkoutMemoView; readonly group: WorkoutMemoGroup; readonly label: string; readonly layout: WorkoutMemoLayout }[]
-export const WORKOUT_MEMO_WORDINGS = [
-  { id: "PLAIN", label: "쉬운 말" }, { id: "COACH", label: "훈련 표기" },
-] as const
-
 export type WorkoutMemoPresentation = WorkoutMemo & { readonly layout: WorkoutMemoLayout; readonly view: WorkoutMemoView }
 
 /** Legacy layout inputs remain aliases. Depth never changes the immutable prescription. */

@@ -1,7 +1,7 @@
 import { readerWarnings } from "../domain/workout-memo"
 import type { WorkoutMemoPresentation } from "../domain/workout-memo-presentation"
 import { memoDisplayLines, memoExplanationSources, memoLineEmphasis, memoVisibleBasis } from "../domain/workout-memo-presentation"
-import { ChevronDown } from "lucide-react"
+import { BookOpen, CalendarRange, ChevronDown, ClipboardCheck, Coffee, Flame, ListOrdered, Scale, type LucideIcon } from "lucide-react"
 import type { MemoPaper } from "../domain/workout-memo-export"
 import { companionStampUrl, type CompanionStamp } from "../domain/training-companions"
 import "../styles/training-companions.css"
@@ -42,12 +42,30 @@ export function WorkoutMemoSheet({ memo, paper, stamp = null, hideDate = false, 
   </article>
 }
 
-export function WorkoutMemoExplanationView({ memo }: { readonly memo: WorkoutMemoPresentation }) {
+const SECTION_ICONS: Readonly<Record<string, LucideIcon>> = { "에너지 공급": Flame, "운동 구성": ListOrdered, "회복": Coffee, "기대와 한계": Scale, "확인할 것": ClipboardCheck }
+
+/** `folded`: the purpose is read at once and every other answer opens from its own line. */
+export function WorkoutMemoExplanationView({ memo, folded = false, cycle = [] }: {
+  readonly memo: WorkoutMemoPresentation; readonly folded?: boolean
+  /** What this workout does in the cycle, as one more answer in the folded list. */
+  readonly cycle?: readonly string[]
+}) {
   return <section className="workout-memo-paper__explanation" aria-label="훈련 설명">
-      <p>{memo.explanation.scope}</p>
-      {memo.explanation.sections.map(section => <section key={section.label}><h4>{section.label}</h4><p>{section.text}</p></section>)}
+      {!folded && <p>{memo.explanation.scope}</p>}
+      {memo.explanation.sections.map((section, index) => {
+        if (!folded || index === 0) return <section key={section.label}><h4>{section.label}</h4><p>{section.text}</p></section>
+        const Icon = SECTION_ICONS[section.label] ?? BookOpen
+        return <details key={section.label} className="workout-memo-paper__fold">
+          <summary><Icon size={18} aria-hidden="true" /><h4>{section.label}</h4><ChevronDown size={18} aria-hidden="true" /></summary><p>{section.text}</p>
+        </details>
+      })}
+      {folded && cycle.length > 0 && <details className="workout-memo-paper__fold">
+        <summary><CalendarRange size={18} aria-hidden="true" /><h4>이번 주기에서 맡는 역할</h4><ChevronDown size={18} aria-hidden="true" /></summary>
+        {cycle.map(line => <p key={line}>{line}</p>)}
+      </details>}
       <details><summary>근거와 설명 버전</summary><ul>{memoExplanationSources(memo).map((source, index) => <li key={index}>{source.url
         ? <a href={source.url} target="_blank" rel="noopener noreferrer">{source.title} (새 탭)</a> : source.title}</li>)}</ul>
         <p>설명 버전 {memo.explanation.version}</p></details>
+      {folded && <p className="workout-memo-paper__scope">{memo.explanation.scope}</p>}
     </section>
 }

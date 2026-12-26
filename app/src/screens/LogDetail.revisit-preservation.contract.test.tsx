@@ -62,9 +62,8 @@ describe("past journal preservation before revisit work", () => {
         avgPace: { provenance: "MISSING" }, rpe: { provenance: "MISSING" } } }).ok).toBe(true)
     render(<LogDetail date={DATE} onEditEntry={vi.fn()} />)
     expect(document.querySelector(".journal-entry-metrics")).toBeNull()
-    expect(screen.getByText("이날 기록")).toBeVisible()
+    expect(screen.queryByText("이날 기록")).not.toBeInTheDocument()
     expect(screen.queryByText("오늘의 기록")).not.toBeInTheDocument()
-    expect(screen.getByTestId("journal-day-end")).toHaveTextContent("기록 끝")
     expect(screen.getByText("A synthetic note")).toBeVisible()
     expect(entriesForDate(DATE)[0]).toMatchObject({ distanceKm: "", durationMin: "", rpe: 0 })
   })
@@ -144,6 +143,9 @@ describe("past journal preservation before revisit work", () => {
     // Then
     expect(entriesForDate(DATE)).toEqual([])
     expect(loadTombstones()).toEqual([expect.objectContaining({ id: ENTRY_ID })])
+    // Right after deleting, only the undo is offered.
+    expect(screen.queryByRole("button", { name: "첫 일지 쓰기" })).toBeNull()
+    expect(screen.queryByText(/찾지 못했어요|아직 비어 있어요/)).toBeNull()
 
     // When
     await user.click(screen.getByTestId("delete-undo-button"))
@@ -224,9 +226,9 @@ describe("past journal preservation before revisit work", () => {
     expect(screen.getByRole("button", { name: /훈련 · Evening run.+펼쳐보기/u })).toHaveAttribute("aria-expanded", "false")
     expect(screen.getByRole("button", { name: "모두 펼쳐보기" })).toHaveAttribute("aria-pressed", "false")
 
-    const dayEnd = screen.getByTestId("journal-day-end")
+    const lastEntry = screen.getByRole("button", { name: /훈련 · Evening run.+펼쳐보기/u })
     const manageToggle = screen.getByTestId("journal-manage-toggle")
-    expect(dayEnd.compareDocumentPosition(manageToggle) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(lastEntry.compareDocumentPosition(manageToggle) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
 
     await user.click(screen.getByRole("button", { name: "모두 펼쳐보기" }))
     expect(screen.getByRole("button", { name: /훈련 · Morning run.+접기/u })).toHaveAttribute("aria-expanded", "true")

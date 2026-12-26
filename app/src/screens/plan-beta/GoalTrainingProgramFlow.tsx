@@ -1,6 +1,6 @@
 import React from "react"
 import type { ExperienceBand, PlanSession, TrainingTimePreference } from "@impl/plan-generator/types"
-import { ArrowLeft } from "lucide-react"
+import { ArrowLeft, Gauge, Target } from "lucide-react"
 import { GoalProgramEntry, type GoalProgramPreviewRequest } from "../../components/instant-plan/GoalProgramEntry"
 import { resolveGoalProgramWindow, tenKGoalPaceLabel } from "../../domain/goal-program-calendar"
 import { createGoalTrainingProgramPreview, generateGoalTrainingProgram, projectGoalTrainingProgramFrames, goalTrainingProgramDurationReview,
@@ -18,10 +18,14 @@ import { localJournalScopeGeneration } from "../../domain/account/local-journal-
 import { useTaskFlowBack } from "../../hooks/useTaskFlowBack"
 import { usePlanDraftNavigationGuard } from "./usePlanDraftNavigationGuard"
 import { EXPERIENCE_LABELS, formatTrainingSeconds } from "./labels"
+import { ExperienceSign } from "./ExperienceSign"
 import { GoalProgramPreviewOverview, GoalProgramSession, type ScheduleOrigin } from "./GoalProgramPreviewOverview"
 import { usePlanScheduleView } from "../../hooks/usePlanScheduleView"
 import { rememberCalendarDate, useCalendarPosition } from "../../hooks/useCalendarPosition"
 import { PlanSchedulePreview } from "./PlanSchedulePreview"
+import { PlanStrip, WorkoutBoard, longestSession } from "../../components/WorkoutPicture"
+import { dayLabel } from "./workout-tiles"
+import { isoShift } from "../../domain/dates"
 import { askBeforeDiscard } from "../../domain/discard-question"
 import "./goal-training-program.css"
 
@@ -61,7 +65,6 @@ export function GoalTrainingProgramFlow({ onClose, onOpenActive }: {
   const [scheduleOrigin, setScheduleOrigin] = React.useState<ScheduleOrigin>("DEFAULT")
   const [editSnapshot, setEditSnapshot] = React.useState<{ request: GoalProgramPreviewRequest | undefined; experience: ExperienceBand | undefined; days: 3 | 4 | 5 | 6; time: TrainingTimePreference; basis: boolean; origin: ScheduleOrigin } | null>(null)
   const [draftDate, setDraftDate] = React.useState("")
-  const [stepByDate, setStepByDate] = React.useState<Record<string, number>>({})
   const returnTo = React.useRef<{ field: "schedule" | "basis" | "entry"; scroll: HTMLElement | null; top: number } | null>(null)
   const restorePosition = React.useRef(false)
   const [time, setTime] = React.useState<TrainingTimePreference>("VARIES")
@@ -187,7 +190,6 @@ export function GoalTrainingProgramFlow({ onClose, onOpenActive }: {
     }
     const stillSelected = result.preview.days.some(day => day.date === selectedDate)
     setDraftDate(stillSelected ? selectedDate : result.preview.days.find(day => day.session.role !== "REST")?.date ?? result.preview.window.startDate)
-    setStepByDate({})
     if (editSnapshot) restorePosition.current = true
     setPreview(result.preview); setEditSnapshot(null); setEditingSchedule(false); setLongerDurationConfirmed(false); setStage("result"); setSafetyFor(null); setReviewOnly(false); setError(null)
   }
@@ -353,18 +355,22 @@ export function GoalTrainingProgramFlow({ onClose, onOpenActive }: {
     {error && <p role="alert">{error}</p>}{notice && <p role="status">{notice}</p>}{storageFeedback}{backupTools}
   </section>
 
+  const frequencyChips = <fieldset className="goal-program__frequency"><legend>9.5일마다 훈련할 날</legend>
+    {([3, 4, 5, 6] as const).map(value => <label key={value}><input type="radio" name="goal-training-days" value={value} checked={days === value}
+      onChange={() => { setDays(value); setScheduleOrigin("USER") }} /><span>{value}일</span></label>)}
+  </fieldset>
+  const timeChips = <fieldset className="goal-program__frequency goal-program__time"><legend>주로 훈련할 시간</legend>
+    {([["VARIES", "날마다 달라요"], ["MORNING", "오전"], ["EVENING", "오후나 저녁"]] as const).map(([value, label]) => <label key={value}>
+      <input type="radio" name="goal-training-time" value={value} checked={time === value} onChange={() => setTime(value)} /><span>{label}</span></label>)}
+  </fieldset>
+
   if (stage === "experience" && editingSchedule) return <section className="goal-program">
     <button type="button" className="plan-text-action" disabled={busy} onClick={cancelEdit}><ArrowLeft size={18} aria-hidden="true" />변경 취소</button>
     <h2 tabIndex={-1} ref={heading}>얼마나 자주 달릴까요?</h2>
     <div className="goal-program__edit-fields">
-      <fieldset className="goal-program__frequency"><legend>9.5일마다 훈련할 날</legend>
-        {[3, 4, 5, 6].map(value => <label key={value}><input type="radio" name="goal-training-days" value={value} checked={days === value}
-          onChange={() => { setDays(value as 3 | 4 | 5 | 6); setScheduleOrigin("USER") }} /><span>{value}일</span></label>)}
-      </fieldset>
+      {frequencyChips}
       <p>한 달에 {days * 3}회 훈련해요. 나머지 날은 휴식이에요.</p>
-      <label>주로 훈련할 시간<select value={time} onChange={event => setTime(event.target.value as TrainingTimePreference)}>
-        <option value="VARIES">날마다 달라요</option><option value="MORNING">오전</option><option value="EVENING">오후·저녁</option>
-      </select></label>
+      {timeChips}
       <details className="goal-program__details"><summary>달리기 경험 · {experience ? EXPERIENCE_LABELS[experience].title : "선택 필요"}</summary>
         <div className="app-choice-group goal-program__choices" role="group" aria-label="달리기 경험">
           {EXPERIENCE.map(value => <button type="button" className="app-choice-control" key={value} aria-pressed={experience === value}
@@ -380,15 +386,12 @@ export function GoalTrainingProgramFlow({ onClose, onOpenActive }: {
     <button type="button" className="plan-text-action" onClick={back}><ArrowLeft size={18} aria-hidden="true" />목표·날짜 바꾸기</button>
     <h2 tabIndex={-1} ref={heading}>{editingSchedule ? "얼마나 자주 달릴까요?" : "달리기 경험은 어느 정도인가요?"}</h2>
     <div className="app-choice-group goal-program__choices" role="group" aria-label="달리기 경험">
-      {EXPERIENCE.map(value => <button type="button" className="app-choice-control app-choice-control--answer" key={value}
-        aria-pressed={experience === value} onClick={() => { setExperience(value); if (!editingSchedule) setStage("basis"); setError(null) }}>{EXPERIENCE_LABELS[value].title}</button>)}
+      {EXPERIENCE.map(value => <button type="button" className="app-choice-control app-choice-control--answer goal-program__experience" key={value}
+        aria-pressed={experience === value} onClick={() => { setExperience(value); if (!editingSchedule) setStage("basis"); setError(null) }}><i className="plan-choice__sign" aria-hidden="true"><ExperienceSign band={value} /></i>{EXPERIENCE_LABELS[value].title}</button>)}
     </div>
     <details className="goal-program__details" open={editingSchedule || undefined}><summary>훈련 횟수·시간대 바꾸기</summary>
-      <label>9.5일마다 훈련할 날<select value={days} onChange={event => { setDays(Number(event.target.value) as 3 | 4 | 5 | 6); setScheduleOrigin("USER") }}>
-        {[3, 4, 5, 6].map(value => <option key={value} value={value}>{value}일 · 나머지는 휴식</option>)}</select></label>
-      <label>주로 훈련할 시간<select value={time} onChange={event => setTime(event.target.value as TrainingTimePreference)}>
-        <option value="VARIES">날마다 달라요</option><option value="MORNING">오전</option><option value="EVENING">오후·저녁</option>
-      </select></label>
+      {frequencyChips}
+      {timeChips}
     </details>
     {editingSchedule && <><p>9.5일마다 {days}일씩, 한 달에 {days * 3}회 달리는 설정이에요. 목표 시간과 날짜는 유지해요.</p>
       <button type="button" className="instant-plan__button" disabled={busy || !experience} onClick={() => makePreview()}>이 조건으로 다시 보기</button></>}
@@ -399,15 +402,16 @@ export function GoalTrainingProgramFlow({ onClose, onOpenActive }: {
     <button type="button" className="plan-text-action" disabled={busy} onClick={back}><ArrowLeft size={18} aria-hidden="true" />{editSnapshot ? "변경 취소" : "경험·훈련 횟수 바꾸기"}</button>
     <h2 tabIndex={-1} ref={heading}>어떤 방식으로 훈련할까요?</h2>
     <div className="app-choice-group goal-program__choices" role="group" aria-label="훈련 방식">
-      <button type="button" className="app-choice-control app-choice-control--answer" disabled={busy}
+      <button type="button" className="app-choice-control app-choice-control--answer goal-program__experience" disabled={busy}
         onClick={() => { setGoalPaceConfirmed(true); makePreview(experience, true) }}>
-        <strong>목표 속도로 연습</strong>
-        <span>{request && `1km에 ${tenKGoalPaceLabel(request.goalMinutes).replace("/km", "")}`} · 속도가 적힌 구간에서만 따라요</span>
+        <i className="plan-choice__sign" aria-hidden="true"><Target size={28} /></i>
+        <span className="goal-program__method"><strong>목표 속도로 연습</strong>{" "}
+          {request && <span>1km에 {tenKGoalPaceLabel(request.goalMinutes).replace("/km", "")}</span>}</span>
       </button>
-      <button type="button" className="app-choice-control app-choice-control--answer" disabled={busy}
+      <button type="button" className="app-choice-control app-choice-control--answer goal-program__experience" disabled={busy}
         onClick={() => { setGoalPaceConfirmed(false); makePreview(experience, false) }}>
-        <strong>시간 기준으로 훈련</strong>
-        <span>속도 대신 시간·힘든 정도를 따라요</span>
+        <i className="plan-choice__sign" aria-hidden="true"><Gauge size={28} /></i>
+        <span className="goal-program__method"><strong>시간 기준으로 훈련</strong>{" "}<span>속도 대신 힘든 정도로 맞춰요</span></span>
       </button>
     </div>
     <p className="goal-program__muted">목표 속도는 현재 실력을 계산한 값이 아니에요.</p>
@@ -433,6 +437,8 @@ export function GoalTrainingProgramFlow({ onClose, onOpenActive }: {
     else { sourceDays = []; projectionInvalid = true }
   }
   const sessions: readonly PlanSession[] = sourceDays.map((day, index) => ({ ...day.session, day: index + 1 }))
+  const nextMain = projectionInvalid ? undefined : sessions.map(session => ({ session, date: isoShift(source!.window.startDate, session.day - 1) }))
+    .find(item => item.session.role === "QUALITY" && item.date >= todayISO())
   const activeCycle = stored?.application?.currentCycleIndex
   const canUseActive = read.kind === "loaded" && read.currentCycleStatus === "CURRENT"
   const annotations: Record<string, string> = {}
@@ -455,10 +461,15 @@ export function GoalTrainingProgramFlow({ onClose, onOpenActive }: {
     </> : <>
       {!projectionInvalid && <GoalProgramPreviewOverview source={{ ...source, days: sourceDays }} disabled={busy || safetyFor !== null}
         scheduleOrigin={preview ? scheduleOrigin : "RESTORED_ORIGIN_UNKNOWN"}
-        status={preview ? "미리보기 · 아직 시작하지 않았어요" : storageStatus === "DEVICE" ? "이 기기에 보관된 훈련표" : "계정에서 확인한 훈련표"}
+        status={preview ? "시작 전 미리보기" : storageStatus === "DEVICE" ? "이 기기에 보관된 훈련표" : "계정에서 확인한 훈련표"}
         onEditSchedule={preview ? () => edit("schedule") : undefined} onEditBasis={preview ? () => edit("basis") : undefined} />}
       {projectionInvalid && <p role="alert">수정된 훈련표의 날짜를 확인하지 못했어요. 원본으로 바꿔 표시하지 않았어요. 현재 계획을 확인해 주세요.</p>}
       {reviewOnly && <p role="alert">몸 상태 확인 필요 · 이 훈련표로 훈련을 시작하지 마세요.</p>}
+      {!projectionInvalid && <PlanStrip sessions={sessions} longest={longestSession(sessions)} days={sourceDays.map((_, index) => {
+        const date = isoShift(source.window.startDate, index)
+        return { day: index + 1, name: dayLabel(date), label: String(Number(date.slice(8))) }
+      })} />}
+      {nextMain && <WorkoutBoard session={nextMain.session} heading={3} when={`다음 주요 훈련 ${dayLabel(nextMain.date)}`} />}
       {!projectionInvalid && <PlanSchedulePreview startDate={source.window.startDate} sessions={sessions}
         detailsId={`goal-program-${stored?.program.programId ?? "draft"}`} embedded
         presentation="prescription-calendar" programProjection={{ kind: "THREE_CYCLE_PROGRAM", calendarDayCount: 29 }}
@@ -477,10 +488,8 @@ export function GoalTrainingProgramFlow({ onClose, onOpenActive }: {
           const position = `${day.date}:${session.slot}`
           const progress = !preview && actual && stored?.cycles.find(cycle => cycle.cycle === actual.cycle)?.latestPlan
             ?.progress.find(item => item.sessionDay === actual.session.day && item.sessionSlot === session.slot)?.state
-          return <React.Fragment key={position}><GoalProgramSession session={session} date={day.date} state={preview ? "PREVIEW" : "PLAN"}
-            label={preview && first?.date === day.date ? "첫 훈련" : session.role === "QUALITY" ? "주요 훈련" : "쉬운 훈련"}
-            disabled={busy || safetyFor !== null} stepIndex={stepByDate[position] ?? 0}
-            onStepChange={index => setStepByDate(previous => ({ ...previous, [position]: index }))} />
+          return <React.Fragment key={position}><GoalProgramSession session={session} date={day.date}
+            label={preview && first?.date === day.date ? "첫 훈련" : session.role === "QUALITY" ? "주요 훈련" : "쉬운 훈련"} />
             {progress && <p className="goal-program__start-hint">진행 표시 · {progress === "COMPLETED" ? "완료로 표시했어요. 실제 수행 내용은 훈련 기록에서 확인해요." : progress === "SKIPPED" ? "건너뜀" : progress === "RESTED" ? "휴식" : "몸 상태 확인"}</p>}
           </React.Fragment>
         })}{day.sessions.length === 0 && <p>이 날짜에는 표시할 훈련이 없어요.</p>}</>}
@@ -502,7 +511,6 @@ export function GoalTrainingProgramFlow({ onClose, onOpenActive }: {
         <button type="button" className="instant-plan__button" disabled={busy || !newProgramWritable || !!stored && !replaceConfirmed
           || durationReview?.required && !longerDurationConfirmed}
           onClick={() => setSafetyFor("new")}>{reviewOnly ? "몸 상태 다시 확인" : "계획 시작하기"}</button>
-        <p className="goal-program__start-hint">몸 상태를 확인한 뒤 계획을 보관하고 첫 9.5일을 연결해요. 운동 타이머는 시작하지 않아요.</p>
         {!newProgramWritable && <p className="goal-program__start-hint">{accountStorageLabel ?? "저장 상태를 확인한 뒤 시작할 수 있어요."}</p>}
       </section> : <>
         {canUseActive && <button type="button" className="instant-plan__button" disabled={busy} onClick={onOpenActive}>이번 9.5일 보기·수정</button>}

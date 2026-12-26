@@ -38,13 +38,19 @@
   gap: var(--space-3, 12px);
 }
 
-.goal-program__storage button {
+.goal-program button:not([class]) {
   padding: var(--space-3, 12px);
-  border: 1px solid var(--line);
-  border-radius: var(--r-md);
-  background: var(--paper);
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-action, 12px);
+  background: var(--surface);
   color: var(--ink);
-  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+
+.goal-program button:not([class]):disabled {
+  opacity: .55;
+  cursor: default;
 }
 
 .goal-program__choices button {

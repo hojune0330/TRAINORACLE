@@ -1,5 +1,6 @@
 import React from "react"
 import { cleanup, fireEvent, render, screen } from "@testing-library/react"
+import { chooseTile, chosenTile, tileValues } from "../test/workout-tiles"
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { mkdirSync, writeFileSync } from "node:fs"
 import { resolve } from "node:path"
@@ -513,11 +514,10 @@ describe("named adversarial contract counterexamples", () => {
     vi.spyOn(Math, "random").mockImplementation(random)
     render(React.createElement(CatalogWorkoutPicker, { generated: source.generated, intake: source.intake, records: [], onChange: vi.fn() }))
     fireEvent.click(screen.getByText("다른 훈련으로 바꾸기", { exact: true }))
-    const select = screen.getByRole("combobox", { name: "훈련 구성" }) as HTMLSelectElement
-    const trace = [select.value]
+    const trace = [chosenTile("훈련")!]
     for (let i = 0; i < 10; i++) {
       fireEvent.click(screen.getByRole("button", { name: "같은 목적의 다른 훈련" }))
-      trace.push(select.value)
+      trace.push(chosenTile("훈련")!)
     }
     const session = source.generated.candidates[0].sessions.find(s => s.role === "QUALITY")!
     if (session.prescription.kind !== "RPE_TIME_RANGE") throw Error("fixture")
@@ -535,14 +535,13 @@ describe("named adversarial contract counterexamples", () => {
     expect(methodTrace.every((identity, i) => i === 0 || identity !== methodTrace[i - 1])).toBe(true)
   })
 
-  it("AUDIT-DRAW-ELIGIBILITY empty eligible draw pool disables random choice with reason and preserves the manual choice", () => {
+  it("AUDIT-DRAW-ELIGIBILITY empty eligible draw pool offers no random choice and preserves the manual choice", () => {
     const source = safeFixture("ATP_PC_INTENT", "NEW_TO_RUNNING")
     const random = vi.spyOn(Math, "random").mockImplementation(rng(ROOT_SEED))
     const onChange = vi.fn()
     render(React.createElement(CatalogWorkoutPicker, { generated: source.generated, intake: source.intake, records: [], onChange }))
     fireEvent.click(screen.getByText("다른 훈련으로 바꾸기", { exact: true }))
-    const select = screen.getByRole("combobox", { name: "훈련 구성" }) as HTMLSelectElement
-    const before = select.value
+    const before = chosenTile("훈련")!
     const session = source.generated.candidates[0].sessions.find(s => s.role === "QUALITY")!
     if (session.prescription.kind !== "RPE_TIME_RANGE") throw Error("fixture")
     const budget = (session.prescription.catalogWorkout?.originalEnvelope ?? session.prescription).durationMinutes.maximum * 60
@@ -551,22 +550,18 @@ describe("named adversarial contract counterexamples", () => {
       return result !== null && result.unavailable.length === 0
     })
     expect(eligible).toHaveLength(0)
-    const draw = screen.getByRole("button", { name: "같은 목적의 다른 훈련" }) as HTMLButtonElement
-    expect(draw.disabled).toBe(true)
-    const reason = screen.getByText(/지금 바로 바꿀 수 있는 다른 구성이 없어요/u).textContent
-    fireEvent.click(draw)
-    expect(select.value).toBe(before)
+    const draw = screen.queryByRole("button", { name: "같은 목적의 다른 훈련" })
+    expect(draw).toBeNull()
     expect(random).not.toHaveBeenCalled()
     expect(onChange).not.toHaveBeenCalled()
-    expect(select.disabled).toBe(false)
-    const alternative = Array.from(select.options).find(option => option.value !== before)
+    const alternative = tileValues("훈련").find(id => id !== before)
     expect(alternative).toBeDefined()
-    fireEvent.change(select, { target: { value: alternative!.value } })
-    expect(select.value).toBe(alternative!.value)
+    chooseTile("훈련", alternative!)
+    expect(chosenTile("훈련")).toBe(alternative!)
     expect(onChange).not.toHaveBeenCalled()
-    evidence("unavailable-random-fallback", { eligibleCount: eligible.length, before, afterDisabledClick: before,
-      disabled: draw.disabled, reason, randomCalls: random.mock.calls.length, appliedChanges: onChange.mock.calls.length,
-      manualListEnabled: !select.disabled, manualChoice: select.value,
+    evidence("unavailable-random-fallback", { eligibleCount: eligible.length, before,
+      drawOffered: draw !== null, randomCalls: random.mock.calls.length, appliedChanges: onChange.mock.calls.length,
+      manualChoice: chosenTile("훈련"),
       invariantCorrection: "An unchanged manual choice may still need requirements; only an unavailable random transition is forbidden." })
   })
 

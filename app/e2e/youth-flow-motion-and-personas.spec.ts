@@ -80,7 +80,7 @@ test("a high-school athlete can make a ten-day two-a-day plan without prior reco
 
   await expect(page.getByRole("heading", { name: "계획이 준비됐어요" })).toBeVisible()
   await expect(page.getByRole("group", { name: /훈련 2개/u }).first()).toBeVisible()
-  await expect(page.getByLabel("10일 훈련 일정").first()).toContainText(/MAIN|REC|BASE/u)
+  await expect(page.getByRole("group", { name: "훈련 날짜 선택", exact: true }).first().getByRole("button")).toHaveCount(10)
   await openPlanChanges(page)
   await page.getByRole("group", { name: "계획 확인·변경" })
     .getByRole("button", { name: "추천 근거", exact: true }).click()
@@ -100,9 +100,7 @@ test("a self-directed runner with no journal can still reach an RPE plan", async
   await expect(page.getByRole("heading", { name: "계획이 준비됐어요" })).toBeVisible()
   await openPlanOptions(page)
   await page.getByText("계획안 A 세부 정보", { exact: true }).click()
-  const summary = page.getByRole("region", { name: "선택한 계획 요약", exact: true })
-  await expect(summary.getByText("주요 훈련 없음 · 훈련 3회", { exact: true })).toBeVisible()
-  await expect(summary.getByRole("heading", { name: "첫 주요 훈련", exact: true })).toHaveCount(0)
+  await expect(page.getByRole("region", { name: "이번 훈련", exact: true }).getByRole("heading", { level: 3 })).toContainText(/이지런|이지런/u)
   const configuration = page.locator(".plan-candidate-disclosure").filter({
     has: page.locator("summary", { hasText: /^전체 구성·입력 정보$/u }),
   })

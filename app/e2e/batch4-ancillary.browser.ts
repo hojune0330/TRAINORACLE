@@ -17,7 +17,7 @@ test("named More destinations return and legal, backup and tools remain reachabl
   for (const name of ["배우기·꾸미기", "계정·기록 보관", "백업·복원·휴지통", "앱 정보·개인정보·문의"]) {
     await page.getByRole("button", { name, exact: true }).click()
     await expect(page.getByRole("heading", { name, level: 1 })).toBeVisible()
-    if (name === "백업·복원·휴지통") await expect(page.getByRole("button", { name: "내려받은 백업 되돌리기" })).toBeVisible()
+    if (name === "백업·복원·휴지통") await expect(page.getByRole("button", { name: "백업 복원" })).toBeVisible()
     if (name === "앱 정보·개인정보·문의") await expect(page.getByRole("link", { name: "개인정보처리방침" })).toHaveAttribute("href", "./legal/privacy.html")
     await fits(page)
     await page.getByRole("button", { name: "더보기로 돌아가기" }).click()

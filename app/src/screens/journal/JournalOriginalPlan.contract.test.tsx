@@ -22,7 +22,7 @@ const entry: PostSessionEntry = { id: "synthetic-linked", kind: "post-session", 
 beforeEach(async () => { localStorage.clear(); sessionStorage.clear(); await initializeCanonicalJournalFixture(); setActiveLocalAccount(null) })
 afterEach(() => { cleanup(); vi.restoreAllMocks(); setActiveLocalAccount(null) })
 async function open() {
-  const details = screen.getByText("계획한 훈련과 비교하기").closest("details")!
+  const details = screen.getByText("계획과 비교").closest("details")!
   act(() => { details.open = true; fireEvent(details, new Event("toggle")) })
   await waitFor(() => expect(details.open).toBe(true))
   return details
@@ -80,7 +80,7 @@ it("unmounts the original explanation on account changes", async () => {
 it("does not add a control to an unlinked journal", () => {
   const { plannedSessionLink: _link, ...unlinked } = entry
   render(<JournalOriginalPlan entry={unlinked} />)
-  expect(screen.queryByText("계획한 훈련과 비교하기")).toBeNull()
+  expect(screen.queryByText("계획과 비교")).toBeNull()
 })
 
 it("retains the exact original after an actual AM to PM change", () => {

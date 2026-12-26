@@ -25,7 +25,7 @@ for (const width of [320, 375, 1280]) test(`explicit repetitions, decimal typing
   await expect(page.getByLabel("1세트 1회 실제 시간", { exact: true })).toHaveValue("222.35")
   await page.getByText("이 반복 뒤 회복 · 계획 150초", { exact: true }).first().click()
   await page.getByLabel("1세트 1회 실제 회복", { exact: true }).fill("0")
-  await page.getByLabel("1세트 1회 실제 회복 방식", { exact: true }).selectOption("STAND")
+  await page.getByRole("group", { name: "1세트 1회 실제 회복 방식", exact: true }).getByRole("button", { name: "서서 쉬기" }).click()
   await page.getByRole("button", { name: "뒤 반복 보기" }).focus()
   await page.keyboard.press("Enter")
   await expect(page.getByLabel("1세트 4회 실제 거리", { exact: true })).toBeVisible()

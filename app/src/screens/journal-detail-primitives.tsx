@@ -2,26 +2,14 @@ import type { ReactNode } from "react"
 
 export function EntryDeleteRow({ entryId, onDelete }: { entryId: string; onDelete: () => void }) {
   return (
-    <div style={{ marginTop: 12, borderTop: "1px dashed var(--hair)", paddingTop: 8, textAlign: "right" }}>
-      <button id={`journal-delete-${entryId}`} onClick={onDelete} style={{
-        background: "transparent", border: 0, cursor: "pointer",
-        fontFamily: "var(--mono)", fontSize: 9.5, color: "var(--ink-4)",
-        letterSpacing: "0.1em", padding: "4px 2px", minHeight: 44,
-        textDecoration: "underline",
-        textUnderlineOffset: 3,
-      }}>이 일지 지우기</button>
+    <div className="journal-delete-row">
+      <button id={`journal-delete-${entryId}`} type="button" onClick={onDelete}>이 일지 지우기</button>
     </div>
   )
 }
 
 export function SyncChip({ label }: { readonly label: string }) {
-  return (
-    <span style={{
-      fontFamily: "var(--mono)", fontSize: 8.5, letterSpacing: "0.1em",
-      color: "var(--ink-4)",
-      border: "1px solid var(--hair)", padding: "2px 5px", whiteSpace: "nowrap",
-    }}>{label}</span>
-  )
+  return <span className="journal-chip">{label}</span>
 }
 
 /**
@@ -33,12 +21,8 @@ export function ImportedChip() {
   return (
     <span
       data-testid="imported-chip"
-      title="워치 파일에서 가져온 기록이에요 · 직접 확인한 값만 통계에 들어가요"
-      style={{
-        fontFamily: "var(--mono)", fontSize: 8.5, letterSpacing: "0.1em",
-        color: "var(--ink-2)",
-        border: "1px solid var(--line)", padding: "2px 5px", whiteSpace: "nowrap",
-      }}
+      title="워치 파일에서 가져온 기록이에요. 직접 확인한 값만 통계에 들어가요."
+      className="journal-chip"
     >가져옴</span>
   )
 }
@@ -48,11 +32,11 @@ export function CheckinRow({ lb, v, right, last }: { lb: string; v: string; righ
     <div style={{
       display: "grid", gridTemplateColumns: "90px 1fr auto",
       gap: 12, padding: "11px 14px", alignItems: "center",
-      borderBottom: last ? 0 : "1px dashed var(--hair)",
-      fontFamily: "var(--mono)",
+      borderBottom: last ? 0 : "1px solid var(--line)",
+      fontFamily: "var(--sans)",
     }}>
-      <span style={{ fontSize: 9.5, color: "var(--ink-3)", letterSpacing: "0.14em", textTransform: "uppercase", fontWeight: 600 }}>{lb}</span>
-      <span style={{ fontSize: 12, color: "var(--ink)", fontWeight: 500 }}>{v}</span>
+      <span style={{ fontSize: 15, color: "var(--ink-2)" }}>{lb}</span>
+      <span style={{ fontSize: 16, color: "var(--ink)", fontWeight: 600 }}>{v}</span>
       <span>{right}</span>
     </div>
   )
@@ -69,12 +53,11 @@ export function TopBar2({ onBack, children }: { onBack?: (() => void) | undefine
       <button onClick={onBack} style={{
         background: "transparent", border: 0, cursor: "pointer",
         padding: 4, minWidth: 64, minHeight: 44,
-        fontFamily: "var(--mono)", fontSize: 11, color: "var(--ink-2)",
-        letterSpacing: "0.06em",
+        fontFamily: "var(--sans)", fontSize: 15, color: "var(--ink-2)",
       }}>← 뒤로</button>
       <div style={{
-        minWidth: 0, fontFamily: "var(--mono)", fontSize: 11, fontWeight: 600,
-        color: "var(--ink)", letterSpacing: "0.14em", textTransform: "uppercase",
+        minWidth: 0, fontFamily: "var(--sans)", fontSize: 16, fontWeight: 700,
+        color: "var(--ink)",
         textAlign: "center",
       }}>{children}</div>
       <div aria-hidden="true"></div>

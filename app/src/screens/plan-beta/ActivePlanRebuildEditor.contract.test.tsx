@@ -48,7 +48,7 @@ vi.mock("./PlanIntake", () => ({
 }))
 vi.mock("./PlanSchedulePreview", () => ({ PlanSchedulePreview: () => <div>일정 미리보기</div> }))
 vi.mock("./plan-template-options", () => ({ resolveDetailedPlanTemplateOptions: () => [] }))
-vi.mock("./plan-intake-navigation", () => ({ eventGroupForDistance: () => "RUNNING" }))
+vi.mock("./plan-intake-navigation", () => ({ eventDistanceLabel: () => "5000m", eventGroupForDistance: () => "RUNNING" }))
 vi.mock("./plan-feedback", () => ({ planErrorMessage: () => "계획을 만들지 못했어요." }))
 vi.mock("./labels", () => ({ candidateLabel: () => ({ title: "훈련 구성" }) }))
 
@@ -85,7 +85,7 @@ describe("active plan rebuild editor", () => {
 
     render(<ActivePlanRebuildEditor state={state} onCancel={onCancel} onApplied={vi.fn()} />)
     expect(screen.getByRole("region", { name: "새 계획 만들기" })).toBeVisible()
-    await user.click(screen.getByRole("button", { name: "취소" }))
+    await user.click(screen.getByRole("button", { name: "닫기" }))
 
     expect(onCancel).toHaveBeenCalledOnce()
     expect(mocks.replace).not.toHaveBeenCalled()

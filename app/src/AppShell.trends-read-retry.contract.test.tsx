@@ -55,7 +55,7 @@ it.each([false, true])("retries parent and child readiness after a local read fa
   } else {
     expect(screen.queryByText(/기록을 아직 모두 확인하지 못했어요/u)).toBeNull()
     expect(screen.getByRole("region", { name: "리포트 근거" })).toHaveTextContent("힘든 정도 6/10")
-    fireEvent.click(screen.getByText("반영 기록 1개 모두 보기", { selector: "summary" }))
+    fireEvent.click(screen.getByText("반영한 기록 1개", { selector: "summary" }))
     expect(screen.getByRole("button", { name: `${date} 운동 일지 보기` })).toBeVisible()
     expect(screen.getByRole("region", { name: "기간별 훈련 리포트" })).toHaveAttribute("data-source", "my")
     expect(screen.getByRole("button", { name: "예시 결과 보기" })).toBeVisible()

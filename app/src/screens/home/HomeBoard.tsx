@@ -1,21 +1,24 @@
 import { Check, ChevronRight } from "lucide-react"
 import { useId, type CSSProperties, type ReactNode } from "react"
 import { AppHeading } from "../../components/AppHeading"
+import { WorkoutProfile, WorkoutSign } from "../../components/WorkoutPicture"
+import { CalendarRoleIcon } from "../../components/CalendarTrainingMark"
 import { CALENDAR_TRAINING_LABELS, type CalendarTrainingTone } from "../../domain/calendar-training-presentation"
-import { EXAMPLE_CYCLE, EXAMPLE_WORKOUT } from "../../domain/example-cycle"
+import { EXAMPLE_CYCLE, EXAMPLE_EASY, EXAMPLE_WORKOUT } from "../../domain/example-cycle"
 import type { HomeCycleDay, HomeWeek } from "../../domain/home-board"
 import type { InstantPlanEntry } from "../../domain/instant-plan-contract"
-import { workoutHeadline } from "../../domain/workout-headline"
+import type { WorkoutShape } from "../../domain/workout-shape"
 
-type Bar = { readonly level: string; readonly height?: number; readonly done?: boolean }
-type Column = { readonly id: string; readonly label: string; readonly bars: readonly Bar[]; readonly current?: boolean; readonly done?: boolean }
+type Bar = { readonly level: string; readonly height?: number; readonly done?: boolean; readonly shape?: WorkoutShape | null }
+type Column = { readonly id: string; readonly label: string; readonly weekday?: string; readonly rest?: boolean; readonly bars: readonly Bar[]; readonly current?: boolean; readonly done?: boolean }
 
 /** One picture with one sentence for a screen reader; nothing in it is pressable. */
 function Bars({ label, columns }: { readonly label: string; readonly columns: readonly Column[] }) {
   return <div className="home-bars" role="img" aria-label={label}>
     {columns.map(column => <span key={column.id} className="home-bars__day" data-current={column.current || undefined}>
-      <span className="home-bars__area">{column.bars.map((bar, index) => <i key={index} data-level={bar.level} data-done={bar.done || undefined}
+      <span className="home-bars__area">{column.rest && <CalendarRoleIcon tone="off" />}{column.bars.map((bar, index) => bar.shape ? <WorkoutSign key={index} shape={bar.shape} /> : <i key={index} data-level={bar.level} data-done={bar.done || undefined}
         style={bar.height === undefined ? undefined : { "--bar": `${bar.height}%` } as CSSProperties} />)}</span>
+      {column.weekday && <span className="home-bars__weekday">{column.weekday}</span>}
       <span className="home-bars__label">{column.label}</span>
       {column.done && <Check size={14} strokeWidth={3} aria-hidden="true" />}
     </span>)}
@@ -23,15 +26,17 @@ function Bars({ label, columns }: { readonly label: string; readonly columns: re
 }
 
 const dateLabel = (date: string) => `${Number(date.slice(5, 7))}월 ${Number(date.slice(8))}일`
+const weekday = (date: string) => "일월화수목금토"[new Date(`${date}T00:00:00Z`).getUTCDay()]!
 
 export function CycleBars({ days, today, recorded }: {
   readonly days: readonly HomeCycleDay[]; readonly today: string; readonly recorded: (key: string) => boolean
 }) {
-  return <Bars label={`훈련 주기 ${days.length}일. ${days.map(day => [dateLabel(day.date), day.date === today && "오늘",
+  return <Bars label={`훈련 주기 ${days.length}일. ${days.map(day => [dateLabel(day.date), `${weekday(day.date)}요일`, day.date === today && "오늘",
     day.work.map(work => CALENDAR_TRAINING_LABELS[work.tone] + (recorded(work.key) ? " 기록함" : "")).join(" ") || "휴식"].filter(Boolean).join(" ")).join(", ")}`}
     columns={days.map(day => ({ id: day.date, label: String(Number(day.date.slice(8))), current: day.date === today,
+      weekday: day.date === today ? "오늘" : weekday(day.date), rest: day.work.length === 0,
       done: day.work.length > 0 && day.work.every(work => recorded(work.key)),
-      bars: day.work.map(work => ({ level: work.tone, done: recorded(work.key) })) }))} />
+      bars: day.work.map(work => ({ level: work.tone, done: recorded(work.key), shape: work.shape })) }))} />
 }
 
 /** The dark area every home starts with: whose training this is, its one big value, and the days around it. */
@@ -45,26 +50,15 @@ export function HomeBoard({ onOpenPlan, children }: { readonly onOpenPlan?: (() 
   </section>
 }
 
-export function WorkoutHeadline({ name, notation, heading: Name = "h4" }: {
-  readonly name: string; readonly notation: string; readonly heading?: "h4" | "p"
-}) {
-  const { amount, facts } = workoutHeadline(notation)
-  return <>
-    <Name className="home-board__name" data-lead={amount === null || undefined}>{name}</Name>
-    {amount !== null && <p className="home-board__amount" data-long={amount.length > 9 || undefined}>{amount}</p>}
-    {facts.length > 0 && <ul className="home-board__facts">{facts.map((fact, index) => <li key={index}>{fact}</li>)}</ul>}
-  </>
-}
-
 export function ExampleBoard({ onOpenPlan }: { readonly onOpenPlan: () => void }) {
-  const { amount } = workoutHeadline(EXAMPLE_WORKOUT.notation)
   return <HomeBoard onOpenPlan={onOpenPlan}>
-    <p className="home-board__when">계획 예시</p>
+    <p className="home-board__when">예시</p>
     <div className="home-board__body">
-      <div><p className="home-board__name">{EXAMPLE_WORKOUT.name}</p><p className="home-board__amount">{amount}</p></div>
+      <div><p className="home-board__name">{EXAMPLE_WORKOUT.name}</p><p className="home-board__amount">{EXAMPLE_WORKOUT.shape.amount}</p>
+        <WorkoutProfile shape={EXAMPLE_WORKOUT.shape} /></div>
       <Bars label={`계획 예시 ${EXAMPLE_CYCLE.length}일. ${EXAMPLE_CYCLE.map((tone: CalendarTrainingTone, index) => `${index + 1}일 ${CALENDAR_TRAINING_LABELS[tone]}`).join(", ")}`}
-        columns={EXAMPLE_CYCLE.map((tone, index) => ({ id: String(index), label: String(index + 1), current: index + 1 === EXAMPLE_WORKOUT.day,
-          bars: tone === "off" ? [] : [{ level: tone }] }))} />
+        columns={EXAMPLE_CYCLE.map((tone, index) => ({ id: String(index), label: String(index + 1), current: index + 1 === EXAMPLE_WORKOUT.day, rest: tone === "off",
+          bars: tone === "off" ? [] : [{ level: tone, shape: tone === "main" ? EXAMPLE_WORKOUT.shape : EXAMPLE_EASY }] }))} />
     </div>
   </HomeBoard>
 }

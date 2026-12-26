@@ -100,7 +100,10 @@
 .oracle-report__evidence-list button { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-3); border: var(--bw-line) solid var(--line); border-radius: var(--r-action); color: var(--brand); background: var(--surface); }
 .oracle-report__example-detail { flex: 1 1 100%; font-size: var(--fs-body); color: var(--ink-2); margin: 0; line-height: 1.6; }
 .oracle-report__basis { margin-top: var(--space-4); }
-.oracle-report__basis summary, .oracle-report__all-evidence summary { min-height: var(--app-touch-min); cursor: pointer; align-content: center; font-size: var(--fs-caption); color: var(--ink-2); }
+.oracle-report__basis summary, .oracle-report__all-evidence summary { display: flex; align-items: center; gap: 10px; min-height: var(--app-touch-min); list-style: none; cursor: pointer; font-size: var(--fs-caption); color: var(--ink-2); }
+:is(.oracle-report__basis, .oracle-report__all-evidence) summary::-webkit-details-marker { display: none; }
+:is(.oracle-report__basis, .oracle-report__all-evidence) summary::after { content: ""; flex: none; width: 7px; height: 7px; margin-top: -4px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg); }
+:is(.oracle-report__basis, .oracle-report__all-evidence)[open] > summary::after { margin-top: 4px; transform: rotate(225deg); }
 .oracle-report__next { display: grid; gap: var(--space-2); margin-top: var(--space-6); }
 .oracle-report__next button, .oracle-report__state button { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4); background: var(--surface); color: var(--brand); border: var(--bw-line) solid var(--line); border-radius: var(--r-action); text-align: left; }
 .oracle-report__next button:first-child { background: var(--brand); color: var(--surface); border-color: var(--brand); font-weight: 700; }
@@ -130,3 +133,4 @@
   .oracle-report button.oracle-report__bar-row { padding-inline: 8px; gap: 6px; }
 }
 @media (prefers-reduced-motion: reduce) { .oracle-report *, .oracle-report *::before, .oracle-report *::after { transition: none; animation: none; } }
+.oracle-report__method { display: block; font-size: 14px; line-height: 1.6; white-space: pre-line; }

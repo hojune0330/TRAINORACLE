@@ -7,6 +7,7 @@ import { readJournalOriginalPlan } from "../../domain/journal-original-plan"
 import { onLocalJournalScopeChange } from "../../domain/account/local-journal-ownership"
 import { loadEntriesForPlanSafety } from "../../domain/journal-store"
 import { collectSessionExplanationEvidence } from "../../domain/session-explanation-evidence"
+import { WorkoutBoard } from "../../components/WorkoutPicture"
 import { SessionExplanationEntry } from "../plan-beta/SessionExplanation"
 import { AdjustedJournalOriginalPlan } from "./AdjustedJournalOriginalPlan"
 import { AdjustedPrescriptionV3 } from "../plan-beta/AdjustedPrescriptionV3"
@@ -49,8 +50,8 @@ export function JournalOriginalPlan({ entry }: { readonly entry: PostSessionEntr
     ? lookup : readJournalOriginalPlan(candidate, undefined, undefined, readMultiEvidence), todayISO(),
     { journalId: entry.id, coachHistory: readArchivedOriginalPlans() }).find(item => item.id === entry.id) : undefined
   const originalMethod = lookup && "session" in lookup && !loading ? <section className="journal-original-plan__method"><h3>당시 계획한 훈련 방법</h3>{matched !== null ? <>
-    <p>{matched.source === "ARCHIVED" ? "그때 보관한 계획의 훈련이에요." : "이 일지와 연결된 현재 계획의 훈련이에요."}</p>
-    <SessionExplanationEntry session={matched.session} date={entry.plannedSessionLink.plannedDate} memoState="HISTORICAL" returnLabel="일지로 돌아가기" context={{
+    <WorkoutBoard session={matched.session} when={matched.source === "ARCHIVED" ? "그때 보관한 계획" : "계획"} />
+    <SessionExplanationEntry session={matched.session} showPurpose={false} date={entry.plannedSessionLink.plannedDate} memoState="HISTORICAL" returnLabel="일지로 돌아가기" context={{
       kind: "SAVED", plan: matched.state.activePlan, generatedAt: matched.state.generatedAt,
       receipt: matched.state.version === 3 ? matched.state.explanationReceipt : undefined,
       frameOrdinal: matched.state.version === 3 ? matched.state.periodization?.frameOrdinal : undefined,
@@ -83,7 +84,7 @@ export function JournalOriginalPlan({ entry }: { readonly entry: PostSessionEntr
     }
     catch { setLookup({ kind: "unavailable" }) }
   }}>
-    <summary>계획한 훈련과 비교하기</summary>
+    <summary>계획과 비교</summary>
     {entry.planExecutionChange && <p>내가 남긴 변경: {PLAN_EXECUTION_CHANGE_LABELS[entry.planExecutionChange]}</p>}
     {loading && <p role="status">이 일지와 연결된 과거 계획을 확인하고 있어요.</p>}
     {source && source.status !== "complete" && !loading && <p role="status">기록을 모두 읽지 못해 비교를 잠시 보류했어요. 저장 상태를 확인해 주세요.</p>}

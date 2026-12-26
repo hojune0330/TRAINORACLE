@@ -9,7 +9,7 @@ import { explainSession, explanationProfile, type SessionExplanationContext } fr
 import type { SessionExplanationEvidence } from "../../domain/session-explanation-evidence"
 import { canRequestCoachHistory } from "../../hooks/useCoachingRead"
 import { COMPARISON_LABELS } from "./PlanCycleEvidence"
-import { prescriptionLabel, sessionLabel, sessionExecution, sessionExecutionSteps, sessionGuidance } from "./labels"
+import { sessionLabel, sessionExecution, sessionExecutionSteps, sessionGuidance } from "./labels"
 import { PlanMethodObservationDetails } from "./PlanMethodObservationDetails"
 import "../../styles/session-explanation.css"
 import { useReaderDialog } from "../../hooks/useReaderDialog"
@@ -19,6 +19,8 @@ import { useCalendarSnapshot } from "../../hooks/useCalendarEntries"
 import { PlanEvidenceHistoryNotice } from "../../components/PlanEvidenceHistoryNotice"
 import { onLocalJournalScopeChange } from "../../domain/account/local-journal-ownership"
 import { WorkoutMemoTool } from "../../components/WorkoutMemoTool"
+import { WorkoutBoard } from "../../components/WorkoutPicture"
+import { sessionPicture } from "../../domain/workout-shape"
 import { CompanionMotion } from "../../components/CompanionMotion"
 import { buildWorkoutMemo, type WorkoutMemoContext } from "../../domain/workout-memo"
 import { presentWorkoutMemo } from "../../domain/workout-memo-presentation"
@@ -39,6 +41,9 @@ type Props = {
 }
 const TABS = ["방법", "이유·근거", "주기·기록"] as const
 type Tab = typeof TABS[number]
+const TAB_NAMES: Record<Tab, string> = { "방법": "방법", "이유·근거": "이유", "주기·기록": "기록" }
+/** The stored wording is fingerprinted, so "반복예요" is only put right where it is shown. */
+const spoken = (line: string) => line.replace(/([가-힣])예요/gu, (text, last: string) => (last.charCodeAt(0) - 0xac00) % 28 ? `${last}이에요` : text)
 
 export function SessionExplanationEntry(props: Props) {
   const [open, setOpen] = React.useState(false)
@@ -181,11 +186,12 @@ function SessionExplanationReader({ session, context, loadEvidence, initialTab =
               if (next === null) return
               event.preventDefault()
               selectTab(TABS[next]!)
-            }}>{item === "방법" ? item : <><span>{item.split("·")[0]}</span><wbr /><span>·{item.split("·")[1]}</span></>}</button>
+            }}>{TAB_NAMES[item]}</button>
         ))}
       </div>
       <div ref={content} className="session-explanation__content" role="tabpanel" id={`${id}-panel`} aria-labelledby={`${id}-tab-${TABS.indexOf(tab)}`} tabIndex={0}>
         <div className="session-explanation__tab-content" hidden={tab !== "방법"}>
+            {(catalogWorkout || sessionPicture(session)) && <WorkoutBoard session={session} />}
             {memoReader ? <WorkoutMemoTool session={session} date={date} mode="reader" hideDate={Boolean(memo)} allowExport={allowMemoExport}
               state={memoState ?? (context?.kind === "SAVED" ? "PLAN" : "PREVIEW")} /> : <section className="session-explanation__method-flow">
               <div className="session-explanation__guide">
@@ -204,12 +210,14 @@ function SessionExplanationReader({ session, context, loadEvidence, initialTab =
             <button className="session-explanation__next" type="button" onClick={() => selectTab("이유·근거")}>이렇게 구성한 이유<ChevronRight size={18} aria-hidden="true" /></button>
         </div>
         <div className="session-explanation__tab-content" hidden={tab !== "이유·근거"}>
-            <p className="session-explanation__note">오라클 · 훈련의 이유와 근거</p>
             {session.prescription.kind === "PACE_TARGET" && <details><summary>페이스 계산 보기</summary><PaceRecommendation prescription={session.prescription} /></details>}
-            {memo && <WorkoutMemoExplanationView memo={presentWorkoutMemo(memo, "explained")} />}
-            {catalogWorkout ? <details><summary>이번 주기에서 맡는 역할</summary>{explanation.cycle.map(line => <p key={line}>{line}</p>)}</details> : <>
-            <p className="session-explanation__notice">{explanation.availability}</p>
+            {memo && <WorkoutMemoExplanationView memo={presentWorkoutMemo(memo, "explained")} folded
+              cycle={catalogWorkout ? explanation.cycle.map(spoken) : []} />}
+            {catalogWorkout && !memo && <details><summary>이번 주기에서 맡는 역할</summary>{explanation.cycle.map(line => <p key={line}>{spoken(line)}</p>)}</details>}
+            {!catalogWorkout && <>
+            {!explanation.originalExplanationAvailable && <p className="session-explanation__notice">{explanation.availability}</p>}
             <details><summary>구성·회복의 이유와 근거</summary>
+            {explanation.originalExplanationAvailable && <p className="session-explanation__note">{explanation.availability}</p>}
             <p>{sessionGuidance(session)}</p>
             <section><h3>훈련 용어</h3>
               <details className="session-explanation__term"><summary>{term.label}은 왜 이런 이름인가요?</summary>
@@ -226,7 +234,7 @@ function SessionExplanationReader({ session, context, loadEvidence, initialTab =
                 <details><summary>기대·한계와 확인할 점</summary><p>{component.expectation}</p><ul>{component.limitations.map((line) => <li key={line}>{line}</li>)}</ul><p>{component.observation}</p></details>
               </section>
             ))}
-            <section><h3>이번 주기에서 맡는 역할</h3>{explanation.cycle.map((line) => <p key={line}>{line}</p>)}</section>
+            <section><h3>이번 주기에서 맡는 역할</h3>{explanation.cycle.map((line) => <p key={line}>{spoken(line)}</p>)}</section>
             <section><h3>실제로 사용한 내 정보</h3>{explanation.inputs.length === 0 ? <p>개인 경기 기록을 이용한 계산은 적용하지 않아요.</p> : explanation.inputs.map((line) => <p key={line}>{line}</p>)}<p>일지 원문과 비밀 메모는 설명에 사용하거나 외부로 보내지 않아요.</p></section>
             <section><h3>연구·코칭 근거</h3><p>공통 원리를 설명하는 자료예요. 자료의 존재가 이 선수에게 이 횟수·페이스가 최적이라는 증거는 아니에요.</p>
               {explanation.templateContent !== null && <div className="session-explanation__template-source">
@@ -249,17 +257,8 @@ function SessionExplanationReader({ session, context, loadEvidence, initialTab =
             </section>
             </details>
             </>}
-            <aside className="session-explanation__upcoming" aria-label="출시 예정 기능">
-              <strong>코치 계획과 비교하기 · 출시 예정</strong>
-              <p>코치에게 받은 계획과 오라클 처방의 구성·페이스·회복을 비교하는 기능을 준비하고 있어요.</p>
-            </aside>
         </div>
         <div className="session-explanation__tab-content" hidden={tab !== "주기·기록"}>
-            <section><h3>주기 안의 위치</h3><ol>{explanation.cycle.map((line) => <li key={line}>{line}</li>)}</ol></section>
-            {explanation.currentFrameLabel !== null && <section><h3>현재 장기 계획 연결</h3><p>{explanation.currentFrameLabel}</p></section>}
-            <section><h3>계획한 자극</h3><p>{explanation.profile.purpose}</p><p>{prescriptionLabel(session)}</p>
-              {currentEvidence?.mainChange && !rows.length && <p>{currentEvidence.mainChange.reason}</p>}
-            </section>
             <section ref={actualRecords}><h3>실제 기록</h3>
               {!canReadRecords ? <p>저장한 계획에서 연결된 일지를 확인할 수 있어요.</p> : <>
               {(history.status !== "ready" || evidence?.historyReadIncomplete || displayedEvidence?.historyReadIncomplete) && <PlanEvidenceHistoryNotice
@@ -275,7 +274,9 @@ function SessionExplanationReader({ session, context, loadEvidence, initialTab =
                 : rows.length === 0 ? currentEvidence && <p>이 훈련과 연결된 일지가 아직 없어요.</p> : rows.map((row) => (
               <div key={row.plannedSessionId}><p>{row.date} · {row.slot === "AM" ? "오전" : "오후"}</p><p>{row.actualRpe === null ? "힘든 정도 미기록" : `실제 힘든 정도 ${row.actualRpe}/10 · 직접 입력`}</p><p>계획한 힘든 정도와 비교: {COMPARISON_LABELS[row.comparison]}</p></div>
             ))}</>}</section>
-            <section><h3>관찰할 변화</h3><p>{explanation.profile.observationGuide}</p><p>계획의 자극과 실제 수행은 다를 수 있어요. 한 번의 기록이나 특정 훈련 횟수만으로 능력 부족·향상 원인·다음 경기 성적을 판단하지 않아요.</p><p>다음 주기에도 같은 방법을 선택할 수 있어요. 기록이 쌓였다는 이유만으로 강도·양·횟수를 자동으로 올리지 않아요.</p></section>
+            {currentEvidence?.mainChange && !rows.length && <p>{currentEvidence.mainChange.reason}</p>}
+            <details><summary>기록을 볼 때 알아둘 점</summary><p>{explanation.profile.observationGuide}</p><p>계획의 자극과 실제 수행은 다를 수 있어요. 한 번의 기록이나 특정 훈련 횟수만으로 능력 부족·향상 원인·다음 경기 성적을 판단하지 않아요.</p><p>다음 주기에도 같은 방법을 선택할 수 있어요. 기록이 쌓였다는 이유만으로 강도·양·횟수를 자동으로 올리지 않아요.</p>
+              {explanation.currentFrameLabel !== null && <p>{explanation.currentFrameLabel}</p>}</details>
         </div>
       </div>
     </dialog>

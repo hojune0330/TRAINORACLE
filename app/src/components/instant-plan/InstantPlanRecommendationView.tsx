@@ -28,6 +28,8 @@ export type InstantPlanRecommendationViewProps = {
   readonly onEditWorkout?: () => void
   readonly startLabel?: string
   readonly blockedAction?: { readonly label: string; readonly onClick: () => void }
+  /** The one thing left to answer. It takes the place of the status and the start action. */
+  readonly question?: ReactNode
   readonly conditionReviewLabel?: string
   readonly conditionReviewDisabled?: boolean
   readonly onReviewCondition?: () => void
@@ -40,6 +42,8 @@ export type InstantPlanRecommendationViewProps = {
   readonly executionSummary?: ReactNode
   readonly afterStart?: ReactNode
   readonly methodChoice?: ReactNode
+  /** Quick choices right above the schedule they change. */
+  readonly choices?: ReactNode
   readonly periodInSummary?: boolean
   /** The selected candidate's prescription calendar, replacing the generic projection. */
   readonly calendar?: ReactNode
@@ -73,6 +77,7 @@ export function InstantPlanRecommendationView({
   onEditWorkout,
   startLabel,
   blockedAction,
+  question,
   conditionReviewLabel,
   conditionReviewDisabled,
   onReviewCondition,
@@ -83,6 +88,7 @@ export function InstantPlanRecommendationView({
   executionSummary,
   afterStart,
   methodChoice,
+  choices,
   periodInSummary,
   calendar,
   moreOpen,
@@ -122,12 +128,15 @@ export function InstantPlanRecommendationView({
         </p>
       )}
       {!periodInSummary && <p className="instant-plan__hint"><span>{recommendation.periodLabel}</span>, 훈련 <span>{recommendation.sessionCount}회</span></p>}
-      {anchorLabel && <p className="instant-plan__source"><span>기준 기록</span> <span>{anchorLabel}</span></p>}
+      {question}
+      {anchorLabel && !question && <p className="instant-plan__source"><span>기준 기록</span> <span>{anchorLabel}</span></p>}
+      {!showSupportingDetails && goalLabel && !anchorLabel && !question && <p className="instant-plan__source">
+        <span>내 목표</span> <span>{goalLabel}</span>. <span>목표는 지금 실력이 아니에요.</span></p>}
       {recommendation.guidanceNotice && <IncompleteWorkoutNotice detail={recommendation.guidanceNotice} />}
       {conditionReviewLabel && onReviewCondition && <button className="instant-plan__secondary"
         type="button" disabled={conditionReviewDisabled ?? !ready} onClick={onReviewCondition}>{conditionReviewLabel}</button>}
 
-      {status !== null && (
+      {status !== null && !question && (
         <section
           id={actionRecoveryId}
           className="instant-plan__save-recovery"
@@ -137,8 +146,7 @@ export function InstantPlanRecommendationView({
         >
           <p
             id={actionStatusId}
-            className={actionState.kind === "FAILED" || actionState.kind === "BLOCKED"
-              ? "instant-plan__error" : "instant-plan__status"}
+            className={actionState.kind === "FAILED" || actionState.kind === "BLOCKED" ? "instant-plan__error" : "instant-plan__status"}
             role={actionState.kind === "FAILED" || actionState.kind === "BLOCKED" ? "alert" : "status"}
           >{status}</p>
           {actionState.kind === "FAILED" && onRetry && (
@@ -157,8 +165,8 @@ export function InstantPlanRecommendationView({
       {/* Full prescription calendars can be long lists. Required facts stay above
           the action; browsing every date is not another acceptance requirement. */}
       <div className="instant-plan__decision">
-      {startAction}
-      {startNote && <p id={startNoteId} className="instant-plan__hint instant-plan__start-note">{startNote}</p>}
+      {!question && startAction}
+      {startNote && !question && <p id={startNoteId} className="instant-plan__hint instant-plan__start-note">{startNote}</p>}
       {onEditWorkout && <div className="instant-plan__actions">
         <button className="instant-plan__secondary" type="button" disabled={waiting} onClick={onEditWorkout}>
           훈련 조절
@@ -167,15 +175,18 @@ export function InstantPlanRecommendationView({
       </div>
       {methodChoice}
       <MoreDetails open={moreOpen} onToggle={onMoreToggle}>
-      {afterStart}
+      {choices}
+      {!onMoreToggle && afterStart}
       <section aria-label="이번 일정">
-        <h3>이번 일정</h3>
+        {!onMoreToggle && <h3>이번 일정</h3>}
         {calendar ?? (recommendation.days.length === 0 ? (
           <p className="instant-plan__status">표시할 일정이 없어요.</p>
         ) : (
           <RecommendationCalendar identity={recommendation.id} days={recommendation.days} />
         ))}
       </section>
+      {/* The row says "see the schedule, then change it", so the schedule comes first. */}
+      {onMoreToggle && afterStart}
       </MoreDetails>
       {showSupportingDetails && <details className="instant-plan__disclosure">
         <summary>전체 훈련 시간·목표</summary>

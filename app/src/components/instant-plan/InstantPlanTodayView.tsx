@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from "react"
+import { useEffect, useId, useState, type ReactNode } from "react"
 import { ChevronRight } from "lucide-react"
 import type { InstantPlanToday, InstantPlanUnavailableReason } from "../../domain/instant-plan-contract"
 import { IncompleteWorkoutNotice } from "./IncompleteWorkoutNotice"
@@ -21,6 +21,8 @@ export type InstantPlanTodayViewProps = {
   readonly sessionRoleLabel?: (sessionId: string) => string | undefined
   /** True only for a source EASY session; absent or unknown roles keep the full preview. */
   readonly compactSessionSummary?: (sessionId: string) => boolean
+  /** The session drawn as one button. Null keeps the worded card. */
+  readonly sessionBoard?: (sessionId: string, button: { readonly "aria-label": string; readonly "aria-description": string; readonly onClick: () => void }) => ReactNode
   /** An enclosing plan already supplies date navigation and the full date. */
   readonly dateContext?: "standalone" | "embedded"
   readonly unavailableAction?: { readonly label: string; readonly onClick: () => void }
@@ -138,6 +140,7 @@ export function InstantPlanTodayView({
   navigationCards = false,
   sessionRoleLabel,
   compactSessionSummary,
+  sessionBoard,
   dateContext = "standalone",
   unavailableAction,
 }: InstantPlanTodayViewProps) {
@@ -178,13 +181,12 @@ export function InstantPlanTodayView({
       {today.sessions.map(session => {
         const roleLabel = sessionRoleLabel?.(session.id)
         const summary = navigationSummary(session, compactSessionSummary?.(session.id) === true)
+        const button = { "aria-label": `${session.slotLabel} 훈련 내용 보기 · ${session.title}`,
+          "aria-description": [roleLabel, summary].filter(Boolean).join(" · "), onClick: () => onViewSession(session.id) }
         return <div className="instant-plan__entry-session" key={session.id}>
-        <CategoryCard category="training" title={session.title} headingLevel={3}
+        {(!session.guidanceNotice && sessionBoard?.(session.id, button)) || <CategoryCard category="training" title={session.title} headingLevel={3}
           label={[session.slotLabel, roleLabel].filter(Boolean).join(" · ")}
-          description={summary}
-          aria-label={`${session.slotLabel} 훈련 내용 보기 · ${session.title}`}
-          aria-description={[roleLabel, summary].filter(Boolean).join(" · ")}
-          onClick={() => onViewSession(session.id)} />
+          description={summary} {...button} />}
         {session.recorded && <p className="instant-plan__hint">남긴 기록 있음</p>}
         {session.guidanceNotice && <IncompleteWorkoutNotice detail={session.guidanceNotice} />}
         {canRecord && !session.recorded && onRecordSession && <button className="instant-plan__entry-record" type="button"

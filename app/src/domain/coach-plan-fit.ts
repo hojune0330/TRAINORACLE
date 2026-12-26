@@ -3,7 +3,7 @@ import { runningShape } from "./coach-method"
 import type { PlanBetaIntake } from "./plan-beta-schema"
 import { isoShift } from "./dates"
 import { reviewSchedule, sessionUpperSeconds, type ScheduleProblem } from "./plan-schedule"
-import { notationTime, sessionCatalogProfile, sessionWorkoutName, sessionWorkoutNotation } from "./workout-notation"
+import { compactWorkoutName, notationTime, sessionCatalogProfile, sessionWorkoutName } from "./workout-notation"
 
 export function explainScheduleProblem(start: string, problem: ScheduleProblem) {
   if (problem.kind === "DATE") return "운동할 날짜가 달라졌어요. 가능한 날을 다시 골라 주세요."
@@ -54,7 +54,7 @@ export function describeProposal(candidate: PlanCandidate, fit: ReturnType<typeo
   const total = sessionUpperSeconds(main)
   if (!total) return
   const profile = sessionCatalogProfile(main)
-  const title = (profile?.name ?? sessionWorkoutName(main)).replace(/\s*\u00b7\s*/gu, ", ")
+  const title = compactWorkoutName(profile?.name ?? sessionWorkoutName(main)).replace(/\s*\u00b7\s*/gu, ", ")
   const day = isoShift(start, main.day - 1).slice(5).replace("-", "/") + (main.slot === "AM" ? " 오전" : " 오후")
   const budget = option?.closest
   const when = budget && isoShift(start, budget.day - 1).slice(5).replace("-", "/")
@@ -65,8 +65,7 @@ export function describeProposal(candidate: PlanCandidate, fit: ReturnType<typeo
     ? " 가능한 시간은 " + notationTime(budget.limitSeconds, "PLAIN") + "입니다."
     : " 시간이 가장 빠듯한 " + when + "도 " + notationTime(budget.limitSeconds, "PLAIN")
       + " 안에 끝나요. 최대 " + notationTime(budget.requiredSeconds, "PLAIN") + " 걸려요."
-  const workout = sessionWorkoutNotation(main, "PLAIN").replace(/\s*\u00b7\s*/gu, ", ")
   const purpose = profile ? profile.purpose + " " : ""
   return why + (main.role === "EASY" ? "첫 운동은 " : "첫 본운동은 ") + day + " " + title + "입니다. "
-    + purpose + workout + ". 준비부터 정리까지 최대 " + notationTime(total, "PLAIN") + " 걸려요." + limit
+    + purpose + "준비부터 정리까지 최대 " + notationTime(Math.ceil(total / 60) * 60, "PLAIN") + " 걸려요." + limit
 }

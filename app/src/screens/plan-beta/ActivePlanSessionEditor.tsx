@@ -1,15 +1,19 @@
 import React from "react"
-import type { WorkoutCalculationInputs } from "@impl/prescription/all-workout-calculator"
-import { ALL_WORKOUT_CATALOG } from "@impl/prescription/all-workout-calculator"
+import { ArrowDown, ArrowRight } from "lucide-react"
 import type { PlanBetaStateV3 } from "../../domain/plan-beta-schema"
 import type { PlanBetaIntake } from "../../domain/plan-beta-store"
 import type { ActivePlanEditAction, ActivePlanEditAddress, ActivePlanEditPreparation, ActivePlanEditProposal, ActivePlanEditTarget } from "../../domain/active-plan-edit"
 import type { ActivePlanEditApplyResult, ActivePlanEditSelection } from "../../domain/active-plan-edit-store"
 import type { AthleteRecord } from "../../domain/athlete-records"
-import { isoShift } from "../../domain/dates"
+import { isoShift, isValidIsoDate } from "../../domain/dates"
 import { CatalogWorkoutEditor } from "./CatalogWorkoutPicker"
 import { AppHeading } from "../../components/AppHeading"
-import { SessionWorkoutNotation } from "./WorkoutNotation"
+import { PlanStrip, SessionSign, WorkoutBoard, boardWords, longestSession } from "../../components/WorkoutPicture"
+import { WorkoutTiles, type WorkoutTile } from "../../components/WorkoutTiles"
+import { CALENDAR_TRAINING_LABELS } from "../../domain/calendar-training-presentation"
+import { sessionSlotLabel } from "./labels"
+import { courseDateLabel, planCourseDays } from "./PlanCourseMap"
+import { dayLabel, dayTile } from "./workout-tiles"
 import "./ActivePlanSessionEditor.css"
 
 export type ActivePlanSessionEditorIntent = "schedule" | "workout"
@@ -31,42 +35,43 @@ export interface ActivePlanSessionEditorProps {
   readonly disabled?: boolean
 }
 
-type CatalogChoice = Readonly<{
-  catalogId: string
-  inputs: WorkoutCalculationInputs
-  acceptLonger: boolean
-  acceptStronger: boolean
-}>
+type EditAction = Exclude<ActivePlanEditAction, "PACE_REFERENCE">
+type Session = ActivePlanEditProposal["beforeSessions"][number]
 
 const addressKey = (address: ActivePlanEditAddress) => `${address.day}:${address.slot}`
 const sameAddress = (left: ActivePlanEditAddress, right: ActivePlanEditAddress) => addressKey(left) === addressKey(right)
-const slotLabel = (slot: "AM" | "PM") => slot === "AM" ? "오전" : "오후"
-const roleLabel = (role: string) => role === "QUALITY" ? "주요 훈련" : role === "EASY" ? "저강도 훈련" : role === "REST" ? "휴식" : "훈련"
+const contentAction = (option: ActivePlanEditTarget | undefined): EditAction => option?.actions.includes("DURATION") ? "DURATION" : "CATALOG"
+
+/** The shortest time of the range and the round steps below its longest one. */
+function shorterTimes({ minimum, maximum }: { readonly minimum: number; readonly maximum: number }): readonly number[] {
+  const step = maximum - minimum > 40 ? 10 : 5, times = [minimum]
+  for (let time = (Math.floor(minimum / step) + 1) * step; time < maximum; time += step) times.push(time)
+  return times
+}
 
 export function ActivePlanSessionEditor({ state, sourceOptions, entriesReady, intent, selection, contextKey,
   onRetryEntries, onPrepare, onApply, onClose, onApplied, records, disabled = false }: ActivePlanSessionEditorProps) {
-  const initialSource = selection?.source ?? sourceOptions[0]?.address
-  const [source, setSource] = React.useState<ActivePlanEditAddress | undefined>(initialSource)
-  const [action, setAction] = React.useState<Exclude<ActivePlanEditAction, "PACE_REFERENCE">>(selection?.action ?? (intent === "schedule" ? "SWAP" : "DURATION"))
-  const [target, setTarget] = React.useState<ActivePlanEditAddress | undefined>(selection?.target)
-  const [maximumMinutes, setMaximumMinutes] = React.useState(selection?.maximumMinutes?.toString() ?? "")
-  const [catalogChoice, setCatalogChoice] = React.useState<CatalogChoice | null>(selection?.catalogId && selection.inputs
-    ? { catalogId: selection.catalogId, inputs: selection.inputs, acceptLonger: !!selection.acceptLonger, acceptStronger: !!selection.acceptStronger }
-    : null)
-  const [sourceUnstartedConfirmed, setSourceUnstartedConfirmed] = React.useState(false)
-  const [targetUnstartedConfirmed, setTargetUnstartedConfirmed] = React.useState(false)
-  const [noFixedFutureCommitments, setNoFixedFutureCommitments] = React.useState(false)
+  const isSchedule = intent === "schedule"
+  // A workout without a day to trade with would only lead to a dead end.
+  const options = isSchedule ? sourceOptions.filter(option => option.swapTargets.length > 0) : sourceOptions
+  const opening = options.find(option => selection && sameAddress(option.address, selection.source)) ?? options[0]
+  const [source, setSource] = React.useState<ActivePlanEditAddress | undefined>(opening?.address)
+  const [action, setAction] = React.useState<EditAction>(isSchedule ? "SWAP" : contentAction(opening))
+  const [target, setTarget] = React.useState<ActivePlanEditAddress | undefined>()
+  const [maximumMinutes, setMaximumMinutes] = React.useState<number | null>(null)
+  const [unstartedConfirmed, setUnstartedConfirmed] = React.useState(false)
   const [confirmsNoKnownRisk, setConfirmsNoKnownRisk] = React.useState(false)
   const [preparation, setPreparation] = React.useState<ActivePlanEditPreparation | null>(null)
-  const [confirmedTargets, setConfirmedTargets] = React.useState<readonly ActivePlanEditTarget[]>([])
   const [busy, setBusy] = React.useState(false)
   const [uncertain, setUncertain] = React.useState(false)
   const [message, setMessage] = React.useState("")
-  const [applied, setApplied] = React.useState(false)
+  const [retry, setRetry] = React.useState<ActivePlanEditSelection | null>(null)
   const [catalogEditorRevision, setCatalogEditorRevision] = React.useState(0)
   const headingRef = React.useRef<HTMLHeadingElement>(null)
+  const previewRef = React.useRef<HTMLHeadingElement>(null)
   const openerRef = React.useRef<HTMLElement | null>(null)
   const requestRevision = React.useRef(0)
+  const applying = React.useRef(false)
   const drawHistory = React.useRef(new Map<string, Set<string>>())
 
   React.useLayoutEffect(() => {
@@ -76,129 +81,84 @@ export function ActivePlanSessionEditor({ state, sourceOptions, entriesReady, in
     return () => openerRef.current?.focus()
   }, [])
 
+  const clearPreview = () => {
+    requestRevision.current += 1
+    setPreparation(null)
+    setConfirmsNoKnownRisk(false)
+    setMessage("")
+    setRetry(null)
+  }
+  const clearAnswers = () => {
+    setTarget(undefined)
+    setMaximumMinutes(null)
+    setUnstartedConfirmed(false)
+    clearPreview()
+  }
+
   const stateFingerprint = JSON.stringify([state.activePlan.candidateId, state.activePlan.sessions, state.progress])
   const optionsFingerprint = JSON.stringify(sourceOptions)
   const selectionFingerprint = JSON.stringify(selection ?? null)
   React.useEffect(() => {
-    requestRevision.current += 1
-    setSource(selection?.source ?? sourceOptions[0]?.address)
-    setAction(selection?.action ?? (intent === "schedule" ? "SWAP" : sourceOptions[0]?.actions.includes("DURATION") ? "DURATION" : "CATALOG"))
-    setPreparation(null)
-    setConfirmedTargets([])
-    setSourceUnstartedConfirmed(false)
-    setTargetUnstartedConfirmed(false)
-    setNoFixedFutureCommitments(false)
-    setConfirmsNoKnownRisk(false)
-    setCatalogChoice(null)
-    setMaximumMinutes("")
-    setTarget(undefined)
-    setMessage("")
-    setApplied(false)
+    setSource(opening?.address)
+    setAction(isSchedule ? "SWAP" : contentAction(opening))
+    clearAnswers()
     setUncertain(false)
+    // A request for the old context is ignored when it returns; a write that is under way still counts.
+    if (!applying.current) setBusy(false)
   }, [contextKey, stateFingerprint, optionsFingerprint, selectionFingerprint, intent])
 
-  const selectedOption = sourceOptions.find(option => source !== undefined && sameAddress(option.address, source))
+  const ready = preparation?.kind === "ready" ? preparation.proposal : null
+  React.useEffect(() => { if (ready) previewRef.current?.focus() }, [ready])
+
+  const selectedOption = options.find(option => source !== undefined && sameAddress(option.address, source))
   const selectedSession = state.activePlan.sessions.find(session => source !== undefined && sameAddress(session, source))
-  const selectedTargetOption = confirmedTargets.find(option => source !== undefined && sameAddress(option.address, source)) ?? selectedOption
-  const swapTargets = selectedTargetOption?.swapTargets ?? []
-  const isSchedule = intent === "schedule"
-  const actionAllowed = action === "SWAP" ? selectedOption !== undefined : selectedOption?.actions.includes(action) ?? false
-  const durationRange = selectedSession?.prescription.kind === "RPE_TIME_RANGE"
-    ? selectedSession.prescription.durationMinutes : null
-  const parsedMaximum = maximumMinutes.trim() === "" ? null : Number(maximumMinutes)
-  const durationValid = durationRange !== null && parsedMaximum !== null && Number.isFinite(parsedMaximum)
-    && parsedMaximum >= durationRange.minimum && parsedMaximum < durationRange.maximum
-  const unstartedConfirmed = sourceUnstartedConfirmed && (action !== "SWAP" || target === undefined || targetUnstartedConfirmed)
-  const formReady = entriesReady && !disabled && !uncertain && selectedSession !== undefined && selectedOption !== undefined
-    && actionAllowed && unstartedConfirmed
-    && (action !== "SWAP" || noFixedFutureCommitments && (target === undefined
-      || swapTargets.some(address => sameAddress(address, target)) && targetUnstartedConfirmed))
-    && (action !== "DURATION" || durationValid)
-    && (action !== "CATALOG" || catalogChoice !== null)
+  const swapTargets = (preparation?.permittedTargets.find(option => source !== undefined && sameAddress(option.address, source)) ?? selectedOption)?.swapTargets ?? []
+  const durationRange = selectedSession?.prescription.kind === "RPE_TIME_RANGE" ? selectedSession.prescription.durationMinutes : null
+  const locked = busy || disabled || uncertain
+  const startDate = state.intake.startDate && isValidIsoDate(state.intake.startDate) ? state.intake.startDate : null
+  const tilesFor = (addresses: readonly ActivePlanEditAddress[]): WorkoutTile[] => addresses.flatMap(address => {
+    const session = state.activePlan.sessions.find(item => sameAddress(item, address))
+    return session ? [dayTile(session, startDate ?? undefined)] : []
+  })
 
-  const invalidatePreview = () => {
-    requestRevision.current += 1
-    setPreparation(null)
-    setConfirmsNoKnownRisk(false)
-    setMessage("")
-  }
-
-  const updateSource = (key: string) => {
-    const option = sourceOptions.find(item => addressKey(item.address) === key)
-    if (!option) return
-    setSource(option.address)
-    setAction(isSchedule ? "SWAP" : option.actions.includes("DURATION") ? "DURATION" : "CATALOG")
-    setTarget(undefined)
-    setConfirmedTargets([])
-    setCatalogChoice(null)
-    setMaximumMinutes("")
-    setSourceUnstartedConfirmed(false)
-    setTargetUnstartedConfirmed(false)
-    setNoFixedFutureCommitments(false)
-    setConfirmedTargets([])
-    invalidatePreview()
-  }
-
-  const selectionForPreparation = (): ActivePlanEditSelection | null => {
-    if (!source || !unstartedConfirmed) return null
-    const common = { source, action, unstartedConfirmed, noFixedFutureCommitments: isSchedule && action === "SWAP" ? noFixedFutureCommitments : false }
-    if (action === "SWAP") return noFixedFutureCommitments && (target === undefined || targetUnstartedConfirmed)
-      ? { ...common, ...(target ? { target } : {}) } : null
-    if (action === "DURATION") return durationValid ? { ...common, maximumMinutes: parsedMaximum! } : null
-    if (action === "CATALOG" && catalogChoice) return {
-      ...common,
-      catalogId: catalogChoice.catalogId,
-      inputs: catalogChoice.inputs,
-      acceptLonger: catalogChoice.acceptLonger,
-      acceptStronger: catalogChoice.acceptStronger,
-    }
-    return null
-  }
-
-  const prepare = async () => {
-    if (uncertain) return
-    const request = selectionForPreparation()
-    if (!request) return
-    const revision = ++requestRevision.current
+  const prepare = async (request: ActivePlanEditSelection) => {
+    if (locked || !entriesReady) return
+    clearPreview()
+    const revision = requestRevision.current
     setBusy(true)
-    setMessage("")
-    setPreparation(null)
-    setConfirmsNoKnownRisk(false)
     try {
       const result = await onPrepare(request)
-      if (revision === requestRevision.current) {
-        setPreparation(result)
-        setConfirmedTargets(result.permittedTargets)
-      }
+      if (revision === requestRevision.current) setPreparation(result)
     } catch {
-      if (revision === requestRevision.current) setMessage("현재 계획을 확인하지 못했어요. 다시 읽은 뒤 미리보기를 열어 주세요.")
+      if (revision === requestRevision.current) {
+        setMessage("현재 계획을 확인하지 못했어요.")
+        setRetry(request)
+      }
     } finally {
       if (revision === requestRevision.current) setBusy(false)
     }
   }
 
   const apply = async () => {
-    if (preparation?.kind !== "ready" || !confirmsNoKnownRisk || busy || applied || uncertain) return
+    if (!ready || !confirmsNoKnownRisk || locked) return
+    applying.current = true
     setBusy(true)
     setMessage("")
     try {
-      const result = await onApply(preparation.proposal, true)
+      const result = await onApply(ready, true)
       if (result.kind === "applied") {
-        setApplied(true)
         onApplied(result.state)
         onClose()
       } else {
-        setPreparation(null)
-        setConfirmsNoKnownRisk(false)
+        clearPreview()
         setUncertain(result.kind === "uncertain")
         setMessage(result.message)
       }
     } catch {
-      setPreparation(null)
-      setConfirmsNoKnownRisk(false)
+      clearPreview()
       setUncertain(true)
-      setMessage("저장 상태를 확인하지 못했어요. 현재 계획을 다시 읽어 주세요.")
     } finally {
+      applying.current = false
       setBusy(false)
     }
   }
@@ -209,176 +169,154 @@ export function ActivePlanSessionEditor({ state, sourceOptions, entriesReady, in
     openerRef.current?.focus()
   }
 
-  const changedAddresses = preparation?.kind === "ready"
-    ? [preparation.proposal.source, ...(preparation.proposal.target ? [preparation.proposal.target] : [])]
-    : []
-  const beforePreview = preparation?.kind === "ready"
-    ? preparation.proposal.beforeSessions.filter(session => changedAddresses.some(address => sameAddress(address, session))) : []
-  const afterPreview = preparation?.kind === "ready"
-    ? preparation.proposal.afterSessions.filter(session => changedAddresses.some(address => sameAddress(address, session))) : []
-
   return (
     <section className="active-plan-session-editor" role="region" aria-labelledby="active-plan-session-editor-heading">
       <header className="active-plan-session-editor__header">
-        <div>
-          <AppHeading as="h2" variant="screen" id="active-plan-session-editor-heading" ref={headingRef} tabIndex={-1}>
-            {intent === "schedule" ? "훈련 날짜 바꾸기" : "훈련 내용 바꾸기"}
-          </AppHeading>
-          <p>바뀐 내용을 확인한 뒤 현재 계획에 적용해요.</p>
-        </div>
-        <button type="button" className="active-plan-session-editor__back" onClick={cancel} disabled={busy}>닫기</button>
+        <AppHeading as="h2" variant="screen" id="active-plan-session-editor-heading" ref={headingRef} tabIndex={-1}>
+          {isSchedule ? "훈련 날짜 바꾸기" : "훈련 내용 바꾸기"}
+        </AppHeading>
+        <button type="button" className="plan-text-action" onClick={cancel} disabled={busy}>닫기</button>
       </header>
 
       {!entriesReady ? (
-        <div className="active-plan-session-editor__read-state" role="status">
+        <div className="active-plan-session-editor__state" role="status">
           <p>현재 계획과 연결된 기록을 확인하고 있어요.</p>
-          <button type="button" onClick={onRetryEntries} disabled={busy}>다시 읽기</button>
+          <button type="button" className="app-choice-control" onClick={onRetryEntries} disabled={busy}>다시 읽기</button>
         </div>
       ) : uncertain ? (
-        <div className="active-plan-session-editor__read-state" role="status">
+        <div className="active-plan-session-editor__state" role="status">
           <p>저장 결과를 확인하지 못했어요. 다시 적용하지 말고 현재 계획을 읽어 주세요.</p>
-          <button type="button" onClick={onRetryEntries} disabled={busy}>현재 계획 다시 읽기</button>
+          <button type="button" className="app-choice-control" onClick={onRetryEntries} disabled={busy}>현재 계획 다시 읽기</button>
         </div>
-      ) : sourceOptions.length === 0 ? (
-        <div className="active-plan-session-editor__read-state" role="status">
-          <p>오늘 이후에 수정할 수 있는 훈련을 찾지 못했어요. 연결된 기록을 확인한 뒤 다시 시도해 주세요.</p>
-          <button type="button" onClick={onRetryEntries} disabled={busy}>기록 다시 읽기</button>
+      ) : options.length === 0 ? (
+        <div className="active-plan-session-editor__state" role="status">
+          <p>{isSchedule ? "지금 날짜를 바꿀 수 있는 훈련이 없어요." : "지금 바꿀 수 있는 훈련이 없어요."}</p>
+          <button type="button" className="app-choice-control" onClick={onRetryEntries} disabled={busy}>기록 다시 읽기</button>
         </div>
       ) : (
         <>
-          <label className="active-plan-session-editor__field">수정할 훈련
-            <select value={source ? addressKey(source) : ""} disabled={busy || disabled || uncertain} onChange={event => updateSource(event.target.value)}>
-              {sourceOptions.map(option => <option key={addressKey(option.address)} value={addressKey(option.address)}>
-                {option.date} · {slotLabel(option.address.slot)} · {roleLabel(option.role)}
-              </option>)}
-            </select>
-          </label>
+          <div className="active-plan-session-editor__form" hidden={ready !== null}>
+            <WorkoutTiles days label={isSchedule ? "옮길 훈련" : "바꿀 훈련"} tiles={tilesFor(options.map(option => option.address))}
+              value={source && addressKey(source)} disabled={locked} onChoose={key => {
+                const option = options.find(item => addressKey(item.address) === key)
+                if (!option) return
+                setSource(option.address)
+                setAction(isSchedule ? "SWAP" : contentAction(option))
+                clearAnswers()
+              }} />
+            <label className="active-plan-session-editor__check">
+              <input type="checkbox" checked={unstartedConfirmed} disabled={locked}
+                onChange={event => { clearAnswers(); setUnstartedConfirmed(event.target.checked) }} />
+              {isSchedule ? "바꿀 두 날 모두 아직 시작하지 않았고, 다른 일정이 없어요." : "이 훈련은 아직 시작하지 않았어요."}
+            </label>
 
-          {isSchedule ? (
-            <>
-              <label className="active-plan-session-editor__field">바꿀 날짜의 기존 훈련
-                <select value={target ? addressKey(target) : ""} disabled={busy || disabled || !sourceUnstartedConfirmed || !noFixedFutureCommitments} onChange={event => {
-                  const value = swapTargets.find(address => addressKey(address) === event.target.value)
-                  setTarget(value)
-                  setTargetUnstartedConfirmed(false)
-                  invalidatePreview()
-                }}>
-                  <option value="">같은 시간대의 날짜를 선택해 주세요</option>
-                  {swapTargets.map(address => {
-                    const session = state.activePlan.sessions.find(item => sameAddress(item, address))
-                    const date = preparation?.kind === "ready"
-                      ? preparation.permittedTargets.find(item => sameAddress(item.address, address))?.date
-                      : undefined
-                    const sessionDate = date ?? (state.intake.startDate ? isoShift(state.intake.startDate, address.day - 1) : `${address.day}일차`)
-                    return <option key={addressKey(address)} value={addressKey(address)}>
-                      {sessionDate} · {slotLabel(address.slot)} · {roleLabel(session?.role ?? "")}
-                    </option>
-                  })}
-                </select>
-              </label>
-              <label className="active-plan-session-editor__check">
-                <input type="checkbox" checked={sourceUnstartedConfirmed} disabled={busy || disabled}
-                  onChange={event => { setSourceUnstartedConfirmed(event.target.checked); setTarget(undefined); setTargetUnstartedConfirmed(false); setConfirmedTargets([]); invalidatePreview() }} />
-                옮길 훈련은 아직 시작하지 않았어요.
-              </label>
-              {target && <label className="active-plan-session-editor__check">
-                <input type="checkbox" checked={targetUnstartedConfirmed} disabled={busy || disabled}
-                  onChange={event => { setTargetUnstartedConfirmed(event.target.checked); invalidatePreview() }} />
-                바꿀 훈련도 아직 시작하지 않았어요.
-              </label>}
-              <label className="active-plan-session-editor__check">
-                <input type="checkbox" checked={noFixedFutureCommitments} disabled={busy || disabled}
-                  onChange={event => { setNoFixedFutureCommitments(event.target.checked); setTarget(undefined); setConfirmedTargets([]); invalidatePreview() }} />
-                바꿀 날짜에 고정된 일정이 없어요.
-              </label>
-            </>
-          ) : (
-            <>
-              <label className="active-plan-session-editor__check">
-                <input type="checkbox" checked={sourceUnstartedConfirmed} disabled={busy || disabled}
-                  onChange={event => { setSourceUnstartedConfirmed(event.target.checked); invalidatePreview() }} />
-                이 훈련은 아직 시작하지 않았어요.
-              </label>
-              <div className="active-plan-session-editor__mode app-choice-group" role="group" aria-label="훈련 변경 방법">
-                {selectedOption?.actions.includes("DURATION") && <button className="app-choice-control" type="button" aria-pressed={action === "DURATION"} disabled={busy || disabled || !unstartedConfirmed}
-                  onClick={() => { setAction("DURATION"); setCatalogChoice(null); invalidatePreview() }}>시간 줄이기</button>}
-                {selectedOption?.actions.includes("CATALOG") && <button className="app-choice-control" type="button" aria-pressed={action === "CATALOG"} disabled={busy || disabled || !unstartedConfirmed}
-                  onClick={() => { setAction("CATALOG"); setMaximumMinutes(""); invalidatePreview() }}>훈련 구성 바꾸기</button>}
-              </div>
-              {action === "DURATION" && durationRange && <label className="active-plan-session-editor__field">새 최대 시간 · 분
-                <input type="number" inputMode="numeric" min={durationRange.minimum} max={durationRange.maximum}
-                  value={maximumMinutes} disabled={busy || disabled || !unstartedConfirmed}
-                  onChange={event => { setMaximumMinutes(event.target.value); invalidatePreview() }} />
-                <span>준비·회복·정리 포함. 현재 {durationRange.minimum}–{durationRange.maximum}분 범위에서 고르세요.</span>
-              </label>}
-              {action === "CATALOG" && selectedSession?.prescription.kind === "RPE_TIME_RANGE" && (
-                  <CatalogWorkoutEditor
+            {source && unstartedConfirmed && (isSchedule ? (
+              <WorkoutTiles days label="서로 바꿀 날" tiles={tilesFor(swapTargets)} value={target && addressKey(target)} disabled={locked} onChoose={key => {
+                const next = swapTargets.find(address => addressKey(address) === key)
+                if (!next) return
+                setTarget(next)
+                void prepare({ source, action: "SWAP", target: next, unstartedConfirmed: true, noFixedFutureCommitments: true })
+              }} />
+            ) : <>
+              {selectedOption?.actions.includes("DURATION") && selectedOption.actions.includes("CATALOG") && (
+                <div className="active-plan-session-editor__mode app-choice-group" role="group" aria-label="무엇을 바꿀까요?">
+                  {(["DURATION", "CATALOG"] as const).map(kind => <button key={kind} className="app-choice-control" type="button" aria-pressed={action === kind}
+                    disabled={locked} onClick={() => { setAction(kind); setMaximumMinutes(null); clearPreview() }}>
+                    {kind === "DURATION" ? "시간 줄이기" : "다른 훈련으로"}</button>)}
+                </div>
+              )}
+              {action === "DURATION" && durationRange && (
+                <WorkoutTiles days label={`지금은 ${durationRange.minimum}~${durationRange.maximum}분이에요. 길어도 몇 분까지 할까요?`}
+                  tiles={shorterTimes(durationRange).map(time => ({ value: String(time), name: `${time}분` }))}
+                  value={maximumMinutes === null ? undefined : String(maximumMinutes)} disabled={locked} onChoose={value => {
+                    setMaximumMinutes(Number(value))
+                    void prepare({ source, action: "DURATION", maximumMinutes: Number(value), unstartedConfirmed: true, noFixedFutureCommitments: false })
+                  }} />
+              )}
+              {action === "CATALOG" && (selectedSession?.prescription.kind === "RPE_TIME_RANGE" ? (
+                <CatalogWorkoutEditor
                   key={`${contextKey}:${state.activePlan.candidateId}:${addressKey(selectedSession)}:${catalogEditorRevision}`}
                   intake={state.intake as PlanBetaIntake}
                   records={records}
                   session={selectedSession}
                   selectionMode="SAVED_PLAN"
                   drawHistory={drawHistory.current}
-                  disabled={busy || disabled || !unstartedConfirmed}
-                  applyDisabled={busy || disabled || !unstartedConfirmed}
-                  onDraftChange={() => { setCatalogChoice(null); invalidatePreview() }}
-                  onCancel={() => { setCatalogChoice(null); setCatalogEditorRevision(value => value + 1); invalidatePreview() }}
-                  // Stage only: the picker checks the binding and consents; onPrepare/onApply
+                  disabled={locked}
+                  applyDisabled={locked}
+                  onDraftChange={clearPreview}
+                  onCancel={() => { setCatalogEditorRevision(value => value + 1); clearPreview() }}
+                  // The picker checks the binding and consents; onPrepare and onApply
                   // re-read the plan and journal guards before any stored plan changes.
-                  canSelect={() => entriesReady && !busy && !disabled && !uncertain
-                    && unstartedConfirmed && (selectedOption?.actions.includes("CATALOG") ?? false)}
-                  onSelect={(catalogId, inputs, acceptLonger, acceptStronger) => {
-                    setCatalogChoice({ catalogId, inputs, acceptLonger, acceptStronger })
-                    invalidatePreview()
-                  }}
+                  canSelect={() => !locked && (selectedOption?.actions.includes("CATALOG") ?? false)}
+                  onSelect={(catalogId, inputs, acceptLonger, acceptStronger) =>
+                    void prepare({ source, action: "CATALOG", catalogId, inputs, acceptLonger, acceptStronger, unstartedConfirmed: true, noFixedFutureCommitments: false })}
                 />
-              )}
-              {action === "CATALOG" && (!selectedSession || selectedSession.prescription.kind !== "RPE_TIME_RANGE") && (
-                <p role="status">이 훈련의 내용을 바꾸는 경로를 열 수 없어요.</p>
-              )}
-            </>
-          )}
+              ) : <p role="status">이 훈련은 내용을 바꿀 수 없어요.</p>)}
+            </>)}
 
-          {message && <p className="active-plan-session-editor__message" role="alert">{message}</p>}
-          {preparation?.kind === "blocked" && !(action === "SWAP" && target === undefined && preparation.reasonCode === "TARGET_UNAVAILABLE")
-            && <p className="active-plan-session-editor__message" role="status">{preparation.message}</p>}
-          {preparation?.kind === "ready" && (
+            {busy && <p role="status">현재 계획 확인 중…</p>}
+            {message && <p className="active-plan-session-editor__message" role="alert">{message}</p>}
+            {retry && <button type="button" className="app-choice-control" disabled={locked} onClick={() => void prepare(retry)}>다시 확인하기</button>}
+            {preparation?.kind === "blocked" && <p className="active-plan-session-editor__message" role="status">{preparation.message}</p>}
+          </div>
+
+          {ready && (
             <section className="active-plan-session-editor__preview" aria-labelledby="active-plan-session-preview-heading">
-              <h3 id="active-plan-session-preview-heading">변경안 미리보기</h3>
-              <div className="active-plan-session-editor__comparison">
-                <div><h4>변경 전</h4>{beforePreview.map(session => <SessionSummary key={addressKey(session)} session={session} />)}</div>
-                <div><h4>변경 후</h4>{afterPreview.map(session => <SessionSummary key={addressKey(session)} session={session} />)}</div>
-              </div>
-              <label className="active-plan-session-editor__check active-plan-session-editor__safety-check">
-                <input type="checkbox" checked={confirmsNoKnownRisk} disabled={busy || disabled}
+              <h3 id="active-plan-session-preview-heading" ref={previewRef} tabIndex={-1}>이렇게 바뀌어요</h3>
+              <PlanChange proposal={ready} startDate={startDate} />
+              <label className="active-plan-session-editor__check">
+                <input type="checkbox" checked={confirmsNoKnownRisk} disabled={locked}
                   onChange={event => setConfirmsNoKnownRisk(event.target.checked)} />
                 지금 통증이나 몸 상태 이상이 없어요.
               </label>
-              <button type="button" className="active-plan-session-editor__apply" disabled={busy || disabled || !confirmsNoKnownRisk || applied} onClick={() => void apply()}>
-                변경안 적용하기
+              <button type="button" className="instant-plan__button" disabled={locked || !confirmsNoKnownRisk} onClick={() => void apply()}>
+                {busy ? "저장하는 중…" : "이렇게 바꾸기"}
               </button>
+              <button type="button" className="plan-text-action" disabled={locked} onClick={() => {
+                setTarget(undefined); setMaximumMinutes(null); clearPreview(); headingRef.current?.focus()
+              }}>다시 고르기</button>
             </section>
           )}
-          <div className="active-plan-session-editor__actions">
-            <button type="button" disabled={!formReady || busy} onClick={() => void prepare()}>
-              {busy ? "현재 계획 확인 중…" : action === "SWAP" && target === undefined ? "바꿀 날짜 보기" : "변경안 미리보기"}
-            </button>
-            <button type="button" onClick={cancel} disabled={busy}>취소</button>
-          </div>
         </>
       )}
     </section>
   )
 }
 
-function SessionSummary({ session }: { readonly session: ActivePlanEditProposal["beforeSessions"][number] }) {
-  const duration = session.prescription.kind === "RPE_TIME_RANGE" ? session.prescription.durationMinutes : null
-  const catalog = session.prescription.kind === "RPE_TIME_RANGE" ? session.prescription.catalogWorkout : undefined
-  const name = catalog ? ALL_WORKOUT_CATALOG.find(workout => workout.id === catalog.catalogId)?.name : undefined
-  return <div className="active-plan-session-editor__session-summary">
-    {name && <strong>{name}<br /></strong>}
-    {session.day}일차 · {slotLabel(session.slot)} · {roleLabel(session.role)}<br />
-    <SessionWorkoutNotation session={session} />
-    {catalog && duration && <><br />전체 {duration.minimum}{duration.minimum === duration.maximum ? "" : `–${duration.maximum}`}분 · 준비·회복·정리 포함</>}
-  </div>
+/** Only the days that change: what is there now and what comes instead. */
+function PlanChange({ proposal, startDate }: { readonly proposal: ActivePlanEditProposal; readonly startDate: string | null }) {
+  const at = (sessions: readonly Session[], address: ActivePlanEditAddress) => sessions.find(session => sameAddress(session, address))
+  const when = ({ day, slot }: ActivePlanEditAddress) => `${startDate ? dayLabel(isoShift(startDate, day - 1)) : `${day}일째`} ${sessionSlotLabel(slot)}`
+  const changes = [proposal.source, ...(proposal.target ? [proposal.target] : [])].sort((a, b) => a.day - b.day).flatMap(address => {
+    const before = at(proposal.beforeSessions, address), after = at(proposal.afterSessions, address)
+    return before && after ? [{ address, before, after }] : []
+  })
+  if (!proposal.target) return <>{changes.map(({ address, before, after }) => <div key={addressKey(address)} className="plan-change">
+    <p className="plan-change__before"><SessionSign session={before} /><span><span className="sr-only">지금 </span><SessionWords session={before} /></span></p>
+    <ArrowDown size={22} role="img" aria-label="바꾼 뒤" />
+    <WorkoutBoard session={after} heading={4} when={when(address)}><Effort session={after} className="workout-board__facts" /></WorkoutBoard>
+  </div>)}</>
+  const { before, after } = proposal, frame = before.activePlan.frame
+  const days = planCourseDays(after.activePlan.sessions, Math.ceil("projectionLengthDays" in frame ? frame.projectionLengthDays ?? frame.lengthDays : frame.lengthDays), startDate ?? "")
+  return <>
+    <ul className="plan-swap">{changes.map(change => <li key={addressKey(change.address)}>
+      <strong>{when(change.address)}</strong>
+      <span className="plan-swap__signs"><SessionSign session={change.before} /><ArrowRight size={18} aria-hidden="true" /><SessionSign session={change.after} /></span>
+      <span><SessionWords session={change.after} /></span>
+    </li>)}</ul>
+    <PlanStrip sessions={after.activePlan.sessions} longest={longestSession(after.activePlan.sessions)} days={days.map(day =>
+      ({ day: day.day, name: courseDateLabel(day), label: String(day.date === null ? day.day : Number(day.date.slice(8))) }))} />
+  </>
+}
+
+function SessionWords({ session }: { readonly session: Session }) {
+  if (session.role === "REST") return <>{CALENDAR_TRAINING_LABELS.off}</>
+  const { name, amount, facts } = boardWords(session)
+  return <><b>{name}</b> {[amount, ...facts].filter(Boolean).join(", ")} <Effort session={session} /></>
+}
+
+function Effort({ session, className }: { readonly session: Session; readonly className?: string }) {
+  if (session.prescription.kind !== "RPE_TIME_RANGE") return null
+  const { minimum, maximum } = session.prescription.rpe
+  return <span className={className}>힘든 정도 {minimum === maximum ? maximum : `${minimum}~${maximum}`}</span>
 }

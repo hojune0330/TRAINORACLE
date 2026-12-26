@@ -31,12 +31,10 @@ for (const [event, minutes, seconds] of [
       await openPlanChanges(page)
       await page.getByRole("button", { name: "이 페이스로 계획안에 적용", exact: true }).click()
     } else {
-      await page.getByRole("button", { name: "기준 기록 확인하기", exact: true }).click()
-      const recommended = page.getByRole("button", { name: /추천.*최근/ })
-      if (await recommended.count()) await recommended.first().click()
-      await page.getByRole("button", { name: "이 기록으로 개인 페이스 적용", exact: true }).click()
+      await page.getByRole("button", { name: "이 기록이 맞아요", exact: true }).click()
     }
-    await expect(page.locator(".plan-candidate-overview")).not.toContainText("상세 구성 미정")
+    await expect(page.getByRole("region", { name: "이번 훈련", exact: true })).toBeVisible()
+    await expect(page.getByRole("region", { name: "이번 훈련", exact: true })).not.toContainText("상세 구성 미정")
     const start = page.getByRole("button", { name: "이 일정으로 시작", exact: true })
     await expect(start).toBeEnabled()
     await start.click()
@@ -66,11 +64,11 @@ test("compact first recommendation remains readable at narrow widths and text zo
   await expect(page.getByText("다른 계획 보기", { exact: true })).toBeVisible()
   for (const width of [320, 360, 1280]) {
     await page.setViewportSize({ width, height: 800 })
-    const overview = page.locator(".plan-candidate-overview")
+    const overview = page.getByRole("region", { name: "이번 훈련", exact: true })
     expect(await overview.evaluate(element => element.scrollWidth <= element.clientWidth + 1)).toBe(true)
     await page.screenshot({ path: info.outputPath(`first-plan-${width}.png`) })
   }
   await page.setViewportSize({ width: 320, height: 800 })
   await page.evaluate(() => { document.documentElement.style.fontSize = "200%" })
-  expect(await page.locator(".plan-candidate-overview").evaluate(element => element.scrollWidth <= element.clientWidth + 1)).toBe(true)
+  expect(await page.getByRole("region", { name: "이번 훈련", exact: true }).evaluate(element => element.scrollWidth <= element.clientWidth + 1)).toBe(true)
 })

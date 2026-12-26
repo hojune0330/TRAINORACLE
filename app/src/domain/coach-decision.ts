@@ -10,6 +10,7 @@ import type { CatalogCycleSuccessorSummary } from "./catalog-cycle-successor"
 import { aboveReducedLimit, confirmedEffort, effortLabel, groupCycleEffort } from "./cycle-effort"
 import type { JournalEntry, PostSessionEntry } from "./journal-schema"
 import { parsePlanBetaState, type PlanBetaState, type PlanBetaStateV3 } from "./plan-beta-schema"
+import { LOWER_AFTER_REPEATED_ABOVE } from "./repeated-above-policy"
 import type { PlanCycleResponse } from "./plan-cycle-response"
 import type { PlanJournalEvidenceRow, PlanJournalHistory } from "./plan-journal-evidence"
 
@@ -308,8 +309,9 @@ export function assessMainResponse(state: PlanBetaState, response: PlanCycleResp
       : "첫 훈련은 " + first.actualRpe + "점, 두 번째는 " + last.actualRpe + "점으로 두 번 다 "
     : undefined
   const above = scores ? name + ", " + scores : name + " " + group.confirmed + "회 중 " + group.above + "회가 "
-  if (group.above >= 2) return { ...facts, action: "REVIEW_LOWER", reason: "REPEATED_ABOVE",
-    observation: above + "목표보다 힘들었어요.", next: "같은 방식에서 양을 줄일 수 있는지 확인해요." }
+  if (group.above >= 2) return { ...facts, action: LOWER_AFTER_REPEATED_ABOVE ? "REVIEW_LOWER" : "KEEP", reason: "REPEATED_ABOVE",
+    observation: above + "목표보다 힘들었어요.",
+    next: LOWER_AFTER_REPEATED_ABOVE ? "같은 방식에서 양을 줄일 수 있는지 확인해요." : KEEP_AND_EASE }
   if (support) return support
   if (group.above === 1) {
     const hard = observations.find(r => r.comparison === "ABOVE_RANGE")!
@@ -332,6 +334,8 @@ export function assessMainResponse(state: PlanBetaState, response: PlanCycleResp
     observation: prior + current + outcome,
     next: "같은 조건이라면 지금 양을 유지해요." }
 }
+
+const KEEP_AND_EASE = "양은 그대로예요. 다음 본운동은 목표 힘든 정도에 맞춰 조금 천천히 시작해요."
 
 // Only combine doses when both sides of every change are resolved. In
 // particular, a split tempo and a continuous tempo can share a purpose.
@@ -379,7 +383,8 @@ export function proposeNextWork(assessment: CoachDecision | undefined, state: Pl
   const target = dose(proposed.find(s => s.day === row.target.day && s.slot === row.target.slot))
   if (!target || !before) return
   if (row.status !== "REDUCED") return { ...assessment, action: summary.removedEasyDay || summary.movedEasyDay ? "RESCHEDULE" : "KEEP",
-    before, proposed: target, next: "다음 본운동의 양은 그대로예요." }
+    before, proposed: target, next: assessment.action === "KEEP" && assessment.reason === "REPEATED_ABOVE"
+      ? KEEP_AND_EASE : "다음 본운동의 양은 그대로예요." }
   const frameWork = comparableFrameWork(state.activePlan.sessions, proposed)
   const byDay = frameWork && differentDoses(state, summary, proposed, start)
   if (byDay) return { ...assessment, action: "REDUCE", reason: row.reason, before, proposed: target, frameWork, next: byDay }
