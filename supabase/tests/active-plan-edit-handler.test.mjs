@@ -59,9 +59,21 @@ function postSessionRecord(date) {
   } });
 }
 
-function editedDocuments(record) {
-  const today = localDate(NOW), startDate = shiftDate(today, 5), timeZone = 'Asia/Seoul';
-  const before = planBetaStateV3Schema.parse({ ...stateFixture(), intake: { ...stateFixture().intake, startDate } });
+// Today's main and one easy run three days later.
+function withMainToday(state) {
+  const run = state.activePlan.sessions[0], frame = state.activePlan.frame, plan = state.activePlan;
+  const time = (minimum, maximum, low, high) => ({ kind: 'RPE_TIME_RANGE', rpe: { minimum: low, maximum: high }, durationMinutes: { minimum, maximum } });
+  const sessions = [{ ...run, role: 'QUALITY', plannedEnergyIntent: 'LT_INTENT', prescription: time(40, 50, 6, 7) },
+    { ...run, day: 4, prescription: time(20, 30, 3, 4) }];
+  return { ...state, activePlan: { ...plan, sessions, candidateId: deriveCandidateId(plan.candidateId, {
+    kind: plan.candidateKind, eventDistanceM: plan.eventDistanceM, selectedDetailedTemplateRef: plan.selectedDetailedTemplateRef,
+    selectedEnergyIntent: plan.selectedEnergyIntent, sourceMode: plan.sourceMode, selectionAuthority: 'SELF', frame, sessions }) } };
+}
+
+function editedDocuments(record, ease = false) {
+  const today = localDate(NOW), startDate = ease ? today : shiftDate(today, 5), timeZone = 'Asia/Seoul';
+  const base = { ...stateFixture(), intake: { ...stateFixture().intake, startDate } };
+  const before = planBetaStateV3Schema.parse(ease ? withMainToday(base) : base);
   const source = before.activePlan.sessions[0];
   const entries = record ? [record.entry] : [];
   const journalGuard = record ? [{ documentId: JOURNAL_ID, revision: 1 }] : [];
@@ -74,6 +86,7 @@ function editedDocuments(record) {
     protectedSlots: [], startDate, projectionLengthDays: 9, today, timeZone, unstartedConfirmed: true,
     evidenceFingerprint, journalGuard, noFixedFutureCommitments: false, maximumMinutes: 25,
     replacement: null, acceptedRpeMaximum: null, acceptedLongerDuration: false, acceptedAt: NOW.toISOString(),
+    ...(ease ? { action: 'EASE', maximumMinutes: null, replacement: { ...before.activePlan.sessions[1], day: source.day } } : {}),
   };
   const sessions = replayActivePlanEdit(receipt);
   assert.ok(sessions, 'manual edit receipt must replay');
@@ -183,11 +196,11 @@ async function fixture({ record = null, returnedRevision = 1 } = {}) {
   return { request, repo, calls, stage, saveCurrent, saveEdit, getIndex: () => index };
 }
 
-async function scenario(record, returnedRevision = 1) {
+async function scenario(record, returnedRevision = 1, ease = false) {
   const f = await fixture({ record, returnedRevision });
-  const before = editedDocuments(null).before;
+  const before = editedDocuments(null, ease).before;
   const oldIndex = await f.saveCurrent(before);
-  const { after } = editedDocuments(record);
+  const { after } = editedDocuments(record, ease);
   return { f, after, oldIndex };
 }
 
@@ -227,4 +240,13 @@ test('manual edit rejects stale guarded journal revision before commitReplan', a
   assert.deepEqual(await response.json(), { error: 'JOURNALS_CHANGED' });
   assert.equal(f.calls.guarded, 0);
   assert.equal(f.getIndex().index_document.currentPlanId, oldIndex.index_document.currentPlanId);
+});
+
+test('the server accepts dropping today\'s main for an easy run the plan already had', async () => {
+  const { f, after, oldIndex } = await scenario(null, 1, true);
+  const response = await f.saveEdit(after, oldIndex);
+  assert.equal(response.status, 200);
+  assert.equal(f.getIndex().index_document.currentPlanId, after.index.currentPlanId);
+  const { receipt } = editedDocuments(null, true);
+  assert.equal(replayActivePlanEdit({ ...receipt, replacement: { ...receipt.replacement, day: 4 } }), null);
 });

@@ -5,11 +5,11 @@ import type { AthleteRecord } from "./athlete-records"
 import type { JournalEntry } from "./journal-schema"
 import { planBetaStateV3Schema, type PlanBetaStateV3 } from "./plan-beta-schema"
 import { planSessionSchema, type VersionedStoredPlanSession as Session } from "./plan-session-schema"
-import { ACTIVE_PLAN_EDIT_POLICY, activePlanEditFingerprint, activePlanEditReceiptSchema, activePlanEditDurationConsentRequired, isPaceOnlyCatalogReplacement, isExactPaceUndoReplacement, replayActivePlanEdit, type ActivePlanEditReceipt } from "./active-plan-edit-policy"
+import { ACTIVE_PLAN_EDIT_POLICY, activePlanEditFingerprint, activePlanEditReceiptSchema, activePlanEditDurationConsentRequired, isPaceOnlyCatalogReplacement, isExactPaceUndoReplacement, easierSession, replayActivePlanEdit, type ActivePlanEditReceipt } from "./active-plan-edit-policy"
 
 export { ACTIVE_PLAN_EDIT_POLICY } from "./active-plan-edit-policy"
 export type ActivePlanEditAddress = Readonly<{ day: number; slot: "AM" | "PM" }>
-export type ActivePlanEditAction = "DURATION" | "SWAP" | "CATALOG" | "PACE_REFERENCE"
+export type ActivePlanEditAction = "DURATION" | "SWAP" | "CATALOG" | "EASE" | "PACE_REFERENCE"
 export type ActivePlanEditReasonCode =
   | "INVALID_INPUT"
   | "UNSUPPORTED_PLAN"
@@ -208,6 +208,8 @@ function permitted(state: PlanBetaStateV3, entries: readonly JournalEntry[], tod
       if (source.prescription.kind === "RPE_TIME_RANGE") {
         if (!source.prescription.catalogWorkout && source.prescription.durationMinutes.maximum > source.prescription.durationMinutes.minimum) actions.unshift("DURATION")
         if (swapTargets.length) actions.push("SWAP")
+        const easier = dateOf(state.intake.startDate!, address) === today ? easierSession(sessions, source) : null
+        if (easier && (!checkSchedule || checkSchedule(sessions.map(s => s === source ? easier : s)))) actions.push("EASE")
       }
       return { address, date: dateOf(state.intake.startDate!, address), role: source.role, actions, swapTargets }
     })
@@ -285,6 +287,13 @@ export function prepareActivePlanEdit(input: PrepareActivePlanEditInput): Active
     if (!withinExistingScheduleGates(state.activePlan.sessions, sessions, state, input.checkSchedule)) {
       return block("SCHEDULE_GATE_FAILED", "훈련 간격과 가능한 시간에 맞는 다른 날을 골라 주세요.", permittedTargets)
     }
+  } else if (input.action === "EASE") {
+    const easier = dateOf(state.intake.startDate, input.source) === input.today ? easierSession(state.activePlan.sessions, source) : null
+    if (!easier) return block("TARGET_UNAVAILABLE", "오늘 바꿀 수 있는 이지런이 없어요.", permittedTargets)
+    sessions = state.activePlan.sessions.map(s => same(s, input.source) ? easier : s)
+    if (input.checkSchedule && !input.checkSchedule(sessions)) {
+      return block("SCHEDULE_GATE_FAILED", "오늘은 이지런으로 바꿀 수 없어요.", permittedTargets)
+    }
   } else if (input.action === "PACE_REFERENCE") {
     const replacements = input.replacements
     if (input.undoOf && (!latestPaceUpdateMatches(state)
@@ -352,7 +361,8 @@ export function prepareActivePlanEdit(input: PrepareActivePlanEditInput): Active
     unstartedConfirmed: true, evidenceFingerprint, journalGuard: journalGuard === null ? null : [...journalGuard],
     noFixedFutureCommitments: input.noFixedFutureCommitments,
     maximumMinutes: input.action === "DURATION" ? input.maximumMinutes ?? null : null,
-    replacement: input.action === "CATALOG" ? input.replacement ?? null : null,
+    replacement: input.action === "CATALOG" ? input.replacement ?? null
+      : input.action === "EASE" ? sessions.find(s => same(s, input.source)) ?? null : null,
     ...(input.action === "PACE_REFERENCE" ? { replacements: structuredClone([...(input.replacements ?? [])]) } : {}),
     ...(input.undoOf === undefined ? {} : { undoOf: structuredClone(input.undoOf) }),
     ...(input.paceRecordGuard === undefined ? {} : { paceRecordGuard: structuredClone(input.paceRecordGuard) }),

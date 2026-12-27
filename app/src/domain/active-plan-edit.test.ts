@@ -2,7 +2,7 @@ import { initializeCanonicalJournalFixture } from "../test/canonical-journal-fix
 import { deriveCandidateId } from "@impl/plan-generator/candidate-identity"
 import { beforeEach, describe, expect, it } from "vitest"
 import { prepareActivePlanEdit, type ActivePlanEditAddress } from "./active-plan-edit"
-import { activePlanEditDurationConsentRequired } from "./active-plan-edit-policy"
+import { activePlanEditDurationConsentRequired, replayActivePlanEdit } from "./active-plan-edit-policy"
 import { planBetaStateV3Schema, type PlanBetaStateV3 } from "./plan-beta-schema"
 import type { JournalEntry } from "./journal-schema"
 import type { VersionedStoredPlanSession } from "./plan-session-schema"
@@ -160,5 +160,76 @@ describe("manual active plan edit proposal", () => {
     if (receiptSession.prescription.kind !== "RPE_TIME_RANGE") throw Error("RPE required")
     receiptSession.prescription.durationMinutes.maximum += 1
     expect(planBetaStateV3Schema.safeParse(forged).success).toBe(false)
+  })
+})
+
+describe("오늘 본운동을 이지런으로", () => {
+  const easy = (day: number, maximum: number, rpe = 3): VersionedStoredPlanSession => ({ day, slot: "AM", role: "EASY", plannedEnergyIntent: "BASE_INTENT",
+    prescription: { kind: "RPE_TIME_RANGE", rpe: { minimum: 2, maximum: rpe }, durationMinutes: { minimum: 20, maximum } } })
+  const tired = (sessions: VersionedStoredPlanSession[]) => {
+    const input = fixture(), plan = input.state.activePlan
+    plan.sessions = [{ ...easy(1, 50), role: "QUALITY", plannedEnergyIntent: "LT_INTENT",
+      prescription: { kind: "RPE_TIME_RANGE", rpe: { minimum: 6, maximum: 7 }, durationMinutes: { minimum: 40, maximum: 50 } } }, ...sessions]
+    if (!("formationKind" in plan.frame)) throw Error("V3 frame required")
+    plan.candidateId = deriveCandidateId(plan.candidateId, {
+      kind: plan.candidateKind, eventDistanceM: plan.eventDistanceM,
+      selectedDetailedTemplateRef: plan.selectedDetailedTemplateRef, selectedEnergyIntent: plan.selectedEnergyIntent,
+      sourceMode: plan.sourceMode, selectionAuthority: "SELF", frame: plan.frame, sessions: plan.sessions,
+    })
+    return input
+  }
+  const main: ActivePlanEditAddress = { day: 1, slot: "AM" }
+
+  it("계획에 있던 가장 짧은 이지런을 넣고 본운동은 다른 날로 미루지 않는다", () => {
+    const input = tired([easy(3, 45), easy(5, 30), easy(7, 60)])
+    const result = prepareActivePlanEdit({ ...input, action: "EASE", source: main })
+    if (result.kind !== "ready") throw Error(result.message)
+    expect(result.permittedTargets.find(t => t.address.day === 1)?.actions).toContain("EASE")
+    const { after, afterSessions, beforeSessions } = result.proposal
+    expect(afterSessions[0]).toEqual({ ...easy(5, 30), day: 1 })
+    expect(afterSessions.slice(1)).toEqual(beforeSessions.slice(1))
+    expect(afterSessions.some(s => s.role === "QUALITY")).toBe(false)
+    expect(planBetaStateV3Schema.safeParse(after).success).toBe(true)
+    const receipt = after.activePlanEdit!
+    expect(replayActivePlanEdit(receipt)).toEqual(afterSessions)
+    expect(replayActivePlanEdit({ ...receipt, replacement: { ...easy(3, 45), day: 1 } })).toBeNull()
+    expect(replayActivePlanEdit({ ...receipt, today: "2026-09-30", acceptedAt: "2026-09-30T03:00:00.000Z" })).toBeNull()
+  })
+
+  it("앱이 만든 계획의 본운동마다 이지런으로 바꿀 수 있다", () => {
+    for (const trainingFocus of ["LT_INTENT", "VO2_INTENT"] as const) for (const requestedFrameLength of [9, 10] as const) {
+      const made = generatePlanFromDraft({ eventGroup: "FIVE_K", eventDistanceM: 5000, competitionDivision: "OPEN",
+        experienceBand: "EXPERIENCED", availableDayCount: 5, requestedFrameLength, trainingFocus,
+        secondSessionMode: "SINGLE_SESSION_ONLY", trainingTimePreference: "VARIES", selectedDetailedTemplateRef: null,
+        startDate: "2026-10-01" }, "NO_KNOWN_RISK")
+      if (made.kind !== "generated") throw Error(made.kind)
+      const picked = selectPlanForActivation(made.generated.candidates[0].candidateId, made.generated,
+        made.gate, { ...made.intake, startDate: "2026-10-01" }, made.athleteEvidence)
+      if (picked.kind !== "selected" || picked.state.version !== 3) throw Error("V3 required")
+      const state = picked.state, mains = state.activePlan.sessions.filter(s => s.role === "QUALITY")
+      expect(mains.length).toBeGreaterThan(0)
+      for (const main of mains) {
+        const today = `2026-10-${String(main.day).padStart(2, "0")}`
+        const result = prepareActivePlanEdit({ ...fixture(), state, today, now: today + "T03:00:00.000Z", action: "EASE", source: { day: main.day, slot: main.slot } })
+        if (result.kind !== "ready") throw Error(result.message)
+        expect(result.proposal.afterSessions.filter(s => s.role === "QUALITY")).toEqual(mains.filter(s => s !== main))
+      }
+    }
+  })
+
+  it("내일 훈련, 이미 쉬운 날, 이지런이 없는 계획에는 권하지 않는다", () => {
+    const input = tired([easy(3, 45)])
+    expect(prepareActivePlanEdit({ ...input, today: "2026-09-30", now: "2026-09-30T03:00:00.000Z", action: "EASE", source: main }).kind).toBe("blocked")
+    expect(prepareActivePlanEdit({ ...input, action: "EASE", source: { day: 3, slot: "AM" } }).kind).toBe("blocked")
+    const result = prepareActivePlanEdit({ ...tired([easy(3, 30, 7)]), action: "EASE", source: main })
+    expect(result.kind).toBe("blocked")
+    expect(result.permittedTargets.flatMap(t => t.actions)).not.toContain("EASE")
+  })
+
+  it("긴 이지런뿐이면 본운동 시간까지만 뛴다", () => {
+    const result = prepareActivePlanEdit({ ...tired([easy(3, 90)]), action: "EASE", source: main })
+    if (result.kind !== "ready") throw Error(result.message)
+    expect(result.proposal.afterSessions[0]).toEqual({ ...easy(3, 50), day: 1 })
+    expect(result.proposal.afterSessions[1]).toEqual(easy(3, 90))
   })
 })

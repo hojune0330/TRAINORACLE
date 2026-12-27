@@ -178,7 +178,17 @@ it("일반 계획도 보관만으로 통증이 풀리지 않고, 저장 직전�
   localStorage.setItem(ARCHIVED_PAIN_ANSWERS_KEY, "broken")
   expect(await save()).toMatchObject({ kind: "rejected", code: "ARCHIVED_PAIN_UNANSWERED" })
   localStorage.setItem(ARCHIVED_PAIN_ANSWERS_KEY, answers)
-  expect((await save()).kind).toBe("saved")
+  const saved = await save()
+  if (saved.kind !== "saved" || saved.state.version !== 3) throw Error("Missing saved plan")
+  expect(saved.state.archivedPainAnswers).toMatchObject([{ answer: "MISTAKE" }])
+  expect(await save()).toEqual(saved)
+  // Another device has the plans but not this device's own answer list.
+  localStorage.removeItem(ARCHIVED_PAIN_ANSWERS_KEY)
+  expect(unansweredArchivedPain()).toEqual([])
+  const current = loadVersionedPlanBetaState()
+  if (current?.version !== 3) throw Error("Missing V3 plan")
+  expect(archiveAndClearActivePlan(current).ok).toBe(true)
+  expect(unansweredArchivedPain()).toEqual([])
 }, 30000)
 
 it("감량 계획에 붙은 오래된 통증 일지도 한 번 묻고, 일지를 고치면 다시 묻는다", async () => {

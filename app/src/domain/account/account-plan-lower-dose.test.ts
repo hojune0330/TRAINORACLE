@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { initializeCanonicalJournalFixture } from "../../test/canonical-journal-fixture"
 import { saveSelectedPlanCandidate } from "../../screens/plan-beta/plan-selection"
+import { journalPainSignal, planPainSignal } from "../archived-pain-answers"
 import { isoShift } from "../dates"
 import { JOURNAL_STORAGE_KEY } from "../journal-storage-keys"
 import { savePlanBetaState } from "../plan-beta-store"
@@ -165,6 +166,21 @@ describe("account lower dose selection", () => {
         { sessionDay: main.day, sessionSlot: main.slot, state: "PAIN_CHECKIN" },
       ] })
       const review = joinAccountPlanCollection(collection(current, pain))
+      const cleared = (progress: typeof pain, items: typeof above, ...signals: string[]) => {
+        const next = planBetaStateV3Schema.parse({ ...before, archivedPainAnswers: signals.map(signal => ({ signal,
+          answer: "RECOVERED", answeredAt: "2027-01-18T02:00:00.000Z" })) })
+        const document = joinAccountPlanCollection(collection(current, progress))
+        return validateReducedLimitJournalFacts(document, items, at, accountRetainedLimit(document, next))
+      }
+      const mark = planPainSignal(pain, pain.progress[0]!), calm = above.slice(0, 1)
+      expect(validateReducedLimitJournalFacts(review, calm, at, accountRetainedLimit(review, before))).toBe(false)
+      expect(cleared(pain, calm, mark)).toBe(true)
+      // The answer is about pain. Two hard results still need their own review.
+      expect(cleared(pain, above, mark)).toBe(false)
+      expect(cleared(pain, calm, mark + "0")).toBe(false)
+      const sore = { entry: { ...calm[0]!.entry!, painCheckStatus: "SIGNAL_REPORTED" as const } }
+      expect(cleared(after, [sore], mark)).toBe(false)
+      expect(cleared(after, [sore], journalPainSignal(sore.entry))).toBe(true)
       expect(validateReducedLimitJournalFacts(review, above, at, accountRetainedLimit(review, before))).toBe(false)
     }
   }, 20000)
@@ -250,6 +266,10 @@ describe("account lower dose selection", () => {
       { sessionDay: main.day, sessionSlot: main.slot, state: "PAIN_CHECKIN" },
     ] })
     expect(validateAccountPlanCollectionUpdate(collection(pain), collection(base, pain))).toBe(false)
+    // A mark on the current plan is corrected there. An answer sent with the next plan cannot skip it.
+    const answered = planBetaStateV3Schema.parse({ ...base, archivedPainAnswers: [{ signal: planPainSignal(pain, pain.progress[0]!),
+      answer: "RECOVERED", answeredAt: at.toISOString() }] })
+    expect(validateAccountPlanCollectionUpdate(collection(pain), collection(answered, pain))).toBe(false)
     expect(validateAccountPlanCollectionUpdate(collection(pain), collection(null, pain))).toBe(true)
     expect(accountLowerDoseSelection(after, undefined).kind).toBe("ordinary")
     expect(accountLowerDoseSelection(after, { ...base, intake: { ...base.intake, trainingFocus: "VO2_INTENT" } }).kind)

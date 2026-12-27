@@ -2,6 +2,7 @@ import type { PlanSession } from "@impl/plan-generator/types"
 import { BINDABLE_WORKOUT_CATALOG } from "@impl/prescription/all-workout-calculator"
 import { bindCatalogSession, resolveCatalogBinding, type CatalogSessionBinding } from "@impl/prescription/catalog-session-binding"
 import { journalNeedsCyclePainReview } from "../body-part-metadata"
+import { carriedPainAnswers, entriesWithPainAnswers, plansWithPainAnswers } from "../archived-pain-answers"
 import { reviewedLowerSession } from "../catalog-dose-options"
 import { aboveReducedLimit, canReviewLowerMain, groupCycleEffort, needsCyclePainReview } from "../cycle-effort"
 import { ENERGY_SYSTEM_META } from "../energy-system-taxonomy"
@@ -158,10 +159,14 @@ type JournalFacts = readonly NonNullable<ReturnType<typeof projectLowerDoseJourn
 export function accountRetainedLimit(document: AccountPlanDocument | null, next: AccountPlanStoredState) {
   if (!document || next.version !== 3 || next.activePlan.selectionActor !== "SELF"
     || next.activePlanEdit || next.executionReplan || next.catalogReplacement) return
-  const states = document.data.plans.filter(p => p.snapshot.state.version === 3)
+  const read = (archived: boolean) => document.data.plans.filter(p => (p.archivedAt !== null) === archived)
     .map(p => materializeAccountPlan(p).state).filter((state): state is PlanBetaStateV3 => state.version === 3)
+  const ended = read(true), current = read(false)
+  // The runner's answers clear pain marks on ended plans only. A current mark is corrected on that plan.
+  const answers = carriedPainAnswers([next, ...current, ...ended])
+  const states = [...current, ...plansWithPainAnswers(ended, answers)]
   const source = retainedLimitSource(states, next.intake.trainingFocus)
-  if (source) return { source, states }
+  if (source) return { source, states, answers }
 }
 
 function observationsThrough(facts: JournalFacts, through: Date) {
@@ -183,7 +188,7 @@ function confirmedCycle(document: AccountPlanDocument | null, entries: PostSessi
 export function validateReducedLimitJournalFacts(document: AccountPlanDocument | null, facts: JournalFacts, now: Date,
   retained?: ReturnType<typeof accountRetainedLimit>) {
   if (!document) return false
-  const entries = observationsThrough(facts, now)
+  const entries = entriesWithPainAnswers(observationsThrough(facts, now), retained?.answers ?? [])
   if (retained && retainedLimitReview(retained.source, retained.states, entries)) return false
   const source = confirmedCycle(document, entries)
   if (!source) return !!retained

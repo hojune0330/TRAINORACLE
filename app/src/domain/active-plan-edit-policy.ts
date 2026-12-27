@@ -14,7 +14,7 @@ const activePlanEditReceiptBaseSchema = z.object({
   version: z.literal(1),
   policy: z.literal(ACTIVE_PLAN_EDIT_POLICY),
   trigger: z.literal("EXPLICIT_PLAN_EDIT"),
-  action: z.enum(["DURATION", "SWAP", "CATALOG", "PACE_REFERENCE"]),
+  action: z.enum(["DURATION", "SWAP", "CATALOG", "EASE", "PACE_REFERENCE"]),
   source: addressSchema,
   target: addressSchema.nullable(),
   baseStateFingerprint: fingerprintSchema,
@@ -124,6 +124,21 @@ export function isExactPaceUndoReplacement(origin: NonNullable<ActivePlanEditRec
   return !!original && !!applied && equal(current, applied) && equal(replacement, original) && !equal(current, replacement)
 }
 
+/** The shortest easy run this plan already holds. It is copied onto the main's day; the main is dropped, never moved.
+ *  A run longer than the main is cut to the main's time, so an easier day is never a longer one. */
+export function easierSession(sessions: readonly Session[], source: Session): Session | null {
+  if (source.role !== "QUALITY" || source.prescription.kind !== "RPE_TIME_RANGE") return null
+  const main = source.prescription
+  const minutes = (s: Session) => s.prescription.kind === "RPE_TIME_RANGE" ? s.prescription.durationMinutes : { minimum: 0, maximum: 0 }
+  const [easy] = sessions.filter(s => s.role === "EASY" && s.prescription.kind === "RPE_TIME_RANGE"
+    && s.prescription.rpe.maximum <= main.rpe.minimum)
+    .sort((a, b) => minutes(a).maximum - minutes(b).maximum || minutes(a).minimum - minutes(b).minimum || linearPosition(a) - linearPosition(b))
+  if (easy?.prescription.kind !== "RPE_TIME_RANGE") return null
+  const { rpe, durationMinutes } = easy.prescription, limit = Math.floor(main.durationMinutes.maximum)
+  return { ...easy, day: source.day, slot: source.slot, prescription: durationMinutes.maximum <= main.durationMinutes.maximum ? easy.prescription
+    : { kind: "RPE_TIME_RANGE", rpe, durationMinutes: { minimum: Math.min(durationMinutes.minimum, limit), maximum: limit } } } as Session
+}
+
 function dateInTimeZone(instant: string, timeZone: string): string | null {
   try {
     const parts = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" })
@@ -184,6 +199,11 @@ export function replayActivePlanEdit(receipt: ActivePlanEditReceipt): readonly S
     const oldGaps = oldMain.slice(1).map((p, i) => p - oldMain[i]!)
     if (oldMain.length !== nextMain.length || (oldGaps.length
       && nextMain.slice(1).some((p, i) => p - nextMain[i]! < Math.min(...oldGaps)))) return null
+  } else if (r.action === "EASE") {
+    const easier = easierSession(sessions, source)
+    if (sourceDate !== r.today || r.target !== null || r.maximumMinutes !== null || r.acceptedRpeMaximum !== null
+      || r.acceptedLongerDuration || !easier || !r.replacement || !equal(easier, r.replacement)) return null
+    changed = sessions.map(s => s === source ? easier : s)
   } else if (r.action === "PACE_REFERENCE") {
     const replacements = r.replacements
     if (r.target !== null || r.maximumMinutes !== null || r.replacement !== null || r.acceptedRpeMaximum !== null

@@ -177,6 +177,25 @@ test('archiving a reduced plan does not clear the confirmed same-focus hold', as
   assert.equal(f.calls.writes, 2);
 });
 
+test('a pain answer sent with the next plan reaches the server and leaves the ended plan unchanged', async () => {
+  const f = await gateway(), sore = plan(true), main = sore.activePlan.sessions[0];
+  sore.progress = [{ sessionDay: main.day, sessionSlot: main.slot, state: 'PAIN_CHECKIN' }];
+  const previous = document(sore), legacy = await legacySource(f, previous);
+  assert.equal((await f.submit({ ...await f.prepare(previous), legacy }))[0], 200);
+  const archived = document(sore);
+  archived.data.currentPlanId = null;
+  archived.data.plans[0].archivedAt = second;
+  assert.equal((await f.submit(await f.prepare(archived)))[1].kind, 'committed');
+  f.journals(observations(sore).map(entry => ({ ...entry, rpe: 6 })));
+  const unanswered = document(plan(false, undefined, second), [sore]);
+  assert.deepEqual(await f.submit({ ...await f.prepare(unanswered), journalGuard }), [422, { error: 'INVALID_DOCUMENT_UPDATE' }]);
+  const next = { ...plan(false, undefined, second), archivedPainAnswers: [{ answer: 'RECOVERED', answeredAt: second,
+    signal: ['plan', sore.generatedAt, sore.activePlan.candidateId, main.day, main.slot].join('|') }] };
+  const answered = document(next, [sore]);
+  assert.equal((await f.submit({ ...await f.prepare(answered), journalGuard }))[1].kind, 'committed');
+  assert.equal(answered.data.plans[0].progress[0].state, 'PAIN_CHECKIN');
+});
+
 test('ordinary restart without a reduced source does not request any journal content', async () => {
   const f = await gateway(), parent = plan(false);
   assert.equal((await f.submit(await f.prepare(document(parent))))[0], 200);
