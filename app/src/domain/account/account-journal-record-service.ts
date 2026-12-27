@@ -6,10 +6,11 @@ import { accountJournalRecordSchema, accountJournalRecordVersion, validateAccoun
 import type { AccountJournalMutation, ConflictChoice } from "./account-journal-draft-buffer"
 import type { FileObservationV1 } from "../import/file-observation"
 import type { ComparisonRelationV1 } from "../import/comparison-relation"
-import { activeLocalAccount, onLocalJournalScopeChange } from "./local-journal-ownership"
+import { activeLocalAccount, localJournalScopeGeneration, onLocalJournalScopeChange } from "./local-journal-ownership"
+import { isAccountStoragePaused } from "./storage-consent"
 import { flushAccountJournalDraft } from "./account-journal-sync"
 import { putAccountJournalProjection, confirmAccountJournalProjection, markAccountJournalFullListConfirmed, removeAccountJournalProjection, resetAccountJournalProjection, setAccountJournalProjectionStatus, suppressAccountJournalLocalCopy } from "./account-journal-projection"
-import type { JournalEntry } from "../journal-schema"
+import type { JournalEntry, PostSessionEntry } from "../journal-schema"
 import { markCurrentConfirmedAccountJournalProjection, currentConfirmedAccountJournalRevision } from "./account-journal-projection"
 import { canEditJournalEntry, keepsImportedObjectiveFacts, preserveJournalProvenance } from "../journal-edit-policy"
 import { samePlannedSessionLink } from "../planned-session-link"
@@ -56,7 +57,9 @@ function context() {
     if (owner !== activeLocalAccount()) disposeAccountJournalRecords()
   })
   const epoch = generation
-  return { ownerId: userId, buffer, current: () => generation === epoch && activeLocalAccount() === userId && accountJournalRecordsEnabled() }
+  const consentRevision = currentStorageConsentRevision(userId)
+  return { ownerId: userId, buffer, current: () => generation === epoch && activeLocalAccount() === userId
+    && accountJournalRecordsEnabled() && currentStorageConsentRevision(userId) === consentRevision }
 }
 export function disposeAccountJournalRecords() {
   unsubscribeScope?.(); unsubscribeScope = null
@@ -91,6 +94,42 @@ function sameValue(left: unknown, right: unknown): boolean {
   const keys = Object.keys(a).filter(key => a[key] !== undefined).sort()
   const other = Object.keys(b).filter(key => b[key] !== undefined).sort()
   return keys.length === other.length && keys.every((key, index) => key === other[index] && sameValue(a[key], b[key]))
+}
+
+type ImportStatus = "PENDING" | "CONFLICT" | "NONE" | "UNAVAILABLE"
+
+/** Device imports only, after consent and passive refresh. Never initialize or flush the store here. */
+export async function accountJournalImportStatus(ownerId: string, entry: PostSessionEntry): Promise<ImportStatus> {
+  try {
+    if (!buffer || owner !== ownerId || activeLocalAccount() !== ownerId) return "UNAVAILABLE"
+    const epoch = generation, scope = localJournalScopeGeneration()
+    const revision = currentStorageConsentRevision(ownerId)
+    const current = () => generation === epoch && localJournalScopeGeneration() === scope
+      && activeLocalAccount() === ownerId && accountJournalRecordsEnabled() && !isAccountStoragePaused(ownerId)
+      && revision > 0 && currentStorageConsentRevision(ownerId) === revision
+    if (!current()) return "UNAVAILABLE"
+    const ctx = { ownerId, buffer, current }
+    const candidate = structuredClone(entry)
+    const matches = (stored: JournalEntry) => sameValue(stored,
+      { ...candidate, savedAt: stored.savedAt, syncState: stored.syncState })
+    return serialize<ImportStatus>(ctx, async () => {
+      const documentId = await accountJournalDocumentId(ownerId, candidate.id)
+      if (!current()) return "UNAVAILABLE"
+      if (lifecycleRequests.has(documentId) || deleted.has(documentId)) return "CONFLICT"
+      const view = await ctx.buffer.read(ownerId, documentId)
+      if (!current()) return "UNAVAILABLE"
+      if (!view) return "NONE"
+      if (view.ownerId !== ownerId || view.documentId !== documentId) return "UNAVAILABLE"
+      if (view.blocked || view.remoteDeleted || view.resolvedDeletion || !matches(view.draft.entry)) return "CONFLICT"
+      const pending = view.pending
+      if (!pending && view.state === "DRAFT_ACKNOWLEDGED") return "NONE"
+      if (!pending || view.state !== "PENDING" || view.serverRevision !== 0 || pending.expectedRevision !== 0
+        || pending.rejection || pending.mutation || pending.originalDraft || pending.writePurpose || view.writePurpose
+        || pending.sequence !== view.localSequence || !matches(pending.draft.entry)) return "CONFLICT"
+      // Read the existing operation pin only. Pinning here could grant an old job a new revision.
+      return currentStorageConsentRevision(`${ownerId}:${pending.operationId}`) === revision ? "PENDING" : "UNAVAILABLE"
+    }, "UNAVAILABLE")
+  } catch { return "UNAVAILABLE" }
 }
 
 function publish(ctx: Context, view: View) {
