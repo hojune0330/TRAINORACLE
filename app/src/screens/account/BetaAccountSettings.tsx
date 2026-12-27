@@ -110,12 +110,12 @@ export function BetaAccountSettings({
     <div aria-busy={busy} style={{ display: "flex", flexDirection: "column", gap: 12 }}>
       <SectionLb>{dataRightsOnly ? "기존 계정 삭제 요청" : completionOnly ? "가입 마무리" : "계정 정보와 개인정보"}</SectionLb>
       {dataRightsOnly ? null : profileSetupComplete ? (
-        <p style={{ fontFamily: "var(--sans)", fontSize: 12.5, lineHeight: 1.6, color: "var(--ink-2)", margin: 0 }}>
+        <p style={{ fontFamily: "var(--sans)", fontSize: "calc(12.5 * var(--app-px, 1px))", lineHeight: 1.6, color: "var(--ink-2)", margin: 0 }}>
           가입에 필요한 나이 확인과 필수 약관 동의를 저장했어요. 생년월일은 나이 확인에만 쓰고 코치, 분석, 포인트에는 보내지 않아요.
         </p>
       ) : (
         <>
-          <label htmlFor="account-birth-date" style={{ fontFamily: "var(--mono)", fontSize: 11, color: "var(--ink-3)" }}>생년월일</label>
+          <label htmlFor="account-birth-date" style={{ fontFamily: "var(--mono)", fontSize: "calc(11 * var(--app-px, 1px))", color: "var(--ink-3)" }}>생년월일</label>
           <input
             id="account-birth-date"
             type="text"
@@ -127,14 +127,14 @@ export function BetaAccountSettings({
             onChange={(event) => setBirthDate(formatBirthDateInput(event.target.value))}
             style={inputStyle}
           />
-          <p style={{ fontFamily: "var(--sans)", fontSize: 11.5, lineHeight: 1.6, color: "var(--ink-3)", margin: 0 }}>
+          <p style={{ fontFamily: "var(--sans)", fontSize: "calc(11.5 * var(--app-px, 1px))", lineHeight: 1.6, color: "var(--ink-3)", margin: 0 }}>
             생년월일은 나이 확인에만 쓰고 코치, 분석, 포인트에는 보내지 않아요.
           </p>
-          <label style={{ display: "flex", alignItems: "flex-start", gap: 8, fontFamily: "var(--sans)", fontSize: 12, lineHeight: 1.55, color: "var(--ink-2)" }}>
+          <label style={{ display: "flex", alignItems: "flex-start", gap: 8, fontFamily: "var(--sans)", fontSize: "calc(12 * var(--app-px, 1px))", lineHeight: 1.55, color: "var(--ink-2)" }}>
             <input type="checkbox" checked={privacyAcknowledged} onChange={(event) => setPrivacyAcknowledged(event.target.checked)} />
             <span><a href={legalDocuments.privacyPolicy.url} target="_blank" rel="noreferrer">개인정보 처리방침</a>을 읽었어요.</span>
           </label>
-          <label style={{ display: "flex", alignItems: "flex-start", gap: 8, fontFamily: "var(--sans)", fontSize: 12, lineHeight: 1.55, color: "var(--ink-2)" }}>
+          <label style={{ display: "flex", alignItems: "flex-start", gap: 8, fontFamily: "var(--sans)", fontSize: "calc(12 * var(--app-px, 1px))", lineHeight: 1.55, color: "var(--ink-2)" }}>
             <input type="checkbox" checked={termsAcknowledged} onChange={(event) => setTermsAcknowledged(event.target.checked)} />
             <span><a href={legalDocuments.termsOfService.url} target="_blank" rel="noreferrer">이용약관</a>을 읽었어요.</span>
           </label>
@@ -143,12 +143,12 @@ export function BetaAccountSettings({
           </button>
         </>
       )}
-      {ageMessage !== null && <p role="status" style={{ fontFamily: "var(--sans)", fontSize: 12.5, lineHeight: 1.6, margin: 0 }}>{ageMessage}</p>}
+      {ageMessage !== null && <p role="status" style={{ fontFamily: "var(--sans)", fontSize: "calc(12.5 * var(--app-px, 1px))", lineHeight: 1.6, margin: 0 }}>{ageMessage}</p>}
 
       {!completionOnly && (
         <>
           <SectionLb>계정 삭제</SectionLb>
-          <p style={{ fontFamily: "var(--sans)", fontSize: 12, lineHeight: 1.6, color: "var(--ink-2)", margin: 0 }}>
+          <p style={{ fontFamily: "var(--sans)", fontSize: "calc(12 * var(--app-px, 1px))", lineHeight: 1.6, color: "var(--ink-2)", margin: 0 }}>
             요청이 서버에 저장되면 계정 접근을 막고 온라인 건강·일지 보관 자료와 교체본·휴지통을 함께 삭제해요. 나머지 계정 정보도 지체 없이 정리할 대상으로 접수하며, 모든 계정·백업 사본의 삭제 완료를 뜻하지는 않아요. 기기 기록은 그대로예요. 남은 정리 항목과 백업 조건은 개인정보처리방침을 확인해 주세요.
           </p>
           {deletionConfirming ? (
@@ -167,7 +167,7 @@ export function BetaAccountSettings({
           )}
         </>
       )}
-      {notice !== null && <p role="status" style={{ fontFamily: "var(--mono)", fontSize: 11, color: "var(--ink-2)", margin: 0 }}>{notice}</p>}
+      {notice !== null && <p role="status" style={{ fontFamily: "var(--mono)", fontSize: "calc(11 * var(--app-px, 1px))", color: "var(--ink-2)", margin: 0 }}>{notice}</p>}
     </div>
   )
 }

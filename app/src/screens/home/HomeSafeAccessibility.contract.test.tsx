@@ -153,6 +153,16 @@ describe("home hub destinations and information", () => {
     expect(notice.compareDocumentPosition(screen.getByRole("heading", { name: "훈련과 기록" })) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0)
   })
 
+  it("shows strong pain written in a workout log the next day, without a private note", () => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify([{ id: "run", kind: "post-session", date: isoShift(todayISO(), -1),
+      savedAt: "2026-07-16T09:00:00.000Z", syncState: "local", system: "", title: "", distanceKm: "", durationMin: "30", avgPace: "",
+      rpe: 7, memo: "비공개 원문", memoPurpose: "PRIVATE_SELF_ONLY", painParts: { knee: 4 },
+      fieldProvenance: { painParts: { provenance: "EXPLICIT" }, durationMin: { provenance: "EXPLICIT" }, rpe: { provenance: "EXPLICIT" } } }]))
+    render(<Home />)
+    expect(screen.getByTestId("home-pain-review")).toHaveTextContent("통증 4 이상을 적었어요")
+    expect(screen.getByTestId("home-pain-review")).not.toHaveTextContent("비공개 원문")
+  })
+
   it.each([[1, false], [30, false], [0, true], [-13, true], [-14, false]] as const)("includes only observed dates in the recent fourteen-day pain notice (offset %i)", (offset, visible) => {
     const pain = { ...EVENING, date: isoShift(todayISO(), offset), note: "", memoPurpose: undefined,
       painParts: { knee: 4 }, fieldProvenance: { painParts: { provenance: "EXPLICIT" } } }

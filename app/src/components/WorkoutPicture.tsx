@@ -85,6 +85,8 @@ type BoardFrame = {
   readonly when?: ReactNode; readonly heading?: 2 | 3 | 4
   /** The screen around it is already the dark board. */
   readonly bare?: boolean; readonly children?: ReactNode
+  /** Where no effort ruler stands beside the board, it says how hard a session without a pace should feel. */
+  readonly effort?: boolean
 }
 
 function Board({ name, amount, facts, shape, when, heading, bare, children }: BoardFrame & {
@@ -103,9 +105,11 @@ function Board({ name, amount, facts, shape, when, heading, bare, children }: Bo
 }
 
 /** The dark board: one value to remember and the session drawn below it. Only phrasing content, so a button may hold it. */
-export function WorkoutBoard({ session, ...frame }: BoardFrame & { readonly session: PictureSession }) {
-  const words = boardWords(session)
-  return <Board {...words} {...frame} {...(session.role === "REST" && { name: CALENDAR_TRAINING_LABELS.off, facts: [] })} />
+export function WorkoutBoard({ session, effort, ...frame }: BoardFrame & { readonly session: PictureSession }) {
+  const words = boardWords(session), planned = session.prescription
+  const rpe = effort && words.shape && !words.target && planned?.kind === "RPE_TIME_RANGE" && "rpe" in planned ? planned.rpe : null
+  const feel = rpe && `힘든 정도 ${rpe.minimum === rpe.maximum ? rpe.maximum : `${rpe.minimum}~${rpe.maximum}`}`
+  return <Board {...words} {...frame} facts={feel ? [...words.facts, feel] : words.facts} {...(session.role === "REST" && { name: CALENDAR_TRAINING_LABELS.off, facts: [] })} />
 }
 
 /** The same board for a workout that is still being chosen. Without every time there is no drawing, only the words. */

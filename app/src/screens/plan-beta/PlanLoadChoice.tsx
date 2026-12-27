@@ -2,7 +2,8 @@ import { useId, useRef, useState } from "react"
 import { todayISO } from "../../domain/journal-store"
 import type { LongRunOption } from "../../domain/catalog-condition-review"
 import { isoShift } from "../../domain/dates"
-import { carriesThreeHardDays, recentTrainingCurrent, type RecentTraining } from "../../domain/recent-training"
+import { carriesThreeHardDays, recentTrainingCurrent, THIRD_MAIN_WEEKLY_KM, type RecentTraining } from "../../domain/recent-training"
+import type { TrainingRecord } from "../../domain/training-record"
 import type { ThirdMainDecision } from "../../domain/third-main"
 import { notationTime } from "../../domain/workout-notation"
 import "./plan-load-choice.css"
@@ -11,6 +12,8 @@ export type MainCountChoice = {
   readonly count: number
   readonly decision?: ThirdMainDecision | undefined
   readonly answers?: RecentTraining | undefined
+  /** Three months from the journal. It takes the place of the questions until the runner says it is incomplete. */
+  readonly record?: TrainingRecord | null | undefined
   readonly onChange: (next: { readonly thirdMainDay: boolean; readonly recentTraining?: RecentTraining }) => void
 }
 export type LongRunChoice = {
@@ -56,17 +59,22 @@ export function PlanLoadChoice({ startDate, mains, longRun, disabled }: {
   const [asking, setAsking] = useState(false)
   const [answers, setAnswers] = useState<Answers>({})
   const [refused, setRefused] = useState(false)
+  const [reading, setReading] = useState(false)
   const [picked, setPicked] = useState<LongRunOption | null>(null)
   const held = mains?.decision && mains.decision !== "THREE" && mains.decision !== "ASK_AGAIN" ? mains.decision : undefined
   const complete = QUESTIONS.every(({ key }) => answers[key] !== undefined)
   const openThree = () => {
     if (!mains || mains.count >= 3) return
+    if (mains.record) { setRefused(false); setAsking(false); setReading(true); return }
     if (carriesThreeHardDays(mains.answers) && recentTrainingCurrent(mains.answers, startDate)) {
       mains.onChange({ thirdMainDay: true, recentTraining: mains.answers! })
       return
     }
-    setAnswers({}); setRefused(false); setAsking(true)
+    ask()
   }
+  const ask = () => { setReading(false); setAnswers({}); setRefused(false); setAsking(true) }
+  const record = reading ? mains?.record : undefined
+  const enough = !!record && carriesThreeHardDays(record.answer)
   const submit = () => {
     if (!mains || !complete) return
     const recentTraining = { ...answers, answeredOn: todayISO() } as RecentTraining
@@ -82,16 +90,27 @@ export function PlanLoadChoice({ startDate, mains, longRun, disabled }: {
       <div className="app-choice-group" role="group" aria-labelledby={`${id}-mains`}>
         <button type="button" className="app-choice-control" aria-pressed={mains.count < 3} disabled={disabled}
           onClick={() => {
-            setAsking(false); setRefused(false)
+            setAsking(false); setRefused(false); setReading(false)
             // A lighter plan still remembers the wish for three. Choosing two ends it.
             if (mains.count >= 3 || mains.decision) mains.onChange({ thirdMainDay: false, ...(mains.answers && { recentTraining: mains.answers }) })
           }}>2번</button>
-        <button type="button" className="app-choice-control" aria-pressed={mains.count >= 3} aria-expanded={asking || undefined}
+        <button type="button" className="app-choice-control" aria-pressed={mains.count >= 3} aria-expanded={asking || reading || undefined}
           disabled={disabled || !!held} onClick={openThree}>3번</button>
       </div>
     </div>}
     {held && <p role="status">{NOTES[held]}</p>}
     {refused && <p role="status">아직은 2번이 알맞아요. 일주일 40km, 10일에 3번을 석 달 넘게 이어 오면 열려요.</p>}
+    {record && <div className="plan-load__ask" role="group" aria-label="지난 석 달 기록">
+      <h4>지난 석 달 기록</h4>
+      <dl className="plan-load__record">
+        <div data-short={record.answer.weeklyKm < THIRD_MAIN_WEEKLY_KM || undefined}><dt>일주일에</dt><dd>{Math.floor(record.weeklyKm)}km</dd></div>
+        <div data-short={record.answer.hardDays < 3 || undefined}><dt>10일에 강하게</dt><dd>{Math.round(record.hardDays * 10) / 10}번</dd></div>
+      </dl>
+      {enough ? <button type="button" className="plan-load__confirm" disabled={disabled}
+        onClick={() => { stay(); setReading(false); mains?.onChange({ thirdMainDay: true, recentTraining: record.answer }) }}>3번으로 할게요</button>
+        : <p role="status">아직은 2번이 알맞아요. 일주일 40km, 10일에 3번이면 열려요.</p>}
+      <button type="button" className="plan-text-action" onClick={ask}>기록에 없는 훈련이 더 있어요</button>
+    </div>}
     {asking && <fieldset className="plan-load__ask" disabled={disabled}>
       <legend>최근 석 달은 어땠나요?</legend>
       {QUESTIONS.map(({ key, label, options }) => <div key={key}>

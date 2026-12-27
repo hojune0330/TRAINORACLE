@@ -186,6 +186,28 @@ describe("bounded catalog cycle successor", () => {
     expect(next.summary.headline).toContain(needsRecord ? "본운동에 연결된 일지가 없어요" : "계획 범위 안이거나 낮아")
   })
 
+  it("says the amount is kept and dates the unlogged main work instead of advising against that same amount", () => {
+    const f = fixture(), next = result(f)
+    const said = next.summary.rows.map(r => r.explanation).join(" ")
+    expect(said).toContain("판단할 기록이 없어 지난번과 같은 양이에요")
+    expect(said).toMatch(/\d+월 \d+일 (오전|오후)/u)
+    expect(said).not.toMatch(/권하지 않아요|일 차/u)
+  })
+
+  it("does not call a cycle matched when only its easy runs were logged", () => {
+    const f = fixture()
+    const easy = f.predecessor.activePlan.sessions.filter(s => s.role === "EASY")
+    const planned = (s: PlanSession) => s.prescription.kind === "RPE_TIME_RANGE" ? s.prescription.rpe.minimum : 3
+    const asPlanned = (s: PlanSession): PostSessionEntry => { const log = entryAt(f.predecessor, s, planned(s))
+      return { ...log, planExecutionRelation: "AS_PLANNED",
+        fieldProvenance: { ...log.fieldProvenance, planExecutionRelation: { provenance: FIELD_PROVENANCE.explicit } } } }
+    const logs = easy.slice(0, 2).map(asPlanned)
+    expect(logs).toHaveLength(2)
+    expect(derivePlanCycleResponse(logs, f.predecessor).headline).toContain("본운동을 마친 기록은 아직 없어요")
+    const all = [...logs, ...main(f.predecessor.activePlan.sessions).map(asPlanned)]
+    expect(derivePlanCycleResponse(all, f.predecessor).headline).not.toContain("아직 없어요")
+  })
+
   it("explicitly reports a missing response while preserving the prior detail", () => {
     const f = fixture()
     const next = resolveCatalogCycleSuccessor({ generated: draft().generated, predecessor: f.predecessor, response: null, evaluatedAt })

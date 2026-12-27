@@ -86,36 +86,36 @@ function PublicProfileContent({ handle }: { readonly handle: string }) {
     <main style={pageStyle}>
       <button type="button" onClick={goHome} style={backStyle}><ArrowLeft aria-hidden="true" size={17} /> TrainOracle</button>
       <header style={{ borderBottom: "1px solid var(--line)", paddingBottom: 20 }}>
-        <div style={{ fontFamily: "var(--mono)", fontSize: 11, color: "var(--ink-3)" }}>@{data.profile.handle}</div>
+        <div style={{ fontFamily: "var(--mono)", fontSize: "calc(11 * var(--app-px, 1px))", color: "var(--ink-3)" }}>@{data.profile.handle}</div>
         <h1 style={headingStyle}>{data.profile.displayName}</h1>
         <p style={bodyStyle}>{PUBLIC_PROFILE_TAG_LABELS[data.profile.profileTag]}</p>
       </header>
       <section aria-labelledby="shared-plans-title" style={{ marginTop: 24 }}>
-        <h2 id="shared-plans-title" style={{ fontFamily: "var(--sans)", fontSize: 17, letterSpacing: 0 }}>공유한 훈련 계획</h2>
+        <h2 id="shared-plans-title" style={{ fontFamily: "var(--sans)", fontSize: "calc(17 * var(--app-px, 1px))", letterSpacing: 0 }}>공유한 훈련 계획</h2>
         {data.cards.length === 0 ? (
           <p style={bodyStyle}>아직 공개한 계획 요약이 없어요.</p>
         ) : data.cards.map(card => (
           <article key={card.shareSlug} style={cardStyle}>
             <div style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "flex-start" }}>
               <div>
-                <div style={{ fontFamily: "var(--mono)", fontSize: 10, color: "var(--ink-3)" }}>{card.eventLabel}</div>
-                <h3 style={{ fontFamily: "var(--sans)", fontSize: 16, margin: "5px 0 0", letterSpacing: 0 }}>{card.title}</h3>
+                <div style={{ fontFamily: "var(--mono)", fontSize: "calc(10 * var(--app-px, 1px))", color: "var(--ink-3)" }}>{card.eventLabel}</div>
+                <h3 style={{ fontFamily: "var(--sans)", fontSize: "calc(16 * var(--app-px, 1px))", margin: "5px 0 0", letterSpacing: 0 }}>{card.title}</h3>
               </div>
-              <span style={{ fontFamily: "var(--mono)", fontSize: 10, border: "1px solid var(--line)", padding: "5px 7px" }}>{card.badgeLabel}</span>
+              <span style={{ fontFamily: "var(--mono)", fontSize: "calc(10 * var(--app-px, 1px))", border: "1px solid var(--line)", padding: "5px 7px" }}>{card.badgeLabel}</span>
             </div>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 8, marginTop: 16 }}>
               <Metric icon={CalendarDays} value={`${card.frameLengthDays}일`} label="한 주기" />
               <Metric icon={Gauge} value={`${card.qualitySessionCount}회`} label="고강도" />
               <Metric icon={Trophy} value={`${card.completedSessionCount}/${card.totalSessionCount}`} label="완료" />
             </div>
-            <p style={{ ...bodyStyle, fontSize: 11.5, marginTop: 14 }}>상세 처방과 개인 기록은 공개되지 않습니다.</p>
+            <p style={{ ...bodyStyle, fontSize: "calc(11.5 * var(--app-px, 1px))", marginTop: 14 }}>상세 처방과 개인 기록은 공개되지 않습니다.</p>
           </article>
         ))}
       </section>
       <section aria-labelledby="friend-oracle-title" style={{ marginTop: 28, borderTop: "1px solid var(--line)", paddingTop: 22 }}>
         <div style={{ display: "flex", gap: 9, alignItems: "center" }}>
           <Sparkles aria-hidden="true" size={18} />
-          <h2 id="friend-oracle-title" style={{ fontFamily: "var(--sans)", fontSize: 17, margin: 0, letterSpacing: 0 }}>함께 달리기 오라클</h2>
+          <h2 id="friend-oracle-title" style={{ fontFamily: "var(--sans)", fontSize: "calc(17 * var(--app-px, 1px))", margin: 0, letterSpacing: 0 }}>함께 달리기 오라클</h2>
         </div>
         {publicSnapshot === null ? (
           <p style={bodyStyle}>이 사용자는 친구 비교용 기록을 공개하지 않았어요.</p>
@@ -137,7 +137,7 @@ function PublicProfileContent({ handle }: { readonly handle: string }) {
                 <h3 style={oracleHeadingStyle}>함께 달릴 때</h3>
                 <FactList items={comparison.togetherPlan} />
                 {comparison.unknowns.length > 0 && <><h3 style={oracleHeadingStyle}>지금은 모르는 것</h3><FactList items={comparison.unknowns} /></>}
-                <p style={{ ...bodyStyle, fontSize: 11.5 }}>친구 기록은 이 화면에서만 비교하며, 내 기록을 친구 서버에 보내거나 두 사람의 훈련 계획을 자동으로 바꾸지 않아요.</p>
+                <p style={{ ...bodyStyle, fontSize: "calc(11.5 * var(--app-px, 1px))" }}>친구 기록은 이 화면에서만 비교하며, 내 기록을 친구 서버에 보내거나 두 사람의 훈련 계획을 자동으로 바꾸지 않아요.</p>
               </div>
             )}
           </>
@@ -166,14 +166,14 @@ function FactList({ items }: { readonly items: readonly string[] }) {
 }
 
 function Metric({ icon: Icon, value, label }: { readonly icon: typeof CalendarDays; readonly value: string; readonly label: string }) {
-  return <div style={{ borderTop: "1px solid var(--line)", paddingTop: 9 }}><Icon aria-hidden="true" size={15} /><strong style={{ display: "block", fontFamily: "var(--sans)", marginTop: 6 }}>{value}</strong><span style={{ fontFamily: "var(--mono)", fontSize: 9.5, color: "var(--ink-3)" }}>{label}</span></div>
+  return <div style={{ borderTop: "1px solid var(--line)", paddingTop: 9 }}><Icon aria-hidden="true" size={15} /><strong style={{ display: "block", fontFamily: "var(--sans)", marginTop: 6 }}>{value}</strong><span style={{ fontFamily: "var(--mono)", fontSize: "calc(9.5 * var(--app-px, 1px))", color: "var(--ink-3)" }}>{label}</span></div>
 }
 
 const pageStyle: React.CSSProperties = { maxWidth: 640, minHeight: "100vh", margin: "0 auto", padding: "24px 20px 64px", background: "var(--paper)", color: "var(--ink)" }
-const headingStyle: React.CSSProperties = { fontFamily: "var(--sans)", fontSize: 28, lineHeight: 1.2, letterSpacing: 0, margin: "10px 0 0" }
-const bodyStyle: React.CSSProperties = { fontFamily: "var(--sans)", fontSize: 13, lineHeight: 1.7, color: "var(--ink-2)", margin: "8px 0 0" }
+const headingStyle: React.CSSProperties = { fontFamily: "var(--sans)", fontSize: "calc(28 * var(--app-px, 1px))", lineHeight: 1.2, letterSpacing: 0, margin: "10px 0 0" }
+const bodyStyle: React.CSSProperties = { fontFamily: "var(--sans)", fontSize: "calc(13 * var(--app-px, 1px))", lineHeight: 1.7, color: "var(--ink-2)", margin: "8px 0 0" }
 const backStyle: React.CSSProperties = { border: 0, background: "transparent", padding: "8px 0", display: "inline-flex", alignItems: "center", gap: 6, fontFamily: "var(--sans)", color: "var(--ink-2)", marginBottom: 24 }
 const cardStyle: React.CSSProperties = { border: "1px solid var(--line)", borderRadius: "var(--r-md)", padding: 16, marginTop: 12 }
 const oracleButtonStyle: React.CSSProperties = { minHeight: 44, width: "100%", border: "1px solid var(--ink)", background: "var(--ink)", color: "var(--paper)", fontFamily: "var(--sans)", fontWeight: 600, cursor: "pointer" }
 const oraclePanelStyle: React.CSSProperties = { marginTop: 12, border: "1px solid var(--line)", padding: 16 }
-const oracleHeadingStyle: React.CSSProperties = { fontFamily: "var(--sans)", fontSize: 14, margin: "14px 0 0", letterSpacing: 0 }
+const oracleHeadingStyle: React.CSSProperties = { fontFamily: "var(--sans)", fontSize: "calc(14 * var(--app-px, 1px))", margin: "14px 0 0", letterSpacing: 0 }

@@ -86,8 +86,8 @@
   .home-board__body .workout-profile { margin-top: 10px; }
   .home-bars__area i[data-level="main"], .home-bars__area i[data-level="race"] { --bar: 100%; }
   .home-bars__area i[data-level="recovery"] { --bar: 25%; }
-  .home-bars__label { font: 560 14px/1.2 var(--sans); font-variant-numeric: tabular-nums; }
-  .home-bars__weekday { margin-bottom: -4px; font: 500 14px/1.2 var(--sans); white-space: nowrap; }
+  .home-bars__label { font: 560 14px/1.2 var(--sans); font-size: min(14px, 4.4vw); font-variant-numeric: tabular-nums; }
+  .home-bars__weekday { margin-bottom: -4px; font: 500 14px/1.2 var(--sans); font-size: min(14px, 4.4vw); white-space: nowrap; }
   .home-bars__area > .calendar-role-icon { margin: 0 auto 4px; }
   .home-bars__day[data-current] { color: var(--board-text); }
   .home-bars__day[data-current] .home-bars__label { font-weight: 800; }

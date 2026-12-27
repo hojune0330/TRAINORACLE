@@ -58,15 +58,15 @@ export function ProductAnalyticsConsentPanel({
   return (
     <section aria-labelledby="product-analytics-title" aria-busy={loading || busy} style={{ display: "flex", flexDirection: "column", gap: 10 }}>
       <SectionLb><span id="product-analytics-title">앱 사용 정보 보내기</span></SectionLb>
-      <p style={{ fontFamily: "var(--sans)", fontSize: 12, lineHeight: 1.65, color: "var(--ink-2)", margin: 0 }}>
+      <p style={{ fontFamily: "var(--sans)", fontSize: "calc(12 * var(--app-px, 1px))", lineHeight: 1.65, color: "var(--ink-2)", margin: 0 }}>
         앱을 개선할 수 있도록 어떤 화면을 열고 저장이 성공했는지 같은 정해진 이름만 기록해요.
         메모 원문, 통증값, 기분값, 훈련 내용은 보내지 않아요.
       </p>
-      <p style={{ fontFamily: "var(--sans)", fontSize: 12, lineHeight: 1.65, color: "var(--ink-3)", margin: 0 }}>
+      <p style={{ fontFamily: "var(--sans)", fontSize: "calc(12 * var(--app-px, 1px))", lineHeight: 1.65, color: "var(--ink-3)", margin: 0 }}>
         기록은 생긴 날부터 30일 뒤 자동으로 삭제해요. 거절해도 기본 기능을 그대로 쓸 수 있어요.
       </p>
       {loading ? (
-        <p role="status" style={{ fontFamily: "var(--sans)", fontSize: 12, margin: 0 }}>분석 설정을 확인하고 있어요.</p>
+        <p role="status" style={{ fontFamily: "var(--sans)", fontSize: "calc(12 * var(--app-px, 1px))", margin: 0 }}>분석 설정을 확인하고 있어요.</p>
       ) : (
         <>
           <label style={{ display: "flex", alignItems: "flex-start", gap: 10, minHeight: 44 }}>
@@ -78,7 +78,7 @@ export function ProductAnalyticsConsentPanel({
               onChange={(event) => setOptedIn(event.target.checked)}
               style={{ width: 20, height: 20, marginTop: 2 }}
             />
-            <span style={{ fontFamily: "var(--sans)", fontSize: 13, lineHeight: 1.5 }}>
+            <span style={{ fontFamily: "var(--sans)", fontSize: "calc(13 * var(--app-px, 1px))", lineHeight: 1.5 }}>
               앱 사용 정보 보내기 허용
               {!optedIn && savedOptedIn && (
                 <small style={{ display: "block", color: "var(--ink-3)" }}>
@@ -97,7 +97,7 @@ export function ProductAnalyticsConsentPanel({
           </button>
         </>
       )}
-      {notice !== null && <p role="status" style={{ fontFamily: "var(--sans)", fontSize: 12, margin: 0 }}>{notice}</p>}
+      {notice !== null && <p role="status" style={{ fontFamily: "var(--sans)", fontSize: "calc(12 * var(--app-px, 1px))", margin: 0 }}>{notice}</p>}
     </section>
   )
 }

@@ -1,11 +1,13 @@
 import { defineConfig } from "vite"
 import react from "@vitejs/plugin-react"
 import { fileURLToPath } from "node:url"
+import { textSizePlugin } from "./scripts/text-size-postcss.mjs"
 
 // ADR A3: frontend imports impl/ directly — no dual implementation.
 export default defineConfig({
   plugins: [react()],
   base: "./",
+  css: { postcss: { plugins: [textSizePlugin()] } },
   resolve: {
     alias: {
       "@impl": fileURLToPath(new URL("../impl/src", import.meta.url)),

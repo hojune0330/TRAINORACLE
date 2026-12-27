@@ -151,11 +151,14 @@ export function readPlanCycleFeedback(
     : main || legacyReview ? LOWER_AFTER_REPEATED_ABOVE ? "REDUCE_OR_REVIEW" : "MAINTAIN_AND_REVIEW"
     : signal === "MIXED_SIGNAL" || signal === "REPEATED_HIGHER_EFFORT" ? "MAINTAIN_AND_REVIEW"
     : "MAINTAIN"
+  // Matching easy days say nothing about main work nobody has finished yet.
+  const mainUnseen = state.activePlan.sessions.some(s => s.role === "QUALITY")
+    && !evidence.rows.some(r => r.role === "QUALITY" && comparableEffort(r))
   const headline: Record<PlanCycleResponse["signal"], string> = {
     NO_LINKED_RESULTS: "계획에서 이어 쓴 일지가 아직 없어요",
     NO_COMPARABLE_RESULTS: "연결된 일지는 있지만 계획 RPE와 비교할 기록은 없어요",
     ONE_SIGNAL: "계획 RPE와 비교할 수 있는 기록은 1건이에요",
-    REPEATED_MATCH: "반복 기록이 계획 RPE 범위와 맞았어요",
+    REPEATED_MATCH: mainUnseen ? "편한 훈련은 목표에 맞았어요. 본운동을 마친 기록은 아직 없어요" : "반복 기록이 계획 RPE 범위와 맞았어요",
     SEPARATE_MATCHES: "각 훈련의 힘든 정도가 목표에 맞았어요",
     REPEATED_HIGHER_EFFORT: "반복 기록의 RPE가 계획보다 높았어요",
     MIXED_SIGNAL: "각 훈련의 계획 RPE와 실제 느낌에 차이가 있어요",

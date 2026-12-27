@@ -35,8 +35,8 @@ export function CheckinRow({ lb, v, right, last }: { lb: string; v: string; righ
       borderBottom: last ? 0 : "1px solid var(--line)",
       fontFamily: "var(--sans)",
     }}>
-      <span style={{ fontSize: 15, color: "var(--ink-2)" }}>{lb}</span>
-      <span style={{ fontSize: 16, color: "var(--ink)", fontWeight: 600 }}>{v}</span>
+      <span style={{ fontSize: "calc(15 * var(--app-px, 1px))", color: "var(--ink-2)" }}>{lb}</span>
+      <span style={{ fontSize: "calc(16 * var(--app-px, 1px))", color: "var(--ink)", fontWeight: 600 }}>{v}</span>
       <span>{right}</span>
     </div>
   )
@@ -53,10 +53,10 @@ export function TopBar2({ onBack, children }: { onBack?: (() => void) | undefine
       <button onClick={onBack} style={{
         background: "transparent", border: 0, cursor: "pointer",
         padding: 4, minWidth: 64, minHeight: 44,
-        fontFamily: "var(--sans)", fontSize: 15, color: "var(--ink-2)",
+        fontFamily: "var(--sans)", fontSize: "calc(15 * var(--app-px, 1px))", color: "var(--ink-2)",
       }}>← 뒤로</button>
       <div style={{
-        minWidth: 0, fontFamily: "var(--sans)", fontSize: 16, fontWeight: 700,
+        minWidth: 0, fontFamily: "var(--sans)", fontSize: "calc(16 * var(--app-px, 1px))", fontWeight: 700,
         color: "var(--ink)",
         textAlign: "center",
       }}>{children}</div>

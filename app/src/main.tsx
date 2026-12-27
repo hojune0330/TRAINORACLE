@@ -19,6 +19,7 @@ import { retireSharedOriginAuthCredentials } from "./domain/account/auth-origin"
 // 토큰 단일 소스: 저장소 루트 CSS를 직접 import (이중 정의 금지)
 import "../../colors_and_type.css"
 import "../../colors_and_type_journal.css"
+import "./styles/text-size.css"
 import "./styles/app.css"
 import "./styles/feedback-board.css"
 import "./styles/plan-beta.css"

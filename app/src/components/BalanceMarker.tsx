@@ -34,7 +34,7 @@ export function BalanceMarker({ hint }: { hint: BalanceHintData | null }) {
           minWidth: 44, height: 44,
           border: 0, background: "transparent",
           color: accent, fontFamily: "var(--mono)",
-          fontSize: 10, fontWeight: 700, lineHeight: 1,
+          fontSize: "calc(10 * var(--app-px, 1px))", fontWeight: 700, lineHeight: 1,
           cursor: "pointer",
           display: "inline-flex", alignItems: "center",
           verticalAlign: "middle",
@@ -49,26 +49,26 @@ export function BalanceMarker({ hint }: { hint: BalanceHintData | null }) {
         accentBorder={{ border: above ? "var(--warn)" : "var(--line)", bar: accent }}
       >
         <div style={{
-          fontFamily: "var(--mono)", fontSize: 9.5, fontWeight: 700,
+          fontFamily: "var(--mono)", fontSize: "calc(9.5 * var(--app-px, 1px))", fontWeight: 700,
           color: accent, letterSpacing: "0.1em", marginBottom: 5,
         }}>
           {glyph} {hint.title}
         </div>
         <div style={{
-          fontFamily: "var(--sans, inherit)", fontSize: 11.5, lineHeight: 1.55,
+          fontFamily: "var(--sans, inherit)", fontSize: "calc(11.5 * var(--app-px, 1px))", lineHeight: 1.55,
           color: "var(--ink)", fontWeight: 400, whiteSpace: "normal",
         }}>
           {hint.detail}
         </div>
         <div style={{
-          marginTop: 5, fontSize: 10.5, lineHeight: 1.5,
+          marginTop: 5, fontSize: "calc(10.5 * var(--app-px, 1px))", lineHeight: 1.5,
           color: "var(--ink-2)", fontWeight: 400, whiteSpace: "normal",
         }}>
           {hint.signal}
         </div>
         <div style={{
           marginTop: 7, paddingTop: 6, borderTop: "1px dashed var(--hair)",
-          fontFamily: "var(--mono)", fontSize: 9, lineHeight: 1.5,
+          fontFamily: "var(--mono)", fontSize: "calc(9 * var(--app-px, 1px))", lineHeight: 1.5,
           color: "var(--ink-3)", letterSpacing: "0.03em", whiteSpace: "normal",
         }}>
           자세한 건 오라클 탭에서 · 참고용이에요 — 훈련 판단은 코치와 함께
@@ -84,7 +84,7 @@ export function DemoBasisBadge() {
     <span style={{
       marginLeft: 8, padding: "1px 5px",
       border: "1px dashed var(--ink-4)",
-      fontFamily: "var(--mono)", fontSize: 8.5, fontWeight: 500,
+      fontFamily: "var(--mono)", fontSize: "calc(8.5 * var(--app-px, 1px))", fontWeight: 500,
       color: "var(--ink-4)", letterSpacing: "0.08em",
       verticalAlign: "middle", whiteSpace: "nowrap",
     }}>{BALANCE_BASIS_LABEL}</span>

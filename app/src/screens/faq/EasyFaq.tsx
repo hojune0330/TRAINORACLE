@@ -106,10 +106,10 @@ export function EasyFaq({ feedbackAvailable = feedbackConfig() !== null, heading
   const Title = headingLevel === 1 ? "h1" : "h2"
   return (
     <section aria-labelledby="easy-faq-title" style={{ padding: "30px 20px 0" }}>
-      <div style={{ fontFamily: "var(--mono)", fontSize: 10, color: "var(--ink-3)", letterSpacing: "0.12em" }}>
+      <div style={{ fontFamily: "var(--mono)", fontSize: "calc(10 * var(--app-px, 1px))", color: "var(--ink-3)", letterSpacing: "0.12em" }}>
         FAQ · 쉬운 안내
       </div>
-      <Title id="easy-faq-title" style={{ fontFamily: "var(--sans)", fontSize: 20, fontWeight: 600, margin: "6px 0 0" }}>
+      <Title id="easy-faq-title" style={{ fontFamily: "var(--sans)", fontSize: "calc(20 * var(--app-px, 1px))", fontWeight: 600, margin: "6px 0 0" }}>
         궁금한 점을 쉽게 풀어드려요
       </Title>
       <p
@@ -118,7 +118,7 @@ export function EasyFaq({ feedbackAvailable = feedbackConfig() !== null, heading
           border: "1px solid var(--line)",
           borderRadius: "var(--r-md)",
           fontFamily: "var(--sans)",
-          fontSize: 13,
+          fontSize: "calc(13 * var(--app-px, 1px))",
           lineHeight: 1.7,
           margin: "14px 0 0",
           padding: "12px 14px",
@@ -126,7 +126,7 @@ export function EasyFaq({ feedbackAvailable = feedbackConfig() !== null, heading
       >
         TrainOracle 베타는 현재 무료입니다. 서비스 운영을 위해 나중에 월 구독이나 광고가 포함된 선택 상품이 생길 수 있습니다. 가격이나 무료 기능이 바뀌기 전에는 앱에서 먼저 알려드립니다.
       </p>
-      <p style={{ fontFamily: "var(--sans)", fontSize: 12, lineHeight: 1.65, color: "var(--ink-3)", margin: "8px 0 16px" }}>
+      <p style={{ fontFamily: "var(--sans)", fontSize: "calc(12 * var(--app-px, 1px))", lineHeight: 1.65, color: "var(--ink-3)", margin: "8px 0 16px" }}>
         {accountFeatureEnabled()
           ? "이 페이지는 쉬운 설명이에요. 개인정보 처리방침이나 이용 약관을 대신하지 않아요. 정식 문서는 더보기와 가입 화면에서 언제든 확인할 수 있어요."
           : "이 페이지는 쉬운 설명이에요. 개인정보 처리방침이나 이용 약관을 대신하지 않아요. 정식 문서는 계정·공유 기능을 열기 전에 함께 제공해요."}
@@ -134,10 +134,10 @@ export function EasyFaq({ feedbackAvailable = feedbackConfig() !== null, heading
       <div style={{ borderTop: "1px solid var(--line)" }}>
         {faqItems(feedbackAvailable).map((item) => (
           <details key={item.question} style={{ borderBottom: "1px solid var(--line)", padding: "2px 0" }}>
-            <summary style={{ minHeight: 48, display: "flex", alignItems: "center", cursor: "pointer", fontFamily: "var(--sans)", fontSize: 14, fontWeight: 600 }}>
+            <summary style={{ minHeight: 48, display: "flex", alignItems: "center", cursor: "pointer", fontFamily: "var(--sans)", fontSize: "calc(14 * var(--app-px, 1px))", fontWeight: 600 }}>
               {item.question}
             </summary>
-            <div style={{ padding: "0 0 14px", fontFamily: "var(--sans)", fontSize: 13, lineHeight: 1.7, color: "var(--ink-2)" }}>
+            <div style={{ padding: "0 0 14px", fontFamily: "var(--sans)", fontSize: "calc(13 * var(--app-px, 1px))", lineHeight: 1.7, color: "var(--ink-2)" }}>
               {item.answer}
             </div>
           </details>

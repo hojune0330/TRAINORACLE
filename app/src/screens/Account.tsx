@@ -550,8 +550,8 @@ export function Account({ onBack, onOpenImport, onOpenFileImport, onOpenJournalR
           ><ArrowLeft aria-hidden="true" size={19} /></button>
         )}
         <div>
-          <div style={{ ...mono, fontSize: 9.5, color: "var(--ink-3)", letterSpacing: 0 }}>TRAINORACLE ACCOUNT</div>
-          <h1 style={{ fontFamily: "var(--sans)", fontSize: 20, fontWeight: 600, margin: "4px 0 0", letterSpacing: 0 }}>
+          <div style={{ ...mono, fontSize: "calc(9.5 * var(--app-px, 1px))", color: "var(--ink-3)", letterSpacing: 0 }}>TRAINORACLE ACCOUNT</div>
+          <h1 style={{ fontFamily: "var(--sans)", fontSize: "calc(20 * var(--app-px, 1px))", fontWeight: 600, margin: "4px 0 0", letterSpacing: 0 }}>
             {user ? currentSurface === "data-rights" ? "내 자료 관리" : currentSurface === "manage" ? "내 계정" : setupState === "ready" ? "로그인 완료" : "가입 확인" : authMode === "signup" ? "회원가입" : "로그인"}
           </h1>
         </div>
@@ -563,7 +563,7 @@ export function Account({ onBack, onOpenImport, onOpenFileImport, onOpenJournalR
           aria-live="polite"
           data-state={accountActionNotice.ok ? "success" : "error"}
           data-testid="account-action-result"
-          style={{ ...mono, fontSize: 11, lineHeight: 1.6, margin: "14px 0 0" }}
+          style={{ ...mono, fontSize: "calc(11 * var(--app-px, 1px))", lineHeight: 1.6, margin: "14px 0 0" }}
         >
           {accountActionNotice.message}
         </p>
@@ -574,7 +574,7 @@ export function Account({ onBack, onOpenImport, onOpenFileImport, onOpenJournalR
           aria-live="polite"
           data-state={authCallbackNotice.ok ? "success" : "error"}
           data-testid="auth-callback-result"
-          style={{ ...mono, fontSize: 11, lineHeight: 1.6, margin: "14px 0 0" }}
+          style={{ ...mono, fontSize: "calc(11 * var(--app-px, 1px))", lineHeight: 1.6, margin: "14px 0 0" }}
         >
           {authCallbackNotice.message}
         </p>
@@ -586,14 +586,14 @@ export function Account({ onBack, onOpenImport, onOpenFileImport, onOpenJournalR
         setUser(null); setUnverifiedAccountSessionOpen(false); setAuthCallbackNotice(null)
         setAuthMode("login"); setPasswordNotice(message); setPasswordFlowActive(false); setLoading(true)
       }} /> : loading ? (
-        <p role="status" style={{ ...mono, fontSize: 12, color: "var(--ink-3)", marginTop: 24 }}>계정 상태를 확인하고 있어요.</p>
+        <p role="status" style={{ ...mono, fontSize: "calc(12 * var(--app-px, 1px))", color: "var(--ink-3)", marginTop: 24 }}>계정 상태를 확인하고 있어요.</p>
       ) : sessionVerificationFailed ? (
         <div style={{ marginTop: 24 }}><p role="alert">계정 상태를 확인하지 못했어요. 연결을 확인한 뒤 다시 시도해 주세요.</p>
           <button type="button" style={primaryBtn} onClick={() => setSessionRetry(value => value + 1)}>다시 확인하기</button></div>
       ) : unverifiedAccountSessionOpen ? (
         <div style={{ marginTop: 24, display: "flex", flexDirection: "column", gap: 12 }}>
-          <h2 style={{ fontFamily: "var(--sans)", fontSize: 18, margin: 0, letterSpacing: 0 }}>로그인 확인을 마치지 못했어요</h2>
-          <p role="alert" style={{ fontFamily: "var(--sans)", fontSize: 13, lineHeight: 1.65, color: "var(--ink-2)", margin: 0 }}>
+          <h2 style={{ fontFamily: "var(--sans)", fontSize: "calc(18 * var(--app-px, 1px))", margin: 0, letterSpacing: 0 }}>로그인 확인을 마치지 못했어요</h2>
+          <p role="alert" style={{ fontFamily: "var(--sans)", fontSize: "calc(13 * var(--app-px, 1px))", lineHeight: 1.65, color: "var(--ink-2)", margin: 0 }}>
             계정 기능을 잠시 막았어요. 이 기기의 일지와 훈련 계획은 그대로예요.
           </p>
           <button type="button" style={primaryBtn} disabled={busy} onClick={() => void handleSignOut()}>
@@ -667,8 +667,8 @@ export function Account({ onBack, onOpenImport, onOpenFileImport, onOpenJournalR
         />
       ) : deletedAccountSessionOpen ? (
         <div style={{ marginTop: 24, display: "flex", flexDirection: "column", gap: 12 }}>
-          <h2 style={{ fontFamily: "var(--sans)", fontSize: 18, margin: 0, letterSpacing: 0 }}>계정 삭제 요청을 저장했어요</h2>
-          <p role="alert" style={{ fontFamily: "var(--sans)", fontSize: 13, lineHeight: 1.65, color: "var(--ink-2)", margin: 0 }}>
+          <h2 style={{ fontFamily: "var(--sans)", fontSize: "calc(18 * var(--app-px, 1px))", margin: 0, letterSpacing: 0 }}>계정 삭제 요청을 저장했어요</h2>
+          <p role="alert" style={{ fontFamily: "var(--sans)", fontSize: "calc(13 * var(--app-px, 1px))", lineHeight: 1.65, color: "var(--ink-2)", margin: 0 }}>
             서버의 계정 접근은 막혔어요. 이 브라우저의 로그아웃만 아직 확인하지 못했어요.
           </p>
           <button type="button" style={primaryBtn} disabled={busy} onClick={() => void handleSignOut()}>
@@ -683,7 +683,7 @@ export function Account({ onBack, onOpenImport, onOpenFileImport, onOpenJournalR
         </>
       ) : setupState === "saving" || setupState === "checking" ? (
         <div style={{ marginTop: 24 }}>
-          <p role="status" style={{ fontFamily: "var(--sans)", fontSize: 14, lineHeight: 1.65, margin: 0 }}>
+          <p role="status" style={{ fontFamily: "var(--sans)", fontSize: "calc(14 * var(--app-px, 1px))", lineHeight: 1.65, margin: 0 }}>
             로그인한 계정의 가입 상태를 확인하고 있어요.
           </p>
         </div>
@@ -696,8 +696,8 @@ export function Account({ onBack, onOpenImport, onOpenFileImport, onOpenJournalR
         </div>
       ) : setupState === "failed" ? (
         <div style={{ marginTop: 24, display: "flex", flexDirection: "column", gap: 12 }}>
-          <h2 style={{ fontFamily: "var(--sans)", fontSize: 18, margin: 0, letterSpacing: 0 }}>계정을 확인하지 못했어요</h2>
-          <p role="alert" style={{ fontFamily: "var(--sans)", fontSize: 13, lineHeight: 1.65, color: "var(--ink-2)", margin: 0 }}>
+          <h2 style={{ fontFamily: "var(--sans)", fontSize: "calc(18 * var(--app-px, 1px))", margin: 0, letterSpacing: 0 }}>계정을 확인하지 못했어요</h2>
+          <p role="alert" style={{ fontFamily: "var(--sans)", fontSize: "calc(13 * var(--app-px, 1px))", lineHeight: 1.65, color: "var(--ink-2)", margin: 0 }}>
             {setupNotice} 이 기기의 일지와 훈련 계획은 그대로예요. 계정 확인 전까지 동기화는 대기해요.
           </p>
           <button type="button" style={primaryBtn} onClick={() => setSetupRetry(value => value + 1)}>다시 확인하기</button>
@@ -706,8 +706,8 @@ export function Account({ onBack, onOpenImport, onOpenFileImport, onOpenJournalR
         </div>
       ) : setupState === "needs-profile" ? (
         <div style={{ marginTop: 24, display: "flex", flexDirection: "column", gap: 14 }}>
-          <h2 style={{ fontFamily: "var(--sans)", fontSize: 18, margin: 0, letterSpacing: 0 }}>{requiredAction === "legal-reconsent" ? "변경된 약관 확인" : "회원가입 마무리"}</h2>
-          <p role="status" style={{ fontFamily: "var(--sans)", fontSize: 13, lineHeight: 1.65, color: "var(--ink-2)", margin: 0 }}>
+          <h2 style={{ fontFamily: "var(--sans)", fontSize: "calc(18 * var(--app-px, 1px))", margin: 0, letterSpacing: 0 }}>{requiredAction === "legal-reconsent" ? "변경된 약관 확인" : "회원가입 마무리"}</h2>
+          <p role="status" style={{ fontFamily: "var(--sans)", fontSize: "calc(13 * var(--app-px, 1px))", lineHeight: 1.65, color: "var(--ink-2)", margin: 0 }}>
             {setupNotice} {requiredAction !== "legal-reconsent" && "생년월일은 나이 확인에만 사용해요."}
           </p>
           {requiredAction === "legal-reconsent" ? <AccountLegalReconsent userId={user.id} config={config} onComplete={finishSetup} /> : <BetaAccountSettings
@@ -733,11 +733,11 @@ export function Account({ onBack, onOpenImport, onOpenFileImport, onOpenJournalR
             <div className="account-session-status__heading"><strong>트레인오라클 로그인됨</strong>
               <button type="button" style={secondaryBtn} disabled={busy} onClick={() => void handleSignOut()}>로그아웃</button>
             </div>
-            <div style={{ fontFamily: "var(--sans)", fontSize: 15, fontWeight: 600, marginTop: 4, letterSpacing: 0 }}>
+            <div style={{ fontFamily: "var(--sans)", fontSize: "calc(15 * var(--app-px, 1px))", fontWeight: 600, marginTop: 4, letterSpacing: 0 }}>
               {user.email ?? (user.phone ? maskPhoneNumber(user.phone) : "연락처 미공개")}
             </div>
             {user.provider && (
-              <div style={{ ...mono, fontSize: 10, color: "var(--ink-4)", marginTop: 2, letterSpacing: 0 }}>
+              <div style={{ ...mono, fontSize: "calc(10 * var(--app-px, 1px))", color: "var(--ink-4)", marginTop: 2, letterSpacing: 0 }}>
                 {user.provider === "kakao"
                   ? "카카오 간편 로그인"
                   : user.provider === "google"
@@ -752,10 +752,10 @@ export function Account({ onBack, onOpenImport, onOpenFileImport, onOpenJournalR
           {onOpenImport && <DeviceConnections key={user.id} ownerId={user.id} inlineSetup onOpenImport={onOpenFileImport ?? onOpenImport}
             onOpenJournalRecord={onOpenJournalRecord} onOpenStorageSettings={openStorageSettings}
             storageReadiness={storageState?.owner === user.id ? storageState.state : "checking"} />}
-          {onOpenImport && <p style={{ fontSize: 12, color: "var(--ink-3)" }}>자동 수신은 Garmin 연결에서 해제할 수 있어요.</p>}
+          {onOpenImport && <p style={{ fontSize: "calc(12 * var(--app-px, 1px))", color: "var(--ink-3)" }}>자동 수신은 Garmin 연결에서 해제할 수 있어요.</p>}
           </div>
 
-          {setupNotice !== null && <p role="status" style={{ ...mono, fontSize: 11, margin: 0 }}>{setupNotice}</p>}
+          {setupNotice !== null && <p role="status" style={{ ...mono, fontSize: "calc(11 * var(--app-px, 1px))", margin: 0 }}>{setupNotice}</p>}
           <InstallShortcutSuggestion eligible={setupState === "ready"} returnFocusTo={() => document.querySelector<HTMLElement>('[data-install-shortcut-return="account"]')} />
           {profileSetupComplete && <LoungeEntry key={user.id} userId={user.id} requested={loungeRequested} />}
           {config.passwordAuthEnabled && <AccountLoginMethods key={`methods-${user.id}`} userId={user.id} email={user.email ?? undefined}
@@ -788,7 +788,7 @@ export function Account({ onBack, onOpenImport, onOpenFileImport, onOpenJournalR
         </div>
       ) : (
         <div style={{ marginTop: 24 }}>
-          <p role="status" style={{ fontFamily: "var(--sans)", fontSize: 14, lineHeight: 1.65, margin: 0 }}>
+          <p role="status" style={{ fontFamily: "var(--sans)", fontSize: "calc(14 * var(--app-px, 1px))", lineHeight: 1.65, margin: 0 }}>
             가입 정보를 다시 확인하고 있어요. 확인이 끝나기 전에는 계정 기록을 열지 않아요.
           </p>
         </div>

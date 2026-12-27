@@ -118,7 +118,7 @@
 .plan-strip > :is(span, button):has(.workout-sign + .workout-sign) { grid-template-rows: 26px 26px auto; }
 .plan-strip > [data-rest]::before { content: ""; width: 100%; height: 2px; background: #8391a6; }
 .plan-strip .workout-sign { --sign-width: 100%; height: 24px; border-bottom: 2px solid var(--line-2); }
-.plan-strip small { color: var(--ink-2); font: 600 14px/1.6 var(--sans); font-variant-numeric: tabular-nums; }
+.plan-strip small { color: var(--ink-2); font: 600 14px/1.6 var(--sans); font-size: min(14px, 4.6vw); white-space: nowrap; font-variant-numeric: tabular-nums; }
 
 .plan-strip--choose {
   grid-template-columns: none;

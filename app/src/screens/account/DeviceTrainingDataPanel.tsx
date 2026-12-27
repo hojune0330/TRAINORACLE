@@ -51,7 +51,7 @@ export function DeviceTrainingDataPanel({
 
   if (!hasDeviceData(summary)) {
     return message === null ? null : (
-      <p role="status" data-testid="device-training-data-result" style={{ ...mono, fontSize: 11.5, lineHeight: 1.6, margin: 0 }}>
+      <p role="status" data-testid="device-training-data-result" style={{ ...mono, fontSize: "calc(11.5 * var(--app-px, 1px))", lineHeight: 1.6, margin: 0 }}>
         {message}
       </p>
     )
@@ -90,13 +90,13 @@ export function DeviceTrainingDataPanel({
   return (
     <div data-testid="device-training-data" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
       <SectionLb>로그인 전에 만든 데이터</SectionLb>
-      <p style={{ fontFamily: "var(--sans)", fontSize: 12.5, lineHeight: 1.65, color: "var(--ink-2)", margin: 0 }}>
+      <p style={{ fontFamily: "var(--sans)", fontSize: "calc(12.5 * var(--app-px, 1px))", lineHeight: 1.65, color: "var(--ink-2)", margin: 0 }}>
         이 기기에 {description(summary)} 데이터가 남아 있어요. 훈련 계획은 먼저 온라인 계정 보관함에 저장하고,
         기록과 꾸미기는 이 기기에서 계정별로 구분해요. 같은 종류의 데이터는 덮어쓰지 않아요.
       </p>
       {confirming ? (
         <>
-          <p style={{ fontFamily: "var(--sans)", fontSize: 12.5, lineHeight: 1.65, margin: 0 }}>
+          <p style={{ fontFamily: "var(--sans)", fontSize: "calc(12.5 * var(--app-px, 1px))", lineHeight: 1.65, margin: 0 }}>
             훈련 계획은 온라인 계정에 보관하고, 기기의 기록과 꾸미기는 이 계정용으로 구분할까요?
           </p>
           <div style={{ display: "flex", gap: 8 }}>
@@ -113,7 +113,7 @@ export function DeviceTrainingDataPanel({
           기기 데이터 확인하기
         </button>
       )}
-      {message !== null && <p role="status" style={{ ...mono, fontSize: 11.5, lineHeight: 1.6, margin: 0 }}>{message}</p>}
+      {message !== null && <p role="status" style={{ ...mono, fontSize: "calc(11.5 * var(--app-px, 1px))", lineHeight: 1.6, margin: 0 }}>{message}</p>}
     </div>
   )
 }

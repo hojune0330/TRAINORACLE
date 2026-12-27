@@ -415,7 +415,7 @@ export function SavedStage({ outcome, saving, batch, analysisAvailable = false, 
       <div data-testid="import-saved" style={{ border: "1px solid var(--line)", borderRadius: "var(--r-task-surface)", background: "var(--surface)", padding: "14px 16px" }}>
         <div style={{ ...mono, fontSize: "var(--fs-body-sm)", color: "var(--ink-3)", lineHeight: 1.5, letterSpacing: "0.1em" }}>{resultLabel}</div>
         {batch && <BatchReport batch={batch} />}
-        <div style={{ fontFamily: "var(--sans)", fontSize: 16, fontWeight: 500, marginTop: 5 }}>
+        <div style={{ fontFamily: "var(--sans)", fontSize: "calc(16 * var(--app-px, 1px))", fontWeight: 500, marginTop: 5 }}>
           {onlyExcluded ? `${outcome.excluded}건 가져오기에서 제외` : <>새 일지 {outcome.saved}건 저장 · 기존 일지 {outcome.merged ?? 0}건 보완</>}
           {(outcome.reused ?? 0) > 0 && <p>이미 보관된 같은 기록 {outcome.reused}건을 확인했어요.</p>}
         </div>

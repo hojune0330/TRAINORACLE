@@ -5,6 +5,8 @@ import { JOURNAL_STORAGE_KEY } from "../../domain/journal-local-storage"
 import { initializeCanonicalJournalFixture } from "../../test/canonical-journal-fixture"
 import { loadPlanBetaState, savePlanBetaState } from "../../domain/plan-beta-store"
 import { stateFixture } from "../../domain/plan-beta-store.test-fixture"
+import { isoShift } from "../../domain/dates"
+import { todayISO } from "../../domain/journal-store"
 import { PlanBlockedGuide } from "./PlanBlockedGuide"
 
 const draft = {
@@ -23,6 +25,17 @@ beforeEach(async () => {
 afterEach(cleanup)
 
 describe("body-review plan preview", () => {
+  it("names the newest pain log and how long it holds a new plan", () => {
+    const day = (offset: number) => isoShift(todayISO(), offset)
+    const log = (id: string, date: string) => ({ id, kind: "evening", date, savedAt: date + "T12:00:00.000Z", syncState: "local",
+      sleepH: 0, sleepQuality: 0, weightKg: "", restingHr: "", painParts: { knee: 4 }, mood: 0, note: "",
+      fieldProvenance: { painParts: { provenance: "EXPLICIT" } } })
+    window.localStorage.setItem(JOURNAL_STORAGE_KEY, JSON.stringify([log("old", day(-6)), log("new", day(-2))]))
+    render(<PlanBlockedGuide draft={draft} onWriteLog={() => {}} onRecheck={() => {}} />)
+    const [, month, date] = day(-2).split("-").map(Number)
+    expect(screen.getByText(new RegExp(`^${month}월 ${date}일 일지에 통증을 적었어요`, "u"))).toHaveTextContent("적어도 14일")
+  })
+
   it("explains an unresolved recheck without granting clearance", () => {
     render(<PlanBlockedGuide draft={draft} recheckAttempted onWriteLog={() => {}} onRecheck={() => {}} />)
     expect(screen.getByRole("status")).toHaveTextContent("다시 확인했지만 아직 시작 전 확인이 필요해요")

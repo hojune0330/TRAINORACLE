@@ -350,7 +350,7 @@ function ReviewStage({ read, plan, mode, onModeChange, decorationMode, onDecorat
           {read.kind === "full" ? "메모 포함 백업" : "메모 제외 백업"}
           {read.exportedAt !== null && ` · ${read.exportedAt.slice(0, 10)} 내려받음`}
         </div>
-        <div style={{ fontFamily: "var(--sans)", fontSize: 15, fontWeight: 500, marginTop: 5 }}>
+        <div style={{ fontFamily: "var(--sans)", fontSize: "calc(15 * var(--app-px, 1px))", fontWeight: 500, marginTop: 5 }}>
           일지 {plan.items.length}건을 읽었어요
         </div>
         <ul style={{ ...mono, fontSize: "var(--fs-body-sm)", color: "var(--ink-2)", lineHeight: 1.8, margin: "8px 0 0", paddingLeft: 16 }}>
@@ -557,7 +557,7 @@ function DoneStage({ outcome, onOpenJournal, onRestart, busy }: {
     <div style={{ marginTop: 20, display: "flex", flexDirection: "column", gap: 14 }}>
       <div data-testid="restore-done" style={{ ...restoreSurface, padding: "14px 16px" }}>
         <div style={{ ...mono, fontSize: "var(--fs-body-sm)", color: "var(--ink-3)", lineHeight: 1.5 }}>되돌리기 완료</div>
-        <div style={{ fontFamily: "var(--sans)", fontSize: 16, fontWeight: 500, marginTop: 5 }}>
+        <div style={{ fontFamily: "var(--sans)", fontSize: "calc(16 * var(--app-px, 1px))", fontWeight: 500, marginTop: 5 }}>
           {outcome.restored > 0 ? `${outcome.restored}건을 일지에 되돌렸어요`
             : outcome.calendarDecorationRestore === "RESTORED" ? "달력 꾸미기를 되돌렸어요"
               : outcome.decorationRestore === "RESTORED" ? "꾸미기를 되돌렸어요" : "선택한 항목을 확인했어요"}
@@ -617,7 +617,7 @@ function RestoreFailedStage({ outcome, onRestart, onOpenJournal }: {
     <div style={{ marginTop: 20, display: "flex", flexDirection: "column", gap: 14 }}>
       <div role="alert" data-testid="restore-commit-failure" className="restore-failure-notice" style={{ ...restoreSurface, borderColor: "var(--pain-5)", padding: "14px 16px" }}>
         <div style={{ ...mono, fontSize: "var(--fs-body-sm)", color: "var(--pain-5)", lineHeight: 1.5 }}>되돌리기 실패</div>
-        <div style={{ fontFamily: "var(--sans)", fontSize: 15, fontWeight: 500, marginTop: 5 }}>{message}</div>
+        <div style={{ fontFamily: "var(--sans)", fontSize: "calc(15 * var(--app-px, 1px))", fontWeight: 500, marginTop: 5 }}>{message}</div>
         {outcome.calendarDecorationRestore === "ROLLED_BACK" && <p>달력 꾸미기는 이전 상태로 되돌렸어요.</p>}
         {outcome.calendarDecorationRestore === "SAVE_FAILED" && <p>달력 꾸미기 저장을 확인하지 못했어요.</p>}
       </div>

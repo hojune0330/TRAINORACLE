@@ -9,7 +9,8 @@ import type {
 } from "@impl/plan-generator/types"
 import { TermHelp } from "../../components/TermHelp"
 import { isValidIsoDate, isoShift } from "../../domain/dates"
-import { todayISO } from "../../domain/journal-store"
+import { loadEntriesForPlanSafety, todayISO } from "../../domain/journal-store"
+import { readTrainingRecord } from "../../domain/training-record"
 import { useLocalToday } from "../../hooks/useLocalToday"
 import type { PlanBetaIntake } from "../../domain/plan-beta-store"
 import type { PlanAthleteEvidence } from "../../domain/plan-beta-flow"
@@ -421,6 +422,12 @@ export function PlanCandidates({
     days={days.map(stripDay)} />
   const conditionContext = JSON.stringify([intake, startDate, accountScope])
   const canAdjustLoad = !instantAdjustment && !saveError && canSelect && canRevise && !dateMismatch
+  const asksMains = !!loadChoice?.onMainCountChange
+  const trainingRecord = React.useMemo(() => {
+    if (!asksMains) return null
+    const read = loadEntriesForPlanSafety()
+    return read.status === "complete" ? readTrainingRecord(read.entries, todayISO()) : null
+  }, [asksMains, accountScope, generated.pairId])
   const showLoad = !!loadChoice && canAdjustLoad
   const earliestLongRun = loadChoice?.earliestLongRun ?? 1
   const longRunDay = visibleDefaultSessions.find(isLongRun)?.day
@@ -729,7 +736,7 @@ export function PlanCandidates({
                 ? "운동할 날짜와 시간 바꾸기" : "하루 훈련 시간 정하기"}</button>}
           {showLoad && loadChoice && <PlanLoadChoice key={accountScope} startDate={startDate} disabled={!canReviewConfiguration}
             mains={loadChoice.onMainCountChange && { onChange: loadChoice.onMainCountChange, decision: loadChoice.thirdMain,
-              answers: intake.recentTraining, count: visibleDefaultSessions.filter(s => s.role === "QUALITY").length }}
+              answers: intake.recentTraining, record: trainingRecord, count: visibleDefaultSessions.filter(s => s.role === "QUALITY").length }}
             longRun={{ day: longRunDay, options: longRuns, onAdd: option => changeLongRun(addLongRun(generated, intake, option, earliestLongRun)),
               onRemove: withoutLong ? () => changeLongRun(withoutLong) : undefined }} />}
         </>}
