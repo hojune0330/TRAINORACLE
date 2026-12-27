@@ -57,7 +57,7 @@ export function DeviceConnections({ onOpenImport, ownerId = null, onOpenAccount,
         ? <WatchConnectionWithConsent key={ownerId} {...garminProps} ownerId={ownerId} />
         : <GarminConnectionPanel {...garminProps} inlineSetup={inlineSetup} onOpenStorageSettings={onOpenStorageSettings} storageReadiness={storageReadiness} />}
       <div hidden={subview}>
-      <CorosConnectionPanel {...{ ownerId, onOpenAccount, onOpenStorageSettings }} />
+      <CorosConnectionPanel {...{ ownerId, onOpenAccount, onOpenStorageSettings, onOpenJournalRecord }} />
       <InfoDisclosure title={corosEnabled ? "애플, 삼성" : "COROS, 애플, 삼성"}>
       <p>자동 연결은 아직 준비 중이에요. 개별 운동 파일이 있으면 파일 가져오기를 이용해 주세요.</p>
       <ul className="device-connections__providers" aria-label="다른 기기 연결 제공 여부">

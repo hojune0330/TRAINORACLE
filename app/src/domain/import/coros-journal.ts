@@ -1,0 +1,74 @@
+import type { CorosRecord } from "../account/coros-mcp-integration"
+import { currentStorageConsentRevision } from "../account/storage-consent-revision"
+import { loadAccountStorageConsent } from "../account/storage-consent"
+import { accountJournalDocumentId, accountJournalRecordsEnabled, persistAccountJournalRecord, refreshAccountJournalRecordsForImport } from "../account/account-journal-record-service"
+import { readAccountJournalProjection, readCurrentConfirmedAccountJournalProjection } from "../account/account-journal-projection"
+import { activeLocalAccount, localJournalScopeGeneration } from "../account/local-journal-ownership"
+import { isAccountImportDeleted } from "./account-import"
+import type { PostSessionEntry } from "../journal-schema"
+
+export type CorosReceipt = { id: string; date: string }
+const metric = (value: string) => value
+  ? { provenance: "DERIVED" as const, derivedFrom: ["import:provider-activity"], derivationRuleId: "import:COROS:provider-v1" }
+  : { provenance: "MISSING" as const }
+
+export function corosEntry(row: CorosRecord, id: string): PostSessionEntry | null {
+  if (!row.startedAt || !Number.isFinite(Date.parse(row.startedAt))) return null
+  const start = new Date(row.startedAt)
+  const date = [start.getFullYear(), String(start.getMonth()+1).padStart(2,"0"), String(start.getDate()).padStart(2,"0")].join("-")
+  const distanceKm = row.distanceM && row.distanceM > 0 ? String(row.distanceM / 1000) : ""
+  const durationMin = row.durationS && row.durationS > 0 ? String(Number((row.durationS / 60).toFixed(2))) : ""
+  if (!distanceKm && !durationMin) return null
+  return { id, date, kind: "post-session", title: "코로스 " + row.sport, system: "",
+    savedAt: new Date().toISOString(), syncState: "local", distanceKm, durationMin, avgPace: "", rpe: 0, memo: "",
+    fieldProvenance: { system: metric(""), distanceKm: metric(distanceKm), durationMin: metric(durationMin),
+      avgPace: metric(""), rpe: metric("") } }
+}
+
+export async function saveCorosRows(owner: string, revision: number, rows: readonly CorosRecord[], live: () => boolean) {
+  const generation = localJournalScopeGeneration()
+  const sameOwner = () => live() && activeLocalAccount() === owner && generation === localJournalScopeGeneration()
+    && accountJournalRecordsEnabled()
+  if (!sameOwner() || !rows.length || rows.length > 20 || revision <= 0) return null
+  const consent = await loadAccountStorageConsent(owner)
+  const current = () => sameOwner() && currentStorageConsentRevision(owner) === revision
+  if (!consent.ok || !consent.consent.operationsReady || !consent.consent.healthStorage
+    || !consent.consent.journalTextStorage || consent.consent.revision !== revision
+    || !current() || !await refreshAccountJournalRecordsForImport() || !current()) return null
+  const candidates: CorosReceipt[] = []
+  const known = readAccountJournalProjection()
+  const seen = new Set<string>()
+  let pending = 0
+  for (const row of rows) {
+    if (seen.has(row.id)) continue
+    seen.add(row.id)
+    const id = await accountJournalDocumentId(owner, "coros:v1:" + row.id)
+    if (!current()) return null
+    const entry = corosEntry(row, id)
+    if (!entry || await isAccountImportDeleted(owner, id)) continue
+    if (!current()) return null
+    const existing = known.find(item => item.id === id)
+    if (existing) {
+      if (existing.kind === "post-session" && existing.syncState === "synced") candidates.push(existing)
+      continue
+    }
+    // Never merge by approximate metrics. Hold possible Garmin/file matches for review.
+    if (known.some(item => {
+      if (item.kind !== "post-session" || item.date !== entry.date) return false
+      const comparable = [[entry.distanceKm, item.distanceKm, 0.05], [entry.durationMin, item.durationMin, 0.5]] as const
+      const pairs = comparable.filter(([a,b]) => a && b)
+      return pairs.length > 0 && pairs.every(([a,b,margin]) => Math.abs(Number(a)-Number(b)) < margin)
+    })) continue
+    const result = await persistAccountJournalRecord(entry, undefined, undefined, { revision: 0, contentFingerprint: null })
+    if (!current()) return null
+    if (!result.ok || result.storage === "CONFLICT") continue
+    known.push(entry)
+    if (result.storage === "PENDING") pending++
+    else if (result.storage === "ACCOUNT") candidates.push(entry)
+  }
+  if (!current() || !await refreshAccountJournalRecordsForImport() || !current()) return null
+  const synced = readCurrentConfirmedAccountJournalProjection()
+  const receipts = candidates.filter(candidate => synced.some(item => item.id === candidate.id
+    && item.date === candidate.date && item.syncState === "synced")).map(({id,date}) => ({id,date}))
+  return { receipts, pending, held: rows.length - receipts.length - pending }
+}
