@@ -115,7 +115,8 @@ export function Home({
       .flatMap(date => [...homeSessionRecords(entries, homePlan, date)]))
   const week = React.useMemo(() => homeWeek(observations, entries, today), [observations, entries, today])
   const painReviewDates = recentPainReviewDates(analysisEntries, today)
-  const needsPainCheck = adjustedPlan?.progress.some(item => item.state === "PAIN_CHECKIN") ?? false
+  const activeProgress = planRead.kind === "loaded" ? planRead.state.progress : adjustedPlan?.progress
+  const needsPainCheck = activeProgress?.some(item => item.state === "PAIN_CHECKIN") ?? false
   const storageStatus = accountJournalProjectionStatus()
   const storageMessage = storageStatus === "CONFLICT" ? "다른 기기의 수정과 겹친 기록이 있어요. 사용할 내용을 확인해 주세요."
     : storageStatus === "REJECTED" ? "계정에 저장하지 못한 기록이 있어요. 기기에 보관된 내용을 확인해 주세요."
