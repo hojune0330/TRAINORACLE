@@ -8,7 +8,9 @@ import type { AthleteRecord } from "./athlete-records"
 import { generatePlanFromDraft } from "./plan-beta-flow"
 import { replaceCandidateCatalogWorkout } from "./catalog-plan-binding"
 import { createSegmentRecordReference } from "./catalog-pace-reference"
-import { prepareInitialRecordPaces } from "./initial-record-pace"
+import { canOfferRecordPace, prepareInitialRecordPaces } from "./initial-record-pace"
+import { isoShift } from "./dates"
+import { scheduleProblem, sessionUpperSeconds } from "./plan-schedule"
 
 const TODAY = "2026-10-02"
 const LT_ID = "P-LT-B-480"
@@ -188,6 +190,9 @@ describe("initial record pace: 24 synthetic foundation personas", () => {
     expect(main(lt).length).toBeGreaterThan(1)
     const draft = changeInputs(lt, { segmentPaces: [{ segmentId: "part-0", secondsPerKm: 240 }] }, undefined, custom)
     const offer = required(prepareInitialRecordPaces(freeze(draft), [recent], TODAY))
+    expect(draft.candidates[0].sessions.filter(canOfferRecordPace).map(({ day, slot }) => ({ day, slot })))
+      .toEqual(offer.changed)
+    expect(offer.generated.candidates[0].sessions.some(canOfferRecordPace)).toBe(false)
     expect(offer.changed).toEqual(main(draft).filter(s => s.day !== custom.day || s.slot !== custom.slot)
       .map(({ day, slot }) => ({ day, slot })))
     for (const [index, candidate] of offer.generated.candidates.entries()) {
@@ -242,6 +247,82 @@ describe("initial record pace: 24 synthetic foundation personas", () => {
 })
 
 describe("initial long-event race pace offers", () => {
+  it.each(["2024-10-02", null, "2025-03-02", "2025-04-02", "2025-09-02"])(
+    "manual PB %s requires current evidence independently of rolling selection", achievedOn => {
+      const pb = actual("manual", { purpose: "PERSONAL_BEST", achievedOn, performanceSeconds: 900 })
+      const offer = prepareInitialRecordPaces(lt, [recent, pb], TODAY, pb.id)
+      if (achievedOn === "2025-04-02" || achievedOn === "2025-09-02") {
+        expect(required(offer).record).toEqual(pb)
+      } else {
+        expect(offer?.record.id ?? null).toBeNull()
+      }
+    })
+  for (const [eventDistanceM, performanceSeconds, eventGroup] of [
+    [10000, 3600, "TEN_K"], [21097.5, 7600, "GENERAL_ENDURANCE"], [42195, 15200, "GENERAL_ENDURANCE"],
+  ] as const) {
+    it(`${eventDistanceM}: checks both drafts against slot and whole-day budgets before ranking RP formats`, () => {
+      const result = generatePlanFromDraft({ eventGroup, eventDistanceM: eventDistanceM === 21097.5 ? 21097 : eventDistanceM,
+        competitionDivision: "OPEN",
+        experienceBand: "EXPERIENCED", availableDayCount: "EVERY_DAY", requestedFrameLength: 9,
+        trainingFocus: "MIXED_INTENT", secondSessionMode: "RECOVERY_PM_ALLOWED",
+        personalSchedule: { startDate: TODAY, days: Array.from({ length: 9 }, (_, i) =>
+          ({ date: isoShift(TODAY, i), slot: "ANY", ...(i === 1 ? { amMaxMinutes: 53 } : { maxMinutes: 77 }) })) },
+        trainingTimePreference: "MORNING", selectedDetailedTemplateRef: null, startDate: TODAY }, "NO_KNOWN_RISK")
+      if (result.kind !== "generated") throw Error(result.kind)
+      const draft = freeze(result.generated)
+      const current = actual("current", { eventDistanceM, performanceSeconds })
+      const target: AthleteRecord = { ...current, id: "target", sourceRef: "athlete-record:target",
+        purpose: "RACE_GOAL", achievedOn: null }
+      const preview = (intake: typeof result.intake, id?: string) =>
+        prepareInitialRecordPaces(draft, [current, target], TODAY, id, intake)
+      const schedule = required(result.intake.personalSchedule)
+      const withLimits = (limits: { amMaxMinutes?: number; pmMaxMinutes?: number }) => ({
+        ...result.intake, personalSchedule: { ...schedule, days: schedule.days.map(({ date, slot }) => ({ date, slot, ...limits })) },
+      })
+      const original = required(prepareInitialRecordPaces(draft, [current, target], TODAY))
+      const old = actual("old", { eventDistanceM, performanceSeconds, achievedOn: "2024-10-02" })
+      expect(prepareInitialRecordPaces(draft, [old, target], TODAY, old.id, result.intake)).toBeNull()
+      expect(preview(withLimits({}))).toEqual(original)
+      expect(original).not.toHaveProperty("timeFits")
+      expect(required(preview(withLimits({ amMaxMinutes: 64 })))).not.toHaveProperty("timeFits")
+      expect(main(original.generated)).toHaveLength(2)
+      for (const session of main(original.generated)) expect(binding(session).catalogId).toMatch(/-DISTANCE$/)
+      expect(scheduleProblem(result.intake, original.generated.candidates[0].sessions)).toMatchObject({
+        day: 2, slot: "AM", kind: "TIME", limitSeconds: 3180,
+        requiredSeconds: expect.closeTo(eventDistanceM === 10000 ? 3800 : 3801.16, 2),
+      })
+      expect(prepareInitialRecordPaces(draft, [target], TODAY, undefined, result.intake)).toBeNull()
+      for (const selected of [current, target]) {
+        const offer = required(preview(result.intake, selected === current ? undefined : selected.id))
+        expect(offer.record).toEqual(selected)
+        expect(offer.longerDuration).toBe(true)
+        expect(offer.durationChanges.map(change => change.day)).toEqual([2, 7])
+        const daily = required(original.generated.candidates.flatMap(candidate => {
+          const total = candidate.sessions.filter(s => s.day === 7)
+            .reduce((sum, s) => sum + required(sessionUpperSeconds(s)), 0)
+          return total > 77 * 60 ? [total] : []
+        })[0])
+        expect(offer.timeFits).toStrictEqual([
+          { day: 2, slot: "AM", limitSeconds: 3180, requiredSeconds: eventDistanceM === 10000 ? 3800 : expect.closeTo(3801.16, 2) },
+          { day: 7, limitSeconds: 77 * 60, requiredSeconds: daily },
+        ])
+        expect(offer.generated).not.toHaveProperty("timeFits")
+        for (const candidate of offer.generated.candidates) {
+          expect(isVerifiedPlanCandidate(candidate)).toBe(true)
+          expect(scheduleProblem(result.intake, candidate.sessions)).toBeNull()
+          for (const session of candidate.sessions.filter(s => s.role === "QUALITY")) {
+            expect(binding(session).catalogId).toMatch(/-TIMED$/)
+            expect(sessionUpperSeconds(session)).toBe(3140)
+            expect(binding(session).inputs.paceReferences?.[0]).toMatchObject({
+              recordId: selected.id, eventDistanceM, kind: selected === current ? "ACTUAL" : "GOAL",
+            })
+          }
+        }
+      }
+      expect(preview(withLimits({ amMaxMinutes: 50 }))).toBeNull()
+      expect(preview(withLimits({ pmMaxMinutes: 23 }))).toBeNull()
+    })
+  }
   for (const [eventDistanceM, performanceSeconds, eventGroup] of [
     [10000, 2400, "TEN_K"], [21097.5, 5400, "GENERAL_ENDURANCE"], [42195, 10800, "GENERAL_ENDURANCE"],
   ] as const) {

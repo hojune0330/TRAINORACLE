@@ -60,6 +60,7 @@ import { easyDayChanges, previewShorterEasyDays } from "../../domain/coach-metho
 import { notationTime } from "../../domain/workout-notation"
 import { applySupportChoice } from "../../domain/weekly-training-load"
 import { PlanPrescriptionBasis } from "./PlanPrescriptionBasis"
+import { planPrescriptionBasis } from "../../domain/plan-prescription-basis"
 import { PlanPrescriptionSupply } from "./PlanPrescriptionSupply"
 import { PlanCandidateOverview } from "./PlanCandidateOverview"
 import { reviewInitialMainConditions } from "../../domain/initial-main-conditions"
@@ -219,6 +220,7 @@ export function PlanCandidates({
   const [navigation, setNavigation] = React.useState<{ kind: "result" | "options" | "date" | "method" | "catalog" | "recovery" | "record"; revision: number } | null>(null)
   // Start stays the one decision; changing or studying the plan opens on request, or when the start is blocked.
   const [moreOpen, setMoreOpen] = React.useState(false)
+  const [paceReview, setPaceReview] = React.useState<{ pair: PlanGenerationSuccess; scope: string; id: string } | null>(null)
   const reveal = React.useCallback((kind: "result" | "options" | "date" | "method" | "catalog" | "recovery" | "record") => {
     if (kind !== "result" && kind !== "recovery") setMoreOpen(true)
     if (kind === "date") setPurpose("schedule")
@@ -343,6 +345,8 @@ export function PlanCandidates({
     : `${selectedRecord.eventDistanceM}m`
   const visibleDefaultSessions = selectedCandidate.sessions.filter(session => session.day >= 1
     && session.day <= Math.ceil(selectedCandidate.frame.projectionLengthDays ?? selectedCandidate.frame.lengthDays))
+  const paceBasis = React.useMemo(() => planPrescriptionBasis(visibleDefaultSessions), [selectedCandidate])
+  const showIntakeGoal = instantEntry?.kind === "GOAL_ONLY" && !paceBasis.usesRecord
   const verifiedDetailedSlots = React.useMemo(() => safetyGate === undefined ? [] : visibleDefaultSessions
     .filter(session => session.role === "QUALITY" && session.prescription.kind === "PACE_TARGET")
     .filter(session => recheckStoredDetailedPrescriptionAuthority({ operation: "START", prescription: session.prescription,
@@ -381,6 +385,25 @@ export function PlanCandidates({
       .map(day => ({ day: day.day, name: courseDateLabel(day), label: String(day.date === null ? day.day : Number(day.date.slice(8))) }))} />
   const conditionContext = JSON.stringify([intake, startDate, accountScope])
   const canAdjustLoad = !instantAdjustment && !saveError && canSelect && canRevise && !dateMismatch
+  const reviewId = paceReview?.pair === generated && paceReview.scope === scheduleReviewScope ? paceReview.id : null
+  const quickPace = canAdjustLoad && !cycleSummary && !targetRaceDate && !recordQuestion &&
+    onCatalogChange && intake.selectedDetailedTemplateRef === null &&
+    instantEntry && instantEntry.kind !== "NO_RECORD" && instantEntry.eventDistanceM === intake.eventDistanceM &&
+    [10000, 21097, 42195].includes(intake.eventDistanceM) && intake.trainingFocus === "MIXED_INTENT"
+    ? { entry: instantEntry, recordId: selectedRecordId, browse: moreOpen, reviewId,
+        onPreview: (id: string | null) => {
+          setPaceReview(id ? { pair: generated, scope: scheduleReviewScope, id } : null)
+          reveal("result")
+        } } : undefined
+  const reviewingPace = !!quickPace?.reviewId
+  const differentPaces = cycleSummary?.rows.some(row => row.reason === "DIFFERENT_PACE_REFERENCES")
+  const paceOffer = onCatalogChange && intake.selectedDetailedTemplateRef === null &&
+    <InitialRecordPaceOffer key={generated.pairId} generated={generated} records={athleteRecords}
+      intake={intake} quick={quickPace} disabled={!canRevise || !canReviewConfiguration || !!dateMismatch}
+      onChange={value => {
+        if (reviewingPace) quickPace?.onPreview(null)
+        onCatalogChange(value)
+      }} />
   const showLoad = !!loadChoice && canAdjustLoad
   const earliestLongRun = loadChoice?.earliestLongRun ?? 1
   const longRunDay = visibleDefaultSessions.find(isLongRun)?.day
@@ -510,7 +533,7 @@ export function PlanCandidates({
     </section>
     <section id={`${purposeId}-basis`} hidden={visiblePurpose !== "basis"} aria-labelledby={`${purposeId}-basis-entry`}>
       <h2 className="sr-only">추천 근거</h2>
-      {instantEntry?.kind === "GOAL_ONLY" && <dl className="instant-plan__summary"><div>
+      {showIntakeGoal && <dl className="instant-plan__summary"><div>
         <dt>내 목표</dt><dd>{instantEntry.eventDistanceM}m {formatRecordTime(instantEntry.performanceSeconds)} · 목표 기록이며 현재 실력을 뜻하지 않아요.</dd>
       </div></dl>}
       {recommendation?.reason && <p>{recommendation.reason}</p>}
@@ -519,7 +542,8 @@ export function PlanCandidates({
         <span>
           <strong>
             <span className="plan-source-strip__title">
-              {athleteEvidence.storedRecordCount + athleteEvidence.recentJournalSessionCount === 0
+              {paceBasis.usesRecord ? paceBasis.label
+                : athleteEvidence.storedRecordCount + athleteEvidence.recentJournalSessionCount === 0
                 ? "기준 기록 없이 만든 계획"
                 : `경기 기록 ${athleteEvidence.storedRecordCount}개 · 최근 일지 ${athleteEvidence.recentJournalSessionCount}개 연결`}
             </span>
@@ -533,8 +557,10 @@ export function PlanCandidates({
             ? "지난 계획의 본운동과 일지를 비교했어요. 기록만으로 속도를 높이지 않았어요."
             : prescriptionBinding.kind === "bound"
             ? `선택하고 확인한 ${selectedEventLabel} 기록만 상세 페이스 계산에 사용 · 연결된 일지 값은 이번 계획 계산에 사용하지 않았어요`
+            : paceBasis.usesRecord
+            ? "선택한 페이스는 표시된 구간에만 적용했어요."
             : "확인한 기준 기록이 없어 개인 기록과 일지 수치는 이번 계획 계산에 사용하지 않았어요"}</small>
-          {athleteEvidence.goalRecordCount > 0 && prescriptionBinding.kind === "bound" && selectedRecord?.purpose === "RACE_GOAL"
+          {paceBasis.usesGoal
             ? <small>확인한 목표기록으로 페이스를 계산했어요. 달성한 기록이나 현재 실력을 뜻하지 않아요.</small>
             : athleteEvidence.goalRecordCount > 0 && <small>목표 기록 {athleteEvidence.goalRecordCount}개 포함 · 현재 수치 계산에는 사용하지 않았어요</small>}
           {intake.competitionDivision !== "NOT_PROVIDED" && <small>
@@ -603,10 +629,12 @@ export function PlanCandidates({
       </div>
       {cycleSummary && (cycleSummary.painReview || !!cycleSummary.reviewCount || !recommendation && !scheduleMessage) &&
         <CatalogCycleSummary summary={cycleSummary} startDate={startDate} />}
+      {differentPaces && onCatalogChange && <button type="button" className="plan-text-action"
+        disabled={!canRevise || !canReviewConfiguration} onClick={() => reveal("catalog")}>날짜별 기준 기록 바꾸기</button>}
       {!scheduleMessage && fit.choice?.candidate === selectedCandidate &&
         <p className="instant-plan__hint">{fit.choice.message.replace("다른 안은", "이 안은")}</p>}
       {!recommendation && scheduleMessage && <p role="alert">{scheduleMessage}</p>}
-      {instantEntry?.kind === "CURRENT_RECORD" && intake.selectedDetailedTemplateRef === null
+      {instantEntry?.kind === "CURRENT_RECORD" && !paceBasis.usesRecord && intake.selectedDetailedTemplateRef === null
         && selectedRecord && deriveRecordCurrentness(selectedRecord, new Date()) !== "CURRENT" && (<>
         <p className="plan-copy" role="status">
           {selectedRecord.achievedOn === null ? "기록 날짜가 없어 개인 페이스는 넣지 않았어요."
@@ -630,7 +658,7 @@ export function PlanCandidates({
           allowMemoExport={false}
           timelineHeading="전체 훈련표"
         />}
-        executionSummary={<>{brief ? <CoachSessionBrief brief={brief} startDate={startDate}
+        executionSummary={reviewingPace ? <></> : <>{brief ? <CoachSessionBrief brief={brief} startDate={startDate}
           cycleSummary={cycleSummary?.painReview || cycleSummary?.reviewCount ? null : cycleSummary} /> : <details className="instant-plan__disclosure" key={recommendation.id + startDate}>
           <summary>{canSelect && !saveError ? workoutSummary ?? recommendation.title : "훈련 자세히"}</summary>
           <p>{recommendation.periodLabel}, {recommendation.sessionCount}회</p>
@@ -640,6 +668,7 @@ export function PlanCandidates({
         </details>}{strip}</>}
         periodInSummary
         beforeStart={<>
+          {quickPace && !moreOpen && !reviewingPace && paceOffer}
           {recovery && <section className="plan-load" aria-label="지난 이지런에 맞춘 제안">
             <p>같은 이지런이 {recovery.count}번 힘들었어요. {isoShift(startDate, recovery.day - 1).slice(5).replace("-", "/")} 하루만 줄일까요?</p>
             <button type="button" className="app-choice-control" onClick={() => {
@@ -661,7 +690,7 @@ export function PlanCandidates({
         </>}
         choices={<>
           {(!cycleSummary?.weekMinutes || recovery) && weekly}
-          {weekly && loadChoice?.canAdjustEasyDay && !longRunDay && <SteadyRunDay key={generated.pairId + accountScope}
+          {weekly && loadChoice?.canAdjustEasyDay && !longRunDay && <SteadyRunDay key={"steady:" + generated.pairId + accountScope}
             plan={generated} intake={intake} start={startDate} earliest={earliestLongRun}
             onChange={next => { if (localAccountScopeIsCurrent(accountScope)) onWeekChange?.(next) }} />}
           {onReviewSchedule && !scheduleMessage && !instantAdjustment && !saveError &&
@@ -675,9 +704,7 @@ export function PlanCandidates({
               onRemove: withoutLong ? () => changeLongRun(withoutLong) : undefined }} />}
         </>}
         afterStart={<>
-          {onCatalogChange && intake.selectedDetailedTemplateRef === null && <InitialRecordPaceOffer
-            generated={generated} records={athleteRecords} disabled={!canRevise || recordConfirmationPending || catalogDraftPending || initialMainPending || methodDraftPending || targetDraftPending}
-            onChange={onCatalogChange} />}
+          {!reviewingPace && (!quickPace || moreOpen) && paceOffer}
           {planControls}
           <details className="plan-candidate-disclosure"><summary>전체 구성·입력 정보</summary>
           {inputSummary}
@@ -720,10 +747,10 @@ export function PlanCandidates({
             ? isRealStartDate ? "시작 날짜가 지났어요. 일정·운동 시간에서 오늘 또는 이후 날짜를 다시 골라 주세요."
               : "일정·운동 시간에서 시작 날짜를 골라 주세요."
             : "훈련 조절에서 기준 기록이나 변경한 내용을 확인해 주세요." } : { kind: "READY" }}
-        question={recordQuestion}
-        startLabel={instantAdjustment ? "처방 훈련 확인" : "이 일정으로 시작"}
+        question={reviewingPace ? paceOffer : recordQuestion}
+        startLabel={instantAdjustment ? "처방 훈련 확인" : differentPaces ? "날짜별 기준을 유지하고 시작" : "이 일정으로 시작"}
         onStart={() => {
-          if (!canSelect || !localAccountScopeIsCurrent(accountScope)) return
+          if (reviewingPace || !canSelect || !localAccountScopeIsCurrent(accountScope)) return
           const adjust = adjustmentActions[selectedCandidate.candidateId]
           if (adjust) adjust()
           else onSelect({ candidateId: selectedCandidate.candidateId, startDate })
@@ -752,7 +779,7 @@ export function PlanCandidates({
         } : undefined}
         anchorLabel={prescriptionBinding.kind === "bound" && selectedRecord
           ? `${selectedEventLabel} ${formatRecordTime(selectedRecord.performanceSeconds)}${selectedRecord.purpose === "RACE_GOAL" ? " (목표)" : ""}` : undefined}
-        goalLabel={instantEntry?.kind === "GOAL_ONLY" ? `${instantEntry.eventDistanceM}m ${formatRecordTime(instantEntry.performanceSeconds)}` : undefined}
+        goalLabel={showIntakeGoal ? `${instantEntry.eventDistanceM}m ${formatRecordTime(instantEntry.performanceSeconds)}` : undefined}
       />}
       {!recommendation && <>
         {planControls}

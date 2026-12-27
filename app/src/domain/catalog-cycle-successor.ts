@@ -19,7 +19,7 @@ import { z } from "zod"
 import { canReviewLowerMain, comparableEffort, confirmedEffort, groupCycleEffort, mainConfirmationGap, needsCyclePainReview, type CycleEffort } from "./cycle-effort"
 import { createPlannedSessionLogDraft } from "./planned-session-link"
 import { LOWER_AFTER_REPEATED_ABOVE } from "./repeated-above-policy"
-import { sessionWorkoutNotation } from "./workout-notation"
+import { notationDistance, notationTime, sessionWorkoutNotation } from "./workout-notation"
 import { personalScheduleSchema, scheduleDayNumbers, sessionUpperSeconds, type PersonalSchedule } from "./plan-schedule"
 import type { EditedTimeLimit } from "./catalog-cycle-draft"
 import { sessionBlocks, type WorkoutBlock } from "./visual-training-guide"
@@ -149,6 +149,30 @@ const copy = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T
 const orderedMain = (sessions: readonly PlanSession[]) => sessions.filter(s => s.role === "QUALITY")
   .sort((a, b) => a.day - b.day || a.slot.localeCompare(b.slot))
 const bindingOf = (s: PlanSession) => s.prescription.kind === "RPE_TIME_RANGE" ? s.prescription.catalogWorkout : undefined
+
+// Updating only the unrun sessions can leave two speeds in the same training
+// block. Carry the verified work, not an assumption that both are still wanted.
+function reviewCarriedPaces(rows: readonly CatalogCycleSuccessorRow[], replacements: ReadonlyMap<string, PlanSession>) {
+  const sources = rows.flatMap(row => {
+    const session = replacements.get(`${row.target.day}:${row.target.slot}`)
+    const refs = session && bindingOf(session)?.inputs.paceReferences
+    const ref = refs?.[0]
+    if (!ref || !refs?.every(r => r.recordId === ref.recordId && r.recordVersion === ref.recordVersion &&
+      r.model === ref.model && r.kind === ref.kind && r.performanceSeconds === ref.performanceSeconds &&
+      r.eventDistanceM === ref.eventDistanceM)) return []
+    return [{ row, ref }]
+  })
+  return rows.map(row => {
+    if (row.status !== "MAINTAINED") return row
+    const ref = sources.find(item => item.row === row)?.ref
+    if (!ref || !sources.some(other => other.row.purpose === row.purpose && other.ref.model === ref.model
+      && other.ref.eventDistanceM === ref.eventDistanceM && (other.ref.kind !== ref.kind
+        || other.ref.performanceSeconds !== ref.performanceSeconds))) return row
+    const event = ref.eventDistanceM === 21097.5 ? "하프" : ref.eventDistanceM === 42195 ? "마라톤" : notationDistance(ref.eventDistanceM)
+    return { ...row, status: "REVIEW_REQUIRED" as const, reason: "DIFFERENT_PACE_REFERENCES",
+      explanation: `${event} ${ref.kind === "GOAL" ? "목표" : "기록"} ${notationTime(ref.performanceSeconds, "PLAIN")} 기준` }
+  })
+}
 
 // A shorter session is not a change to the athlete's available time. Never
 // squeeze a detailed workout into a shorter envelope or truncate its recovery.
@@ -496,9 +520,17 @@ export function resolveCatalogCycleSuccessor(input: {
       row("REVIEW_REQUIRED", "INVALID_RECORD_DATE", "기준 기록의 확인 날짜가 맞지 않아 상세 훈련을 이어오지 않았어요.")
       continue
     }
+    // Match deriveRecordCurrentness's completed months without redating the original confirmation.
+    const expired = inputs.paceReferences?.some(ref => {
+      if (ref.kind !== "ACTUAL" || !ref.achievedOn) return false
+      const achieved = new Date(ref.achievedOn)
+      const months = (evaluatedAt.getFullYear() - achieved.getUTCFullYear()) * 12
+        + evaluatedAt.getMonth() - achieved.getUTCMonth() - (evaluatedAt.getDate() < achieved.getUTCDate() ? 1 : 0)
+      return months > 18
+    })
     const freshInputs = { ...inputs, fiveK: inputs.fiveK ? { ...inputs.fiveK, evaluatedAt: day } : null }
     const base: PlanSession = { ...target, prescription: source.prescription }
-    const maintained = bindCatalogSession(base, binding.catalogId, freshInputs, binding.acceptedDurationSeconds !== undefined)
+    const maintained = expired ? null : bindCatalogSession(base, binding.catalogId, freshInputs, binding.acceptedDurationSeconds !== undefined)
     const current = maintained && bindingOf(maintained) ? resolveCatalogBinding(bindingOf(maintained)!) : null
     if (!maintained || !current || !bounded(current, prior)) {
       row("REVIEW_REQUIRED", "STALE_OR_UNRESOLVABLE_REFERENCE", "기준 기록이 오래됐거나 계산값을 확인할 수 없어 상세 훈련을 이어오지 않았어요.")
@@ -542,5 +574,5 @@ export function resolveCatalogCycleSuccessor(input: {
       target: { ...r.target, catalogId: bindingOf(first.sessions.find(s => s.day === r.target.day && s.slot === r.target.slot)!)?.catalogId ?? null },
       reason: "INVALID_REBOUND_PAIR",
       explanation: "새 계획안의 구성 확인을 통과하지 못해 상세 훈련 변경을 적용하지 않았어요." })), evidence.status, "INVALID_REBOUND_PAIR")
-  return finish({ ...generated, candidates: pair, pairId: pair[0].pairId }, rows, evidence.status)
+  return finish({ ...generated, candidates: pair, pairId: pair[0].pairId }, reviewCarriedPaces(rows, replacements), evidence.status)
 }

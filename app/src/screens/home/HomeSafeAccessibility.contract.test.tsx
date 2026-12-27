@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { todayISO, type JournalEntry } from "../../domain/journal-store"
-import { isoShift } from "../../domain/dates"
+import { compactDate, isoShift } from "../../domain/dates"
 import type { TrainingHomeViewModel } from "../../domain/home-view-model"
 import { JOURNAL_STORAGE_KEY } from "../../domain/journal-storage-keys"
 import { initializeCanonicalJournalFixture } from "../../test/canonical-journal-fixture"
@@ -161,6 +161,42 @@ describe("home hub destinations and information", () => {
     render(<Home />)
     expect(screen.queryByTestId("home-pain-review") !== null).toBe(visible)
     expect(localStorage.getItem(STORAGE_KEY)).toBe(original)
+  })
+
+  it.each([
+    [0, 4, "EXPLICIT", true],
+    [-1, 4, "EXPLICIT", true],
+    [-13, 4, "EXPLICIT", true],
+    [-14, 4, "EXPLICIT", false],
+    [1, 4, "EXPLICIT", false],
+    [0, 3, "EXPLICIT", false],
+    [0, 4, "DERIVED", false],
+  ] as const)("checks post-session pain on day %i at level %i from %s", (offset, level, source, visible) => {
+    const date = isoShift(todayISO(), offset)
+    const session = {
+      ...RECENT_ENTRY, date, savedAt: `${date}T08:00:00.000Z`,
+      painCheckStatus: "SIGNAL_REPORTED", painParts: { rKnee: level },
+      fieldProvenance: {
+        painCheckStatus: { provenance: "EXPLICIT" },
+        painParts: source === "EXPLICIT" ? { provenance: source } : {
+          provenance: source, derivedFrom: ["import:activity-file"], derivationRuleId: "import.activity-file.v1",
+        },
+      },
+    } satisfies JournalEntry
+    const original = JSON.stringify([session])
+    localStorage.setItem(STORAGE_KEY, original)
+    const { container } = render(<Home />)
+    expect(container.innerHTML).not.toContain(session.memo)
+    expect(localStorage.getItem(STORAGE_KEY)).toBe(original)
+    const notice = screen.queryByTestId("home-pain-review")
+    if (!visible) {
+      expect(notice).toBeNull()
+      return
+    }
+    expect(notice).toBeVisible()
+    expect(notice).toHaveAttribute("role", "alert")
+    expect(notice).toHaveTextContent(compactDate(date))
+    expect(notice).toHaveTextContent("통증 4 이상")
   })
 
   it.each(["PENDING", "FAILED", "REJECTED", "CONFLICT"])("exposes %s storage state with a direct account action", status => {

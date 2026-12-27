@@ -1,6 +1,6 @@
 import type { CalculatedWorkout, WorkoutCalculatedStep } from "@impl/prescription/all-workout-calculator"
 import { catalogRpe, resolveCatalogBinding } from "@impl/prescription/catalog-session-binding"
-import { roundedPaceSeconds } from "@impl/prescription/record-pace"
+import { catalogRecordPaceModel, roundedPaceSeconds } from "@impl/prescription/record-pace"
 import type { PaceTargetPlanPrescription } from "@impl/plan-generator/types"
 import { matchesPacePrescriptionSequence, projectPacePrescriptionSequence } from "@impl/prescription/pace-sequence"
 import { notationDistance, notationTime, type WorkoutDisplaySession } from "./workout-notation"
@@ -174,6 +174,19 @@ function steadyPicture({ durationMinutes, rpe }: Pick<Extract<WorkoutDisplaySess
     target: `힘든 정도 ${rpe.minimum === rpe.maximum ? rpe.maximum : `${rpe.minimum}~${rpe.maximum}`}` }
 }
 
+function catalogRaceTarget({ steps, inputs }: CalculatedWorkout): string | undefined {
+  const work = steps.filter(step => step.phase === "main" && step.kind === "WORK")
+  const first = work[0], pace = first?.paceSecondsPerKm?.minimum
+  if (!first?.referenceRecordId || !pace || !Number.isFinite(pace) || pace <= 0
+    || (first.targetModel !== "ACTUAL_RACE_REFERENCE" && first.targetModel !== "GOAL_RACE_REFERENCE")) return
+  // Compare the saved values before rounding: distinct paces can read alike on the board.
+  if (!work.every(step => step.intent === "RACE_PACE"
+    && catalogRecordPaceModel(step.intent, inputs.eventDistanceM, step.referenceEventDistanceM) === "RACE_AVERAGE_V1"
+    && step.targetModel === first.targetModel && step.referenceRecordId === first.referenceRecordId
+    && step.paceSecondsPerKm?.minimum === pace && step.paceSecondsPerKm.maximum === pace)) return
+  return `1km당 ${time(roundedPaceSeconds(pace, 0))}, ${first.targetModel === "GOAL_RACE_REFERENCE" ? "목표" : "실제"} 기록 기준`
+}
+
 /** The saved workout no longer matches the reviewed one it points to, so none of its numbers can be trusted. */
 export function workoutDamaged({ prescription }: Pick<WorkoutDisplaySession, "prescription">): boolean {
   return prescription?.kind === "RPE_TIME_RANGE" && prescription.catalogWorkout !== undefined && resolveCatalogBinding(prescription.catalogWorkout) === null
@@ -185,7 +198,9 @@ export function sessionPicture({ role, prescription }: Pick<WorkoutDisplaySessio
   if (!prescription.catalogWorkout) return role === "EASY" ? steadyPicture(prescription) : null
   const result = resolveCatalogBinding(prescription.catalogWorkout)
   if (!result?.totals.seconds || result.unresolved.length || result.unavailable.length) return null
-  return { shape: workoutShape(result.steps, prescription.rpe.maximum), effort: prescription.rpe, seconds: result.totals.seconds }
+  const target = catalogRaceTarget(result)
+  return { shape: workoutShape(result.steps, prescription.rpe.maximum), effort: prescription.rpe, seconds: result.totals.seconds,
+    ...(target && { target }) }
 }
 
 /** The picture of a workout that is still being chosen. `timed` is false when some part has no time yet. */
@@ -198,7 +213,8 @@ export function catalogPicture(workout: CalculatedWorkout): SessionPicture & { r
 }
 
 export function pictureTotal({ seconds }: Pick<SessionPicture, "seconds">): string {
-  if (seconds.minimum === seconds.maximum) return time(seconds.maximum)
-  const from = time(seconds.minimum), to = time(seconds.maximum)
+  // This is the whole session, not a split. Do not understate the time needed.
+  const from = time(Math.ceil(seconds.minimum)), to = time(Math.ceil(seconds.maximum))
+  if (from === to) return to
   return `${/^\d+분$/u.test(from) && /^\d+분$/u.test(to) ? from.slice(0, -1) : from}~${to}`
 }

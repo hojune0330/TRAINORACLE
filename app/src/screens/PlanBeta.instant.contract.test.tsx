@@ -147,6 +147,63 @@ describe("integrated minimal entry to selected plan", () => {
     }
   }, 20_000)
 
+  it.each([
+    ["10km", "내 기록", "50", "내 기록", "5분", 10000, "ACTUAL"],
+    ["하프 마라톤", "내 기록", "90", "내 기록", "4분 16초", 21097.5, "ACTUAL"],
+    ["마라톤", "목표만 있어요", "180", "목표", "4분 16초", 42195, "GOAL"],
+  ] as const)("previews the runner's own %s pace before start without silently applying it",
+    async (event, source, minutes, label, pace, meters, kind) => {
+      const user = userEvent.setup()
+      render(<PlanBeta />)
+      await user.click(screen.getByRole("button", { name: event }))
+      await user.click(screen.getByRole("button", { name: source }))
+      await user.type(screen.getByLabelText("분"), minutes)
+      await user.type(screen.getByLabelText("초"), "0")
+      if (kind === "ACTUAL") {
+        await user.click(screen.getByText("기록 날짜 추가", { selector: "summary span" }))
+        fireEvent.change(screen.getByLabelText("기록 달성일"), { target: { value: todayISO() } })
+      }
+      await user.click(screen.getByRole("button", { name: kind === "GOAL" ? "목표 저장하고 계속" : "기록 저장하고 계속" }))
+      await safetyAndExperience()
+      const preview = screen.queryByRole("button", { name: new RegExp(label + " 페이스로 보기") })
+      expect(preview).toBeVisible()
+      expect(preview).toHaveTextContent("1km " + pace)
+      const start = screen.getByRole("button", { name: "이 일정으로 시작" })
+      expect(start).toBeEnabled()
+      expect(preview!.compareDocumentPosition(start) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0)
+      expect(loadPlanBetaState()).toBeNull()
+      await user.click(preview!)
+      const region = screen.getByRole("region", { name: "최근 기록으로 페이스 추천" })
+      expect(region).toHaveTextContent("아직 적용 전")
+      expect(screen.queryByRole("button", { name: "이 일정으로 시작" })).toBeNull()
+      expect(region).toHaveTextContent("1km당 " + pace)
+      if (meters === 10000) expect(region).toHaveTextContent("47분 20초 → 58분 20초")
+      if (kind === "GOAL") expect(region).toHaveTextContent("목표기록")
+      expect(loadPlanBetaState()).toBeNull()
+      if (kind === "GOAL") {
+        await user.click(within(region).getByRole("button", { name: "원래 훈련 유지" }))
+        expect(screen.queryByRole("region", { name: "최근 기록으로 페이스 추천" })).toBeNull()
+        expect(loadPlanBetaState()).toBeNull()
+        await user.click(screen.getByRole("button", { name: /목표 페이스로 보기/ }))
+      }
+      await user.click(screen.getByRole("button", { name: "이 페이스로 계획안에 적용" }))
+      expect(loadPlanBetaState()).toBeNull()
+      expect(screen.getByRole("region", { name: "이번 훈련" })).toHaveTextContent("1km당 " + pace)
+      await user.click(screen.getByText("일정 보고 바꾸기"))
+      expect(screen.queryByRole("region", { name: "최근 기록으로 페이스 추천" })).toBeNull()
+      await user.click(screen.getByRole("button", { name: "추천 근거" }))
+      const basis = screen.getByRole("region", { name: "추천 근거" })
+      expect(basis).not.toHaveTextContent(/수치 계산에는 사용하지 않았어요|확인한 기준 기록이 없어/)
+      expect(basis).toHaveTextContent(kind === "ACTUAL" ? "내 기록으로 페이스 계산" : "목표기록으로 페이스 계산")
+      await user.click(screen.getByRole("button", { name: "이 일정으로 시작" }))
+      const saved = loadPlanBetaState()!
+      const refs = saved.activePlan.sessions.flatMap(session => session.prescription.kind === "RPE_TIME_RANGE"
+        ? session.prescription.catalogWorkout?.inputs.paceReferences ?? [] : [])
+      expect(refs.length).toBeGreaterThan(0)
+      expect(refs.every(r => r.kind === kind && r.recordId === loadAthleteRecords()[0]!.id &&
+        r.eventDistanceM === meters && r.performanceSeconds === Number(minutes) * 60)).toBe(true)
+    }, 25_000)
+
   it("goal-only remains aspirational when explicitly applied to a marathon pace plan", async () => {
     const user = userEvent.setup()
     render(<PlanBeta />)
@@ -177,7 +234,7 @@ describe("integrated minimal entry to selected plan", () => {
     await user.click(paceOffer().getByText("기준 바꾸기", { exact: true }))
     await user.selectOptions(paceOffer().getByRole("combobox", { name: "기준 기록" }), loadAthleteRecords()[0]!.id)
     expect(paceOffer().getByRole("button", { name: "이 페이스로 계획안에 적용" })).toBeEnabled()
-    expect(paceOffer().getByText(/개 훈련 변경 미리보기 · 아직 적용 전/u)).toBeVisible()
+    expect(paceOffer().getByText(/개 훈련 변경 미리보기, 아직 적용 전/u)).toBeVisible()
     expect(loadPlanBetaState()).toBeNull()
     await user.click(paceOffer().getByRole("button", { name: "이 페이스로 계획안에 적용" }))
     const start = screen.getByText("이 일정으로 시작", { selector: "button", exact: true })

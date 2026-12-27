@@ -2,7 +2,7 @@ import { loadAthleteRecords, type AthleteRecord } from "../athlete-records"
 import { readAccountAthleteRecordsState, type AccountAthleteRecordsState } from "./account-athlete-record-service"
 import { localAccountScopeSnapshot } from "./local-account-scope"
 import type { WorkoutCalculationInputs } from "@impl/prescription/all-workout-calculator"
-import { canonicalPaceDistance } from "@impl/prescription/record-pace"
+import { canonicalPaceDistance, type SegmentPaceReference } from "@impl/prescription/record-pace"
 
 /** Device records remain intact, but cannot stand in for confirmed signed-in evidence. */
 export function eligibleAccountPaceRecords(
@@ -31,6 +31,13 @@ export function isEligiblePaceRecordCurrent(record: AthleteRecord, deviceRecords
     current[key as keyof AthleteRecord] === record[key as keyof AthleteRecord])
 }
 
+export function matchesPaceReference(record: AthleteRecord, ref: SegmentPaceReference): boolean {
+  return record.id === ref.recordId && record.savedAt === ref.recordVersion
+    && canonicalPaceDistance(record.eventDistanceM) === ref.eventDistanceM
+    && record.performanceSeconds === ref.performanceSeconds && record.achievedOn === ref.achievedOn
+    && (record.purpose === "RACE_GOAL" ? "GOAL" : "ACTUAL") === ref.kind
+}
+
 /** Recheck supplied pace sources at the UI action boundary, without recalculating targets. */
 export function areCatalogPaceSourcesCurrent(inputs: WorkoutCalculationInputs): boolean {
   if (!inputs.fiveK && !inputs.paceReferences?.length) return true
@@ -38,8 +45,5 @@ export function areCatalogPaceSourcesCurrent(inputs: WorkoutCalculationInputs): 
   const legacy = inputs.fiveK
   if (legacy && !records.some(record => record.id === legacy.recordId && record.eventDistanceM === 5000
     && record.purpose !== "RACE_GOAL" && record.performanceSeconds === legacy.seconds && record.achievedOn === legacy.achievedAt)) return false
-  return (inputs.paceReferences ?? []).every(ref => records.some(record => record.id === ref.recordId
-    && record.savedAt === ref.recordVersion && canonicalPaceDistance(record.eventDistanceM) === ref.eventDistanceM
-    && record.performanceSeconds === ref.performanceSeconds && record.achievedOn === ref.achievedOn
-    && (record.purpose === "RACE_GOAL" ? "GOAL" : "ACTUAL") === ref.kind))
+  return (inputs.paceReferences ?? []).every(ref => records.some(record => matchesPaceReference(record, ref)))
 }

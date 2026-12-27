@@ -19,7 +19,9 @@ import { generatePlanFromDraft } from "../plan-beta-flow"
 vi.mock("./account-athlete-record-service", () => ({
   ACCOUNT_ATHLETE_RECORD_EVENT: "test:account-records", readAccountAthleteRecordsState: vi.fn(),
 }))
-vi.mock("../initial-record-pace", () => ({ prepareInitialRecordPaces: vi.fn() }))
+vi.mock("../initial-record-pace", async importOriginal => ({
+  ...await importOriginal<typeof import("../initial-record-pace")>(), prepareInitialRecordPaces: vi.fn(),
+}))
 
 const A = "account-a", B = "account-b"
 const record = (id: string, overrides: Partial<AthleteRecord> = {}): AthleteRecord => ({

@@ -34,7 +34,9 @@ export function CatalogCycleSummary({ summary, startDate, children }: {
   readonly children?: ReactNode
 }) {
   const { decision } = summary
-  const reason = shortReason(summary) ?? (decision
+  const differentPaces = !summary.painReview && summary.rows.some(row => row.reason === "DIFFERENT_PACE_REFERENCES")
+  const reason = differentPaces ? "같은 훈련에 서로 다른 기록을 썼어요. 날짜별 기준을 확인해 주세요."
+    : shortReason(summary) ?? (decision
     ? [decision.observation, decision.nextQuestion ?? decision.next].join(" ") : summary.headline)
   const changes = summary.rows.filter(changed), plain = changeText(summary)
   const checks = new Map<string, string[]>()

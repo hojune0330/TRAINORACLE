@@ -88,6 +88,19 @@ describe("derivePaceRecordOptions", () => {
     expect(idsFor(records, "LIFETIME_BEST")).toEqual(["a", "b"])
   })
 
+  it("lists tied best alternatives by achievement date without changing the recent recommendation", () => {
+    const records = [
+      record("a-older", { achievedOn: "2026-01-01", performanceSeconds: 1000 }),
+      record("z-newer", { achievedOn: "2026-03-01", performanceSeconds: 1000 }),
+      record("latest"),
+    ]
+    for (const input of [records, [...records].reverse()]) {
+      const result = derivePaceRecordOptions(input, 5000, TODAY)
+      expect(result.recommendedRecordId).toBe("latest")
+      expect(result.options.map(option => option.recordId)).toEqual(["latest", "z-newer", "a-older"])
+    }
+  })
+
   it("does not let older ties make a unique latest record ambiguous", () => {
     const result = derivePaceRecordOptions([
       record("a", { achievedOn: "2026-01-01", performanceSeconds: 1000 }),

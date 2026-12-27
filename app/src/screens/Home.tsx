@@ -7,11 +7,11 @@ import { buildTrainingHomeViewModel, type HomeSession } from "../domain/home-vie
 import { useCalendarSnapshot } from "../hooks/useCalendarEntries"
 import { useLocalToday } from "../hooks/useLocalToday"
 import { readHomePlan } from "../domain/home-plan"
-import { toAnalysisJournalEntry, type AnalysisJournalEntry } from "../domain/safe-export"
+import { toAnalysisJournalEntry } from "../domain/safe-export"
 import { compactDate, isoShift, isValidIsoDate } from "../domain/dates"
 import { summarizeToDateDistances } from "../domain/cumulative-distance"
 import { projectStructuredJournalObservations } from "../domain/journal-observation"
-import { painLevelsRequireReview } from "../safety/memo-safety"
+import { recentPainReviewDates } from "../domain/recent-pain-review"
 import { AccountEntryButton, type AccountEntryMode } from "../components/AccountEntryButton"
 import { TrainingHome } from "./home/TrainingHome"
 import { homeSessionRecords } from "../domain/home-session-records"
@@ -297,14 +297,6 @@ function HomeMemoSavedCharacter() {
 function receiptSavedTime(savedAt: string): string {
   const date = new Date(savedAt)
   return Number.isNaN(date.getTime()) ? "시간 확인 필요" : `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`
-}
-
-function recentPainReviewDates(entries: readonly AnalysisJournalEntry[], today: string): readonly string[] {
-  const from = isoShift(today, -13)
-  const dates = entries
-    .filter(entry => entry.kind === "evening" && entry.date >= from && entry.date <= today && painLevelsRequireReview(entry.painParts))
-    .map(entry => entry.date)
-  return [...new Set(dates)].sort().reverse()
 }
 
 function PainReview({ dates }: { readonly dates: readonly string[] }) {
