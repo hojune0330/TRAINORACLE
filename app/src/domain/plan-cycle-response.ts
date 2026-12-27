@@ -1,4 +1,5 @@
 import type { JournalEntry } from "./journal-schema"
+import { directReport } from "./accepted-main-change"
 import { isoShift } from "./dates"
 import { recentReviewSignal } from "./recent-pain-review"
 import { readMainEffort } from "./main-effort-review"
@@ -51,6 +52,36 @@ function detailedMainScope(state: PlanBetaState, quality: readonly CycleEffort[]
     prescription.kind === "RPE_TIME_RANGE" ? prescription.catalogWorkout?.catalogId : undefined)
   if (ids.some(id => !id)) return
   return { group, sessions, ids }
+}
+
+function splitMainFeedback(state: PlanBetaState, rows: readonly PlanJournalEvidenceRow[], entries: readonly JournalEntry[]) {
+  const mains = rows.filter(row => row.role === "QUALITY")
+  const done = mains.find(confirmedEffort)
+  const missed = mains.find(row => row.comparison === "NOT_PERFORMED")
+  if (state.activePlan.selectionActor !== "SELF" || mains.length !== 2 || !done || !missed || state.progress.some(p =>
+    p.sessionDay === missed.day && p.sessionSlot === missed.slot && p.state === "COMPLETED")) return
+  // Quick rest and skip logs have no actual time of day. The verified plan
+  // link identifies the missed slot; a contrary actual slot is ambiguous.
+  const report = directReport(missed, entries)
+  if (!directReport(done, entries) || report?.fieldProvenance?.activityOutcome?.provenance !== "EXPLICIT"
+    || report.plannedSessionLink?.sessionSlot !== missed.slot
+    || (report.activitySlot !== undefined && (report.activitySlot !== missed.slot
+      || report.fieldProvenance.activitySlot?.provenance !== "EXPLICIT"))) return
+  const result = done.comparison === "ABOVE_RANGE" ? "목표보다 힘들었어요"
+    : done.comparison === "BELOW_RANGE" ? "목표보다 편했어요" : "목표에 맞았어요"
+  const decision: CoachDecision = {
+    scope: "MAIN_RESPONSE_V1", action: "CHECK", reason: "MISSED_MAIN",
+    observedOn: missed.date, observedSlot: missed.slot,
+    observation: "본운동 두 번 중 한 번을 마쳤어요. 그날은 " + result + ".",
+    next: "한 번의 기록만으로 훈련량을 바꾸지 않아요.",
+    nextQuestion: missed.day + "일 차에는 시간이 부족했나요, 몸이 힘들었나요?",
+  }
+  return {
+    headline: "본운동 두 번 중 한 번을 마쳤어요",
+    note: mains.sort((a, b) => a.day - b.day || a.slot.localeCompare(b.slot))
+      .map(row => `${row.day}일 차 ${row.slot === "AM" ? "오전" : "오후"} 본운동은 ${row === done ? result : "하지 않았어요"}.`).join(" "),
+    decision,
+  }
 }
 
 function confirmedMainFeedback(group: CycleEffort, ids: readonly (string | undefined)[]) {
@@ -162,8 +193,10 @@ export function readPlanCycleFeedback(
   }
 
   const support = repeated.find(e => e.role === "EASY")
-  const feedback = scope && !pain && !unreliable && !evidence.conflictCount && !mainGap && (!support || main)
-    ? confirmedMainFeedback(scope.group, scope.ids) : undefined
+  const canExplain = scope && !pain && !unreliable && !evidence.conflictCount && !mainGap && (!support || main)
+  const split = canExplain && scope.group.planned === 2 && !evidence.duplicateCount
+    ? splitMainFeedback(state, evidence.rows, available) : undefined
+  const feedback = canExplain ? confirmedMainFeedback(scope.group, scope.ids) ?? split : undefined
   const coachingNote = pain ? "통증을 남긴 날이 있어요. 다음 훈련을 정하기 전에 몸 상태부터 확인해 주세요."
     : unreliable ? "연결을 확인하지 못한 기록이 있어요. 일지부터 확인해 주세요."
     : evidence.conflictCount > 0 && !legacyReview ? "같은 훈련에 서로 다른 기록이 있어요. 진행 상태와 일지를 확인해 주세요."
@@ -214,6 +247,6 @@ export function readPlanCycleFeedback(
     ],
   }
   const remaining = asOf && date && unlinked ? { date, slot: unlinked.slot, upcoming: !!upcoming } : undefined
-  const decision = assessMainResponse(state, response, available, history, remaining, asOf)
+  const decision = assessMainResponse(state, response, available, history, remaining, asOf) ?? split?.decision
   return { response: decision ? { ...response, decision } : response, mainHeadline: recoveryReview ?? feedback?.headline }
 }

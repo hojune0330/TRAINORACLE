@@ -42,6 +42,44 @@ function fixture() {
 beforeEach(async () => { localStorage.clear(); sessionStorage.clear(); await initializeCanonicalJournalFixture() })
 
 describe("cycle structured execution evidence", () => {
+  it("distinguishes a confirmed main from an explicitly missed main and drops stale feedback", () => {
+    const { state, entry } = fixture()
+    const [first, second] = state.activePlan.sessions.filter(s => s.role === "QUALITY")
+    if (!first || !second) throw Error("Expected two main workouts")
+    const link = createPlannedSessionLogDraft(state, second, state.generatedAt)!
+    const done: PostSessionEntry = { ...entry, exerciseLog: undefined, activitySlot: first.slot,
+      activityOutcome: "COMPLETED", painCheckStatus: "NO_SIGNAL_REPORTED",
+      fieldProvenance: { ...entry.fieldProvenance, activitySlot: { provenance: "EXPLICIT" },
+        plannedSessionLink: { provenance: "EXPLICIT" },
+        activityOutcome: { provenance: "EXPLICIT" }, painCheckStatus: { provenance: "EXPLICIT" } } }
+    const skipped: PostSessionEntry = { ...done, id: "missed-main", date: link.date,
+      plannedSessionLink: link.link, activitySlot: second.slot, activityOutcome: "SKIPPED" }
+    const result = derivePlanCycleResponse([skipped, done], state)
+    expect(result).toMatchObject({ comparableRpeCount: 1, higherThanRangeCount: 1,
+      recommendation: "MAINTAIN_AND_REVIEW" })
+    expect(result.coachingNote).toContain(first.day + "일 차 오전 본운동은 목표보다 힘들었어요")
+    expect(result.coachingNote).toContain(second.day + "일 차 오전 본운동은 하지 않았어요")
+    expect(result.decision).toMatchObject({ scope: "MAIN_RESPONSE_V1", action: "CHECK", reason: "MISSED_MAIN",
+      observedOn: skipped.date, observedSlot: second.slot })
+    expect(result.decision?.observation).toContain("목표보다 힘들었어요")
+    const otherSlot = second.slot === "AM" ? "PM" : "AM"
+    expect(derivePlanCycleResponse([done, { ...skipped, activitySlot: otherSlot }], state).decision?.reason).not.toBe("MISSED_MAIN")
+    const unconfirmed = { ...skipped, fieldProvenance: { plannedSessionLink: { provenance: "EXPLICIT" as const } } }
+    expect(derivePlanCycleResponse([done, unconfirmed], state).decision?.reason).not.toBe("MISSED_MAIN")
+    expect(derivePlanCycleResponse([done, unconfirmed], state).coachingNote ?? "").not.toContain("하지 않았어요")
+    const corrected: PostSessionEntry = { ...skipped, activityOutcome: "COMPLETED" }
+    expect(derivePlanCycleResponse([done, corrected], state).higherThanRangeCount).toBe(2)
+    const reversed = derivePlanCycleResponse([corrected, { ...done, activityOutcome: "RESTED" }], state)
+    expect(reversed.coachingNote).toBe(first.day + "일 차 오전 본운동은 하지 않았어요. "
+      + second.day + "일 차 오전 본운동은 목표보다 힘들었어요.")
+    const pain = derivePlanCycleResponse([skipped, { ...done, painCheckStatus: "SIGNAL_REPORTED" }], state)
+    expect(pain).toMatchObject({ painReview: true, decision: { action: "HOLD", reason: "PAIN" } })
+    expect(pain.coachingNote).toContain("몸 상태")
+    for (const entries of [[done], [done, corrected], [done, skipped, corrected], [done, skipped, skipped]]) {
+      expect(derivePlanCycleResponse(entries, state).coachingNote ?? "").not.toContain("하지 않았어요")
+    }
+  })
+
   it("keeps explicit partial segment facts without treating unrecorded segments as zero", () => {
     const { state, entry } = fixture()
     const result = derivePlanCycleResponse([entry], state)
