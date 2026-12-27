@@ -1,7 +1,7 @@
 // @vitest-environment-options {"url":"https://localhost/"}
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, beforeEach, expect, it, vi } from "vitest"
-import { HealthJournalPanel } from "./HealthJournalPanel"
+import { HealthJournalPanel, useHealthWorkoutPicker } from "./HealthJournalPanel"
 
 const state = vi.hoisted(() => ({
   owner: "synthetic", revision: 2, generation: 1, held: false, deleted: false, paused: false,
@@ -52,12 +52,16 @@ const open = "일지 열기"
 async function click(name: string, detail = 1) {
   await act(async () => { fireEvent.click(screen.getByRole("button", { name }), { detail }) })
 }
+function TestPanel() {
+  const api = useHealthWorkoutPicker()
+  return <HealthJournalPanel api={api} ownerId="synthetic" onOpenJournalRecord={state.open} />
+}
 beforeEach(() => {
   vi.resetAllMocks()
   Object.assign(state, { owner: "synthetic", revision: 2, generation: 1, held: false, deleted: false, paused: false })
   state.present.mockResolvedValue(row)
   vi.stubGlobal("trainOracleWorkoutPicker", { platform: "android", present: state.present })
-  render(<HealthJournalPanel ownerId="synthetic" onOpenJournalRecord={state.open} />)
+  render(<TestPanel />)
 })
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.restoreAllMocks() })
 
