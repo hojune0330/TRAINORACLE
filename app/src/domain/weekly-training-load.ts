@@ -132,12 +132,27 @@ export function fitWeeklyMinutes(plan: PlanGenerationSuccess, intake: PlanBetaIn
   }
   const pick = (day: Day) => day.choices[day.selected]!
   for (;;) {
-    const peak = busiest([...fixed, ...flexible.map(d => ({ day: d.day, seconds: pick(d).a.seconds }))], length)
+    const times = [...fixed, ...flexible.map(d => ({ day: d.day, seconds: pick(d).a.seconds }))]
+    const peak = busiest(times, length)
     if (peak.seconds <= minutes * 60) break
     // Step down the longest easy day in the overloaded window first.
-    const next = flexible.filter(d => d.day >= peak.start && d.day < peak.start + 7 && d.selected + 1 < d.choices.length)
-      .sort((a, b) => pick(b).a.seconds - pick(a).a.seconds || a.day - b.day)[0]
+    const eligible = flexible.filter(d => d.day >= peak.start && d.day < peak.start + 7 && d.selected + 1 < d.choices.length)
+      .sort((a, b) => pick(b).a.seconds - pick(a).a.seconds || a.day - b.day)
+    let next = eligible[0]
     if (!next) return null
+    // For equal steps, prefer a shared day if it lowers the peak across all windows.
+    const from = pick(next).a.seconds
+    const to = next.choices[next.selected + 1]!.a.seconds
+    let best = Infinity
+    for (const d of eligible) {
+      if (pick(d).a.seconds !== from || d.choices[d.selected + 1]!.a.seconds !== to) continue
+      const trial = busiest(times.map(t => t.day === d.day ? { day: t.day, seconds: to } : t), length)
+      if (trial.seconds < best) {
+        next = d
+        best = trial.seconds
+      }
+      if (best <= minutes * 60) break
+    }
     next.selected++
   }
   let result = plan
