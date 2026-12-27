@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test"
 import { chooseTile, chosenTile } from "./workout-tiles"
 import type { PlanBetaStateV3 } from "../src/domain/plan-beta-schema"
 import { enterPlanWithoutRecord, openPlanChanges, refinePlan } from "./plan-flow"
-import { openActiveDayReader, openSessionRecords } from "./active-plan-flow"
+import { openActiveDayReader, openActivePlanCards, openSessionRecords } from "./active-plan-flow"
 
 async function openTraining(page: Page, day: number) {
   await page.clock.setFixedTime(new Date(2027, 0, 4 + day - 1, 18))
@@ -277,6 +277,7 @@ test("a reserved team day stays on the week and opens its journal, never a rest 
   await expect(active).toBeVisible()
   const saved = await read(page)
   await openTraining(page, 2)
+  await openActivePlanCards(page)
   const team = active.getByRole("button", { name: /1월 5일.*팀 훈련 보기/u })
   await team.click()
   const reader = page.getByRole("dialog", { name: /1월 5일/u })

@@ -36,7 +36,8 @@ async function prepare(page: Page, mode: "quick" | "detailed", startDate?: strin
     await date.fill(startDate)
     await expect(date).toHaveValue(startDate)
   } else {
-    await expect(page.getByRole("img", { name: /^9월 10일 목요일 /u })).toBeVisible()
+    const dates = page.getByRole("toolbar", { name: "훈련 날짜 선택" })
+    await expect(dates.getByRole("button", { name: /^9월 10일 목요일 /u, pressed: true })).toBeVisible()
   }
   await expect(startPlan(page)).toBeEnabled()
 }
