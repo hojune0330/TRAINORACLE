@@ -32,7 +32,15 @@ export async function saveCorosRows(owner: string, revision: number, rows: reado
   return saveDeviceRows("COROS", owner, revision, rows, live)
 }
 
-export async function saveDeviceRows(source: Source, owner: string, revision: number, rows: readonly DeviceRow[], live: () => boolean) {
+export function checkDeviceRows(source: Source, owner: string, revision: number, rows: readonly DeviceRow[], live: () => boolean) {
+  return processRows("check", source, owner, revision, rows, live)
+}
+
+export function saveDeviceRows(source: Source, owner: string, revision: number, rows: readonly DeviceRow[], live: () => boolean) {
+  return processRows("save", source, owner, revision, rows, live)
+}
+
+async function processRows(mode: "save" | "check", source: Source, owner: string, revision: number, rows: readonly DeviceRow[], live: () => boolean) {
   const generation = localJournalScopeGeneration()
   const sameOwner = () => live() && activeLocalAccount() === owner && generation === localJournalScopeGeneration()
     && accountJournalRecordsEnabled()
@@ -42,21 +50,26 @@ export async function saveDeviceRows(source: Source, owner: string, revision: nu
   if (!consent.ok || !consent.consent.operationsReady || !consent.consent.healthStorage
     || !consent.consent.journalTextStorage || consent.consent.revision !== revision
     || !current() || !await refreshAccountJournalRecordsForImport() || !current()) return null
-  const candidates: CorosReceipt[] = []
-  const known = readAccountJournalProjection()
+  const candidates: Array<CorosReceipt & { queued: boolean }> = []
+  const reasons = { incomplete: 0, deleted: 0, similar: 0, conflict: 0, failed: 0, unconfirmed: 0 }
+  // A lost acknowledgement can leave a local draft even after the server
+  // has confirmed the record. A status check uses only this fresh list.
+  const known = mode === "check" ? readCurrentConfirmedAccountJournalProjection() : readAccountJournalProjection()
   const seen = new Set<string>()
-  let pending = 0
+  let wrote = false
   for (const row of rows) {
     if (seen.has(row.id)) continue
     seen.add(row.id)
     const id = await accountJournalDocumentId(owner, source.toLowerCase() + ":v1:" + row.id)
     if (!current()) return null
     const entry = corosEntry(row, id, source)
-    if (!entry || await isAccountImportDeleted(owner, id)) continue
+    if (!entry) { reasons.incomplete++; continue }
+    if (await isAccountImportDeleted(owner, id)) { reasons.deleted++; continue }
     if (!current()) return null
     const existing = known.find(item => item.id === id)
     if (existing) {
-      if (existing.kind === "post-session" && existing.syncState === "synced") candidates.push(existing)
+      if (existing.kind === "post-session") candidates.push({ id, date: existing.date, queued: false })
+      else reasons.unconfirmed++
       continue
     }
     // Never merge by approximate metrics. Hold possible Garmin/file matches for review.
@@ -65,17 +78,27 @@ export async function saveDeviceRows(source: Source, owner: string, revision: nu
       const comparable = [[entry.distanceKm, item.distanceKm, 0.05], [entry.durationMin, item.durationMin, 0.5]] as const
       const pairs = comparable.filter(([a,b]) => a && b)
       return pairs.length > 0 && pairs.every(([a,b,margin]) => Math.abs(Number(a)-Number(b)) < margin)
-    })) continue
+    })) { reasons.similar++; continue }
+    if (mode === "check") { reasons.unconfirmed++; continue }
+    wrote = true
     const result = await persistAccountJournalRecord(entry, undefined, undefined, { revision: 0, contentFingerprint: null })
     if (!current()) return null
-    if (!result.ok || result.storage === "CONFLICT") continue
+    if (!result.ok) { reasons.failed++; continue }
+    if (result.storage === "CONFLICT") { reasons.conflict++; continue }
     known.push(entry)
-    if (result.storage === "PENDING") pending++
-    else if (result.storage === "ACCOUNT") candidates.push(entry)
+    candidates.push({ id, date: entry.date, queued: result.storage === "PENDING" })
   }
-  if (!current() || !await refreshAccountJournalRecordsForImport() || !current()) return null
-  const synced = readCurrentConfirmedAccountJournalProjection()
-  const receipts = candidates.filter(candidate => synced.some(item => item.id === candidate.id
-    && item.date === candidate.date && item.syncState === "synced")).map(({id,date}) => ({id,date}))
-  return { receipts, pending, held: rows.length - receipts.length - pending }
+  if (!current()) return null
+  const fresh = !wrote || await refreshAccountJournalRecordsForImport()
+  if (!current()) return null
+  const synced = mode === "check" ? known : fresh ? readCurrentConfirmedAccountJournalProjection() : []
+  const receipts: CorosReceipt[] = []
+  let pending = 0
+  for (const { id, date, queued } of candidates) {
+    if (synced.some(item => item.id === id && item.kind === "post-session" && item.date === date && item.syncState === "synced")) {
+      receipts.push({ id, date })
+    } else if (queued) pending++
+    else reasons.unconfirmed++
+  }
+  return { receipts, pending, reasons }
 }

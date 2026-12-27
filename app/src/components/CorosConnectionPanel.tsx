@@ -59,6 +59,7 @@ function ConnectedPanel({ ownerId, transport, navigate, onOpenStorageSettings, o
   const [lastRead, setLastRead] = useState<{ at: number; revision: number } | null>(null)
   const [autoRefresh, setAutoRefresh] = useState(false)
   const [receipts, setReceipts] = useState<CorosReceipt[]>([])
+  const [recheck, setRecheck] = useState(false)
   const [busy, setBusy] = useState(false)
   const [confirmed, setConfirmed] = useState(false)
   const [region, setRegion] = useState<CorosRegion | "">("")
@@ -69,7 +70,7 @@ function ConnectedPanel({ ownerId, transport, navigate, onOpenStorageSettings, o
   const ownsScope = useCallback(() => activeLocalAccount() === ownerId && accountDeletionBoundaryState(ownerId) === "OPEN"
     && !isStorageTransmissionHeld(ownerId), [ownerId])
 
-  async function saveToJournal() {
+  async function saveToJournal(checkOnly = false) {
     if (!records?.length || !lastRead || !ownsScope() || operation.current || disconnectReview) return
     const controller = new AbortController()
     const scope = localJournalScopeGeneration()
@@ -79,17 +80,25 @@ function ConnectedPanel({ ownerId, transport, navigate, onOpenStorageSettings, o
     setNotice("일지를 확인하고 있어요.")
     setReceipts([])
     try {
-      const { saveCorosRows } = await import("../domain/import/coros-journal")
-      const result = await saveCorosRows(ownerId, lastRead.revision, records, current)
+      const { saveCorosRows, checkDeviceRows } = await import("../domain/import/coros-journal")
+      const result = checkOnly ? await checkDeviceRows("COROS", ownerId, lastRead.revision, records, current)
+        : await saveCorosRows(ownerId, lastRead.revision, records, current)
       if (!current()) return
+      setRecheck(!result || !!result.pending || !!result.reasons.unconfirmed)
       if (!result) { setNotice("저장을 확인하지 못했어요. 계정의 기록 보관 설정과 일지를 확인해 주세요."); return }
+      const { reasons } = result
       setReceipts(result.receipts)
       setNotice(["일지에서 확인한 운동 " + result.receipts.length + "건",
         result.pending ? "동기화 대기 " + result.pending + "건" : "",
-        result.held ? "중복 가능성이나 정보 부족 등으로 확인이 필요한 운동 " + result.held + "건" : "",
+        reasons.deleted && "이전에 삭제한 운동 " + reasons.deleted + "건",
+        reasons.similar && "비슷한 운동 " + reasons.similar + "건",
+        reasons.incomplete && "정보 부족 " + reasons.incomplete + "건",
+        reasons.conflict && "기존 기록과 충돌 " + reasons.conflict + "건",
+        reasons.failed && "저장 실패 " + reasons.failed + "건",
+        reasons.unconfirmed && "아직 확인되지 않은 운동 " + reasons.unconfirmed + "건",
       ].filter(Boolean).join(", "))
     } catch {
-      if (current()) setNotice("저장 결과를 확인하지 못했어요. 일지를 먼저 확인해 주세요.")
+      if (current()) { setRecheck(true); setNotice("저장 결과를 확인하지 못했어요. 저장 상태를 다시 확인해 주세요.") }
     } finally {
       if (operation.current === controller) { operation.current = null; setBusy(false) }
     }
@@ -103,6 +112,7 @@ function ConnectedPanel({ ownerId, transport, navigate, onOpenStorageSettings, o
       && scope === localJournalScopeGeneration()
     setBusy(true)
     setReceipts([])
+    setRecheck(false)
     setNotice("")
     setProblem(null)
     if (request.action !== "sync") {
@@ -164,6 +174,7 @@ function ConnectedPanel({ ownerId, transport, navigate, onOpenStorageSettings, o
     let active = true
     const invalidate = () => {
       setReceipts([])
+      setRecheck(false)
       setLastRead(null)
       setAutoRefresh(false)
       operation.current?.abort()
@@ -206,14 +217,14 @@ function ConnectedPanel({ ownerId, transport, navigate, onOpenStorageSettings, o
   }, [ownerId, ownsScope, send])
 
   useEffect(() => {
-    if (!autoRefresh || !lastRead || !status?.connected || busy || disconnectReview || problem) return
+    if (!autoRefresh || !lastRead || !status?.connected || busy || disconnectReview || problem || recheck) return
     const resume = () => {
       if (document.visibilityState !== "visible" || Date.now() - lastRead.at < 60000 || !ownsScope()) return
       void send({ action: "sync" }, lastRead.revision)
     }
     document.addEventListener("visibilitychange", resume)
     return () => document.removeEventListener("visibilitychange", resume)
-  }, [autoRefresh, lastRead, status, busy, disconnectReview, problem, ownsScope, send])
+  }, [autoRefresh, lastRead, status, busy, disconnectReview, problem, recheck, ownsScope, send])
 
   return <section aria-labelledby={id} className="coros-panel" aria-busy={busy}>
     <h3 id={id}>코로스</h3>
@@ -268,6 +279,7 @@ function ConnectedPanel({ ownerId, transport, navigate, onOpenStorageSettings, o
     </div>}
     {records?.some(row => row.startedAt && (row.durationS || row.distanceM)) && !disconnectReview && <>
       <p>저장하면 운동 날짜, 종류, 거리와 시간이 내 계정 일지에 남아요. 비슷한 기록은 건너뜁니다.</p>
+      {recheck && <RecordAction disabled={busy} onClick={() => void saveToJournal(true)}>저장 상태 확인</RecordAction>}
       <RecordAction disabled={busy} onClick={() => void saveToJournal()}>새 운동을 일지에 저장</RecordAction>
       {onOpenJournalRecord && receipts.map(({ id: entryId, date }, index) =>
         <RecordAction key={entryId} priority="secondary" disabled={busy} onClick={async () => {

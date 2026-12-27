@@ -48,6 +48,7 @@ function PickerPanel({ api, ownerId, onOpenAccount, onOpenJournalRecord }: Props
   const [message, setMessage] = useState("")
   const [receipt, setReceipt] = useState<CorosReceipt | null>(null)
   const [busy, setBusy] = useState(false)
+  const [checking, setChecking] = useState(false)
   const token = useRef(0)
   const [selection, setSelection] = useState<{ row: z.infer<typeof summary>; revision: number; live: () => boolean } | null>(null)
   useEffect(() => {
@@ -56,6 +57,7 @@ function PickerPanel({ api, ownerId, onOpenAccount, onOpenJournalRecord }: Props
       setSelection(null)
       setReceipt(null)
       setBusy(false)
+      setChecking(false)
       setMessage("")
     }
     const off = onLocalJournalScopeChange(clear)
@@ -83,7 +85,8 @@ function PickerPanel({ api, ownerId, onOpenAccount, onOpenJournalRecord }: Props
       const result = await api.present(live())
       if (ticket !== token.current || result == null) return
       const row = parseHealthSelection(result, api.platform)
-      if (row && live()) setSelection({ row, revision, live })
+      if (!row) setMessage("운동 정보를 읽지 못했어요. 최근 30일 안에 한 운동을 다시 선택해 주세요.")
+      else if (live()) setSelection({ row, revision, live })
       else setMessage("저장할 수 없어요. 계정과 운동 기록 보관 설정을 확인해 주세요.")
     } catch { if (ticket === token.current) setMessage("운동 화면을 열지 못했어요. 다시 시도해 주세요.") }
     finally { if (ticket === token.current) setBusy(false) }
@@ -92,16 +95,33 @@ function PickerPanel({ api, ownerId, onOpenAccount, onOpenJournalRecord }: Props
     if (!selection || !ownerId || busy) return
     const ticket = token.current
     setBusy(true)
+    setMessage("")
     try {
-      const { saveDeviceRows } = await import("../domain/import/coros-journal")
-      const result = await saveDeviceRows(ios ? "HEALTHKIT" : "HEALTH_CONNECT", ownerId, selection.revision, [selection.row], selection.live)
+      const { saveDeviceRows, checkDeviceRows } = await import("../domain/import/coros-journal")
+      const run = checking ? checkDeviceRows : saveDeviceRows
+      const result = await run(ios ? "HEALTHKIT" : "HEALTH_CONNECT", ownerId, selection.revision, [selection.row], selection.live)
       if (ticket !== token.current) return
-      const confirmed = selection.live() && result?.receipts[0]
-      if (confirmed) { setReceipt(confirmed); setMessage("계정 일지에서 확인했어요.") }
-      else setMessage(result?.pending ? "동기화 대기 중이에요." : result?.held
-        ? "비슷하거나 삭제한 기록이 있는지 일지를 확인해 주세요." : "저장을 확인하지 못했어요. 계정의 기록 보관 설정을 확인해 주세요.")
-    } catch { if (ticket === token.current) setMessage("저장 결과를 확인하지 못했어요. 일지를 확인해 주세요.") }
-    finally { if (ticket === token.current) { setBusy(false); setSelection(null) } }
+      if (!selection.live()) { setSelection(null); setChecking(false); setMessage("계정의 기록 보관 설정을 확인해 주세요."); return }
+      if (!result || result.pending || result.reasons?.unconfirmed) {
+        setChecking(true)
+        setMessage(result?.pending ? "동기화 대기 중이에요." : "아직 일지에서 확인하지 못했어요. 연결과 기록 보관 설정을 확인해 주세요.")
+        return
+      }
+      setChecking(false)
+      if (result.reasons?.failed) { setMessage("저장하지 못했어요. 다시 시도해 주세요."); return }
+      setSelection(null)
+      if (result.receipts[0]) { setReceipt(result.receipts[0]); setMessage("계정 일지에서 확인했어요.") }
+      else setMessage(result.reasons.deleted ? "전에 삭제한 운동이라 다시 저장하지 않았어요."
+        : result.reasons.similar ? "같은 날에 비슷한 운동이 있어 저장하지 않았어요."
+        : result.reasons.conflict ? "기존 기록과 달라서 덮어쓰지 않았어요. 일지를 확인해 주세요."
+        : "운동 정보가 부족해 저장하지 않았어요.")
+    } catch {
+      if (ticket === token.current) {
+        if (!selection.live()) setSelection(null)
+        setChecking(selection.live())
+        setMessage("저장 결과를 확인하지 못했어요. 일지를 확인해 주세요.")
+      }
+    } finally { if (ticket === token.current) setBusy(false) }
   }
   return <section className="coros-panel" aria-busy={busy}>
     <h3>{ios ? "Apple 건강" : "삼성 헬스와 Health Connect"}</h3>
@@ -109,9 +129,9 @@ function PickerPanel({ api, ownerId, onOpenAccount, onOpenJournalRecord }: Props
     {selection ? <>
       <p>{new Date(selection.row.startedAt).toLocaleDateString("ko-KR")} {selection.row.sport} {Math.floor(selection.row.durationS / 60)}분 {selection.row.durationS % 60}초
         {selection.row.distanceM != null && " " + selection.row.distanceM / 1000 + " km"}</p>
-      <p>내 계정에 저장할 정보는 운동 날짜, 종류, 소요 시간{ios && selection.row.distanceM != null ? ", 거리" : ""}입니다. 심박과 위치는 보내지 않아요. 저장한 운동은 일지에서 삭제할 수 있어요.</p>
-      <RecordAction disabled={busy} onClick={event => { if (event.isTrusted && document.visibilityState === "visible") void save() }}>동의하고 계정 일지에 저장</RecordAction>
-      <RecordAction priority="secondary" disabled={busy} onClick={() => setSelection(null)}>취소</RecordAction>
+      {!checking && <p>내 계정에 저장할 정보는 운동 날짜, 종류, 소요 시간{ios && selection.row.distanceM != null ? ", 거리" : ""}입니다. 심박과 위치는 보내지 않아요. 저장한 운동은 일지에서 삭제할 수 있어요.</p>}
+      <RecordAction disabled={busy} onClick={event => { if (event.isTrusted && document.visibilityState === "visible") void save() }}>{checking ? "저장 상태 확인" : "동의하고 계정 일지에 저장"}</RecordAction>
+      <RecordAction priority="secondary" disabled={busy} onClick={() => { setSelection(null); setChecking(false); setMessage("") }}>{checking ? "닫기" : "취소"}</RecordAction>
     </> : <>
       <RecordAction disabled={busy} onClick={event => { if (event.isTrusted && document.visibilityState === "visible") void choose() }}>
         {ios ? "이 기기의 달리기 보기" : "이 기기의 운동 보기"}
