@@ -1,7 +1,9 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { CorosConnectionPanel } from "./CorosConnectionPanel"
+import type { OpenGarminJournalRecord } from "./GarminConnectionPanel"
 import { setActiveLocalAccount } from "../domain/account/local-journal-ownership"
+import { forgetStorageConsentRevision, rememberStorageConsentRevision } from "../domain/account/storage-consent-revision"
 import { captureCorosMcpCallback, prepareCorosMcpRedirect, type CorosTransport } from "../domain/account/coros-mcp-integration"
 import { armWearableReturn, openWearableAuthorization, watchWearableReturn } from "../domain/account/wearable-oauth-handoff"
 import { StrictMode } from "react"
@@ -34,12 +36,14 @@ const transport = vi.fn<CorosTransport>()
 const navigate = vi.fn<(url: string) => void>()
 
 beforeEach(() => {
+  rememberStorageConsentRevision(owner, 4)
   vi.stubEnv("VITE_FEATURE_COROS_MCP", "true")
   vi.stubEnv("VITE_KILL_COROS_MCP", "false")
   setActiveLocalAccount(owner)
 })
 afterEach(() => {
   cleanup()
+  forgetStorageConsentRevision(owner)
   window.history.replaceState(null, "", "/")
   sessionStorage.clear()
   localStorage.removeItem("trainoracle.coros-connect.v1")
@@ -192,6 +196,7 @@ describe("COROS connection UI", () => {
     fireEvent.click(await screen.findByRole("button", { name: "최근 운동 불러오기" }))
     fireEvent.click(await screen.findByRole("button", { name: "새 운동을 일지에 저장" }))
     const check = await screen.findByRole("button", { name: "저장 상태 확인" })
+    expect(screen.queryByText("새 운동을 일지에 저장")).toBeNull()
     const writes = vi.mocked(saveCorosRows).mock.calls.length
     expect(screen.queryByRole("button", { name: /일지 열기/ })).toBeNull()
     fireEvent.click(check)
@@ -208,5 +213,186 @@ describe("COROS connection UI", () => {
     expect(await screen.findByText("3.5 km")).toBeVisible()
     expect(screen.queryByRole("button", { name: /저장/ })).not.toBeInTheDocument()
     expect(transport.mock.calls.map(call => call[1].action)).toEqual(["status", "sync"])
+  })
+})
+
+const rows = ["first", "second", "third"].map(id => ({
+  id, sport: "달리기" as const, startedAt: "2026-12-17T01:00:00Z", distanceM: 3000,
+}))
+const reviews = rows.slice(1).map(row => ({
+  rowId: row.id, matches: [{ date: "2026-12-17", durationMin: "15", distanceKm: "3" }],
+}))
+const saved = { receipts: [{ id: "existing", date: "2026-12-17" }], pending: 0, reasons }
+const held = { ...saved, reviews, reasons: { ...reasons, similar: 2 } }
+const confirm = "다른 운동이에요, 저장"
+const bulk = "새 운동을 일지에 저장"
+
+async function preview(open: OpenGarminJournalRecord = vi.fn(async () => "DRAFT_REVIEW" as const)) {
+  transport.mockResolvedValueOnce({ ok: true, data: connected, revision: 4 })
+    .mockResolvedValueOnce({ ok: true, data: { records: rows }, revision: 4 })
+  const view = render(<CorosConnectionPanel ownerId={owner} transport={transport} onOpenJournalRecord={open} />)
+  fireEvent.click(await screen.findByText("최근 운동 불러오기"))
+  fireEvent.click(await screen.findByText(bulk))
+  return view
+}
+
+describe("COROS similarity decisions", () => {
+  it("can leave a delayed status check without authorizing the same submission again", async () => {
+    vi.mocked(saveCorosRows).mockResolvedValueOnce(held)
+      .mockResolvedValueOnce({ ...saved, receipts: [], pending: 1 })
+    await preview()
+    fireEvent.click((await screen.findAllByText(confirm))[0]!)
+    fireEvent.click(await screen.findByText("확인 닫기"))
+    expect(screen.queryByText("저장 상태 확인")).toBeNull()
+    expect(screen.queryByText(bulk)).toBeNull()
+    expect(screen.getByText(/일지 열기/)).toBeEnabled()
+    expect(screen.getAllByText(confirm)).toHaveLength(1)
+    fireEvent.click(screen.getByText("닫기"))
+    expect(screen.getByText("최근 운동 불러오기")).toBeEnabled()
+    expect(saveCorosRows).toHaveBeenCalledTimes(2)
+  })
+
+  it("checks only outstanding workouts when another write failed or was rejected", async () => {
+    const mixed = { receipts: [], pending: 1, reasons: { ...reasons, failed: 1, conflict: 1 }, awaitingIndexes: [1] }
+    vi.mocked(saveCorosRows).mockResolvedValueOnce(mixed)
+    vi.mocked(checkDeviceRows).mockResolvedValueOnce(saved)
+    await preview()
+    fireEvent.click(await screen.findByText("저장 상태 확인"))
+    await screen.findByText(/일지 열기/)
+    expect(checkDeviceRows).toHaveBeenCalledWith("COROS", owner, 4, [rows[1]], expect.any(Function))
+    expect(screen.queryByText("저장 상태 확인")).toBeNull()
+    expect(saveCorosRows).toHaveBeenCalledOnce()
+  })
+
+  it("excludes unsent comparisons from a mixed batch status check", async () => {
+    vi.mocked(saveCorosRows).mockResolvedValueOnce({ ...held, receipts: [], pending: 1 })
+      .mockResolvedValueOnce({ ...saved, receipts: [], reasons: { ...reasons, deleted: 1 } })
+    vi.mocked(checkDeviceRows).mockResolvedValueOnce(saved)
+    await preview()
+    fireEvent.click(await screen.findByText("저장 상태 확인"))
+    const choices = await screen.findAllByText(confirm)
+    expect(checkDeviceRows).toHaveBeenCalledWith("COROS", owner, 4, [rows[0]], expect.any(Function))
+    expect(choices).toHaveLength(2)
+    fireEvent.click(choices[0]!)
+    await screen.findByText(/이전에 삭제한 운동 1건/)
+    expect(vi.mocked(saveCorosRows).mock.lastCall?.[4]).toBe(reviews[0])
+    expect(screen.getAllByText(confirm)).toHaveLength(1)
+    expect(screen.getByText(/일지 열기/)).toBeEnabled()
+  })
+
+  it("keeps a pending choice read-only even when its comparison is closed", async () => {
+    vi.mocked(saveCorosRows).mockResolvedValueOnce(held)
+      .mockResolvedValueOnce({ ...saved, receipts: [], pending: 1 })
+    vi.mocked(checkDeviceRows).mockResolvedValueOnce({ ...saved, receipts: [], reasons: { ...reasons, unconfirmed: 1 } })
+    await preview()
+    fireEvent.click((await screen.findAllByText(confirm))[0]!)
+    const check = await screen.findByText("저장 상태 확인")
+    fireEvent.click(screen.getAllByText("닫기")[0]!)
+    fireEvent.click(check)
+    await screen.findByText(/아직 확인되지 않은 운동/)
+    expect(checkDeviceRows).toHaveBeenCalledWith("COROS", owner, 4, [rows[1]], expect.any(Function))
+    expect(screen.queryByText(confirm)).toBeNull()
+    expect(screen.queryByText(bulk)).toBeNull()
+    expect(check).toBeEnabled()
+    expect(saveCorosRows).toHaveBeenCalledTimes(2)
+  })
+
+  it("allows manual retry only when the initial read explicitly failed before writing", async () => {
+    const notStarted = { receipts: [], pending: 0, reasons, notStarted: true as const }
+    vi.mocked(saveCorosRows).mockResolvedValueOnce(notStarted).mockResolvedValueOnce(held)
+      .mockResolvedValueOnce(notStarted).mockResolvedValueOnce(saved)
+    await preview()
+    await screen.findByText(/저장을 시작하지 않았어요/)
+    expect(screen.queryByText("저장 상태 확인")).toBeNull()
+    expect(saveCorosRows).toHaveBeenCalledOnce()
+    fireEvent.click(screen.getByText(bulk))
+    fireEvent.click((await screen.findAllByText(confirm))[0]!)
+    await screen.findByText(/저장을 시작하지 않았어요/)
+    expect(saveCorosRows).toHaveBeenCalledTimes(3)
+    expect(screen.queryByText(bulk)).toBeNull()
+    fireEvent.click(screen.getAllByText(confirm)[0]!)
+    await waitFor(() => expect(screen.getAllByText(confirm)).toHaveLength(1))
+    expect(vi.mocked(saveCorosRows).mock.lastCall?.[4]).toBe(reviews[0])
+    expect(screen.getAllByText(/일지 열기/)).toHaveLength(1)
+  })
+
+  it("keeps deferred draft navigation valid only until another request or unmount", async () => {
+    const open = vi.fn(async (_date: string, _id: string, _current: () => boolean) => "DRAFT_REVIEW" as const)
+    vi.mocked(saveCorosRows).mockResolvedValueOnce(saved)
+    const view = await preview(open)
+    fireEvent.click(await screen.findByText(/일지 열기/))
+    await screen.findByText(/작성 중인 내용을 먼저/)
+    const current = open.mock.calls[0]![2]
+    expect(current()).toBe(true)
+    fireEvent.click(screen.getByText(/일지 열기/))
+    await waitFor(() => expect(screen.getByText(/일지 열기/)).toBeEnabled())
+    expect(current()).toBe(false)
+    view.unmount()
+    expect(open.mock.calls[1]![2]()).toBe(false)
+  })
+
+  it("drops comparisons and receipts before a write under a different consent revision", async () => {
+    vi.mocked(saveCorosRows).mockResolvedValueOnce(held)
+    await preview()
+    const buttons = await screen.findAllByText(confirm)
+    rememberStorageConsentRevision(owner, 5)
+    fireEvent.click(buttons[0]!)
+    expect(screen.queryByText(/일지 열기/)).toBeNull()
+    expect(screen.queryByText(confirm)).toBeNull()
+    expect(screen.queryByLabelText("최근 코로스 운동")).toBeNull()
+    expect(saveCorosRows).toHaveBeenCalledOnce()
+  })
+
+  it("ignores a late review result across logout and same-owner sign-in", async () => {
+    let finish!: (result: typeof saved) => void
+    vi.mocked(saveCorosRows).mockResolvedValueOnce(held)
+      .mockImplementationOnce(() => new Promise(resolve => { finish = resolve }))
+    await preview()
+    const choices = await screen.findAllByText(confirm)
+    fireEvent.click(choices[0]!)
+    fireEvent.click(choices[1]!)
+    await waitFor(() => expect(saveCorosRows).toHaveBeenCalledTimes(2))
+    const live = vi.mocked(saveCorosRows).mock.lastCall![3]
+    expect(live()).toBe(true)
+    await act(async () => {
+      setActiveLocalAccount(null)
+      setActiveLocalAccount(owner)
+      finish(saved)
+    })
+    expect(live()).toBe(false)
+    expect(screen.queryByText(/일지 열기/)).toBeNull()
+    expect(screen.queryByText(confirm)).toBeNull()
+    expect(screen.queryByLabelText("최근 코로스 운동")).toBeNull()
+  })
+
+  it("checks only the uncertain row, keeps receipts and never resends a review", async () => {
+    vi.mocked(saveCorosRows).mockResolvedValueOnce(held).mockRejectedValueOnce(new Error("lost"))
+    vi.mocked(checkDeviceRows).mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({ ...saved, receipts: [{ id: "new", date: "2026-12-18" }] })
+    await preview()
+    const choices = await screen.findAllByText(confirm)
+    expect(choices).toHaveLength(2)
+    expect(screen.getAllByText(/선택한 운동:/)).toHaveLength(2)
+    expect(screen.getAllByText(/일지: 운동 15분, 3km/)).toHaveLength(2)
+    expect(screen.queryByText(bulk)).toBeNull()
+    fireEvent.click(choices[1]!)
+    const check = await screen.findByText("저장 상태 확인")
+    expect(vi.mocked(saveCorosRows).mock.lastCall?.[4]).toBe(reviews[1])
+    expect(saveCorosRows).toHaveBeenLastCalledWith(owner, 4, [rows[2]], expect.any(Function), reviews[1])
+    expect(screen.queryByText(bulk)).toBeNull()
+    expect(screen.queryByText(confirm)).toBeNull()
+    expect(screen.getByText(/2026-12-17 일지 열기/)).toBeDisabled()
+    expect(screen.getByText("최근 운동 불러오기")).toBeDisabled()
+    fireEvent.click(check)
+    await waitFor(() => expect(check).toBeEnabled())
+    fireEvent.click(check)
+    await screen.findByText(/2026-12-18 일지 열기/)
+    expect(checkDeviceRows).toHaveBeenLastCalledWith("COROS", owner, 4, [rows[2]], expect.any(Function))
+    expect(screen.getAllByText(/일지 열기/)).toHaveLength(2)
+    expect(screen.getAllByText(confirm)).toHaveLength(1)
+    fireEvent.click(screen.getByText("닫기"))
+    expect(screen.queryByText(confirm)).toBeNull()
+    expect(screen.queryByText(bulk)).toBeNull()
+    expect(saveCorosRows).toHaveBeenCalledTimes(2)
   })
 })
