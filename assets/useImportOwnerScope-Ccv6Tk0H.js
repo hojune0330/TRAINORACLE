@@ -1,0 +1,1 @@
+import{R as n}from"./vendor-react-cnlGvdjV.js";import{$ as a,c as t}from"./index-CidO6pmW.js";function p(o){const r=n.useRef(0),u=n.useRef(o);return u.current=o,n.useEffect(()=>{let e=t();const c=a(()=>{const s=t();s!==e&&(e=s,r.current++,u.current())});return()=>{r.current++,c()}},[]),()=>{const e=r.current,c=t();return()=>r.current===e&&t()===c}}export{p as u};
