@@ -1,10 +1,10 @@
 {
   "kind": "TRAINORACLE_PAGES_DEPLOYMENT",
-  "sourceSha": "a8d933bd09ccdc6c903d4e3bab13ca1dd949f076",
-  "previousPagesSha": "e86edbfafa520033f52c9c974bfd3549350d31f9",
+  "sourceSha": "045fff876bd455335744f022db4c2c4a932d02b7",
+  "previousPagesSha": "fa004f958f0f3fb8476666b72222f3b123cecf7e",
   "method": "PRESERVING_GUARDED_CI",
-  "workflowRunId": "52103091929",
+  "workflowRunId": "52166385320",
   "workflowAttempt": "1",
-  "deployedAt": "2026-12-27T11:43:17.690Z",
+  "deployedAt": "2026-12-27T20:25:16.310Z",
   "backendVerification": "NOT_CONFIRMED"
 }
