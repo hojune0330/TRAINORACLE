@@ -1,5 +1,6 @@
 import { z } from "zod"
 import { ACCOUNT_PLAN_MAX_BYTES, accountPlanFingerprint } from "./account-plan-document-schema"
+import { abortPendingTransaction } from "./account-storage-transaction"
 import { validateAccountPlanCollectionIndex, type AccountPlanCollectionParts } from "./account-plan-collection-schema"
 import {
   accountPlanJournalGuardSchema,
@@ -85,7 +86,7 @@ export function createAccountPlanCollectionPreparationStore(factory: IDBFactory 
       transactions.add(tx)
       let result: T, finished = false, failure: unknown
       const guard = (fn: () => void) => {
-        try { check(current); fn() } catch (error) { failure = error; tx.abort() }
+        try { check(current); fn() } catch (error) { failure = error; abortPendingTransaction(tx) }
       }
       tx.onabort = () => { transactions.delete(tx); reject(failure ?? Error("Preparation transaction aborted")) }
       tx.onerror = () => { failure ??= Error("Preparation storage failed") }
@@ -227,7 +228,7 @@ export function createAccountPlanCollectionPreparationStore(factory: IDBFactory 
     },
     close() {
       closed = true
-      for (const tx of transactions) tx.abort()
+      for (const tx of transactions) abortPendingTransaction(tx)
       void database?.then(db => db.close(), () => undefined)
       database = undefined
     },

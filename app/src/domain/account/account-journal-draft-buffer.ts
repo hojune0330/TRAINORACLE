@@ -7,6 +7,7 @@ import { accountJournalRecordSchema, correctAccountJournalImportedObservation, F
 import { comparisonRelationSchema, releaseComparisonRelationRequestSchema } from "../import/comparison-relation"
 import { accountCalendarDecorationDocumentSchema } from "./account-calendar-decoration-schema"
 import { accountDeletionBoundaryState, onAccountDeletionBoundaryChange } from "./account-deletion-boundary"
+import { abortPendingTransaction } from "./account-storage-transaction"
 import { FILE_DOCUMENT_CODEC, FILE_LOCAL_MUTATION_MAX_BYTES, compressFileJson, decompressFileJson, isFileDetailLocalPayload, jsonBytes } from "./account-file-document-codec"
 
 /** Local draft protection only, not authentication or server/account storage.
@@ -279,7 +280,7 @@ export function createAccountDocumentBuffer<T>(schema: z.ZodType<T>, databaseNam
     if (!parsed.success) return
     const ownerId = parsed.data.toLowerCase()
     disposedOwners.add(ownerId)
-    for (const [tx, txOwner] of transactions) if (txOwner === ownerId) tx.abort()
+    for (const [tx, txOwner] of transactions) if (txOwner === ownerId) abortPendingTransaction(tx)
   })
   let closed = false
   let database: Promise<IDBDatabase> | undefined
@@ -328,10 +329,11 @@ export function createAccountDocumentBuffer<T>(schema: z.ZodType<T>, databaseNam
       let failure: unknown
       const guard = (fn: () => void) => {
         try { scope(ownerId); fn() }
-        catch (error) { failure = error; tx.abort() }
+        catch (error) { failure = error; abortPendingTransaction(tx) }
       }
       tx.oncomplete = () => {
         transactions.delete(tx)
+        try { scope(ownerId) } catch (error) { reject(error); return }
         if (!finished) reject(new Error("Incomplete draft transaction"))
         else {
           if (mode === "readwrite") protectDeviceStorageAfterWrite()
@@ -881,12 +883,12 @@ export function createAccountDocumentBuffer<T>(schema: z.ZodType<T>, databaseNam
     logout(owner: string) {
       const ownerId = uuid.parse(owner).toLowerCase()
       disposedOwners.add(ownerId)
-      for (const [tx, txOwner] of transactions) if (txOwner === ownerId) tx.abort()
+      for (const [tx, txOwner] of transactions) if (txOwner === ownerId) abortPendingTransaction(tx)
     },
     close() {
       closed = true
       stopDeletion()
-      for (const tx of transactions.keys()) tx.abort()
+      for (const tx of transactions.keys()) abortPendingTransaction(tx)
       void database?.then(db => db.close(), () => undefined)
       database = undefined
     },

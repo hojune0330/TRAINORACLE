@@ -24,6 +24,36 @@ test.beforeEach(async ({ context, page }) => {
   await load(page)
 })
 
+test("logout and close during native completion reject the stale read but keep the draft", async ({ page }) => {
+  const result = await page.evaluate(async () => {
+    const h = window.accountDraftHarness
+    await h.buffer.saveDraft(h.owner, h.doc, h.draft)
+    const transaction = IDBDatabase.prototype.transaction
+    const errors: string[] = []
+    let intercepted = false
+    IDBDatabase.prototype.transaction = function (...args: Parameters<typeof transaction>) {
+      const tx = transaction.apply(this, args)
+      if (tx.objectStoreNames.contains("drafts") && !intercepted) {
+        intercepted = true
+        // Native completion has occurred, but the buffer still tracks the transaction.
+        tx.addEventListener("complete", () => {
+          try { h.buffer.logout(h.owner) } catch (e) { errors.push(String(e)) }
+          try { h.buffer.close() } catch (e) { errors.push(String(e)) }
+        }, { once: true })
+      }
+      return tx
+    }
+    let stale
+    try { stale = await h.rejected(() => h.buffer.read(h.owner, h.doc)) }
+    finally { IDBDatabase.prototype.transaction = transaction }
+    const next = h.create()
+    const other = await next.read(h.otherOwner, h.doc), saved = await next.read(h.owner, h.doc)
+    next.close()
+    return { errors, intercepted, stale, other, recovered: saved?.draft.body === h.draft.body }
+  })
+  expect(result).toEqual({ errors: [], intercepted: true, stale: "Draft buffer scope disposed", other: null, recovered: true })
+})
+
 test("device persistence denial does not block encrypted drafts or claim account storage", async ({ page }) => {
   const result = await page.evaluate(async () => {
     let requests = 0
