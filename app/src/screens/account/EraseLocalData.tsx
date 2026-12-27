@@ -67,7 +67,7 @@ export function EraseLocalData({ onOpenRestore, showBackup = true }: {
 
       {done !== null ? (
         <div style={{ marginTop: 10 }}>
-          <p role="status" data-testid="erase-result" style={{ fontFamily: "var(--mono)", fontSize: 12, color: "var(--ink-2)", margin: 0 }}>
+          <p role="status" data-testid="erase-result" style={{ fontFamily: "var(--mono)", fontSize: "calc(12 * var(--app-px, 1px))", color: "var(--ink-2)", margin: 0 }}>
             {done}
           </p>
           {onOpenRestore && (
@@ -78,7 +78,7 @@ export function EraseLocalData({ onOpenRestore, showBackup = true }: {
         </div>
       ) : confirming ? (
         <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 10 }}>
-          <p style={{ fontFamily: "var(--sans)", fontSize: 13, fontWeight: 600, margin: 0 }}>
+          <p style={{ fontFamily: "var(--sans)", fontSize: "calc(13 * var(--app-px, 1px))", fontWeight: 600, margin: 0 }}>
             정말 지울까요? 이 작업은 되돌릴 수 없어요.
           </p>
           <button
@@ -91,7 +91,7 @@ export function EraseLocalData({ onOpenRestore, showBackup = true }: {
           >
             {erasing ? "기기 데이터를 지우는 중…" : "네, 전부 지울게요"}
           </button>
-          {erasing && <p role="status" data-testid="erase-progress" style={{ fontFamily: "var(--mono)", fontSize: 12, color: "var(--ink-2)", margin: 0 }}>
+          {erasing && <p role="status" data-testid="erase-progress" style={{ fontFamily: "var(--mono)", fontSize: "calc(12 * var(--app-px, 1px))", color: "var(--ink-2)", margin: 0 }}>
             기기에 저장된 데이터를 정리하고 있어요.
           </p>}
           <button type="button" data-testid="erase-cancel" disabled={erasing} onClick={() => setConfirming(false)} style={{ ...secondaryBtn, minHeight: 44 }}>

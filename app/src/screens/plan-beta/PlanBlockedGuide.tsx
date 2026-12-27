@@ -4,8 +4,19 @@ import { TermHelp } from "../../components/TermHelp"
 import type { PlanBetaIntake } from "../../domain/plan-beta-store"
 import { eventDistanceLabel } from "./plan-intake-navigation"
 import { EXPERIENCE_LABELS } from "./labels"
-import { createBodyReviewPlanPreview } from "../../domain/plan-beta-flow"
+import { createBodyReviewPlanPreview, recentJournalReview } from "../../domain/plan-beta-flow"
+import { loadEntriesForPlanSafety } from "../../domain/journal-store"
 import { PlanSchedulePreview } from "./PlanSchedulePreview"
+
+/** The newest log that holds the plan back. Its date tells the runner what to look at. */
+function heldBy(): string | null {
+  const read = loadEntriesForPlanSafety()
+  if (read.status !== "complete") return null
+  const signal = recentJournalReview([...read.entries].sort((a, b) => b.date.localeCompare(a.date)), new Date())
+  if (signal?.kind !== "journal") return null
+  const day = `${Number(signal.date.slice(5, 7))}월 ${Number(signal.date.slice(8))}일`
+  return `${day} ${signal.item === "memo" ? "메모에 확인할 내용이 있어요" : "일지에 통증을 적었어요"}. 적은 날부터 적어도 14일은 새 계획을 시작하지 않아요.`
+}
 
 /** Acknowledgement opens a read-only general plan, not safety clearance. */
 export function PlanBlockedGuide({
@@ -22,6 +33,7 @@ export function PlanBlockedGuide({
   const [acknowledged, setAcknowledged] = React.useState(false)
   const [preview, setPreview] = React.useState<Extract<ReturnType<typeof createBodyReviewPlanPreview>, { kind: "safety_review_preview" }> | null>(null)
   const [error, setError] = React.useState<string | null>(null)
+  const [held] = React.useState(heldBy)
   const kept = [
     draft.eventDistanceM === undefined ? null : eventDistanceLabel(draft.eventDistanceM),
     draft.experienceBand === undefined ? null : EXPERIENCE_LABELS[draft.experienceBand].short,
@@ -35,6 +47,7 @@ export function PlanBlockedGuide({
       <AlertTriangle aria-hidden="true" size={28} />
       <div className="plan-eyebrow">통증·몸 상태 확인 필요</div>
       <h1 id="plan-blocked-title">{preview ? "계획안을 만들었어요" : "계획안은 먼저 만들 수 있어요"}</h1>
+      {held && !preview && <p className="plan-blocked__held">{held}</p>}
       {recheckAttempted && !preview && <p role="status">다시 확인했지만 아직 시작 전 확인이 필요해요. 최근 통증 기록은 그대로예요.</p>}
       {!preview && kept.length > 0 && <p className="plan-blocked__kept">{kept.join(" · ")}</p>}
       {!preview && <>

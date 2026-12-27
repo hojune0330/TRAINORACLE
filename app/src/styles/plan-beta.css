@@ -927,6 +927,13 @@
   margin-top: var(--space-3);
 }
 
+.prescription-calendar__view-toggle .view-switcher__label { white-space: nowrap; }
+/* With large text on a small phone the words need the room the check mark would take. */
+@container (max-width: 14.5rem) {
+  .prescription-calendar__view-toggle > button.view-switcher__item { padding-inline: 4px; gap: 4px; }
+  .prescription-calendar__view-toggle .view-switcher__mark { display: none; }
+}
+
 .prescription-calendar__rest {
   display: flex;
   align-items: center;

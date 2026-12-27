@@ -9,7 +9,7 @@ export function MobileFrame({ children, label, width = 380, height = 800 }: {
     <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 12 }}>
       {label && (
         <div style={{
-          fontFamily: "var(--mono)", fontSize: 10, color: "var(--ink-3)",
+          fontFamily: "var(--mono)", fontSize: "calc(10 * var(--app-px, 1px))", color: "var(--ink-3)",
           letterSpacing: "0.14em", textTransform: "uppercase", fontWeight: 600,
           display: "flex", alignItems: "center", gap: 8,
         }}>
@@ -36,7 +36,7 @@ export function MobileFrame({ children, label, width = 380, height = 800 }: {
             height: 32, flexShrink: 0,
             display: "flex", alignItems: "center", justifyContent: "space-between",
             padding: "8px 22px 0",
-            fontFamily: "var(--sans)", fontSize: 13, fontWeight: 600,
+            fontFamily: "var(--sans)", fontSize: "calc(13 * var(--app-px, 1px))", fontWeight: 600,
             color: "var(--ink)",
             background: "var(--bg)",
           }}>

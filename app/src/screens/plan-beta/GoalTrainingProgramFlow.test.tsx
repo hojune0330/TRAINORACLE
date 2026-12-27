@@ -26,6 +26,7 @@ const mocks = vi.hoisted(() => ({
   evaluateSafety: vi.fn(),
   scheduleProbe: false,
   owner: null as string | null,
+  pain: [] as { id: string; date: string }[],
   today: "2026-10-11",
 }))
 
@@ -54,6 +55,10 @@ vi.mock("../../domain/goal-training-program-store", () => ({
 }))
 vi.mock("../../domain/plan-beta-flow", () => ({ evaluatePlanSafety: mocks.evaluateSafety }))
 vi.mock("../../domain/journal-store", () => ({ todayISO: () => mocks.today }))
+vi.mock("../../domain/archived-pain-review", () => ({
+  unansweredArchivedPain: () => mocks.pain,
+  answerArchivedPain: () => { mocks.pain = []; return true },
+}))
 vi.mock("../../domain/account/local-account-scope", () => ({
   localAccountScopeSnapshot: () => mocks.owner,
   localAccountScopeIsCurrent: (owner: string | null) => owner === mocks.owner,
@@ -443,6 +448,23 @@ describe("GoalTrainingProgramFlow", () => {
     expect(screen.getAllByText("시작 전")).toHaveLength(3)
     expect(mocks.save).toHaveBeenCalledOnce()
     expect(mocks.apply).toHaveBeenCalledOnce()
+  })
+
+  it("asks about an ended plan's pain mark before saving, and starts only after the answer", async () => {
+    const user = userEvent.setup()
+    mocks.pain = [{ id: "mark", date: "2026-10-02" }]
+    renderFlow()
+    await chooseGoalDateAndExperience(user)
+    const confirm = async () => {
+      await user.click(screen.getByRole("button", { name: "계획 시작하기" }))
+      await user.click(screen.getByRole("button", { name: "통증 없고 평소와 같아요 · 확인하고 계획 시작" }))
+    }
+    await confirm()
+    expect(await screen.findByRole("heading", { name: "10월 2일에 통증을 표시했어요" })).toBeVisible()
+    expect(mocks.save).not.toHaveBeenCalled()
+    await user.click(screen.getByRole("button", { name: "지금은 괜찮아요" }))
+    await waitFor(() => expect(mocks.apply).toHaveBeenCalledOnce())
+    expect(mocks.save).toHaveBeenCalledOnce()
   })
 
   it("keeps an abnormal-body response as preview only", async () => {

@@ -18,8 +18,9 @@ export function hasTodaySessionReview(entries: readonly JournalEntry[], today: s
 
 export function recentPainReviewDates(entries: readonly AnalysisJournalEntry[], today: string): readonly string[] {
   const from = isoShift(today, -13)
+  // Pain written in a workout log counts the same as pain written in the evening.
   const dates = entries
-    .filter(entry => entry.kind === "evening" && entry.date >= from && entry.date <= today && painLevelsRequireReview(entry.painParts))
+    .filter(entry => entry.kind !== "race" && entry.date >= from && entry.date <= today && painLevelsRequireReview(entry.painParts ?? {}))
     .map(entry => entry.date)
   return [...new Set(dates)].sort().reverse()
 }

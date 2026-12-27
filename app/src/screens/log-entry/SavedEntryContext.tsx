@@ -57,8 +57,8 @@ export function RaceSelfCheckSummary({ entry }: { readonly entry: RaceEntry }) {
     <dl style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 0, margin: "12px 0 0", borderTop: "1px solid var(--ink)", borderBottom: "1px solid var(--ink)" }}>
       {items.map(([label, value]) => (
         <div key={label} style={{ padding: "9px 8px", minWidth: 0 }}>
-          <dt style={{ fontFamily: "var(--mono)", fontSize: 8.5, color: "var(--ink-3)" }}>{label}</dt>
-          <dd style={{ margin: "3px 0 0", fontFamily: "var(--mono)", fontSize: 12, color: "var(--ink)", overflowWrap: "anywhere" }}>{value}</dd>
+          <dt style={{ fontFamily: "var(--mono)", fontSize: "calc(8.5 * var(--app-px, 1px))", color: "var(--ink-3)" }}>{label}</dt>
+          <dd style={{ margin: "3px 0 0", fontFamily: "var(--mono)", fontSize: "calc(12 * var(--app-px, 1px))", color: "var(--ink)", overflowWrap: "anywhere" }}>{value}</dd>
         </div>
       ))}
     </dl>

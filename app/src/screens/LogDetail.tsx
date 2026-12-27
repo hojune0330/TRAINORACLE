@@ -512,7 +512,7 @@ function LogDetailJournal({ date, onBack, onAddEntry, onEditEntry, onJournalSave
       </p>}
       {snapshot.complete && entries.length === 0 && !justDeleted && (
         <div className="journal-empty-state">
-          <div className="hand" style={{ fontSize: 22, color: "var(--pencil)", lineHeight: 1.35 }}>
+          <div className="hand" style={{ fontSize: "calc(22 * var(--app-px, 1px))", color: "var(--pencil)", lineHeight: 1.35 }}>
             이 날의 일지는 아직 비어 있어요.
           </div>
           {!readOnly && onAddEntry !== undefined && (

@@ -7,11 +7,11 @@ import { buildTrainingHomeViewModel, homePlanWindow, type HomeSession } from "..
 import { useCalendarSnapshot } from "../hooks/useCalendarEntries"
 import { useLocalToday } from "../hooks/useLocalToday"
 import { readHomePlan } from "../domain/home-plan"
-import { toAnalysisJournalEntry, type AnalysisJournalEntry } from "../domain/safe-export"
-import { compactDate, isoShift } from "../domain/dates"
+import { toAnalysisJournalEntry } from "../domain/safe-export"
+import { compactDate } from "../domain/dates"
 import { summarizeToDateDistances } from "../domain/cumulative-distance"
 import { projectStructuredJournalObservations } from "../domain/journal-observation"
-import { painLevelsRequireReview } from "../safety/memo-safety"
+import { recentPainReviewDates } from "../domain/recent-pain-review"
 import { AccountEntryButton, type AccountEntryMode } from "../components/AccountEntryButton"
 import { TrainingHome } from "./home/TrainingHome"
 import { homeSessionRecords } from "../domain/home-session-records"
@@ -297,19 +297,13 @@ function receiptSavedTime(savedAt: string): string {
   return Number.isNaN(date.getTime()) ? "시간 확인 필요" : `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`
 }
 
-function recentPainReviewDates(entries: readonly AnalysisJournalEntry[], today: string): readonly string[] {
-  const from = isoShift(today, -13)
-  const dates = entries
-    .filter(entry => entry.kind === "evening" && entry.date >= from && entry.date <= today && painLevelsRequireReview(entry.painParts))
-    .map(entry => entry.date)
-  return [...new Set(dates)].sort().reverse()
-}
+const monthDay = (iso: string) => `${Number(iso.slice(5, 7))}월 ${Number(iso.slice(8))}일`
 
 function PainReview({ dates }: { readonly dates: readonly string[] }) {
   return (
     <div className="home-hub__notice" data-testid="home-pain-review" role="alert">
       <strong>최근 강한 통증 기록<TermHelp term="review" /></strong>
-      <p>{dates.map(compactDate).join(" · ")}에 통증 4 이상을 적었어요. 계속 불편하면 훈련 전에 지도자나 보호자와 상의해 주세요.</p>
+      <p>{dates.map(monthDay).join(", ")}에 통증 4 이상을 적었어요. 아직 아프면 오늘 훈련은 쉬고 지도자나 보호자와 상의해 주세요.</p>
     </div>
   )
 }

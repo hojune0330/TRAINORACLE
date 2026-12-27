@@ -193,7 +193,7 @@ function DatedTraining({ model, readiness, cycle, onOpenPlan, onOpenSession, onW
     const record = day === today && session.role !== "REST" ? recordOf(session) : undefined
     return <div className={`home-hub__training-slot${session.role === "REST" ? " home-hub__training-slot--rest" : ""}`} key={homeSessionKey(session)}>
       <div className="home-hub__training-meta">{(session.role !== "REST" || day.sessions.length > 1) && <span>{sessionSlotLabel(session.slot)}</span>}{session.role === "REST" && <TrainingRole session={session} />}{progress !== null && <strong>{PROGRESS_LABELS[progress as keyof typeof PROGRESS_LABELS] ?? `진행 상태 ${progress}`}</strong>}</div>
-      {session.role !== "REST" && <WorkoutBoard session={session} heading={4} bare />}
+      {session.role !== "REST" && <WorkoutBoard session={session} heading={4} bare effort={!record} />}
       {record && <p className="home-hub__session-record" data-performed={record.performed}>{record.performed && <CheckCircle2 size={18} aria-hidden="true" />}<span>{record.label}{record.facts && <strong>{record.facts}</strong>}</span></p>}
     </div>
   })

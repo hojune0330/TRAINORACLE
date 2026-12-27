@@ -20,6 +20,7 @@ import { combineTrainingResults, decideThirdMain, trainingDatesBefore, thirdMain
   type CalendarRevision, type ThirdMainDecision, type TrainingResult } from "./third-main"
 import { limitReplacementRun } from "./first-quality-replacement"
 import { recentReviewSignal } from "./recent-pain-review"
+import { unansweredArchivedPain, withArchivedPainAnswers } from "./archived-pain-review"
 import { assertNever } from "@impl/shared/assert-never"
 import { bindDefaultCatalogSessions } from "@impl/prescription/catalog-session-binding"
 import { MAIN_SPACING_DAYS } from "@impl/plan-generator/quality-days"
@@ -150,7 +151,7 @@ export type PlanDraftGeneration =
     }
   | {
       readonly kind: "blocked"
-      readonly code: "RECENT_JOURNAL_REQUIRES_REVIEW" | "CURRENT_CHECK_REQUIRES_REVIEW"
+      readonly code: "RECENT_JOURNAL_REQUIRES_REVIEW" | "CURRENT_CHECK_REQUIRES_REVIEW" | "ARCHIVED_PAIN_UNANSWERED"
     }
 
 export type PlanSelection =
@@ -393,6 +394,7 @@ export function generatePlanFromDraft(
   const result = generatePlanDraftWithContinuity(draft, currentCheck, prescriptionSelection,
     detailedSessionTarget, candidateSessionTargets, loadPreviousContinuity(predecessor), startDate, predecessor)
   if (result.kind !== "generated") return result
+  if (unansweredArchivedPain().length) return { kind: "blocked", code: "ARCHIVED_PAIN_UNANSWERED" }
   if (predecessor?.intake.trainingFocus !== result.intake.trainingFocus) {
     const code = archivedFocusReview(result.intake)
     if (code === "RECENT_JOURNAL_REQUIRES_REVIEW") return { kind: "blocked", code }
@@ -508,12 +510,13 @@ export function archivedFocusReview(intake: PlanBetaIntake) {
   if (!archive.plans.length) return null
   const scope = captureCoachScope()
   if (!scope) return "COACH_ACCESS_REQUIRED"
-  const source = retainedLimitSource(archive.plans, intake.trainingFocus)
-  if (!source) return null
   const read = loadEntriesForPlanSafety()
-  if (read.status !== "complete") return "CYCLE_EVIDENCE_UNAVAILABLE"
   const today = todayISO()
-  const review = retainedLimitReview(source, archive.plans, read.entries.filter(e => e.date <= today))
+  const { plans, entries } = withArchivedPainAnswers(archive.plans, read.status === "complete" ? read.entries.filter(e => e.date <= today) : [])
+  const source = retainedLimitSource(plans, intake.trainingFocus)
+  if (!source) return null
+  if (read.status !== "complete") return "CYCLE_EVIDENCE_UNAVAILABLE"
+  const review = retainedLimitReview(source, plans, entries)
   if (!coachScopeCurrent(scope)) return "COACH_ACCESS_REQUIRED"
   return review
 }

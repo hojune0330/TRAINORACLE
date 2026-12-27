@@ -23,6 +23,7 @@ import { planBetaStateV3Schema } from "../../domain/plan-beta-schema"
 import { advancePeriodizationContext } from "../../domain/periodization-lineage"
 import { isPlanFrameCompletionEligible } from "../../domain/plan-successor-activation"
 import { todayISO } from "../../domain/journal-store"
+import { answersForNextPlan, unansweredArchivedPain } from "../../domain/archived-pain-review"
 import { planAnchorsStillCurrent } from "../../domain/plan-anchor-reconfirmation"
 import { catalogCycleDraftSourceStillCurrent, type CatalogCycleDraftContext } from "../../domain/catalog-cycle-draft"
 import { isValidIsoDate } from "../../domain/dates"
@@ -130,6 +131,7 @@ export async function saveSelectedPlanCandidate(
         // The preview gate and template authority may be stale after waiting for a lock.
         const safety = evaluatePlanSafety(gate.kind === "passed" ? "NO_KNOWN_RISK" : "REVIEW_REQUIRED")
         if (safety.kind === "blocked") return { kind: "rejected", code: safety.code } as const
+        if (unansweredArchivedPain().length) return { kind: "rejected", code: "ARCHIVED_PAIN_UNANSWERED" } as const
         if (!planAnchorsStillCurrent(canonicalCandidate, new Date())) {
           return { kind: "rejected", code: "PACE_ANCHOR_RECONFIRMATION_REQUIRED" } as const
         }
@@ -140,9 +142,9 @@ export async function saveSelectedPlanCandidate(
           return { kind: "rejected", code: currentSelection.code } as const
         }
         if (currentSelection.state.version !== 3) return { kind: "rejected", code: "INVALID_SELECTION_REQUEST" } as const
-        let state = adaptationScope === null
-          ? currentSelection.state
-          : { ...currentSelection.state, adaptationScope }
+        let state = { ...currentSelection.state, ...(adaptationScope === null ? {} : { adaptationScope }), ...answersForNextPlan() }
+        // A retry is compared with the plan as first saved, answers included.
+        const savedAnswers = (saved: PlanBetaStateV3) => saved.archivedPainAnswers ? { archivedPainAnswers: saved.archivedPainAnswers } : {}
 
         if (predecessor !== null) {
           if (!planBetaStateV3Schema.safeParse(predecessor).success
@@ -167,7 +169,7 @@ export async function saveSelectedPlanCandidate(
             const replayPeriodization = predecessor.periodization === undefined ? replaySelection.kind === "selected" && replaySelection.state.version === 3 && replaySelection.state.periodization
               : advancePeriodizationContext(predecessor.periodization, previous.generatedAt)
             if (replaySelection.kind !== "selected" || !replayPeriodization || !sameStoredContent(previous, {
-              ...replaySelection.state, ...(adaptationScope === null ? {} : { adaptationScope }), periodization: replayPeriodization,
+              ...replaySelection.state, ...(adaptationScope === null ? {} : { adaptationScope }), ...savedAnswers(previous), periodization: replayPeriodization,
             })) return { kind: "rejected", code: "STALE_BASE" } as const
             const archive = readArchivedOriginalPlans()
             if (archive.kind !== "loaded" || !archive.plans.some(plan => sameStoredContent(plan, predecessor))
@@ -228,9 +230,7 @@ export async function saveSelectedPlanCandidate(
           if (originalSelection.kind !== "selected") {
             return { kind: "rejected", code: "STALE_BASE" } as const
           }
-          const originalState = adaptationScope === null
-            ? originalSelection.state
-            : { ...originalSelection.state, adaptationScope }
+          const originalState = { ...originalSelection.state, ...(adaptationScope === null ? {} : { adaptationScope }), ...savedAnswers(previous) }
           if (!sameStoredContent(previous, originalState)) {
             return { kind: "rejected", code: "STALE_BASE" } as const
           }

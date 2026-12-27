@@ -41,7 +41,7 @@ export type CalendarRevision = {
 
 export function combineTrainingResults(prior: TrainingResult | undefined, next: TrainingResult | undefined): TrainingResult | undefined {
   if (!prior || !next) return prior ?? next
-  return prior === "PERFORMED" && next === prior ? prior : "CONFLICT"
+  return next === prior ? prior : "CONFLICT"
 }
 
 /** Revisions can share their start and creation time. Input is oldest first

@@ -119,7 +119,7 @@ export function FatigueExperimentPanel({ now = () => new Date().toISOString() }:
         입력값의 평균 보기 · 실험 기능
       </label>
       {composite !== null && (
-        <div role="status" style={{ padding: 12, border: "1px solid var(--line)", fontFamily: "var(--sans)", fontSize: 13, lineHeight: 1.6 }}>
+        <div role="status" style={{ padding: 12, border: "1px solid var(--line)", fontFamily: "var(--sans)", fontSize: "calc(13 * var(--app-px, 1px))", lineHeight: 1.6 }}>
           <strong>입력값의 평균 {composite.score}/10</strong>
           <br />{composite.uncertainty}
         </div>

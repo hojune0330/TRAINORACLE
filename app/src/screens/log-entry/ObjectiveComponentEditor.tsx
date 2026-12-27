@@ -219,7 +219,7 @@ export function ObjectiveComponentEditor({
       </select>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(136px, 1fr))", gap: 8, marginTop: 8 }}>
         {FIELDS[kind].map((field) => (
-          <label key={field.key} style={{ minWidth: 0, fontFamily: "var(--mono)", fontSize: 9.5, color: "var(--ink-3)" }}>
+          <label key={field.key} style={{ minWidth: 0, fontFamily: "var(--mono)", fontSize: "calc(9.5 * var(--app-px, 1px))", color: "var(--ink-3)" }}>
             <span style={{ display: "block", minHeight: 24, lineHeight: 1.3 }}>{field.label}</span>
             <input
               aria-label={field.label}
@@ -242,13 +242,13 @@ export function ObjectiveComponentEditor({
           </label>
         ))}
       </div>
-      {invalidKeys !== null && <div role="alert" style={{ marginTop: 8, fontFamily: "var(--mono)", fontSize: 10, color: "var(--pain-5)" }}>
+      {invalidKeys !== null && <div role="alert" style={{ marginTop: 8, fontFamily: "var(--mono)", fontSize: "calc(10 * var(--app-px, 1px))", color: "var(--pain-5)" }}>
         {invalidLabels.length > 0 ? `다시 확인: ${invalidLabels.join(", ")}` : "필수 숫자와 범위를 확인해 주세요."}
       </div>}
       <button type="button" disabled={disabled} onClick={add} style={{
         width: "100%", minHeight: 44, marginTop: 10, border: "1px solid var(--ink)",
         background: disabled ? "var(--hair)" : "var(--ink)", color: disabled ? "var(--ink-3)" : "var(--bg)",
-        fontFamily: "var(--sans)", fontSize: 13, cursor: disabled ? "not-allowed" : "pointer",
+        fontFamily: "var(--sans)", fontSize: "calc(13 * var(--app-px, 1px))", cursor: disabled ? "not-allowed" : "pointer",
       }}>객관 구성 추가</button>
     </div>
   )

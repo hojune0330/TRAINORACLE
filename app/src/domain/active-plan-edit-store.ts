@@ -25,7 +25,7 @@ import { requestAccountDocument } from "./account/account-journal-api"
 import { accountAthleteRecordDocumentSchema } from "./account/account-athlete-record-schema"
 
 export type ActivePlanEditSelection = {
-  source: ActivePlanEditAddress; action: "DURATION" | "SWAP" | "CATALOG";
+  source: ActivePlanEditAddress; action: "DURATION" | "SWAP" | "CATALOG" | "EASE";
   target?: ActivePlanEditAddress; maximumMinutes?: number;
   catalogId?: string; inputs?: WorkoutCalculationInputs; acceptStronger?: boolean; acceptLonger?: boolean;
   unstartedConfirmed: boolean; noFixedFutureCommitments: boolean;
@@ -182,7 +182,7 @@ export async function applyActivePlanEdit(proposal: ActivePlanEditProposal, conf
           activePlanEditFingerprint(record) === activePlanEditFingerprint(proposal.paceSourceRecord))) return false
         const state = loadVersionedPlanBetaState(), read = loadEntriesForPlanSafety()
         return state?.version === 3 && read.status === "complete"
-          && ((receipt.action !== "SWAP" && receipt.action !== "CATALOG") || activeEditScheduleCheck(state)(after.data.activePlan.sessions))
+          && ((receipt.action !== "SWAP" && receipt.action !== "CATALOG" && receipt.action !== "EASE") || activeEditScheduleCheck(state)(after.data.activePlan.sessions))
           && permittedDetailedState(after.data, receipt.action === "PACE_REFERENCE" ? receipt.replacements! : after.data.activePlan.sessions, receipt.undoOf !== undefined)
           && !state.progress.some(p => p.state === "PAIN_CHECKIN")
           && activePlanEditEvidenceFingerprint(read.entries) === receipt.evidenceFingerprint

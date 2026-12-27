@@ -42,6 +42,25 @@ describe("PlanLoadChoice", () => {
     expect(screen.getByText("최근 석 달은 어땠나요?")).toBeTruthy()
   })
 
+  it("shows three months from the journal instead of asking, and asks only when the runner says it is incomplete", () => {
+    const onChange = vi.fn(), record = { weeklyKm: 52.4, hardDays: 2.7, answer: proven }
+    const { rerender } = render(<PlanLoadChoice startDate="2027-01-04" disabled={false} mains={{ count: 2, record, onChange }} />)
+    press("3번")
+    expect(screen.queryByText("최근 석 달은 어땠나요?")).toBeNull()
+    const panel = screen.getByRole("group", { name: "지난 석 달 기록" })
+    expect(panel.textContent).toContain("52km")
+    press("3번으로 할게요")
+    expect(onChange).toHaveBeenCalledExactlyOnceWith({ thirdMainDay: true, recentTraining: proven })
+    const light = { weeklyKm: 31, hardDays: 2.7, answer: { ...proven, weeklyKm: 0 as const } }
+    rerender(<PlanLoadChoice startDate="2027-01-04" disabled={false} mains={{ count: 2, answers: proven, record: light, onChange }} />)
+    press("3번")
+    expect(screen.queryByRole("button", { name: "3번으로 할게요" })).toBeNull()
+    expect(screen.getByRole("status").textContent).toContain("아직은 2번이 알맞아요")
+    expect(onChange).toHaveBeenCalledOnce()
+    press("기록에 없는 훈련이 더 있어요")
+    expect(screen.getByText("최근 석 달은 어땠나요?")).toBeTruthy()
+  })
+
   it("explains a lighter plan and does not let it be overridden", () => {
     render(<PlanLoadChoice startDate="2027-01-22" disabled={false} mains={{ count: 2, answers: proven, decision: "LIGHTER", onChange: vi.fn() }} />)
     expect(screen.getByRole("status").textContent).toContain("이번엔 2번으로 쉬어 가요")

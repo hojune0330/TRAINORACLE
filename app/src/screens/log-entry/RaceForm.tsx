@@ -280,7 +280,7 @@ function RaceFormEditor({ onBack, onExit, onDone, targetDate, initialEntry }: En
           ) : (
             <>
               <FormSec lb="기록">
-                <input aria-label="경기 기록" type="text" value={record} onChange={(event) => setRecord(event.target.value)} placeholder="16:42.18" style={{ ...inputStyle(), fontFamily: "var(--mono)", fontSize: 24, textAlign: "center", fontWeight: 500 }} />
+                <input aria-label="경기 기록" type="text" value={record} onChange={(event) => setRecord(event.target.value)} placeholder="16:42.18" style={{ ...inputStyle(), fontFamily: "var(--mono)", fontSize: "calc(24 * var(--app-px, 1px))", textAlign: "center", fontWeight: 500 }} />
                 <div style={{ marginTop: "var(--space-2)", fontFamily: "var(--sans)", fontSize: "var(--fs-body-sm)", color: "var(--ink-3)", lineHeight: 1.5 }}>
                   분:초 형식으로 적어요 · PB<TermHelp term="pb" /> 비교는 기록이 쌓이면 보여줘요
                 </div>

@@ -31,3 +31,9 @@
 .active-plan__stopped { margin: 8px 0; padding: 12px 14px; border: 2px solid var(--err); border-radius: var(--r-action); background: var(--surface); }
 .active-plan__stopped p { margin: 0; color: var(--err); font: 700 16px/1.5 var(--sans); word-break: keep-all; }
 .active-plan > .instant-plan--unavailable .instant-plan__status { color: var(--err); font: 700 17px/1.5 var(--sans); word-break: keep-all; }
+
+.active-plan__rough-night { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--r-action); background: var(--surface); color: var(--ink); word-break: keep-all; }
+.active-plan__rough-night > svg { flex: none; color: var(--brand); }
+.active-plan__rough-night p { flex: 1 1 180px; min-width: 0; margin: 0; color: var(--ink-2); font: 500 15px/1.5 var(--sans); }
+.active-plan__rough-night strong { display: block; color: var(--ink); font-weight: 700; }
+.active-plan__rough-night button { flex: 1 1 100%; min-height: 48px; border: 1px solid var(--line); border-radius: var(--r-action); background: none; color: var(--brand); font: 700 16px/1.4 var(--sans); }

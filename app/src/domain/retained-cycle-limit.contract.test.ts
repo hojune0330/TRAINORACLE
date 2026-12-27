@@ -3,6 +3,7 @@ import { saveSelectedPlanCandidate } from "../screens/plan-beta/plan-selection"
 import { initializeCanonicalJournalFixture } from "../test/canonical-journal-fixture"
 import { applyActivePlanEdit, prepareCurrentActivePlanEdit } from "./active-plan-edit-store"
 import { readCatalogCycleDraftSource } from "./catalog-cycle-draft"
+import { answerArchivedPain, ARCHIVED_PAIN_ANSWERS_KEY, unansweredArchivedPain } from "./archived-pain-review"
 import { linkedEvidence, linkedRest } from "./coach-observation.test-fixture"
 import { isoShift } from "./dates"
 import { parseJournalEntryForWrite, type PostSessionEntry } from "./journal-schema"
@@ -115,6 +116,8 @@ it("일요일을 쉬었다고 직접 기록하면 다음 훈련은 화요일, �
   write(entries[0]!, linkedRest(entries[1]!))
   const preview = plan()
   expect(days()).toEqual([2, 6])
+  write(entries[0]!, linkedRest(entries[1]!), { ...linkedRest(entries[1]!), id: "another-device" })
+  expect(days()).toEqual([2, 6])
   write(...entries)
   const stale = await saveSelectedPlanCandidate({ candidateId: preview.generated.candidates[0].candidateId, startDate: next.startDate! },
     preview.generated, preview.gate, preview.intake, preview.athleteEvidence, () => true, first, preview.cycleDraft)
@@ -132,10 +135,73 @@ it("감량한 훈련의 수행과 휴식 표시가 다르면 보관 후에도 �
   expect(restart().kind).toBe("generated")
 }, 30000)
 
-it("보관한 감량 주기의 통증 확인을 건너뛰고 원래 반복 수를 제안하지 않는다", async () => {
-  await archivedEdit("PAIN_CHECKIN")
-  expect(generatePlanFromDraft(week("2027-01-18"), "NO_KNOWN_RISK"))
-    .toMatchObject({ kind: "blocked", code: "RECENT_JOURNAL_REQUIRES_REVIEW" })
+it("보관한 감량 주기의 통증은 직접 답해야 풀리고, 힘들었던 기록은 그대로 남는다", async () => {
+  const { prior, now } = await archivedEdit("PAIN_CHECKIN")
+  const restart = (trainingFocus: PlanBetaIntake["trainingFocus"] = "VO2_INTENT", day = "2027-01-18") => {
+    vi.setSystemTime(new Date(day + "T03:00:00Z"))
+    return generatePlanFromDraft({ ...week(day), trainingFocus }, "NO_KNOWN_RISK")
+  }
+  const asks = { kind: "blocked", code: "ARCHIVED_PAIN_UNANSWERED" }
+  expect(restart()).toMatchObject(asks)
+  expect(restart("LT_INTENT")).toMatchObject(asks)
+  expect(restart("VO2_INTENT", "2028-01-18")).toMatchObject(asks)
+  const history = JSON.stringify(readArchivedOriginalPlans()), signals = unansweredArchivedPain()
+  expect(signals.map(s => s.date)).toEqual(["2027-01-16"])
+  expect(answerArchivedPain(signals, "RECOVERED")).toBe(true)
+  // The answer clears the pain question, not the two hard results.
+  expect(restart()).toMatchObject({ kind: "rejected", code: "CYCLE_MAIN_REVIEW" })
+  write(...prior, now[0]!, { ...now[1]!, rpe: 7 })
+  expect(restart().kind).toBe("generated")
+  expect(JSON.stringify(readArchivedOriginalPlans())).toBe(history)
+}, 30000)
+
+it("일반 계획도 보관만으로 통증이 풀리지 않고, 저장 직전에 다시 확인한다", async () => {
+  const mark = async (startDate: string) => {
+    const plan = await start(startDate)
+    await savePlanProgressWithLock(plan.activePlan.candidateId, { sessionDay: 6, sessionSlot: "PM", state: "PAIN_CHECKIN" })
+    const current = loadVersionedPlanBetaState()
+    if (current?.version !== 3) throw Error("Missing V3 plan")
+    return current
+  }
+  const old = await mark("2027-01-04")
+  vi.setSystemTime(new Date("2027-01-11T03:00:00Z"))
+  expect(archiveAndClearActivePlan(old).ok).toBe(true)
+  const restart = () => generatePlanFromDraft(week("2027-01-11"), "NO_KNOWN_RISK")
+  expect(restart()).toMatchObject({ kind: "blocked", code: "ARCHIVED_PAIN_UNANSWERED" })
+  expect(generatePlanFromDraft(week("2027-01-11"), "REVIEW_REQUIRED")).toMatchObject({ code: "CURRENT_CHECK_REQUIRES_REVIEW" })
+  expect(answerArchivedPain(unansweredArchivedPain(), "MISTAKE")).toBe(true)
+  const draft = restart()
+  if (draft.kind !== "generated") throw Error(draft.code)
+  const answers = localStorage.getItem(ARCHIVED_PAIN_ANSWERS_KEY)!
+  const save = () => saveSelectedPlanCandidate({ candidateId: draft.generated.candidates[0].candidateId, startDate: "2027-01-11" },
+    draft.generated, draft.gate, draft.intake, draft.athleteEvidence)
+  localStorage.setItem(ARCHIVED_PAIN_ANSWERS_KEY, "broken")
+  expect(await save()).toMatchObject({ kind: "rejected", code: "ARCHIVED_PAIN_UNANSWERED" })
+  localStorage.setItem(ARCHIVED_PAIN_ANSWERS_KEY, answers)
+  const saved = await save()
+  if (saved.kind !== "saved" || saved.state.version !== 3) throw Error("Missing saved plan")
+  expect(saved.state.archivedPainAnswers).toMatchObject([{ answer: "MISTAKE" }])
+  expect(await save()).toEqual(saved)
+  // Another device has the plans but not this device's own answer list.
+  localStorage.removeItem(ARCHIVED_PAIN_ANSWERS_KEY)
+  expect(unansweredArchivedPain()).toEqual([])
+  const current = loadVersionedPlanBetaState()
+  if (current?.version !== 3) throw Error("Missing V3 plan")
+  expect(archiveAndClearActivePlan(current).ok).toBe(true)
+  expect(unansweredArchivedPain()).toEqual([])
+}, 30000)
+
+it("감량 계획에 붙은 오래된 통증 일지도 한 번 묻고, 일지를 고치면 다시 묻는다", async () => {
+  const { prior, now } = await archivedEdit()
+  const sore = { ...now[1]!, rpe: 7, painCheckStatus: "SIGNAL_REPORTED" as const, painParts: { knee_l: 2 } }
+  write(...prior, now[0]!, sore)
+  const restart = () => generatePlanFromDraft(week("2027-02-15"), "NO_KNOWN_RISK")
+  vi.setSystemTime(new Date("2027-02-15T03:00:00Z"))
+  expect(restart()).toMatchObject({ kind: "blocked", code: "ARCHIVED_PAIN_UNANSWERED" })
+  answerArchivedPain(unansweredArchivedPain(), "RECOVERED")
+  expect(restart().kind).toBe("generated")
+  write(...prior, now[0]!, { ...sore, savedAt: "2027-02-14T03:00:00.000Z" })
+  expect(restart()).toMatchObject({ kind: "blocked", code: "ARCHIVED_PAIN_UNANSWERED" })
 }, 30000)
 
 it("편집 승인 후 원본에 연결한 감량 기록은 확인하고, 별개 주기의 기록으로 막지 않는다", async () => {

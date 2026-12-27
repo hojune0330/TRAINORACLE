@@ -69,15 +69,15 @@ function Header() {
       padding: "0 4px", marginBottom: 4, gap: 14,
     }}>
       <div>
-        <div style={{ fontFamily: "var(--sans)", fontSize: 22, fontWeight: 600, letterSpacing: "0.03em", color: "var(--ink)" }}>
+        <div style={{ fontFamily: "var(--sans)", fontSize: "calc(22 * var(--app-px, 1px))", fontWeight: 600, letterSpacing: "0.03em", color: "var(--ink)" }}>
           TRAIN<Dot />O<Dot />RACLE
         </div>
-        <div style={{ fontFamily: "var(--mono)", fontSize: 11, color: "var(--ink-3)", letterSpacing: "0.14em", textTransform: "uppercase", marginTop: 4 }}>
+        <div style={{ fontFamily: "var(--mono)", fontSize: "calc(11 * var(--app-px, 1px))", color: "var(--ink-3)", letterSpacing: "0.14em", textTransform: "uppercase", marginTop: 4 }}>
           app · phase 1 · journal-first · 모바일 우선
         </div>
       </div>
       <div style={{
-        fontFamily: "var(--mono)", fontSize: 10.5, color: "var(--ink-3)",
+        fontFamily: "var(--mono)", fontSize: "calc(10.5 * var(--app-px, 1px))", color: "var(--ink-3)",
         letterSpacing: "0.04em", textAlign: "right", lineHeight: 1.6, maxWidth: 380,
       }}>
         매일 들어와 일지 쓰고, 추이를 본다. 모든 프레임은 실데이터 기준.

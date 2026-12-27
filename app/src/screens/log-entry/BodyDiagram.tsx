@@ -392,7 +392,7 @@ export function PainReviewBanner({ inlineHelp }: { inlineHelp?: { open: boolean;
           letterSpacing: "0.04em", textTransform: "uppercase", color: "var(--warn)",
         }}>통증 기록 확인{!inlineHelp && <TermHelp term="review" />}</div>
         <div style={{
-          marginTop: 4, fontFamily: "var(--sans)", fontSize: 12.5,
+          marginTop: 4, fontFamily: "var(--sans)", fontSize: "calc(12.5 * var(--app-px, 1px))",
           color: "var(--ink-2)", lineHeight: 1.5,
         }}>
           높은 통증은 사람이 꼭 확인해야 하는 기록이에요.

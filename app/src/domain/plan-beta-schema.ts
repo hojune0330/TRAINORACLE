@@ -31,6 +31,7 @@ import { isValidIsoDate } from "./dates"
 import { isReservedDay, personalScheduleSchema, scheduleIntakeProblem, scheduleProblem } from "./plan-schedule"
 import { firstQualityOption, qualityChoiceMatches } from "./plan-quality-choice"
 import { recentTrainingSchema } from "./recent-training"
+import { archivedPainAnswerSchema, MAX_ARCHIVED_PAIN_ANSWERS } from "./archived-pain-answers"
 import { thirdMainAllowed } from "./third-main"
 import { DETAILED_PRESCRIPTION_APPROVALS } from "./detailed-prescription-approvals"
 import { formatElapsedMonths, SEASON_WINDOW_MONTHS } from "./athlete-record-display"
@@ -279,6 +280,7 @@ const planBetaStateV3BaseSchema = z.object({
   athleteEvidence: planAthleteEvidenceSchema.optional(),
   adaptationScope: adaptationScopeV3Schema.optional(),
   periodization: periodizationContextSchema.optional(),
+  archivedPainAnswers: z.array(archivedPainAnswerSchema).min(1).max(MAX_ARCHIVED_PAIN_ANSWERS).optional(),
   activePlan: activePlanV3Schema,
 }).strict().superRefine((state, context) => {
   const firstOnlyCandidate = firstQualityOnlyId(state.activePlan.candidateId)

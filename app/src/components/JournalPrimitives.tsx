@@ -54,7 +54,7 @@ export function MoodStrip({ level = 3, showLabel = false }: { level?: number; sh
       </span>
       {showLabel && (
         <span style={{
-          fontFamily: "var(--mono)", fontSize: 10.5,
+          fontFamily: "var(--mono)", fontSize: "calc(10.5 * var(--app-px, 1px))",
           color: `var(--mood-${level})`,
           letterSpacing: "0.04em",
         }}>{labels[level - 1]}</span>
@@ -171,7 +171,7 @@ export function Delta({ value, suffix = "", invert = false }: {
   const sign = positive ? "+" : ""
   return (
     <span style={{
-      fontFamily: "var(--mono)", fontSize: 10,
+      fontFamily: "var(--mono)", fontSize: "calc(10 * var(--app-px, 1px))",
       color, fontWeight: 500,
       letterSpacing: "0.02em",
       fontVariantNumeric: "tabular-nums",
@@ -189,19 +189,19 @@ export function SectionLb({ children, action, onAction }: {
       marginBottom: 10, padding: "0 20px",
     }}>
       <div style={{
-        fontFamily: "var(--mono)", fontSize: 10, color: "var(--ink-3)",
+        fontFamily: "var(--mono)", fontSize: "calc(10 * var(--app-px, 1px))", color: "var(--ink-3)",
         letterSpacing: "0.14em", textTransform: "uppercase", fontWeight: 600,
       }}>{children}</div>
       {action && onAction ? (
         <button onClick={onAction} style={{
-          fontFamily: "var(--mono)", fontSize: 10, color: "var(--ink-2)",
+          fontFamily: "var(--mono)", fontSize: "calc(10 * var(--app-px, 1px))", color: "var(--ink-2)",
           background: "transparent", border: 0, cursor: "pointer",
           textDecoration: "underline", textUnderlineOffset: "3px",
           letterSpacing: "0.04em", padding: 0, minWidth: 44, minHeight: 44,
         }}>{action}</button>
       ) : action ? (
         <span style={{
-          fontFamily: "var(--mono)", fontSize: 10, color: "var(--ink-2)",
+          fontFamily: "var(--mono)", fontSize: "calc(10 * var(--app-px, 1px))", color: "var(--ink-2)",
           letterSpacing: "0.04em",
         }}>{action}</span>
       ) : null}

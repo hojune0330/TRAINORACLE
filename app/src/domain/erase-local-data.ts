@@ -36,6 +36,7 @@ import {
   legacyJournalStorageKeys,
 } from "./canonical-journal-storage"
 import { findAccountScopedStorageKeys } from "./account/local-account-scope"
+import { ARCHIVED_PAIN_ANSWERS_KEY } from "./archived-pain-review"
 import { DAILY_CONTEXT_STORAGE_KEY } from "./daily-context"
 import { FATIGUE_EXPERIMENT_STORAGE_KEY } from "./fatigue-experiment-store"
 import { SYNC_CONSENT_STORAGE_KEY } from "./account/sync-local"
@@ -43,6 +44,7 @@ import { ACCOUNT_DELETION_BOUNDARY_PREFIX } from "./account/account-deletion-bou
 import { clearJournalPrivateReadCache } from "./journal-store"
 
 const ACCOUNT_SCOPED_PLAN_LOCAL_KEYS = [
+  ARCHIVED_PAIN_ANSWERS_KEY,
   "trainoracle.plan-beta.v1",
   "trainoracle.plan-beta.history.v1",
   "trainoracle.goal-training-program.v1",

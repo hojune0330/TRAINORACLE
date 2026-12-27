@@ -14,12 +14,14 @@ import {
   SlidersHorizontal,
   Gauge,
   OctagonAlert,
+  Moon,
   Smile,
 } from "lucide-react"
 import { InfoDisclosure } from "../../components/InfoDisclosure"
 import { CategoryCard, CategoryDisclosure, CategoryIcon } from "../../components/CategoryCard"
 import { CALENDAR_TRAINING_LABELS, plannedCalendarTone } from "../../domain/calendar-training-presentation"
 import type { LucideIcon } from "lucide-react"
+import { mainAfterRoughNight } from "../../domain/rough-night"
 import type { PlanProgressState } from "@impl/plan-generator/types"
 import type { PlanSession } from "@impl/plan-generator/types"
 import type {
@@ -249,6 +251,8 @@ export function ActivePlan({
     }
   }, [showCreated])
 
+  const tiredMain = !executionBlocked && onEditSession && state.version === 3 && journalRead.status === "complete"
+    ? mainAfterRoughNight(state, journalRead.entries, today, s => recorded.has(`${s.day}:${s.slot}`) || linkedResults.has(`${s.day}:${s.slot}`)) : undefined
   const periodEnded = isValidIsoDate(startDate) && today > isoShift(startDate, frameDayCount - 1)
   const showNextPlan = frameComplete && !pendingPain
   const nextPlan = <section className="next-plan" aria-labelledby={nextPlanId}>
@@ -322,6 +326,11 @@ export function ActivePlan({
         </div>)}
       </section>}
       {executionMessage && !executionBlocked && <div className="plan-execution-status" role="status">{executionMessage}</div>}
+      {tiredMain && <section className="active-plan__rough-night" aria-label="오늘 몸 상태">
+        <Moon size={24} aria-hidden="true" />
+        <p><strong>잠을 잘 못 잤네요</strong>오늘은 이지런으로 바꿔도 돼요.</p>
+        <button type="button" onClick={() => onEditSession!(tiredMain)}>오늘 훈련 바꾸기</button>
+      </section>}
       {pendingPain && saveNotice}
       {!pendingPain && showTodayContext && !(frameComplete && todayView.state === "COMPLETED") && <InstantPlanTodayView today={scheduleView.view === "list" ? { ...todayView, sessions: [] } : todayView}
         compact dateContext="embedded" navigationCards={scheduleView.view === "calendar"}
@@ -459,7 +468,8 @@ export function ActivePlan({
         renderSessionAction={(session, leave) => {
           const guidance = checkedToday.sessions.find(item => item.id === instantSessionId(session))?.guidanceNotice
           const hasLinkedJournal = !recorded.has(`${session.day}:${session.slot}`) && linkedResults.has(`${session.day}:${session.slot}`)
-          const canWrite = onWriteSessionLog !== undefined && session.role !== "REST"
+          // One session holds one entry. The saved one opens below.
+          const canWrite = onWriteSessionLog !== undefined && session.role !== "REST" && !linkedResults.has(`${session.day}:${session.slot}`)
           if (!guidance && !hasLinkedJournal && !canWrite) return undefined
           return <>
             {guidance && <IncompleteWorkoutNotice detail={guidance} />}

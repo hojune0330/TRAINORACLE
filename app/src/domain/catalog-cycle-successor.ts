@@ -7,6 +7,7 @@ import { bindCatalogSession, resolveCatalogBinding } from "@impl/prescription/ca
 import { bounded, reviewedLowerSession } from "./catalog-dose-options"
 import type { CoachDecision } from "./coach-decision"
 import { isCatalogEnvironmentRequirement } from "./catalog-schedule-conditions"
+import { isoShift } from "./dates"
 import { todayISO } from "./journal-store"
 import { PLAN_EXECUTION_CHANGES } from "./journal-schema"
 import { planBetaStateV3Schema, type PlanBetaIntake, type PlanBetaStateV3 } from "./plan-beta-schema"
@@ -22,6 +23,8 @@ import { sessionWorkoutNotation } from "./workout-notation"
 import { personalScheduleSchema, scheduleDayNumbers, sessionUpperSeconds, type PersonalSchedule } from "./plan-schedule"
 import type { EditedTimeLimit } from "./catalog-cycle-draft"
 import { sessionBlocks, type WorkoutBlock } from "./visual-training-guide"
+
+const monthDay = (iso: string) => `${Number(iso.slice(5, 7))}월 ${Number(iso.slice(8))}일`
 
 export type CatalogCycleEvidenceStatus = "MISSING_RESPONSE" | "NO_LINKED_RESULTS" | "NO_COMPARABLE_RESULTS"
   | "SINGLE_SIGNAL" | "COMPLETE_RESPONSE" | "INCOMPLETE_RESPONSE" | "CONFLICTING_RESPONSE" | "RESPONSE_MISMATCH"
@@ -520,9 +523,10 @@ export function resolveCatalogCycleSuccessor(input: {
     if (painReview) row("REVIEW_REQUIRED", "ADAPTATION_PAIN_SIGNAL",
       "통증을 남긴 기록이 있어요. 훈련량은 바꾸지 않았어요. 몸 상태를 먼저 확인해 주세요.", chosen)
     else if (missing.length) {
-      const when = missing.map(s => `${s.day}일 차 ${s.slot === "AM" ? "오전" : "오후"}`).join(", ")
+      const start = predecessor.intake.startDate ?? predecessor.generatedAt.slice(0, 10)
+      const when = missing.map(s => `${monthDay(isoShift(start, s.day - 1))} ${s.slot === "AM" ? "오전" : "오후"}`).join(", ")
       row("REVIEW_REQUIRED", purposeStatus,
-        `${when} 본운동에 연결된 일지가 없어요. 이전 구성은 남겨 뒀지만 같은 양을 권하는 건 아니에요. 그날의 기록을 확인해 주세요.`, chosen)
+        `${when} 본운동에 연결된 일지가 없어요. 판단할 기록이 없어 지난번과 같은 양이에요.`, chosen)
     }
     else if (gap) row("REVIEW_REQUIRED", "ADAPTATION_UNCONFIRMED", gap, chosen)
     else if (mayReduce && !reduced) row("REVIEW_REQUIRED", "NO_REVIEWED_LOWER_CONFIGURATION",

@@ -129,7 +129,7 @@ export function TrashBin({ onChanged }: { readonly onChanged?: () => void } = {}
                 </span>
               </div>
               <div style={{
-                marginTop: 3, fontFamily: "var(--sans)", fontSize: 14, color: "var(--ink)",
+                marginTop: 3, fontFamily: "var(--sans)", fontSize: "calc(14 * var(--app-px, 1px))", color: "var(--ink)",
                 overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
               }}>{summarize(item.entry)}</div>
 

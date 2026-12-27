@@ -1,0 +1,7 @@
+/* One text pixel. It grows with the reader's size setting up to one and a half times and never shrinks. */
+:root { --app-px: clamp(1px, 0.0625rem, 1.5px); }
+/* iPhone passes its text size only through this font. Its normal size is 17px. */
+@supports (-webkit-touch-callout: none) {
+  html { font: -apple-system-body; }
+  :root { --app-px: clamp(1px, calc(1rem / 17), 1.5px); }
+}

@@ -49,7 +49,7 @@ test("precision choices stay readable and save only after the chosen candidate s
   const chooseB = comparison.getByRole("button", { name: "B안 선택", exact: true })
   await chooseB.click()
   const review = page.getByRole("region", { name: "B안으로 바꾸면" })
-  await expect(review).toContainText("걷는 구간이 빠져요")
+  await expect(review).toContainText("걷지 않고 이어서")
   await review.getByRole("button", { name: "확인하고 B안 선택" }).click()
   await expect(page.getByRole("button", { name: "B안 선택됨", exact: true })).toHaveAttribute("aria-pressed", "true")
   await expect.poll(() => page.evaluate(() => localStorage.getItem("trainoracle.plan-beta.v1"))).toBeNull()

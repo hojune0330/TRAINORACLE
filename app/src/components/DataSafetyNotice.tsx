@@ -32,7 +32,7 @@ export function DataSafetyNotice({ onOpenAccount }: {
             onClick={onOpenAccount}
             style={{
               marginTop: 8, minHeight: 44, padding: "0 14px",
-              fontFamily: "var(--sans)", fontSize: 15, fontWeight: 700,
+              fontFamily: "var(--sans)", fontSize: "calc(15 * var(--app-px, 1px))", fontWeight: 700,
               color: "var(--bg)", background: "var(--ink)",
               border: 0, borderRadius: "var(--r-md)", cursor: "pointer",
             }}

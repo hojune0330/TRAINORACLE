@@ -18,6 +18,7 @@ import { accountScopedStorageKey, localAccountScopeSnapshot, localAccountScopeIs
 import { localJournalScopeGeneration, onLocalJournalScopeChange } from "./account/local-journal-ownership"
 import { accountDeletionBoundaryState } from "./account/account-deletion-boundary"
 import { todayISO } from "./journal-store"
+import { unansweredArchivedPain } from "./archived-pain-review"
 
 export const GOAL_TRAINING_PROGRAM_STORAGE_KEY = "trainoracle.goal-training-program.v1"
 export const GOAL_TRAINING_PROGRAM_HISTORY_STORAGE_KEY = "trainoracle.goal-training-program.history.v1"
@@ -150,7 +151,7 @@ async function saveAccountGoalProgram(program: GoalTrainingProgram, options: Goa
   const service = await readyAccountProgram(options.replaceExpiredPending === true)
   if (!service) return accountProgramFailure()
   return lockedAccountProgram(service, async current => {
-    const fresh = () => current() && options.freshPreview?.() !== false && evaluatePlanSafety(options.currentCheck).kind === "passed"
+    const fresh = () => current() && options.freshPreview?.() !== false && evaluatePlanSafety(options.currentCheck).kind === "passed" && !unansweredArchivedPain().length
       && fingerprint([program, options.expectedRevision, options.currentCheck, options.replaceExisting === true, options.replaceExpiredPending === true,
         options.replaceExpiredPending ? expiredPendingReviewIdentity(options.expectedPendingReview) : null]) === request
     if (!fresh()) return rejected("SAFETY_OR_PREVIEW_CHANGED")
@@ -217,7 +218,7 @@ async function applyAccountGoalCycle(input: GoalTrainingProgramApplyInput) {
     if (previous !== undefined && input.cycle !== previous && view.currentCycleStatus !== "ENDED" && !recoverSelectedSuccessor) return rejected("CURRENT_CYCLE_REQUIRES_ARCHIVE")
     const fresh = () => current() && input.freshReview?.() !== false && input.confirmsNoKnownRisk
       && fingerprint([input.programId, input.expectedRevision, input.cycle, input.confirmsNoKnownRisk]) === request
-      && evaluatePlanSafety("NO_KNOWN_RISK").kind === "passed" && todayISO() <= lastDate
+      && evaluatePlanSafety("NO_KNOWN_RISK").kind === "passed" && !unansweredArchivedPain().length && todayISO() <= lastDate
       && (previous !== undefined || document.program.window.startDate >= todayISO())
       && !view.currentPlan?.progress.some(row => row.state === "PAIN_CHECKIN") && validateGoalTrainingProgram(document.program).kind === "valid"
     if (!fresh()) return rejected("SAFETY_OR_PREVIEW_CHANGED")
@@ -452,7 +453,7 @@ export async function saveGoalTrainingProgram(program: GoalTrainingProgram, opti
     if (valid.kind !== "valid") return rejected("INVALID_PROGRAM")
     const read = storedDocument()
     if (!compareRevision(read, options.expectedRevision)) return rejected("STALE_PROGRAM_REVISION")
-    if (evaluatePlanSafety(options.currentCheck).kind !== "passed") return rejected("SAFETY_REVIEW_REQUIRED")
+    if (evaluatePlanSafety(options.currentCheck).kind !== "passed" || unansweredArchivedPain().length) return rejected("SAFETY_REVIEW_REQUIRED")
     const changes: StorageChange[] = [], at = new Date().toISOString()
     if (read.kind === "loaded") {
       if (fingerprint(read.document.program) === fingerprint(valid.program)) return { kind: "saved", document: reconcile(read.document).document }
@@ -534,7 +535,7 @@ export async function applyGoalTrainingProgramCycle(input: GoalTrainingProgramAp
     const state = input.cycle === previousCycle ? document.cycles[targetIndex]!.latestPlan : document.program.frames[targetIndex]!.plan
     if (!state || !planBetaStateV3Schema.safeParse(state).success || state.progress.some(p => p.state === "PAIN_CHECKIN")) return rejected("INVALID_CYCLE_PLAN")
     const fresh = () => scope.current() && input.confirmsNoKnownRisk && input.freshReview?.() !== false
-      && requestFingerprint() === request && evaluatePlanSafety("NO_KNOWN_RISK").kind === "passed"
+      && requestFingerprint() === request && evaluatePlanSafety("NO_KNOWN_RISK").kind === "passed" && !unansweredArchivedPain().length
       && !view.currentPlan?.progress.some(p => p.state === "PAIN_CHECKIN")
       && todayISO() <= lastDate
       && (previousCycle !== undefined || document.program.window.startDate >= todayISO())

@@ -40,7 +40,9 @@ type Session = ActivePlanEditProposal["beforeSessions"][number]
 
 const addressKey = (address: ActivePlanEditAddress) => `${address.day}:${address.slot}`
 const sameAddress = (left: ActivePlanEditAddress, right: ActivePlanEditAddress) => addressKey(left) === addressKey(right)
-const contentAction = (option: ActivePlanEditTarget | undefined): EditAction => option?.actions.includes("DURATION") ? "DURATION" : "CATALOG"
+const contentAction = (option: ActivePlanEditTarget | undefined): EditAction => option?.actions.includes("EASE") ? "EASE"
+  : option?.actions.includes("DURATION") ? "DURATION" : "CATALOG"
+const MODES = { EASE: "이지런으로", DURATION: "시간 줄이기", CATALOG: "다른 훈련으로" } as const
 
 /** The shortest time of the range and the round steps below its longest one. */
 function shorterTimes({ minimum, maximum }: { readonly minimum: number; readonly maximum: number }): readonly number[] {
@@ -115,6 +117,7 @@ export function ActivePlanSessionEditor({ state, sourceOptions, entriesReady, in
   const swapTargets = (preparation?.permittedTargets.find(option => source !== undefined && sameAddress(option.address, source)) ?? selectedOption)?.swapTargets ?? []
   const durationRange = selectedSession?.prescription.kind === "RPE_TIME_RANGE" ? selectedSession.prescription.durationMinutes : null
   const locked = busy || disabled || uncertain
+  const modes = (["EASE", "DURATION", "CATALOG"] as const).filter(kind => selectedOption?.actions.includes(kind))
   const startDate = state.intake.startDate && isValidIsoDate(state.intake.startDate) ? state.intake.startDate : null
   const tilesFor = (addresses: readonly ActivePlanEditAddress[]): WorkoutTile[] => addresses.flatMap(address => {
     const session = state.activePlan.sessions.find(item => sameAddress(item, address))
@@ -218,11 +221,14 @@ export function ActivePlanSessionEditor({ state, sourceOptions, entriesReady, in
                 void prepare({ source, action: "SWAP", target: next, unstartedConfirmed: true, noFixedFutureCommitments: true })
               }} />
             ) : <>
-              {selectedOption?.actions.includes("DURATION") && selectedOption.actions.includes("CATALOG") && (
+              {modes.length > 1 && (
                 <div className="active-plan-session-editor__mode app-choice-group" role="group" aria-label="무엇을 바꿀까요?">
-                  {(["DURATION", "CATALOG"] as const).map(kind => <button key={kind} className="app-choice-control" type="button" aria-pressed={action === kind}
-                    disabled={locked} onClick={() => { setAction(kind); setMaximumMinutes(null); clearPreview() }}>
-                    {kind === "DURATION" ? "시간 줄이기" : "다른 훈련으로"}</button>)}
+                  {modes.map(kind => <button key={kind} className="app-choice-control" type="button" aria-pressed={kind === "EASE" ? undefined : action === kind}
+                    disabled={locked} onClick={() => {
+                      setAction(kind); setMaximumMinutes(null); clearPreview()
+                      if (kind === "EASE") void prepare({ source, action: kind, unstartedConfirmed: true, noFixedFutureCommitments: false })
+                    }}>
+                    {MODES[kind]}</button>)}
                 </div>
               )}
               {action === "DURATION" && durationRange && (
@@ -267,7 +273,7 @@ export function ActivePlanSessionEditor({ state, sourceOptions, entriesReady, in
               <label className="active-plan-session-editor__check">
                 <input type="checkbox" checked={confirmsNoKnownRisk} disabled={locked}
                   onChange={event => setConfirmsNoKnownRisk(event.target.checked)} />
-                지금 통증이나 몸 상태 이상이 없어요.
+                {ready.action === "EASE" ? "지금 아픈 곳은 없어요." : "지금 통증이나 몸 상태 이상이 없어요."}
               </label>
               <button type="button" className="instant-plan__button" disabled={locked || !confirmsNoKnownRisk} onClick={() => void apply()}>
                 {busy ? "저장하는 중…" : "이렇게 바꾸기"}
@@ -316,7 +322,8 @@ function SessionWords({ session }: { readonly session: Session }) {
 }
 
 function Effort({ session, className }: { readonly session: Session; readonly className?: string }) {
-  if (session.prescription.kind !== "RPE_TIME_RANGE") return null
+  // A plain time session already says its effort among the facts.
+  if (session.prescription.kind !== "RPE_TIME_RANGE" || boardWords(session).facts.some(fact => fact.startsWith("힘든 정도"))) return null
   const { minimum, maximum } = session.prescription.rpe
   return <span className={className}>힘든 정도 {minimum === maximum ? maximum : `${minimum}~${maximum}`}</span>
 }

@@ -65,8 +65,8 @@ export function PrivateMemoSaveSetup({ onReady, requested = false }: { readonly 
     busyRef.current = false
   }
 
-  if (recoveryCode !== null) return <p role="status" style={{ fontSize: 13 }}>암호화 준비가 됐어요. 아래 저장 버튼을 눌러 메모와 기록을 저장해 주세요.</p>
-  return <section aria-label="나만의 메모 저장 준비" style={{ marginBlock: 12, fontSize: 13, lineHeight: 1.6 }}>
+  if (recoveryCode !== null) return <p role="status" style={{ fontSize: "calc(13 * var(--app-px, 1px))" }}>암호화 준비가 됐어요. 아래 저장 버튼을 눌러 메모와 기록을 저장해 주세요.</p>
+  return <section aria-label="나만의 메모 저장 준비" style={{ marginBlock: 12, fontSize: "calc(13 * var(--app-px, 1px))", lineHeight: 1.6 }}>
     <button ref={heading} type="button" aria-expanded={open} aria-controls={id + "-panel"} onClick={() => setOpen(value => !value)} style={buttonStyle}>
       <KeyRound size={16} aria-hidden="true" /> 나만의 메모 저장 준비 {open ? <ChevronUp size={16} aria-hidden="true" /> : <ChevronDown size={16} aria-hidden="true" />}
     </button>
@@ -77,12 +77,12 @@ export function PrivateMemoSaveSetup({ onReady, requested = false }: { readonly 
         {!created && <button type="button" aria-expanded={codeEntryOpen} style={buttonStyle} onClick={() => setCodeEntryOpen(value => !value)}>코드가 있어요</button>}
         {codeEntryOpen && <>
         <label htmlFor={id}>{created ? "보관할 복구 코드" : "기존 복구 코드"}</label>
-        <input id={id} value={code} readOnly={created} type={created ? "text" : "password"} autoComplete="off" spellCheck={false} onChange={event => setCode(event.target.value)} style={{ ...inputStyle(), fontSize: 16 }} />
+        <input id={id} value={code} readOnly={created} type={created ? "text" : "password"} autoComplete="off" spellCheck={false} onChange={event => setCode(event.target.value)} style={{ ...inputStyle(), fontSize: "calc(16 * var(--app-px, 1px))" }} />
         {!created && <button type="button" style={buttonStyle} aria-expanded={repair} onClick={() => { setRepair(value => !value); setKept(false); setAdditional("") }}>서로 다른 코드를 쓴 메모 복구</button>}
         {repair && <>
           <p>두 코드로 현재 메모와 휴지통의 메모를 확인한 뒤, 첫 번째 코드로 모아요. 내용을 확인하지 못하면 시작하지 않아요. 완료 전에는 두 코드 모두 보관해 주세요.</p>
           <label htmlFor={id + "-additional"}>다른 복구 코드</label>
-          <input id={id + "-additional"} type="password" value={additional} autoComplete="off" spellCheck={false} onChange={event => setAdditional(event.target.value)} style={{ ...inputStyle(), fontSize: 16 }} />
+          <input id={id + "-additional"} type="password" value={additional} autoComplete="off" spellCheck={false} onChange={event => setAdditional(event.target.value)} style={{ ...inputStyle(), fontSize: "calc(16 * var(--app-px, 1px))" }} />
         </>}
         {(created || repair) && <label style={{ display: "flex", gap: 8, alignItems: "center", minHeight: 44 }}><input type="checkbox" checked={kept} onChange={event => setKept(event.target.checked)} /> {repair ? "두 코드를 모두 보관했고 첫 번째 코드로 모을게요" : "복구 코드를 따로 보관했어요"}</label>}
         {created && <button type="button" style={buttonStyle} onClick={() => { setCreated(false); setKept(false); setCode(""); setNotice(null) }}>기존 코드 입력하기</button>}

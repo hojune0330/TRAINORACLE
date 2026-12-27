@@ -11,6 +11,8 @@ import { applyGoalTrainingProgramCycle, archiveGoalTrainingProgramCycle, exportG
   goalTrainingProgramAccountSnapshot, acceptRemoteGoalTrainingProgram, exportGoalTrainingProgramConflictJSON,
   subscribeGoalTrainingProgramChanges } from "../../domain/goal-training-program-store"
 import type { AccountGoalProgramSnapshot } from "../../domain/account/account-goal-program-service"
+import { unansweredArchivedPain } from "../../domain/archived-pain-review"
+import { ArchivedPainQuestion } from "./ArchivedPainQuestion"
 import { evaluatePlanSafety } from "../../domain/plan-beta-flow"
 import { todayISO } from "../../domain/journal-store"
 import { localAccountScopeIsCurrent, localAccountScopeSnapshot } from "../../domain/account/local-account-scope"
@@ -74,6 +76,7 @@ export function GoalTrainingProgramFlow({ onClose, onOpenActive }: {
   const [entryDirty, setEntryDirty] = React.useState(false)
   const [safetyFor, setSafetyFor] = React.useState<"new" | Cycle | null>(null)
   const [reviewOnly, setReviewOnly] = React.useState(false)
+  const [askPain, setAskPain] = React.useState(false)
   const [busy, setBusy] = React.useState(false)
   const [error, setError] = React.useState<string | null>(null)
   const [notice, setNotice] = React.useState<string | null>(null)
@@ -197,6 +200,7 @@ export function GoalTrainingProgramFlow({ onClose, onOpenActive }: {
   const start = () => { void run(async () => {
     const safety = evaluatePlanSafety("NO_KNOWN_RISK")
     if (safety.kind !== "passed") { setError(failureMessage("SAFETY_REVIEW")); setSafetyFor(null); setReviewOnly(true); return }
+    if (unansweredArchivedPain().length) { setAskPain(true); return }
     let document = read.kind === "loaded" ? read.document : null
     let cycle: Cycle
     if (safetyFor === "new" && preview) {
@@ -497,7 +501,9 @@ export function GoalTrainingProgramFlow({ onClose, onOpenActive }: {
           </React.Fragment>
         })}{day.sessions.length === 0 && <p>이 날짜에는 표시할 훈련이 없어요.</p>}</>}
       />}
-      {safetyFor !== null ? <section className="goal-program__safety" aria-label="시작 전 몸 상태 확인">
+      {safetyFor !== null && askPain ? <ArchivedPainQuestion onCleared={() => { setAskPain(false); start() }}
+        onStill={() => { setAskPain(false); setReviewOnly(true); setSafetyFor(null) }} />
+      : safetyFor !== null ? <section className="goal-program__safety" aria-label="시작 전 몸 상태 확인">
         <h3 ref={safetyHeading} tabIndex={-1}>지금 몸 상태는 어떤가요?</h3>
         <div className="app-choice-group goal-program__choices">
           <button type="button" className="app-choice-control" disabled={busy || !(safetyFor === "new" ? newProgramWritable : writable)} onClick={start}>{busy ? "시작하는 중…" : "통증 없고 평소와 같아요 · 확인하고 계획 시작"}</button>
