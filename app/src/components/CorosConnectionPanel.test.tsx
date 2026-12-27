@@ -133,7 +133,7 @@ describe("COROS connection UI", () => {
   })
 
   it("refreshes only after opt-in, throttles returns and pins the consent revision", async () => {
-    const record = { id: "run", sport: "달리기", distanceM: 3500 }
+    const record = { id: "run", sport: "달리기", distanceM: 3500 } as const
     transport.mockResolvedValueOnce({ ok: true, data: connected, revision: 4 })
       .mockResolvedValueOnce({ ok: true, data: { records: [record, record] }, revision: 4 })
       .mockResolvedValueOnce({ ok: true, data: { records: [] }, revision: 4 })
@@ -156,7 +156,7 @@ describe("COROS connection UI", () => {
     resume()
     expect(await screen.findByText(/운동을 찾지 못했어요/)).toBeVisible()
     expect(transport).toHaveBeenCalledTimes(3)
-    const guard = transport.mock.calls[2][3]
+    const guard = transport.mock.calls[2]?.[3]
     expect(guard?.(4)).toBe(true)
     expect(guard?.(5)).toBe(false)
     expect(screen.queryByText("3.5 km")).toBeNull()
