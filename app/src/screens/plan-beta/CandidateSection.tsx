@@ -13,7 +13,8 @@ import {
 } from "./labels"
 import { PlanSchedulePreview } from "./PlanSchedulePreview"
 import { PlanStrip, longestSession } from "../../components/WorkoutPicture"
-import { courseDateLabel, planCourseDays } from "./PlanCourseMap"
+import { planCourseDays, stripDay } from "./PlanCourseMap"
+import type { PersonalSchedule } from "../../domain/plan-schedule"
 import { eventDistanceLabel } from "./plan-intake-navigation"
 import { isValidIsoDate } from "../../domain/dates"
 import { samePlanSessionTarget, type PlanSessionTarget } from "../../domain/plan-session-target"
@@ -21,6 +22,7 @@ import { samePlanSessionTarget, type PlanSessionTarget } from "../../domain/plan
 export function CandidateSection({
   candidate,
   startDate,
+  personalSchedule,
   canSelect,
   recommended = false,
   expanded,
@@ -37,6 +39,7 @@ export function CandidateSection({
 }: {
   /** The longest session among the plans being compared, so their signs share one scale. */
   readonly longest?: number
+  readonly personalSchedule?: PersonalSchedule | undefined
   readonly candidate: PlanGenerationSuccess["candidates"][number]
   readonly startDate: string
   readonly canSelect: boolean
@@ -74,8 +77,7 @@ export function CandidateSection({
       <header>
         <h2 id={headingId}>{label.title}</h2>{recommended && <em className="plan-choice__badge">추천</em>}
       </header>
-      <PlanStrip sessions={visibleSessions} longest={longest} days={planCourseDays(visibleSessions, Math.ceil(frameLengthDays), startDate)
-        .map(day => ({ day: day.day, name: courseDateLabel(day), label: String(day.date === null ? day.day : Number(day.date.slice(8))) }))} />
+      <PlanStrip sessions={visibleSessions} longest={longest} days={planCourseDays(visibleSessions, Math.ceil(frameLengthDays), startDate, personalSchedule).map(stripDay)} />
       <EasyTrainingTimes sessions={visibleSessions} />
       {isValidIsoDate(startDate) && (
         <>
@@ -93,6 +95,7 @@ export function CandidateSection({
           <div id={scheduleId} hidden={!expanded}>
             <PlanSchedulePreview
               presentation="rows"
+              personalSchedule={personalSchedule}
               detailsId={`${scheduleId}-cards`}
               allowMemoExport={false}
               detailsExpanded={expanded}

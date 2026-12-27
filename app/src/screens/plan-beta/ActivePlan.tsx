@@ -192,7 +192,7 @@ export function ActivePlan({
   const scheduleIdentity = `active-plan:${state.generatedAt}:${activePlan.candidateId}:${startDate}:${frameLengthDays}`
   const scheduleView = usePlanScheduleView(scheduleIdentity)
   const showTodayContext = scheduleView.view === "calendar"
-    || !["SCHEDULED", "PARTLY_RECORDED", "RECORDED", "REST"].includes(todayView.state)
+    || !["SCHEDULED", "PARTLY_RECORDED", "RECORDED", "REST", "TEAM_TRAINING"].includes(todayView.state)
   const frameDayCount = Math.ceil(frameLengthDays)
   const focusLabel = ENERGY_INTENT_LABELS[activePlan.selectedEnergyIntent].title
   const visibleSessions = activePlan.sessions.filter(session => session.day >= 1 && session.day <= frameDayCount)
@@ -352,6 +352,7 @@ export function ActivePlan({
       <div ref={scheduleAnchor} tabIndex={-1} aria-label="전체 일정과 기록">
       <PlanSchedulePreview
         presentation="prescription-calendar"
+        personalSchedule={"personalSchedule" in state.intake ? state.intake.personalSchedule : undefined}
         embedded
         scheduleView={scheduleView.view}
         onScheduleViewChange={scheduleView.selectView}

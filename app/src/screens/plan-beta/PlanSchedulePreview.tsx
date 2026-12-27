@@ -1,5 +1,5 @@
 import React, { Fragment, type ReactNode } from "react"
-import { CalendarDays, Check, ChevronLeft, ChevronRight, CircleMinus, HeartPulse, Moon, SkipForward, PanelsTopLeft } from "lucide-react"
+import { CalendarDays, Check, ChevronLeft, ChevronRight, CircleMinus, HeartPulse, Moon, SkipForward, PanelsTopLeft, UsersRound } from "lucide-react"
 import { ViewSwitcher } from "../../components/ViewSwitcher"
 import { CategoryCard } from "../../components/CategoryCard"
 import type { PlanProgressState } from "@impl/plan-generator/types"
@@ -17,8 +17,10 @@ import { sessionPrimaryBasis } from "../../domain/prescription-basis"
 import { calculatedWorkoutSequence } from "@impl/prescription/all-workout-calculator"
 import { MonthCalendar } from "../../components/MonthCalendar"
 import { CalendarRoleIcon, CalendarTrainingMark } from "../../components/CalendarTrainingMark"
-import { RestBoard, RestBoardButton, SessionSign, WorkoutBoard, WorkoutBoardButton, boardWords, longestSession } from "../../components/WorkoutPicture"
-import { CALENDAR_TRAINING_LABELS, plannedCalendarTone } from "../../domain/calendar-training-presentation"
+import { RestBoard, RestBoardButton, SessionSign, TeamDayBoard, WorkoutBoard, WorkoutBoardButton, boardWords, longestSession } from "../../components/WorkoutPicture"
+import { CALENDAR_TRAINING_LABELS, plannedCalendarTone, TEAM_TRAINING_LABEL } from "../../domain/calendar-training-presentation"
+import type { PersonalSchedule } from "../../domain/plan-schedule"
+import { planCourseDays } from "./PlanCourseMap"
 import { sessionPicture } from "../../domain/workout-shape"
 import { notationDistance, notationEffort, notationNumber, notationTime, sequencePhaseNotation } from "../../domain/workout-notation"
 import {
@@ -63,11 +65,15 @@ const PROGRESS_ICONS = { COMPLETED: Check, RESTED: CircleMinus, SKIPPED: SkipFor
 export type PlanScheduleDay = {
   readonly date: string
   readonly day: number
+  readonly team?: true
   readonly sessions: readonly PlanSession[]
 }
 type ScheduleDay = PlanScheduleDay
 
 function DayRoles({ day, id, longest }: { day: ScheduleDay; id: string; longest: number }) {
+  if (day.team) return <small className="plan-date-rail__roles" id={id}>
+    <UsersRound size={16} aria-hidden="true" /><span className="sr-only">{TEAM_TRAINING_LABEL}</span>
+  </small>
   if (!day.sessions.length) return <small id={id}>없음</small>
   return <small className="plan-date-rail__roles" id={id}>
     {day.sessions.map(session => {
@@ -166,6 +172,7 @@ type SessionFlowLabel = {
 
 export function PlanSchedulePreview({
   startDate,
+  personalSchedule,
   frameLengthDays = 9.5,
   sessions,
   renderSessionFooter,
@@ -197,6 +204,7 @@ export function PlanSchedulePreview({
   renderSelectedDay,
 }: {
   readonly startDate: string
+  readonly personalSchedule?: PersonalSchedule | undefined
   readonly frameLengthDays?: FrameLengthDays
   readonly sessions: readonly PlanSession[]
   readonly renderSessionFooter?: (session: PlanSession) => ReactNode
@@ -233,8 +241,9 @@ export function PlanSchedulePreview({
   const validStartDate = isValidIsoDate(startDate)
   const dayCount = programProjection?.kind === "THREE_CYCLE_PROGRAM" ? 29 : Math.ceil(frameLengthDays)
   const scheduleTitle = programProjection ? "한 달 훈련표 · 9.5일 × 3" : `${frameLengthDays}일 훈련 일정`
-  const days = React.useMemo(() => validStartDate ? buildScheduleDays(startDate, sessions, dayCount) : [],
-    [validStartDate, startDate, sessions, dayCount])
+  const days = React.useMemo(() => validStartDate
+    ? planCourseDays(sessions, dayCount, startDate, personalSchedule).filter((day): day is ScheduleDay => day.date !== null)
+    : [], [validStartDate, startDate, sessions, dayCount, personalSchedule])
   const longest = React.useMemo(() => longestSession(sessions), [sessions])
   const today = useLocalToday()
   const focusedDayIndex = focusSession === undefined
@@ -516,7 +525,7 @@ export function PlanSchedulePreview({
           returnedFromJournal={focusSession?.day === session.day && focusSession.slot === session.slot}
           hideMemoDate={isValidIsoDate(reader.date)}
           allowMemoExport={allowMemoExport} />)}
-        {!readerDay?.sessions.length && <p>이 계획에는 이날 예정된 훈련이 없어요.</p>}
+        {readerDay?.team ? <TeamDayBoard /> : !readerDay?.sessions.length && <p>이 계획에는 이날 예정된 훈련이 없어요.</p>}
         {journalEntries.some(entry => entry.date === reader.date) || (journalEntriesComplete && readerJournalDate === reader.date)
           ? <CalendarJournalDetails date={reader.date} entries={journalEntries} />
           : <p className="plan-caption" role={journalEntriesComplete ? undefined : "status"}>{journalEntriesComplete ? "이 날짜에 남긴 일지가 없어요." : "일지를 모두 읽지 못해 기록 여부를 확인할 수 없어요."}</p>}
@@ -526,9 +535,10 @@ export function PlanSchedulePreview({
   if (presentation === "rows") return <>
     <section className="plan-day-rows" id={detailsId} aria-label={scheduleTitle}>
       <ol aria-label="날짜별 계획 미리보기">
-        {days.map(({ date, sessions: daySessions }, index) => <li key={date}>
-          {daySessions.length === 0 && <span className="plan-day-rows__row" data-rest="true">
-            <CalendarRoleIcon tone="off" /><span>{rowDate(date)}</span><strong>{CALENDAR_TRAINING_LABELS.off}</strong>
+        {days.map(({ date, team, sessions: daySessions }, index) => <li key={date}>
+          {daySessions.length === 0 && <span className="plan-day-rows__row" data-rest={team ? undefined : "true"}>
+            {team ? <UsersRound size={18} aria-hidden="true" /> : <CalendarRoleIcon tone="off" />}
+           <span>{rowDate(date)}</span><strong>{team ? TEAM_TRAINING_LABEL : CALENDAR_TRAINING_LABELS.off}</strong>
           </span>}
           {daySessions.map(session => {
             const { name, amount } = session.role === "REST" ? { name: CALENDAR_TRAINING_LABELS.off, amount: null } : boardWords(session)
@@ -655,9 +665,9 @@ export function PlanSchedulePreview({
             }
           }}
         >
-          {visibleDays.map(({ date, day, sessions: daySessions }) => {
+          {visibleDays.map(({ date, day, team, sessions: daySessions }) => {
             const index = days.findIndex(item => item.date === date)
-            const label = `${calendarDateLabel(date)} · ${daySummary(daySessions)}`
+            const label = team ? `${calendarDateLabel(date)}, ${TEAM_TRAINING_LABEL}` : `${calendarDateLabel(date)} · ${daySummary(daySessions)}`
             return (
               <li
                 id={`${scheduleId}-day-${day}`}
@@ -672,7 +682,7 @@ export function PlanSchedulePreview({
               >
                 <header>
                   <span>
-                    {prescriptionCalendar && scheduleView === "list" ? (daySessions.length !== 1 || dayAnnotations?.[date]) && (
+                    {prescriptionCalendar && scheduleView === "list" ? !team && (daySessions.length !== 1 || dayAnnotations?.[date]) && (
                       <button type="button" className="prescription-calendar__day-trigger"
                         onClick={() => openDayReader(index)} aria-haspopup="dialog"
                         aria-label={`${calendarDateLabel(date)} 전체 처방 보기`}>
@@ -716,10 +726,13 @@ export function PlanSchedulePreview({
                       allowMemoExport={allowMemoExport}
                     />
                   ))}
-                  {daySessions.length === 0 && prescriptionCalendar && scheduleView === "list" && (
+                  {team ? <button type="button" className="plan-day-board" onClick={() => openDayReader(index)}
+                    aria-label={calendarDateLabel(date) + " 팀 훈련 보기"} aria-haspopup="dialog">
+                    <TeamDayBoard opens />
+                  </button> : daySessions.length === 0 && prescriptionCalendar && scheduleView === "list" && (
                     <p className="prescription-calendar__empty-day">예정 없음</p>
                   )}
-                  {daySessions.length === 0 && !(prescriptionCalendar && scheduleView === "list") && (
+                  {!team && daySessions.length === 0 && !(prescriptionCalendar && scheduleView === "list") && (
                     <div className="plan-day-card__empty">
                       <div className="plan-day-card__empty-title">
                         <PlanFlowCodeHelp primary="OFF" kind="off" />
@@ -1017,7 +1030,7 @@ function PlanTrainingFlow({
         onMonthChange={setMonth} onSelectDate={onSelectDate} onToday={onToday}
         dayDescription={date => {
           const day = byDate.get(date)
-          const planned = day === undefined ? "이 계획의 일정 없음" : day.sessions.length === 0 ? "예정 훈련 없음" : day.sessions.map(session => {
+          const planned = day === undefined ? "이 계획의 일정 없음" : day.team ? TEAM_TRAINING_LABEL : day.sessions.length === 0 ? "예정 훈련 없음" : day.sessions.map(session => {
             const progress = sessionProgress?.(session)
             const detail = prescriptionCalendar
               ? ` · ${sessionLabel(session)} · ${prescriptionLabel(session, true)}`
@@ -1040,7 +1053,8 @@ function PlanTrainingFlow({
               {StatusIcon && <StatusIcon size={12} aria-hidden="true" />}
             </> : StatusIcon && <StatusIcon size={12} aria-hidden="true" />}
           </CalendarTrainingMark>
-        })}{prescriptionCalendar && byDate.get(date)?.sessions.length === 0 && <span className="prescription-calendar__empty">예정 없음</span>}
+        })}{byDate.get(date)?.team ? <UsersRound className="prescription-calendar__team" size={17} aria-hidden="true" />
+          : prescriptionCalendar && byDate.get(date)?.sessions.length === 0 && <span className="prescription-calendar__empty">예정 없음</span>}
         <CalendarJournalBadge entries={journalByDate.get(date) ?? []} date={date} /></>} />}
       {showGuidance && !prescriptionCalendar && <PlanSessionGuidance sessionProgress={sessionProgress} />}
     </section>
@@ -1067,27 +1081,6 @@ function PlanSessionGuidance({ sessionProgress }: {
       })}
     </ul>}
   </details>
-}
-
-function buildScheduleDays(
-  startDate: string,
-  sessions: readonly PlanSession[],
-  dayCount: number,
-): readonly ScheduleDay[] {
-  return Array.from({ length: dayCount }, (_, index) => {
-    const day = index + 1
-    return {
-      date: isoShift(startDate, index),
-      day,
-      sessions: sessions
-        .filter((session) => session.day === day)
-        .sort((first, second) => sessionSlotOrder(first) - sessionSlotOrder(second)),
-    }
-  })
-}
-
-function sessionSlotOrder(session: PlanSession): number {
-  return session.slot === "AM" ? 0 : 1
 }
 
 function sessionFlowLabel(session: PlanSession): SessionFlowLabel {

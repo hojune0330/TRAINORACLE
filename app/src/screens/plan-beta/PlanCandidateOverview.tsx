@@ -7,7 +7,7 @@ import { sessionPrimaryBasis } from "../../domain/prescription-basis"
 import { projectInstantExecutionSteps } from "./instant-plan-today"
 import { EXECUTION_STOP_CUE, formatTrainingSeconds, sessionExecutionSteps, sessionLabel, sessionSlotLabel } from "./labels"
 import { sessionWorkoutNotation } from "../../domain/workout-notation"
-import { CALENDAR_TRAINING_LABELS, plannedCalendarTone } from "../../domain/calendar-training-presentation"
+import { CALENDAR_TRAINING_LABELS, plannedCalendarTone, TEAM_TRAINING_LABEL } from "../../domain/calendar-training-presentation"
 import { PlanCourseMap, PlanCourseReaction, courseDateLabel, planCourseDays, sessionCalculationUnavailable, type PlanCourseDay } from "./PlanCourseMap"
 import "./plan-candidate-overview.css"
 
@@ -15,6 +15,7 @@ export function PlanCandidateOverview({
   recommendation,
   candidate,
   startDate,
+  days,
   inputSummary,
   supply,
   basis,
@@ -25,6 +26,7 @@ export function PlanCandidateOverview({
   readonly recommendation: InstantPlanRecommendation
   readonly candidate: PlanGenerationSuccess["candidates"][number]
   readonly startDate: string
+  readonly days?: readonly PlanCourseDay[]
   readonly inputSummary?: ReactNode
   readonly supply?: ReactNode
   readonly basis?: ReactNode
@@ -43,7 +45,7 @@ export function PlanCandidateOverview({
 
   if (compact) return <section className="plan-candidate-overview" aria-label="선택한 계획 요약">
     {qualitySessions.length === 0 && <p>주요 훈련 없음 · 훈련 {recommendation.sessionCount}회</p>}
-    <PlanCourse key={candidate.candidateId} sessions={visibleSessions} length={frameLength} startDate={startDate}
+    <PlanCourse key={candidate.candidateId} days={days ?? planCourseDays(visibleSessions, frameLength, startDate)}
       firstMainDay={qualitySessions[0]?.day ?? null} />
   </section>
 
@@ -105,14 +107,11 @@ function projectMainSession(session: PlanSession) {
   return { calculationUnavailable, guidanceOnly, mainSteps, otherSteps, totalInstruction }
 }
 
-function PlanCourse({ sessions, length, startDate, firstMainDay }: {
-  readonly sessions: readonly PlanSession[]
-  readonly length: number
-  readonly startDate: string
+function PlanCourse({ days, firstMainDay }: {
+  readonly days: readonly PlanCourseDay[]
   readonly firstMainDay: number | null
 }) {
   const id = useId()
-  const days = planCourseDays(sessions, length, startDate)
   const initialDay = firstMainDay ?? days.find(day => day.sessions.some(session => session.role !== "REST"))?.day ?? 1
   const [chosenDay, setChosenDay] = useState<number | null>(null)
   const selected = days.find(day => day.day === chosenDay) ?? days.find(day => day.day === initialDay)
@@ -123,7 +122,8 @@ function PlanCourse({ sessions, length, startDate, firstMainDay }: {
       <PlanCourseReaction key={`art-${selected.day}`} day={selected} />
       <h3 id={`${id}-title`} aria-live="polite">{courseDayTitle(selected, firstMainDay)}</h3>
       <div className="plan-course__content" key={selected.day}>
-        {selected.sessions.length === 0 ? <p>{courseDateLabel(selected)}에는 예정된 훈련이 없어요.</p>
+        {selected.team ? <p>{courseDateLabel(selected)}</p>
+          : selected.sessions.length === 0 ? <p>{courseDateLabel(selected)}에는 예정된 훈련이 없어요.</p>
           : selected.sessions.map(session => <PlanCourseSession key={session.slot} session={session} dateLabel={courseDateLabel(selected)} />)}
       </div>
     </section>
@@ -131,6 +131,7 @@ function PlanCourse({ sessions, length, startDate, firstMainDay }: {
 }
 
 function courseDayTitle(day: PlanCourseDay, firstMainDay: number | null): string {
+  if (day.team) return TEAM_TRAINING_LABEL
   if (day.day === firstMainDay) return "첫 주요 훈련"
   const active = day.sessions.filter(session => session.role !== "REST")
   if (active.length > 1) return "하루 두 번 훈련"

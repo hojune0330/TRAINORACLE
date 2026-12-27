@@ -44,7 +44,7 @@ import type {
 } from "../domain/plan-beta-store"
 import type { JournalEntryType } from "./log-entry/shared"
 import { PlanCandidates } from "./plan-beta/PlanCandidates"
-import type { InitialMainCandidateReview } from "./plan-beta/PlanCandidates"
+import type { InitialMainCandidateReview, PlanPreviewDay } from "./plan-beta/PlanCandidates"
 import { applyInitialMainConditions, applyInitialMainManual, reviewInitialMainConditions } from "../domain/initial-main-conditions"
 import type { InitialMainInput } from "../domain/initial-main-conditions"
 import { getPlanMutationLockManager, PLAN_BETA_MUTATION_LOCK_NAME } from "../domain/plan-mutation-lock"
@@ -272,6 +272,8 @@ export function PlanBeta(props: Omit<React.ComponentProps<typeof PlanBetaContent
       setArchiveReview({ fingerprint: view.fingerprint!, planId: view.currentPlan!.planId })}>현재 계획 보관</button>}
     {archiveReview && <section role="alertdialog" aria-label="현재 계획 보관 확인">
       <p>원본과 진행 기록을 보관하고 계정의 현재 계획을 끝낼까요?</p>
+      {view?.currentPlan?.packet?.state.progress.some(p => p.state === "PAIN_CHECKIN") &&
+        <p role="status">통증 확인 표시가 남아 있어요. 잘못 눌렀다면 보관하기 전에 고쳐 주세요.</p>}
       <button type="button" onClick={() => setArchiveReview(null)}>취소</button>
       <button type="button" onClick={async () => {
         if (!service) return
@@ -566,6 +568,13 @@ function LegacyPlanBeta({
   const [generated, setGenerated] = React.useState<PlanGenerationSuccess | null>(
     null,
   )
+  // A method comparison temporarily replaces PlanCandidates. Cancel returns
+  // to the chosen date only while the original draft is still active.
+  const daySelection = React.useState<PlanPreviewDay>()
+  const [rememberedDay, setRememberedDay] = daySelection
+  React.useEffect(() => {
+    if (rememberedDay && rememberedDay.plan !== generated) setRememberedDay(undefined)
+  }, [generated, rememberedDay, setRememberedDay])
   const [candidateKindSelection, setCandidateKindSelection] = React.useState<{
     readonly pairId: string
     readonly kind: PlanGenerationSuccess["candidates"][number]["kind"]
@@ -1478,6 +1487,7 @@ function LegacyPlanBeta({
       <>
         <PlanCandidates
           generated={generated}
+          daySelection={daySelection}
           onCloseDraft={nextPredecessor ? closeNextDraft : undefined}
           onReviewSchedule={reviewSchedule}
           coachChoice={allowMethod ? {

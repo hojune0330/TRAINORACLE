@@ -1,6 +1,9 @@
 import type { JournalEntry } from "./journal-schema"
 import { ENERGY_SYSTEM_META, journalSystemToEnergySystem } from "./energy-system-taxonomy"
 
+/** A reserved date is neither a prescribed rest day nor a recorded workout. */
+export const TEAM_TRAINING_LABEL = "팀 훈련"
+
 export type CalendarTrainingTone = "race" | "main" | "neural" | "base" | "recovery" | "off" | "unknown" | "journal"
 export type CalendarTrainingMarkData = {
   readonly tone: CalendarTrainingTone

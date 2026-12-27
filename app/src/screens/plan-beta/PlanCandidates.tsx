@@ -3,7 +3,7 @@ import { unresolvedPlanMains } from "../../domain/plan-main-readiness"
 import { formatPaceSeconds } from "@impl/prescription/record-pace"
 import { resolveCatalogBinding } from "@impl/prescription/catalog-session-binding"
 import { InitialRecordPaceOffer } from "./InitialRecordPaceOffer"
-import { ArrowLeft, CalendarDays, BookOpen, Check, Gauge, SlidersHorizontal, ShieldCheck, Target, X } from "lucide-react"
+import { ArrowLeft, ArrowRight, CalendarDays, BookOpen, Check, Gauge, SlidersHorizontal, ShieldCheck, Target, X } from "lucide-react"
 import type {
   PlanGenerationSuccess,
 } from "@impl/plan-generator/types"
@@ -19,7 +19,7 @@ import { deriveRecordCurrentness } from "../../domain/pace-target-evidence"
 import { DIVISION_LABELS } from "./plan-intake-meta"
 import { CandidateSection } from "./CandidateSection"
 import { PlanStrip, longestSession } from "../../components/WorkoutPicture"
-import { courseDateLabel, planCourseDays } from "./PlanCourseMap"
+import { planCourseDays, stripDay } from "./PlanCourseMap"
 import { PlanSchedulePreview } from "./PlanSchedulePreview"
 import type { CandidateSelection } from "./plan-selection"
 import { PaceEvidenceFlow } from "./PaceEvidenceFlow"
@@ -43,6 +43,7 @@ import { sameDetailedTemplateReference } from "../../domain/plan-method-selectio
 import { CatalogWorkoutPicker } from "./CatalogWorkoutPicker"
 import { findCatalogConditionReview, longRunOptions, type CatalogConditionRequest } from "../../domain/catalog-condition-review"
 import { localAccountScopeIsCurrent, localAccountScopeSnapshot } from "../../domain/account/local-account-scope"
+import { localJournalScopeGeneration } from "../../domain/account/local-journal-ownership"
 import { catalogScheduleConditions } from "../../domain/catalog-schedule-conditions"
 import { describeProposal, explainScheduleProblem, reviewPlanFit } from "../../domain/coach-plan-fit"
 import type { ScheduleProblem } from "../../domain/plan-schedule"
@@ -82,7 +83,10 @@ const PURPOSE_ENTRIES = [
 ] as const
 type CandidatePurpose = typeof PURPOSE_ENTRIES[number]["id"]
 
+export type PlanPreviewDay = { key: string; plan: PlanGenerationSuccess; date: string }
+
 export function PlanCandidates({
+  daySelection,
   generated,
   intake,
   athleteEvidence,
@@ -131,6 +135,7 @@ export function PlanCandidates({
   selectedCandidateKind: selectedCandidateKindProp,
   onSelectedCandidateKindChange,
 }: {
+  readonly daySelection?: readonly [PlanPreviewDay | undefined, (day: PlanPreviewDay | undefined) => void]
   readonly generated: PlanGenerationSuccess
   readonly intake: PlanBetaIntake
   readonly athleteEvidence: PlanAthleteEvidence
@@ -371,14 +376,44 @@ export function PlanCandidates({
       { label: "힘든 정도로 연습", icon: Gauge, onClick: () => settleRecord(() => onChangeMethod(null)) },
       { label: "목표 속도로 연습", icon: Target, onClick: () => settleRecord(() => onUseRecord(goalRecord.id)) }]} /> : undefined
   const brief = (canSelect || awaitingRecord) && !saveError ? firstBriefSession(visibleDefaultSessions) : undefined
-  const overview = recommendation && <PlanCandidateOverview compact recommendation={recommendation}
-    candidate={selectedCandidate} startDate={startDate} />
   const instantAdjustment = recommendation === null ? undefined : adjustmentActions[recommendation.id]
   const frameDays = Math.ceil(selectedCandidate.frame.projectionLengthDays ?? selectedCandidate.frame.lengthDays)
+  const days = planCourseDays(visibleDefaultSessions, frameDays, startDate, intake.personalSchedule)
+  const overview = recommendation && <PlanCandidateOverview compact recommendation={recommendation}
+    candidate={selectedCandidate} startDate={startDate} days={days} />
+  const canPreview = !!recommendation && !!brief && canSelect && canRevise && !instantAdjustment
+    && !saveCode && !recordQuestion && !cycleSummary?.painReview && !cycleSummary?.reviewCount
+  const previewGeneration = localJournalScopeGeneration()
+  const previewKey = JSON.stringify([previewGeneration, generated.pairId, selectedCandidate.candidateId, startDate])
+  const localDay = React.useState<PlanPreviewDay>()
+  const [preview, setPreview] = daySelection ?? localDay
+  // A revision can reuse the same candidate ID. Never carry its date into the new proposal.
+  const currentPreview = canPreview && preview?.key === previewKey && preview.plan === generated ? preview : undefined
+  React.useLayoutEffect(() => {
+    if (preview && !currentPreview) setPreview(undefined)
+  }, [preview, currentPreview, setPreview])
+  const representativeDate = days.find(day => day.day === brief?.session.day)?.date
+  // A chosen prescription or a cycle comparison must open on the workout it explains.
+  const reviewWorkout = cycleSummary || intake.selectedDetailedTemplateRef || intake.firstQualityOnly
+    || coachChoice?.method || initialConfirmed.length || detailedSessionTarget || candidateSessionTargets[selectedCandidate.kind]
+    || prescriptionBinding.kind === "bound"
+  const selectedDate = canPreview ? currentPreview?.date ?? (reviewWorkout ? representativeDate : startDate) : undefined
+  const selectedDay = selectedDate ? days.find(day => day.date === selectedDate) : undefined
+  const atStart = selectedDate === startDate
+  const jumpDate = atStart ? representativeDate : startDate
+  const previewDate = (date: string) => {
+    if (canPreview && previewGeneration === localJournalScopeGeneration() && localAccountScopeIsCurrent(accountScope)) {
+      setPreview({ key: previewKey, plan: generated, date })
+    }
+  }
   // The whole plan in one row, so nobody starts a schedule they have not seen.
   const strip = <PlanStrip sessions={visibleDefaultSessions} longest={longestSession(visibleDefaultSessions)}
-    days={planCourseDays(visibleDefaultSessions, frameDays, startDate)
-      .map(day => ({ day: day.day, name: courseDateLabel(day), label: String(day.date === null ? day.day : Number(day.date.slice(8))) }))} />
+    selectedDay={selectedDay?.day}
+    onSelectDay={selectedDate ? (day: number) => {
+      const date = days[day - 1]?.date
+      if (date) previewDate(date)
+    } : undefined}
+    days={days.map(stripDay)} />
   const conditionContext = JSON.stringify([intake, startDate, accountScope])
   const canAdjustLoad = !instantAdjustment && !saveError && canSelect && canRevise && !dateMismatch
   const showLoad = !!loadChoice && canAdjustLoad
@@ -562,7 +597,7 @@ export function PlanCandidates({
     <CandidateComparison candidates={generated.candidates} supportChanges={changes.length > 0} />
     <div ref={optionsRef} tabIndex={-1} role="region" aria-label="다른 계획 비교" className="plan-candidate-list">
       {generated.candidates.map(candidate => <CandidateSection key={candidate.kind} candidate={candidate} longest={longestSession(generated.candidates.flatMap(c => c.sessions))}
-        startDate={startDate} detailedTargets={intake.selectedDetailedTemplateRef === null ? [] : listDetailedSessionTargets(generated)}
+        startDate={startDate} personalSchedule={intake.personalSchedule} detailedTargets={intake.selectedDetailedTemplateRef === null ? [] : listDetailedSessionTargets(generated)}
         detailedTarget={candidateSessionTargets[candidate.kind] ?? detailedSessionTarget}
         onChangeSessionTarget={onChangeCandidateSessionTarget === undefined ? undefined : target => onChangeCandidateSessionTarget(candidate.kind, target)}
         onTargetPendingChange={onCandidateTargetPending}
@@ -620,6 +655,10 @@ export function PlanCandidates({
         moreOpen={moreOpen || needsReview && !recordQuestion}
         onMoreToggle={setMoreOpen}
         calendar={<PlanSchedulePreview
+          key={previewKey}
+          personalSchedule={intake.personalSchedule}
+          {...(selectedDate ? { selectedDate, onSelectedDateChange: previewDate }
+            : { selectedDate: undefined, onSelectedDateChange: undefined })}
           presentation="prescription-calendar"
           startDate={startDate}
           frameLengthDays={selectedCandidate.frame.projectionLengthDays ?? selectedCandidate.frame.lengthDays}
@@ -630,14 +669,26 @@ export function PlanCandidates({
           allowMemoExport={false}
           timelineHeading="전체 훈련표"
         />}
-        executionSummary={<>{brief ? <CoachSessionBrief brief={brief} startDate={startDate}
+        executionSummary={<>
+          {selectedDate && brief && <div className="coach-brief__period">
+            <span>{recommendation.periodLabel}</span>
+            {jumpDate && jumpDate !== selectedDate && <button type="button" onClick={() => previewDate(jumpDate)}>
+              {atStart ? <>{brief.session.role === "QUALITY" ? "주요 훈련" : isLongRun(brief.session) ? "롱런" : "첫 훈련"}
+                <ArrowRight size={16} aria-hidden="true" /></> : <><ArrowLeft size={16} aria-hidden="true" />첫날</>}
+            </button>}
+          </div>}
+          {selectedDate && strip}
+          {selectedDate && !selectedDay ? <p>이 계획의 일정 없음</p>
+          : brief ? <CoachSessionBrief key={previewKey} brief={brief} startDate={startDate} day={selectedDay}
           cycleSummary={cycleSummary?.painReview || cycleSummary?.reviewCount ? null : cycleSummary} /> : <details className="instant-plan__disclosure" key={recommendation.id + startDate}>
           <summary>{canSelect && !saveError ? workoutSummary ?? recommendation.title : "훈련 자세히"}</summary>
           <p>{recommendation.periodLabel}, {recommendation.sessionCount}회</p>
           {overview}
           {!scheduleMessage && cycleSummary && !cycleSummary.painReview && !cycleSummary.reviewCount &&
             <CatalogCycleSummary summary={cycleSummary} startDate={startDate} />}
-        </details>}{strip}</>}
+        </details>}
+          {!selectedDate && strip}
+        </>}
         periodInSummary
         beforeStart={<>
           {recovery && <section className="plan-load" aria-label="지난 이지런에 맞춘 제안">

@@ -4,6 +4,8 @@ import { formatPaceSeconds } from "@impl/prescription/record-pace"
 import type { InstantPlanToday } from "../../domain/instant-plan-contract"
 import type { PlanBetaState } from "../../domain/plan-beta-store"
 import { isValidIsoDate, isoShift } from "../../domain/dates"
+import { isOtherTrainingDate } from "../../domain/plan-schedule"
+import { TEAM_TRAINING_LABEL } from "../../domain/calendar-training-presentation"
 import { formatTrainingSeconds, prescriptionLabel, sessionExecution, sessionExecutionSteps, sessionLabel, sessionSlotLabel } from "./labels"
 
 export function instantSessionId(session: Pick<PlanSession, "day" | "slot">): string {
@@ -23,6 +25,9 @@ export function projectInstantToday(state: PlanBetaState, today: string, linkedS
   }
   if (today > days[length - 1]!) return { ...base, title: "계획 기간이 끝났어요", state: "COMPLETED" }
   const before = today < start
+  if (!before && "personalSchedule" in state.intake && isOtherTrainingDate(state.intake.personalSchedule, today)) {
+    return { ...base, title: "오늘은 " + TEAM_TRAINING_LABEL, state: "TEAM_TRAINING" }
+  }
   const sessions = state.activePlan.sessions
     .filter(session => session.day >= 1 && session.day <= length)
     .sort((a, b) => a.day - b.day || a.slot.localeCompare(b.slot))

@@ -175,7 +175,7 @@ export function InstantPlanRecommendationView({
       </div>
       {methodChoice}
       <MoreDetails open={moreOpen} onToggle={onMoreToggle}>
-      {choices}
+      {!onMoreToggle && choices}
       {!onMoreToggle && afterStart}
       <section aria-label="이번 일정">
         {!onMoreToggle && <h3>이번 일정</h3>}
@@ -185,7 +185,7 @@ export function InstantPlanRecommendationView({
           <RecommendationCalendar identity={recommendation.id} days={recommendation.days} />
         ))}
       </section>
-      {/* The row says "see the schedule, then change it", so the schedule comes first. */}
+      {onMoreToggle && choices}
       {onMoreToggle && afterStart}
       </MoreDetails>
       {showSupportingDetails && <details className="instant-plan__disclosure">

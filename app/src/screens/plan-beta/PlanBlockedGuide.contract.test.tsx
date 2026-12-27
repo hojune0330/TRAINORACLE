@@ -43,6 +43,21 @@ describe("body-review plan preview", () => {
     expect(loadPlanBetaState()).toBeNull()
   })
 
+  it("shows reserved dates without creating an executable team workout", () => {
+    const personalSchedule = {
+      startDate: "2027-01-04", otherTrainingDates: ["2027-01-05"],
+      days: ["2027-01-04", "2027-01-06", "2027-01-08"].map(date => ({ date, slot: "AM" as const, maxMinutes: 60 })),
+    }
+    render(<PlanBlockedGuide draft={{ ...draft, requestedFrameLength: 7, personalSchedule }}
+      onWriteLog={() => {}} onRecheck={() => {}} />)
+    fireEvent.click(screen.getByRole("checkbox", { name: /계획안은 미리보기/u }))
+    fireEvent.click(screen.getByRole("button", { name: "계획안 만들기" }))
+    expect(screen.getByRole("heading", { name: "계획안을 만들었어요" })).toBeVisible()
+    expect(screen.getByRole("button", { name: /2027년 1월 5일.*팀 훈련/u })).toBeVisible()
+    expect(screen.queryByRole("button", { name: /이 일정으로 시작|휴식 기록/u })).toBeNull()
+    expect(loadPlanBetaState()).toBeNull()
+  })
+
   it("does not clear the normal generation block or return activation-capable fields", () => {
     expect(createBodyReviewPlanPreview(draft, false)).toEqual({ kind: "unavailable" })
     const preview = createBodyReviewPlanPreview(draft, true)

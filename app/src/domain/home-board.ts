@@ -1,16 +1,18 @@
 import { plannedCalendarTone, type CalendarTrainingTone } from "./calendar-training-presentation"
 import { connectedWeeklyFacts } from "./connected-weekly-facts"
 import { cumulativeDistance } from "./cumulative-distance"
-import { isoShift, isValidIsoDate, weekStartOf } from "./dates"
+import { isoShift, weekStartOf } from "./dates"
 import { homeSessionKey } from "./home-session-records"
-import type { HomePlan } from "./home-view-model"
+import { homePlanWindow, type HomePlan } from "./home-view-model"
+import { isOtherTrainingDate } from "./plan-schedule"
 import type { StructuredJournalObservation } from "./journal-observation"
 import type { JournalEntry } from "./journal-schema"
 import { sessionPicture, type WorkoutShape } from "./workout-shape"
 
 export type HomeCycleDay = {
   readonly date: string
-  /** Planned work only, morning first. Empty means rest. */
+  readonly teamTraining?: boolean
+  /** App workouts only. Team dates have neither a workout nor prescribed rest. */
   readonly work: readonly { readonly key: string; readonly tone: CalendarTrainingTone; readonly shape: WorkoutShape | null }[]
 }
 
@@ -18,19 +20,20 @@ const CYCLE_DAYS = 10
 
 /** The ten-day stretch of the plan that holds today, or its first one before the start. Null once the plan is over. */
 export function homeCycle(plan: HomePlan | null, today: string): readonly HomeCycleDay[] | null {
-  const start = plan?.intake.startDate
-  if (!plan || !start || !isValidIsoDate(start)) return null
-  const last = Math.max(0, ...plan.activePlan.sessions.map(session => session.day))
-  if (last === 0 || isoShift(start, last - 1) < today) return null
+  const range = homePlanWindow(plan)
+  if (!plan || !range || range.endDate < today) return null
+  const { startDate: start, dayCount: last } = range
   let from = 1
   while (isoShift(start, from - 1 + CYCLE_DAYS) <= today) from += CYCLE_DAYS
-  return Array.from({ length: Math.min(CYCLE_DAYS, last - from + 1) }, (_, index) => ({
-    date: isoShift(start, from + index - 1),
-    work: plan.activePlan.sessions
+  return Array.from({ length: Math.min(CYCLE_DAYS, last - from + 1) }, (_, index) => {
+    const date = isoShift(start, from + index - 1)
+    if (isOtherTrainingDate(plan.intake.personalSchedule, date)) return { date, teamTraining: true, work: [] }
+    const work = plan.activePlan.sessions
       .filter(session => session.day === from + index && session.role !== "REST")
       .sort((a, b) => a.slot.localeCompare(b.slot))
-      .map(session => ({ key: homeSessionKey(session), tone: plannedCalendarTone(session), shape: sessionPicture(session)?.shape ?? null })),
-  }))
+      .map(session => ({ key: homeSessionKey(session), tone: plannedCalendarTone(session), shape: sessionPicture(session)?.shape ?? null }))
+    return { date, work }
+  })
 }
 
 export type HomeWeek = {

@@ -1,11 +1,12 @@
-import type { ButtonHTMLAttributes, CSSProperties, ReactNode } from "react"
-import { ChevronRight, Moon } from "lucide-react"
-import { CALENDAR_TRAINING_LABELS, plannedCalendarTone } from "../domain/calendar-training-presentation"
+import { useLayoutEffect, useRef, type ButtonHTMLAttributes, type CSSProperties, type ReactNode } from "react"
+import { ChevronRight, Moon, UsersRound } from "lucide-react"
+import { CALENDAR_TRAINING_LABELS, plannedCalendarTone, TEAM_TRAINING_LABEL } from "../domain/calendar-training-presentation"
 import { compactWorkoutName, sessionWorkoutName, sessionWorkoutNotation, type WorkoutDisplaySession } from "../domain/workout-notation"
 import { workoutHeadline } from "../domain/workout-headline"
 import type { CalculatedWorkout } from "@impl/prescription/all-workout-calculator"
 import { catalogPicture, pictureTotal, sessionPicture, workoutDamaged, type SessionPicture, type ShapeBar, type WorkoutShape } from "../domain/workout-shape"
 import { CalendarRoleIcon } from "./CalendarTrainingMark"
+import { calendarReducedMotion } from "../hooks/useCalendarMotion"
 import "./workout-picture.css"
 
 type PictureSession = WorkoutDisplaySession & { readonly role: string }
@@ -76,8 +77,9 @@ function pictureWords(picture: SessionPicture) {
   return { amount, facts: [...(picture.target ? [picture.target] : []), ...breaks, ...(!picture.effort || total === amount ? [] : [`총 ${total}`])] }
 }
 
-const pictureLabel = (name: string, shape: WorkoutShape) =>
-  ["훈련 구성", shape.warmup && "준비", `본운동 ${shape.amount ?? name}`, shape.cooldown && "정리"].filter(Boolean).join(", ")
+const pictureLabel = (name: string, shape: WorkoutShape, facts: readonly string[]) =>
+  ["훈련 구성", shape.warmup && `준비 ${shape.warmup}`, `본운동 ${shape.amount ?? name}`,
+    ...facts, shape.cooldown && `정리 ${shape.cooldown}`].filter(Boolean).join(", ")
 
 type BoardFrame = {
   readonly when?: ReactNode; readonly heading?: 2 | 3 | 4
@@ -95,7 +97,7 @@ function Board({ name, amount, facts, shape, when, heading, bare, children }: Bo
       {amount !== null && <>{" "}<strong className="workout-board__amount" data-long={amount.length > 7 || undefined}>{amount}</strong></>}
     </span>
     {facts.length > 0 && <span className="workout-board__facts">{facts.map((fact, index) => <span key={index}>{fact}</span>)}</span>}
-    {shape && <WorkoutProfile shape={shape} label={pictureLabel(name, shape)} />}
+    {shape && <WorkoutProfile shape={shape} label={pictureLabel(name, shape, facts)} />}
     {children}
   </span>
 }
@@ -112,6 +114,17 @@ export function CatalogBoard({ workout, name, ...frame }: BoardFrame & { readonl
   if (!picture) return <Board name={compactWorkoutName(name)} amount={null} facts={[]} shape={null} {...frame} />
   return <Board name={compactWorkoutName(name)} {...(picture.timed ? { ...pictureWords(picture), shape: picture.shape }
     : { amount: picture.shape.amount, facts: picture.shape.breaks, shape: null })} {...frame} />
+}
+
+export function TeamDayBoard({ when, opens }: { when?: string; opens?: boolean }) {
+  return <span className="workout-board" data-team="">
+    {when && <span className="workout-board__when">{when}</span>}
+    <span className="workout-board__title" role="heading" aria-level={3}>
+      <UsersRound size={26} aria-hidden="true" />
+      <span className="workout-board__name" data-lead="">{TEAM_TRAINING_LABEL}</span>
+      {opens && <ChevronRight size={18} aria-hidden="true" />}
+    </span>
+  </span>
 }
 
 type RestDay = {
@@ -137,21 +150,72 @@ export function RestBoardButton({ slot, status, next, ...button }: RestDay & Omi
 }
 
 /** Every day of a plan as small signs on one time scale. */
-export function PlanStrip({ sessions, days, longest }: {
+export function PlanStrip({ sessions, days, longest, selectedDay, onSelectDay }: {
   readonly sessions: readonly (PictureSession & { readonly day: number; readonly slot: string })[]
-  readonly days: readonly { readonly day: number; readonly label: string; readonly name: string }[]
+  readonly days: readonly { readonly day: number; readonly label: string; readonly name: string; readonly team?: true }[]
   /** Shared by plans that are being compared. */
   readonly longest: number
+  readonly selectedDay?: number | undefined
+  readonly onSelectDay?: ((day: number) => void) | undefined
 }) {
-  const work = (day: number) => sessions.filter(session => session.day === day && session.role !== "REST").sort((a, b) => a.slot.localeCompare(b.slot))
-  // One cycle stays on one row, also on the narrowest phone.
-  return <div className="plan-strip" data-row={days.length <= 10 || undefined} style={days.length <= 10 ? { gridTemplateColumns: `repeat(${days.length}, minmax(0, 1fr))` } : undefined} role="img" aria-label={days.map(({ day, name }) => `${name} ${work(day).map(session => {
-    const { name: workout, amount } = boardWords(session)
-    return [workout, amount].filter(Boolean).join(" ")
-  }).join(", ") || CALENDAR_TRAINING_LABELS.off}`).join(". ")}>
-    {days.map(({ day, label }) => <span key={day} data-rest={work(day).length === 0 || undefined}>
-      {work(day).map(session => <SessionSign key={session.slot} session={session} longest={longest} />)}<small>{label}</small>
-    </span>)}
+  const rail = useRef<HTMLDivElement>(null)
+  const selected = days.findIndex(d => d.day === selectedDay)
+  useLayoutEffect(() => {
+    const row = rail.current
+    const item = row?.children[selected]
+    if (!row || !item) return
+    // Move only the date strip. scrollIntoView would also move the page.
+    const center = (behavior: ScrollBehavior) => {
+      if (row.scrollWidth <= row.clientWidth) return
+      const bounds = row.getBoundingClientRect(), button = item.getBoundingClientRect()
+      const delta = button.left + button.width / 2 - bounds.left - bounds.width / 2
+      row.scrollTo?.({ left: row.scrollLeft + delta, behavior })
+    }
+    center(calendarReducedMotion() ? "auto" : "smooth")
+    if (typeof ResizeObserver === "undefined") return
+    let width = row.clientWidth, cellWidth = item.clientWidth
+    const observer = new ResizeObserver(() => {
+      if (width === row.clientWidth && cellWidth === item.clientWidth) return
+      width = row.clientWidth
+      cellWidth = item.clientWidth
+      center("auto")
+    })
+    observer.observe(row)
+    // Browser text resizing can grow a date without changing the viewport.
+    observer.observe(item)
+    return () => observer.disconnect()
+  }, [selected, days.length])
+
+  const slots = days.map(({ day, name, label, team }) => {
+    if (team) return { day, name: name + " " + TEAM_TRAINING_LABEL, rest: undefined,
+      content: <><UsersRound size={18} aria-hidden="true" /><small>{label}</small></> }
+    const work = sessions.filter(s => s.day === day && s.role !== "REST").sort((a, b) => a.slot.localeCompare(b.slot))
+    const description = work.map(session => {
+      const { name: workout, amount } = boardWords(session)
+      const slot = work.length > 1 && (session.slot === "AM" ? "오전" : "오후")
+      return [slot, workout, amount].filter(Boolean).join(" ")
+    }).join(", ") || CALENDAR_TRAINING_LABELS.off
+    return { day, name: `${name} ${description}`, rest: !work.length || undefined,
+      content: <>{work.map(session => <SessionSign key={session.slot} session={session} longest={longest} />)}<small>{label}</small></> }
+  })
+  if (onSelectDay) return <div ref={rail} className="plan-strip plan-strip--choose" role="toolbar" aria-label="훈련 날짜 선택">
+    {slots.map(({ day, name, rest, content }, index) => <button type="button" key={day} data-rest={rest}
+      aria-pressed={selectedDay === day} aria-label={name} tabIndex={index === Math.max(0, selected) ? 0 : -1}
+      onClick={() => onSelectDay(day)}
+      onKeyDown={event => {
+        const next = event.key === "ArrowRight" ? index + 1 : event.key === "ArrowLeft" ? index - 1
+          : event.key === "Home" ? 0 : event.key === "End" ? slots.length - 1 : undefined
+        if (next === undefined) return
+        event.preventDefault()
+        if (slots[next]) {
+          onSelectDay(slots[next].day)
+          rail.current?.querySelectorAll("button")[next]?.focus({ preventScroll: true })
+        }
+      }}>{content}</button>)}
+  </div>
+  return <div className="plan-strip" data-row={days.length <= 10 || undefined} style={days.length <= 10 ? { gridTemplateColumns: `repeat(${days.length}, minmax(0, 1fr))` } : undefined}
+    role="img" aria-label={slots.map(s => s.name).join(". ")}>
+    {slots.map(({ day, rest, content }) => <span key={day} data-rest={rest}>{content}</span>)}
   </div>
 }
 

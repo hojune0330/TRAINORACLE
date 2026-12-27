@@ -1,4 +1,4 @@
-import { BookOpen, CheckCircle2, ChevronDown, ChevronRight, LayoutGrid, Palette, PenLine, TrendingUp } from "lucide-react"
+import { BookOpen, CheckCircle2, ChevronDown, ChevronRight, LayoutGrid, Palette, PenLine, TrendingUp, UsersRound } from "lucide-react"
 import { Fragment, useRef, useState, type ReactNode } from "react"
 import { CategoryCard } from "../../components/CategoryCard"
 import { CalendarRoleIcon } from "../../components/CalendarTrainingMark"
@@ -9,7 +9,7 @@ import { homeSessionKey, type HomeSessionRecord } from "../../domain/home-sessio
 import { AppHeading } from "../../components/AppHeading"
 import type { OracleTopicId } from "../../domain/oracle-exploration"
 import { SessionSign, WorkoutBoard, boardWords } from "../../components/WorkoutPicture"
-import { CALENDAR_TRAINING_LABELS, plannedCalendarTone } from "../../domain/calendar-training-presentation"
+import { CALENDAR_TRAINING_LABELS, plannedCalendarTone, TEAM_TRAINING_LABEL } from "../../domain/calendar-training-presentation"
 import { sessionSlotLabel, PROGRESS_LABELS } from "../plan-beta/labels"
 import type { LogEntryType } from "../log-entry/shared"
 import type { CalendarReadiness } from "../../domain/calendar-context"
@@ -187,7 +187,8 @@ function DatedTraining({ model, readiness, cycle, onOpenPlan, onOpenSession, onW
   const todayWork = work(today)
   // One main action per day: the first session that still has no journal.
   const next = todayWork.find(({ session }) => !recordOf(session))?.session
-  const later = todayWork.length === 0 ? model.nextTraining : null
+  const later = todayWork.length === 0 && !(today?.teamTraining && model.nextTraining?.date === tomorrow?.date) ? model.nextTraining : null
+  const team = <span className="home-hub__training-role"><UsersRound size="1em" aria-hidden="true" />{TEAM_TRAINING_LABEL}</span>
   const slots = (day: HomeTrainingDay) => day.sessions.map(({ session, progress }) => {
     const record = day === today && session.role !== "REST" ? recordOf(session) : undefined
     return <div className={`home-hub__training-slot${session.role === "REST" ? " home-hub__training-slot--rest" : ""}`} key={homeSessionKey(session)}>
@@ -204,7 +205,8 @@ function DatedTraining({ model, readiness, cycle, onOpenPlan, onOpenSession, onW
         <h3 className="home-board__when">오늘<DayStamp date={today.date} /></h3>
         <div className="home-board__body">
           <div data-slots={todayWork.length}>
-            {today.sessions.length === 0 ? <p className="home-hub__training-empty">{ended ? "계획이 끝났어요." : "예정된 훈련이 없어요."}</p>
+            {today.teamTraining ? <p className="home-board__name" data-lead="">{team}</p>
+              : today.sessions.length === 0 ? <p className="home-hub__training-empty">{ended ? "계획이 끝났어요." : "예정된 훈련이 없어요."}</p>
               : <>{todayWork.length === 0 && <p className="home-board__amount">휴식</p>}{slots(today)}</>}
             {later && <p className="home-board__later">다음 훈련<DayDate date={later.date} /><span className="home-board__later-what"><SessionSign session={later.session} />{boardWords(later.session).name} {boardWords(later.session).amount}</span></p>}
           </div>
@@ -222,9 +224,10 @@ function DatedTraining({ model, readiness, cycle, onOpenPlan, onOpenSession, onW
         })}{otherEntry}</div>}
       </article>}
       {/* Today leads. Tomorrow opens by itself only when today asks for nothing. */}
-      {tomorrow && (today?.sessions.length || tomorrow.sessions.length) ? <article className="home-hub__training-day home-hub__training-day--next" aria-label="내일 훈련">
-        {work(tomorrow).length === 0 ? <><h3>내일<DayStamp date={tomorrow.date} /></h3>{tomorrow.sessions.length === 0 ? <p className="home-hub__training-empty">예정된 훈련이 없어요.</p> : slots(tomorrow)}</>
-          : <details className="home-hub__next-day" open={todayWork.length === 0}>
+      {tomorrow && (today?.sessions.length || tomorrow.sessions.length || tomorrow.teamTraining) ? <article className="home-hub__training-day home-hub__training-day--next" aria-label="내일 훈련">
+        {work(tomorrow).length === 0 ? <><h3>내일<DayStamp date={tomorrow.date} /></h3>
+          {tomorrow.teamTraining ? team : tomorrow.sessions.length === 0 ? <p className="home-hub__training-empty">예정된 훈련이 없어요.</p> : slots(tomorrow)}</>
+          : <details className="home-hub__next-day" open={todayWork.length === 0 && !today?.teamTraining}>
             <summary><h3>내일<DayStamp date={tomorrow.date} /></h3><span className="home-hub__next-day-roles">{tomorrow.sessions.map(({ session }) => <TrainingRole key={homeSessionKey(session)} session={session} />)}</span><ChevronDown size={18} aria-hidden="true" /></summary>
             {slots(tomorrow)}
             <div className="home-hub__session-actions">{work(tomorrow).map(({ session }) => <Fragment key={homeSessionKey(session)}>{detail(tomorrow, session)}</Fragment>)}</div>
