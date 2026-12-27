@@ -27,11 +27,11 @@ describe("race form staged flow", () => {
   it("anchors the compact header to the selected date and actual before/after mode", () => {
     render(<RaceForm targetDate="2026-09-13" />)
     expect(screen.getByRole("heading", { name: "경기 전 점검" })).toBeVisible()
-    expect(document.querySelector('time[datetime="2026-09-13"]')).toHaveTextContent("2026·09·13 SUN")
+    expect(document.querySelector('time[datetime="2026-09-13"]')).toHaveTextContent("2026·09·13 일요일")
     expect(screen.queryByText(/D-0|RACE DAY|오늘의 경기|이 날짜의 경기|\d{2}:\d{2}/)).toBeNull()
     fireEvent.click(screen.getByRole("button", { name: "경기 직후" }))
     expect(screen.getByRole("heading", { name: "경기 후 기록" })).toBeVisible()
-    expect(document.querySelector('time[datetime="2026-09-13"]')).toHaveTextContent("2026·09·13 SUN")
+    expect(document.querySelector('time[datetime="2026-09-13"]')).toHaveTextContent("2026·09·13 일요일")
   })
   it("moves new race details to a review, preserves both stages, and saves only from review", async () => {
     const onDone = vi.fn()

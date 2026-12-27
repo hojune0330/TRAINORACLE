@@ -104,11 +104,12 @@ test("shows provenance-safe trends without leaking private memo signals", async 
 
   const distance = page.getByRole("region", { name: "기간별 훈련 리포트" })
   await expect(distance.getByRole("img", { name: /월별 누적 거리.*8 km/u })).toBeVisible()
-  await distance.locator("summary", { hasText: "집계 기준·출처" }).click()
+  await distance.locator("summary", { hasText: "집계 기준" }).click()
   await expect(distance.getByText(/거리 합계: 반영 1건 · 제외 2건/u)).toBeVisible()
   await distance.getByRole("button", { name: "6개월", exact: true }).click()
   await expect(distance.getByRole("button", { name: "6개월", exact: true })).toHaveAttribute("aria-pressed", "true")
   await expect(distance.getByRole("group", { name: "근거를 볼 월 선택" }).getByRole("button")).toHaveCount(6)
+  await distance.locator("summary", { hasText: /^반영한 기록 \d+개$/u }).click()
   await expect(distance.getByRole("region", { name: "리포트 근거" }).getByText(/^8 km$/u)).toBeVisible()
 
   const monthly = distance

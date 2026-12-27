@@ -3,8 +3,9 @@
 .planned-repetition-editor fieldset { min-width: 0; margin: 0; padding: 12px 0; border: 0; border-bottom: 1px solid var(--line); }
 .planned-repetition-editor legend { font-weight: 600; }
 .planned-repetition-editor__numbers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.planned-repetition-editor__mode { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .planned-repetition-editor label { display: grid; gap: 6px; font-size: 14px; }
-.planned-repetition-editor input, .planned-repetition-editor select { box-sizing: border-box; width: 100%; min-width: 0; min-height: 44px; padding: 8px; font: inherit; font-size: 16px; color: var(--ink); background: var(--surface); border: 1px solid var(--line-2); border-radius: 4px; }
+.planned-repetition-editor input, .planned-repetition-editor select { box-sizing: border-box; width: 100%; min-width: 0; min-height: 44px; padding: 8px; font: inherit; font-size: 16px; color: var(--ink); background: var(--surface); border: 1px solid var(--line-2); border-radius: var(--r-action); }
 .planned-repetition-editor :is(input, select, button, summary):focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
 .planned-repetition-editor__pages { display: flex; justify-content: space-between; align-items: center; padding-top: 12px; }
 .planned-repetition-editor__pages button { min-width: 44px; min-height: 44px; display: grid; place-items: center; }
@@ -14,5 +15,18 @@
 .planned-repetition-editor [role="alert"] { color: var(--err); font-size: var(--fs-caption); overflow-wrap: anywhere; }
 .planned-workout-context { padding-block: var(--space-2); overflow-wrap: anywhere; }
 .planned-workout-context strong { font-size: var(--fs-body); }
+.quick-log > fieldset > .run-progress { padding-inline: var(--space-4); }
+.quick-log__plan-heading { display: flex; align-items: flex-start; gap: var(--space-3); }
+.quick-log__plan-heading .quick-log__plan-source {
+  flex: none;
+  display: flex;
+  align-items: center;
+  min-height: var(--app-touch-min);
+  margin: 0;
+  font-family: inherit;
+  font-size: var(--fs-body-sm);
+}
+.quick-log__plan-heading .planned-workout-context { flex: 1; min-width: 0; padding-block: 0; }
+.quick-log__plan-heading p[role="status"] { margin-block: var(--space-2); }
 .planned-workout-context p { margin: var(--space-1) 0 0; font-size: var(--fs-caption); line-height: 1.5; }
 @media (max-width: 340px) { .planned-repetition-editor__numbers { gap: 8px; } }

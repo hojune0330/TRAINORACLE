@@ -4,7 +4,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react"
 import type { JournalEntry } from "../domain/journal-schema"
 import { todayISO } from "../domain/journal-store"
 import { trainingCycleWindow } from "../domain/training-cycle-window"
-import { isValidIsoDate } from "../domain/dates"
+import { isValidIsoDate, monthDay } from "../domain/dates"
 import { JournalMonthCalendar } from "./JournalMonthCalendar"
 import { InfoDisclosure } from "../components/InfoDisclosure"
 import { GuidedEmptyState } from "../components/GuidedEmptyState"
@@ -61,7 +61,7 @@ export function CycleArchive({ entries, anchor, index, onAnchorChange, onIndexCh
       onKeyDown={event => { if (["PageUp", "PageDown", "Home", "End", " "].includes(event.key)) nav.markManual() }}>
       <div className="cycle-calendar__controls">
         <button type="button" aria-label="이전 주기" disabled={window === null} onClick={() => changeIndex(effectiveIndex - 1)}><ChevronLeft size={18} aria-hidden="true" /></button>
-        <strong>{window === null ? "시작일을 다시 골라 주세요" : `${window.start} ~ ${window.end} · ${window.lengthDays}일 구간`}</strong>
+        <strong>{window === null ? "시작일을 다시 골라 주세요" : <>{monthDay(window.start)} ~ {monthDay(window.end)}<small>{window.lengthDays}일 구간</small></>}</strong>
         <button type="button" aria-label="다음 주기" disabled={window === null} onClick={() => changeIndex(effectiveIndex + 1)}><ChevronRight size={18} aria-hidden="true" /></button>
       </div>
       {window && (month < window.start.slice(0, 7) || month > window.end.slice(0, 7)) && (

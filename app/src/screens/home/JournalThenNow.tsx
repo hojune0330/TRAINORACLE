@@ -2,12 +2,12 @@ import React from "react"
 import { loadEntries, todayISO, type PostSessionEntry } from "../../domain/journal-store"
 
 const RPE_BAND_LABEL: Readonly<Record<NonNullable<PostSessionEntry["rpeBand"]>, string>> = {
-  RPE_1_2: "RPE 1~2 (대략)",
-  RPE_3_4: "RPE 3~4 (대략)",
-  RPE_5_6: "RPE 5~6 (대략)",
-  RPE_7_8: "RPE 7~8 (대략)",
-  RPE_9_10: "RPE 9~10 (대략)",
-  UNKNOWN: "RPE 미기록",
+  RPE_1_2: "힘든 정도 1~2",
+  RPE_3_4: "힘든 정도 3~4",
+  RPE_5_6: "힘든 정도 5~6",
+  RPE_7_8: "힘든 정도 7~8",
+  RPE_9_10: "힘든 정도 9~10",
+  UNKNOWN: "힘든 정도 미기록",
 }
 
 function facts(entry: PostSessionEntry): readonly string[] {
@@ -15,7 +15,7 @@ function facts(entry: PostSessionEntry): readonly string[] {
     entry.distanceKm.trim() === "" ? null : `${entry.distanceKm}km`,
     entry.durationMin.trim() === "" ? null : `${entry.durationMin}분`,
     entry.avgPace.trim() === "" ? null : `${entry.avgPace}/km`,
-    entry.rpe > 0 ? `RPE ${entry.rpe}` : entry.rpeBand === undefined ? null : RPE_BAND_LABEL[entry.rpeBand],
+    entry.rpe > 0 ? `힘든 정도 ${entry.rpe}/10` : entry.rpeBand === undefined ? null : RPE_BAND_LABEL[entry.rpeBand],
   ].filter((value): value is string => value !== null)
 }
 
@@ -46,7 +46,7 @@ function differenceFacts(previous: PostSessionEntry, current: PostSessionEntry):
   }
   if (previous.rpe > 0 && current.rpe > 0) {
     const delta = current.rpe - previous.rpe
-    differences.push(`RPE ${delta === 0 ? "같음" : `${delta > 0 ? "+" : ""}${delta}`}`)
+    differences.push(`힘든 정도 ${delta === 0 ? "같음" : `${delta > 0 ? "+" : ""}${delta}`}`)
   }
   return differences
 }
@@ -94,14 +94,12 @@ export function JournalThenNow({ onOpenDay }: { readonly onOpenDay?: (date: stri
               <span className="journal-then-now__label">{label}</span>
               <time dateTime={entry.date}>{entry.date.replaceAll("-", ". ")}.</time>
               <strong>{entry.title || "훈련 기록"}</strong>
-              <span className="journal-then-now__values">{entryFacts.length === 0 ? "수치 없이 남긴 기록" : entryFacts.join(" · ")}</span>
+              <span className="journal-then-now__values">{entryFacts.length === 0 ? "수치 없이 남긴 기록" : entryFacts.map(fact => <span key={fact}>{fact}</span>)}</span>
             </button>
           )
         })}
       </div>
-      <p>{difference.length === 0
-        ? "두 기록에 실제로 남긴 값만 함께 보여줘요. 값이 없으면 차이를 만들지 않아요."
-        : `${difference.join(" · ")} · 높고 낮음을 성과로 평가하지 않아요.`}</p>
+      {difference.length > 0 && <p>{difference.join(", ")}</p>}
     </section>
   )
 }

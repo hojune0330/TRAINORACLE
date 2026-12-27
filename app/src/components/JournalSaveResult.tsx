@@ -6,6 +6,7 @@ import { TaskFlowStep } from "./TaskFlowStep"
 import { registerBrowserBackLayer } from "../navigation/browserNavigation"
 import { localJournalScopeGeneration } from "../domain/account/local-journal-ownership"
 import { CompanionMotion } from "./CompanionMotion"
+import { InfoDisclosure } from "./InfoDisclosure"
 import { PetJournalSaveLink } from "./PetJournalSaveLink"
 
 /** An acknowledged save (or safely retained pending write), never an exercise award. */
@@ -67,11 +68,12 @@ export function JournalSaveResult({ result, onClose, onOpenSaved, onDecorateSave
           {result.rewardLoading ? "포인트 확인 중" : "포인트 다시 확인"}
         </button>}
       </div>}
-      {result.storageStatus === "CONFIRMED" && result.savedJournal && !needsReview
-        && <PetJournalSaveLink key={result.savedJournal.id} journal={result.savedJournal} />}
       {children}
       {showFinishAfterNotices && <div className="journal-save-result__finish">{finishActions}</div>}
-      {summary && <div className="journal-save-result__summary">{summary}</div>}
+      {result.storageStatus === "CONFIRMED" && result.savedJournal && !needsReview
+        && <PetJournalSaveLink key={result.savedJournal.id} journal={result.savedJournal} />}
+      {/* "기록 보기" right above already opens the saved record. */}
+      {summary && !showFinishAfterNotices && <InfoDisclosure title="저장한 내용" purpose="actions" className="journal-save-result__summary">{summary}</InfoDisclosure>}
       {!needsReview && <div className="journal-save-result__optional">
         {onDecorateSaved && <button type="button" className="journal-save-result__decorate" onClick={onDecorateSaved}><Palette size={19} aria-hidden="true" />일지 꾸미기</button>}
         {presentation.actionLabel && result.receipt.kind !== "generic" && onOpenTrends

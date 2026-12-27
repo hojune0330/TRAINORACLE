@@ -200,25 +200,35 @@ export function parsePlannedEnergyIntent(
   }
 }
 
-function parseTrainingDays(value: unknown): readonly number[] | undefined {
-  try {
-    if (!Array.isArray(value) || Object.getPrototypeOf(value) !== Array.prototype) {
-      return undefined
-    }
-    const ownKeys = Reflect.ownKeys(value)
-    if (ownKeys.some((key) => typeof key !== "string" || (key !== "length" && !/^(?:0|[1-9]\d*)$/u.test(key)))
-        || Object.keys(value).length !== value.length) {
-      return undefined
-    }
+function isDenseArray(value: unknown): value is unknown[] {
+  return Array.isArray(value) && Object.getPrototypeOf(value) === Array.prototype
+    && Reflect.ownKeys(value).length === value.length + 1
+    && Object.keys(value).length === value.length
+    && Object.keys(value).every((key, index) => key === String(index))
+}
 
-    const days: number[] = []
-    for (const day of value) {
-      if (!Number.isInteger(day) || days.includes(day)) {
-        return undefined
-      }
-      days.push(day)
+function parseAvailability(profile: Record<string, unknown>):
+  Pick<PlanProfile, "availableTrainingDays" | "availableTrainingSlots"> | undefined {
+  try {
+    const days = profile["availableTrainingDays"]
+    const slots = profile["availableTrainingSlots"]
+    if (!isDenseArray(days)) return undefined
+    const hasSlots = Object.hasOwn(profile, "availableTrainingSlots")
+    if (hasSlots && (!isDenseArray(slots) || slots.length !== days.length)) return undefined
+
+    const byDay = new Map<number, "AM" | "PM" | "ANY">()
+    for (let index = 0; index < days.length; index++) {
+      const day = days[index]
+      const slot = hasSlots && Array.isArray(slots) ? slots[index] : "ANY"
+      if (typeof day !== "number" || !Number.isInteger(day) || byDay.has(day)) return undefined
+      if (slot !== "AM" && slot !== "PM" && slot !== "ANY") return undefined
+      byDay.set(day, slot)
     }
-    return Object.freeze([...days].sort((left, right) => left - right))
+    const availableTrainingDays = Object.freeze([...byDay.keys()].sort((a, b) => a - b))
+    return {
+      availableTrainingDays,
+      ...(hasSlots ? { availableTrainingSlots: Object.freeze(availableTrainingDays.map(day => byDay.get(day)!)) } : {}),
+    }
   } catch {
     return undefined
   }
@@ -256,17 +266,27 @@ export function parseProfile(value: unknown): PlanProfile | undefined {
   }
   const allowedKeys = new Set([
     "eventGroup", "eventDistanceM", "experienceBand", "availableTrainingDays",
-    "secondSessionMode", "trainingTimePreference",
+    "secondSessionMode", "trainingTimePreference", "availableTrainingSlots", "firstQualityOnly",
+    "earliestMainDay", "latestMainDay", "thirdMainDay",
   ])
   if (!Reflect.ownKeys(value).every((key) => typeof key === "string" && allowedKeys.has(key))) {
     return undefined
   }
 
+  const choice = Object.getOwnPropertyDescriptor(value, "firstQualityOnly")
+  if (choice && (!choice.enumerable || choice.value !== true)) return undefined
+  const third = Object.getOwnPropertyDescriptor(value, "thirdMainDay")
+  if (third && (!third.enumerable || third.value !== true || choice)) return undefined
+  const earliest = Object.getOwnPropertyDescriptor(value, "earliestMainDay")
+  // The previous hard day can be no later than the first day of this plan.
+  if (earliest && (!earliest.enumerable || (earliest.value !== 2 && earliest.value !== 3 && earliest.value !== 4))) return undefined
+  const latest = Object.getOwnPropertyDescriptor(value, "latestMainDay")
+  if (latest && (!latest.enumerable || !Number.isInteger(latest.value) || latest.value < 1 || latest.value > 10)) return undefined
   const eventGroup = parseEventGroup(value["eventGroup"])
   const rawEventDistanceM = value["eventDistanceM"]
   const eventDistanceM = parseSupportedEventDistance(rawEventDistanceM)
   const experienceBand = parseExperienceBand(value["experienceBand"])
-  const availableTrainingDays = parseTrainingDays(value["availableTrainingDays"])
+  const availability = parseAvailability(value)
   const secondSessionMode = parseSecondSessionMode(value["secondSessionMode"])
   const trainingTimePreference = parseTrainingTimePreference(value["trainingTimePreference"])
   if (
@@ -274,7 +294,7 @@ export function parseProfile(value: unknown): PlanProfile | undefined {
     eventDistanceM === undefined ||
     !eventDistanceMatchesGroup(eventDistanceM, eventGroup) ||
     experienceBand === undefined ||
-    availableTrainingDays === undefined ||
+    availability === undefined ||
     secondSessionMode === undefined ||
     trainingTimePreference === undefined
   ) {
@@ -285,7 +305,11 @@ export function parseProfile(value: unknown): PlanProfile | undefined {
     eventGroup,
     eventDistanceM,
     experienceBand,
-    availableTrainingDays,
+    ...availability,
+    ...(choice ? { firstQualityOnly: true as const } : {}),
+    ...(third ? { thirdMainDay: true as const } : {}),
+    ...(earliest ? { earliestMainDay: earliest.value as number } : {}),
+    ...(latest ? { latestMainDay: latest.value as number } : {}),
     secondSessionMode,
     trainingTimePreference,
   }

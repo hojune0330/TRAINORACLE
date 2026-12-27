@@ -13,8 +13,9 @@ describe("active plan adaptation entry", () => {
     render(<ActivePlan state={{ ...state, progress: [{ sessionDay: 1, sessionSlot: "AM", state: "COMPLETED" }] }}
       onProgress={vi.fn()} onNextFrame={next} onActivateNextFrame={activate} onCheckDetailedExecution={vi.fn()} />)
     const primary = screen.getByRole("button", { name: "다음 계획안 만들기" })
-    expect(primary.closest("details")).toHaveAttribute("open")
-    expect(primary).toBeVisible()
+    expect(screen.getByRole("region", { name: "계획 기간이 끝났어요" })).toContainElement(primary)
+    expect(primary.closest("details")).toBeNull()
+    expect(primary.compareDocumentPosition(screen.getByLabelText("전체 일정과 기록")) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0)
     primary.click()
     expect(next).toHaveBeenCalledTimes(1)
     expect(activate).not.toHaveBeenCalled()

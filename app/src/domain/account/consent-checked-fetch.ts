@@ -4,16 +4,19 @@ import { isStorageTransmissionHeld } from "./storage-transmission-hold"
 import { currentStorageConsentRevision } from "./storage-consent-revision"
 
 // SDK timeout signals may be replaced. This browser-only marker keeps the
-// review attached to one commit/index save without changing the shared SDK client.
+// review attached to one write without changing the shared SDK client.
 export const LOCAL_COLLECTION_SEND_GUARD_HEADER = "x-trainoracle-local-send-guard"
-const collectionSendGuards = new Map<string, () => boolean>()
-export function registerCollectionSendGuard(beforeSend: () => boolean): { nonce: string; release: () => void } {
+type SendPurpose = "stage" | "commit" | "goal-index"
+const collectionSendGuards = new Map<string, { purpose: SendPurpose; beforeSend: () => boolean }>()
+// The goal index writer uses the one-argument form. Collection writes name their action.
+export function registerCollectionSendGuard(beforeSend: () => boolean, purpose: SendPurpose = "goal-index"): { nonce: string; release: () => void } {
   if (collectionSendGuards.size >= 128) throw new Error("LOCAL_SEND_GUARD_LIMIT")
   const nonce = crypto.randomUUID()
   if (collectionSendGuards.has(nonce)) throw new Error("LOCAL_SEND_GUARD_COLLISION")
-  collectionSendGuards.set(nonce, beforeSend)
+  const registration = { purpose, beforeSend }
+  collectionSendGuards.set(nonce, registration)
   return { nonce, release: () => {
-    if (collectionSendGuards.get(nonce) === beforeSend) collectionSendGuards.delete(nonce)
+    if (collectionSendGuards.get(nonce) === registration) collectionSendGuards.delete(nonce)
   } }
 }
 const META_ROUTES = new Set([
@@ -118,12 +121,12 @@ export function createConsentCheckedFetch(serviceUrl: string, transport: typeof 
     new Headers(init?.headers).forEach((value, key) => headers.set(key, value))
     const guarded = headers.has(LOCAL_COLLECTION_SEND_GUARD_HEADER)
     const nonce = headers.get(LOCAL_COLLECTION_SEND_GUARD_HEADER)
-    const beforeSend = nonce ? collectionSendGuards.get(nonce) : undefined
+    const guard = nonce ? collectionSendGuards.get(nonce) : undefined
     const reviewCurrent = () => {
       if (!guarded) return true
       try {
-        return !!nonce && !!beforeSend && collectionSendGuards.get(nonce) === beforeSend
-          && beforeSend() === true && collectionSendGuards.get(nonce) === beforeSend
+        return !!nonce && !!guard && collectionSendGuards.get(nonce) === guard
+          && guard.beforeSend() === true && collectionSendGuards.get(nonce) === guard
       } catch { return false }
     }
     const denied = () => new Response(JSON.stringify({ error: "STORAGE_CONSENT_REQUIRED" }), {
@@ -132,14 +135,14 @@ export function createConsentCheckedFetch(serviceUrl: string, transport: typeof 
     if (guarded) {
       headers.delete(LOCAL_COLLECTION_SEND_GUARD_HEADER)
       init = { ...init, headers }
-      // Internal markers are accepted only for this service's JSON commit or
-      // goal INDEX save. BODY/progress/JOURNAL writes keep their existing path.
-      // Never forward one to auth, rights, a different function or origin.
+      // A live marker is valid only for the registered function and write action.
       let permitted = false
       try {
         const body = typeof init.body === "string" ? JSON.parse(init.body) : null
-        permitted = url.pathname === "/functions/v1/account-plan-collection" && body?.action === "commit"
-          || url.pathname === "/functions/v1/account-journal" && body?.action === "save" && body.document?.kind === "GOAL_PROGRAM_INDEX"
+        permitted = url.pathname === "/functions/v1/account-plan-collection"
+          && (guard?.purpose === "stage" || guard?.purpose === "commit") && body?.action === guard.purpose
+          || url.pathname === "/functions/v1/account-journal" && guard?.purpose === "goal-index"
+            && body?.action === "save" && body.document?.kind === "GOAL_PROGRAM_INDEX"
       } catch { /* fail closed */ }
       const method = (init.method ?? (input instanceof Request ? input.method : "GET")).toUpperCase()
       if (url.origin !== service.origin || method !== "POST" || !permitted || !reviewCurrent()) return denied()

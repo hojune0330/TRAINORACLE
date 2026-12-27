@@ -20,8 +20,8 @@ export function SavedMemo({
     : null
   const purpose = memoPurposeOf(entry)
   const purposeLabel = purpose === MEMO_PURPOSE.privateSelfOnly
-    ? "나만의 메모 · 분석하지 않아요"
-    : "훈련 메모 · 분석용으로 구분됨"
+    ? "나만의 메모예요. 분석하지 않아요."
+    : "분석에 써도 되는 훈련 메모예요."
 
   return (
     <>
@@ -32,7 +32,7 @@ export function SavedMemo({
       {entry.kind === "post-session" && <ExerciseLogSummary log={entry.exerciseLog} />}
       {text !== "" && (
         <div style={{ marginTop: 12, borderTop: "1px dashed var(--paper-edge)", paddingTop: 10 }}>
-          <div style={{ fontFamily: "var(--mono)", fontSize: 9, color: "var(--ink-3)", marginBottom: 5 }}>
+          <div style={{ font: "500 14px/1.4 var(--sans)", color: "var(--ink-2)", marginBottom: 5 }}>
             {purposeLabel}
           </div>
           <div className="hand" style={{ fontSize, lineHeight: 1.45, color: "var(--ink-blue)" }}>

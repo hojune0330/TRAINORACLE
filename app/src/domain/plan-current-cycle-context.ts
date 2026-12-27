@@ -4,7 +4,7 @@ import type { PlanCandidate } from "@impl/plan-generator/types"
 import { planBetaStateV3Schema, type PlanBetaStateV3 } from "./plan-beta-schema"
 import { contextSchema, type PlanAdaptationContext } from "./plan-adaptation-context-schema"
 import type { PlanJournalHistory } from "./plan-journal-evidence"
-import { isVerifiedSameCycleChange } from "./execution-replan-source"
+import { cycleChange, verifiedPredecessor } from "./execution-replan-source"
 
 const fingerprint = (value: unknown) => canonicalJsonFingerprint("trainoracle.execution-replan.v1", value)
 
@@ -42,6 +42,12 @@ export type CurrentCycleContext =
     }
 
 /** Provenance for the current plan, not authority to adapt a historical sibling. */
+export function hasCompleteCycleHistory(state: PlanBetaStateV3, history: PlanJournalHistory): boolean {
+  if (!cycleChange(state)) return true
+  const context = resolveCurrentCycleContext(state, history)
+  return context.kind === "current" && context.origin.kind === "verified"
+}
+
 export function resolveCurrentCycleContext(currentValue: unknown, history: PlanJournalHistory,
   readOriginalContext: (original: PlanBetaStateV3) => unknown = () => null): CurrentCycleContext {
   const parsed = planBetaStateV3Schema.safeParse(currentValue)
@@ -50,7 +56,7 @@ export function resolveCurrentCycleContext(currentValue: unknown, history: PlanJ
   const base = { kind: "current" as const, current, fingerprint: fingerprint(current) }
   const unavailable = (code: "HISTORY_UNAVAILABLE" | "INVALID_OR_MISSING_CHAIN"): CurrentCycleContext =>
     ({ ...base, origin: { kind: "unavailable", code } })
-  if ((current.executionReplan || current.catalogReplacement) && history.kind !== "loaded") return unavailable("HISTORY_UNAVAILABLE")
+  if (cycleChange(current) && history.kind !== "loaded") return unavailable("HISTORY_UNAVAILABLE")
   const retained = new Map<string, PlanBetaStateV3>()
   for (const value of history.kind === "loaded" ? history.plans : []) {
     const original = planBetaStateV3Schema.safeParse(value)
@@ -58,13 +64,12 @@ export function resolveCurrentCycleContext(currentValue: unknown, history: PlanJ
   }
   const visited = new Set<string>([fingerprint(current)])
   let original = current, changeCount = 0
-  while (original.executionReplan || original.catalogReplacement) {
-    const receipt = original.executionReplan ?? original.catalogReplacement!
-    const previous = retained.get(receipt.baseStateFingerprint)
-    if (!previous || visited.has(receipt.baseStateFingerprint) || !isVerifiedSameCycleChange(previous, original)) {
+  while (cycleChange(original)) {
+    const previous = verifiedPredecessor(original, retained)
+    if (!previous || visited.has(fingerprint(previous))) {
       return unavailable("INVALID_OR_MISSING_CHAIN")
     }
-    visited.add(receipt.baseStateFingerprint)
+    visited.add(fingerprint(previous))
     original = previous
     changeCount++
   }

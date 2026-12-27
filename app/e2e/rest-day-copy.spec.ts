@@ -31,7 +31,7 @@ test("offers a rest-day path without requiring another workout entry", async ({ 
 
   // 추가 기록은 완료 상태를 깨지 않고 보조 동작으로만 열 수 있다.
   await page.getByRole("navigation", { name: "주 탭" }).getByRole("button", { name: "기록하기", exact: true }).click()
-  await page.getByRole("button", { name: /컨디션·메모.*수면·몸 상태·기분·메모/u }).click()
+  await page.getByRole("button", { name: /^컨디션 메모$/u }).click()
   await expect(page.getByRole("heading", { name: "무엇을 남길까요?" })).toBeVisible()
   await page.getByRole("button", { name: "수면", exact: true }).click()
   await expect(page.getByRole("heading", { name: "어젯밤 수면" })).toBeVisible()
@@ -41,7 +41,7 @@ test("offers a rest-day path without requiring another workout entry", async ({ 
   await page.getByRole("button", { name: "← 뒤로", exact: true }).click()
   await expect(page.getByRole("heading", { name: "무엇을 남길까요?" })).toBeVisible()
   await page.getByRole("button", { name: "← 뒤로", exact: true }).click()
-  await expect(page.getByRole("button", { name: /컨디션·메모.*수면·몸 상태·기분·메모/u })).toBeVisible()
+  await expect(page.getByRole("button", { name: /^컨디션 메모$/u })).toBeVisible()
   await expect(page.getByRole("heading", { name: "무엇을 기록할까요?", exact: true })).toBeVisible()
   await expect(page.locator(".app-tab-bar")).toHaveCount(0)
   await page.getByRole("button", { name: "← 뒤로", exact: true }).click()

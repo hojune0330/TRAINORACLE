@@ -1,6 +1,8 @@
 import React from "react"
 import { RunProgress } from "../../coach/RunProgress"
-import { ArrowLeft, CalendarDays, ChevronRight, Medal, Pencil } from "lucide-react"
+import { ArrowLeft, CalendarDays, CircleCheck, ChevronRight, Medal, Moon, Pencil, Sun, Sunrise, TriangleAlert } from "lucide-react"
+import { WorkoutSign } from "../../components/WorkoutPicture"
+import { catalogPicture } from "../../domain/workout-shape"
 import {
   EXPERIENCE_BANDS,
   TRAINING_TIME_PREFERENCES,
@@ -17,6 +19,9 @@ import { todayISO } from "../../domain/journal-store"
 import { COMPETITION_DIVISIONS } from "../../domain/plan-beta-schema"
 import type { CompetitionDivision } from "../../domain/plan-beta-schema"
 import type { PlanBetaIntake } from "../../domain/plan-beta-store"
+import { coachMethods, focusExample, type CoachMethod } from "../../domain/coach-method"
+import { MethodMenu } from "./CoachMethodChoice"
+import { ExperienceSign } from "./ExperienceSign"
 import {
   ENERGY_INTENT_LABELS,
   EXPERIENCE_LABELS,
@@ -46,6 +51,10 @@ type PlanIntakeProps = {
   readonly answerActivation?: Pick<React.HTMLAttributes<HTMLElement>, "onClickCapture" | "onKeyDownCapture">
   readonly draft: IntakeDraft
   readonly questionRef?: React.RefObject<HTMLHeadingElement>
+  /** Start of the whole question, including Back. Scrolling here never cuts Back off. */
+  readonly startRef?: React.RefObject<HTMLElement>
+  /** Secondary route shown beside Back, so it stays reachable on every question. */
+  readonly navAction?: React.ReactNode
   readonly canGoBack?: boolean
   /** true면 "다듬기"에서 열린 단일 질문 — 달력 미리보기를 숨기고 뒤로 가기 문구를 바꾼다. */
   readonly refining?: boolean
@@ -56,6 +65,7 @@ type PlanIntakeProps = {
   readonly onDivision: (division: CompetitionDivision) => void
   readonly onExperience: (band: ExperienceBand) => void
   readonly onFocus: (focus: PlannedEnergyIntent) => void
+  readonly onMethod?: ((method?: CoachMethod) => void) | undefined
   readonly onTemplate: (template: PlanBetaIntake["selectedDetailedTemplateRef"]) => void
   readonly onDays: (days: PlanBetaIntake["availableDayCount"]) => void
   readonly onFrameLength: (length: PlanBetaIntake["requestedFrameLength"]) => void
@@ -79,6 +89,8 @@ export function PlanIntake({
   answerActivation,
   draft,
   questionRef,
+  startRef,
+  navAction,
   canGoBack = true,
   refining = false,
   deferGeneration = false,
@@ -87,6 +99,7 @@ export function PlanIntake({
   onDivision,
   onExperience,
   onFocus,
+  onMethod,
   onTemplate,
   onDays,
   onFrameLength,
@@ -144,24 +157,28 @@ export function PlanIntake({
   const detailedTemplates = step === "template" ? resolveDetailedPlanTemplateOptions(draft) : []
   return (
     <section
+      ref={startRef}
       className="plan-intake active-stage-content"
       data-flow-direction={motion}
       data-refining={refining ? "true" : undefined}
       aria-labelledby="plan-intake-title"
     >
-      {canGoBack && <button className="plan-back" type="button" onClick={onBack}>
-        <ArrowLeft aria-hidden="true" size={17} />
-        {refining ? "계획으로" : "이전"}
-      </button>}
+      {(canGoBack || navAction) && <div className="plan-intake__question-nav">
+        {canGoBack && <button className="plan-back" type="button" onClick={onBack}>
+          <ArrowLeft aria-hidden="true" size={17} />
+          {refining ? "계획으로" : "이전"}
+        </button>}
+        {navAction}
+      </div>}
       <div className="plan-heading-row">
-        <h1 ref={questionRef} tabIndex={-1} className="active-content-scroll-target" id="plan-intake-title">{meta.title}</h1>
-        {meta.helpTerm !== null && <TermHelp term={meta.helpTerm} />}
+        <h1 ref={questionRef} tabIndex={-1} id="plan-intake-title">{meta.title}</h1>
+        {/* The note below the body question carries the same help, so it is not offered twice. */}
+        {meta.helpTerm !== null && !(step === "safety" && !refining) && <TermHelp term={meta.helpTerm} />}
       </div>
       {showQuickProgress && <div className="plan-intake__quick-progress" aria-live="polite" aria-atomic="true">
         <RunProgress course="intake" current={quickQuestionNumber} />
       </div>}
       {meta.copy && <p className="plan-copy">{meta.copy}</p>}
-      {step === "experience" && <p className="plan-copy">요즘 무리 없이 하는 훈련을 기준으로 골라 주세요.</p>}
       {step === "preview" && (
         <>
           <dl className="plan-shape-preview" aria-label="미리보기 기준">
@@ -225,21 +242,27 @@ export function PlanIntake({
             <Choice
               key={value}
               title={EXPERIENCE_LABELS[value].title}
-              detail={EXPERIENCE_LABELS[value].detail}
+              detail=""
+              sign={<ExperienceSign band={value} />}
               selected={draft.experienceBand === value}
               onClick={() => onExperience(value)}
             />
           ))
         )}
+        {step === "focus" && onMethod && <MethodMenu profile={draft} onChoose={method => {
+          onMethod(method)
+          onFocus(coachMethods[method].focus)
+        }} />}
         {step === "focus" && (
           FOCUS_ORDER.map((value) => (
             <Choice
               key={value}
               title={ENERGY_INTENT_LABELS[value].title}
               detail={ENERGY_INTENT_LABELS[value].detail}
+              sign={<FocusSign focus={value} draft={draft} />}
               selected={draft.trainingFocus === value}
               recommended={value === RECOMMENDED_ANSWERS.trainingFocus}
-              onClick={() => onFocus(value)}
+              onClick={() => { onMethod?.(); onFocus(value) }}
             />
           ))
         )}
@@ -312,6 +335,7 @@ export function PlanIntake({
               key={preference}
               title={trainingTimeLabel(preference).title}
               detail={trainingTimeLabel(preference).detail}
+              sign={TIME_SIGNS[preference]}
               selected={draft.trainingTimePreference === preference}
               recommended={preference === RECOMMENDED_ANSWERS.trainingTimePreference}
               onClick={() => onTrainingTime(preference)}
@@ -323,6 +347,7 @@ export function PlanIntake({
             <Choice
               title="하루 한 번 운동"
               detail="하루에 운동 하나"
+              sign={<Sun size={22} />}
               selected={draft.secondSessionMode === "SINGLE_SESSION_ONLY"}
               recommended
               onClick={() => onSecondSession("SINGLE_SESSION_ONLY")}
@@ -330,6 +355,7 @@ export function PlanIntake({
             <Choice
               title="하루 두 번 운동할게요"
               detail="오전·오후 두 칸. 힘든 훈련은 하나만"
+              sign={<><Sun size={20} /><Moon size={20} /></>}
               selected={draft.secondSessionMode === "RECOVERY_PM_ALLOWED"}
               onClick={() => onSecondSession("RECOVERY_PM_ALLOWED")}
             />
@@ -348,13 +374,15 @@ export function PlanIntake({
           <>
             <Choice
               title="통증은 없고 몸 상태는 평소와 같아요"
-              detail="바로 계획을 만들어요"
+              detail=""
+              sign={<CircleCheck size={24} />}
               selected={false}
               onClick={() => onSafety("NO_KNOWN_RISK")}
             />
             <Choice
               title="통증·부상·몸 이상이 있거나 잘 모르겠어요"
-              detail="확인 체크 후 계획안을 볼 수 있어요"
+              detail=""
+              sign={<TriangleAlert size={24} data-warn />}
               selected={false}
               onClick={() => onSafety("REVIEW_REQUIRED")}
             />
@@ -362,14 +390,15 @@ export function PlanIntake({
         )}
         </div>
       )}
-      {step === "days" && <p className="plan-choice-note">매일을 골라도 모두 강한 훈련은 아니에요.</p>}
       {step === "safety" && !refining && (
         <p className="plan-choice-note plan-choice-note--muted">
-          이 질문은 진단이나 의료 허가가 아니에요.
+          의료 판단이 아니에요.
           <TermHelp term="review" />
         </p>
       )}
       {showQuickAnswers && answeredSteps.length > 0 && (
+        <details className="plan-entry-options plan-intake__answers">
+        <summary>고른 답</summary>
         <div className="plan-intake__summary" role="group" aria-label="앞서 선택한 답 수정">
           {answeredSteps.map(({ step: answeredStep, label }) => {
             const question = STEP_META[answeredStep].eyebrow
@@ -386,6 +415,7 @@ export function PlanIntake({
             ) : <span key={answeredStep} className="plan-intake__summary-answer">{question} · {label}</span>
           })}
         </div>
+        </details>
       )}
       {!refining && (step === "goal" || step === "preview") && <IntakeCalendarPeek draft={draft}
         frameLengthDays={draft.requestedFrameLength === 9.5 ? 10 : draft.requestedFrameLength ?? 9} />}
@@ -410,6 +440,17 @@ export function PlanIntake({
       )}
     </section>
   )
+}
+
+const TIME_SIGNS = { MORNING: <Sunrise size={22} />, EVENING: <Moon size={22} />, VARIES: <><Sunrise size={20} /><Moon size={20} /></> } as const satisfies Record<TrainingTimePreference, React.ReactNode>
+
+/** What a kind of training looks like, from one reviewed workout. Not the dose of this plan. */
+function FocusSign({ focus, draft: { eventDistanceM, experienceBand } }: { readonly focus: PlannedEnergyIntent; readonly draft: IntakeDraft }) {
+  const shape = React.useMemo(() => {
+    const workout = focusExample(focus, { ...(eventDistanceM !== undefined && { eventDistanceM }), ...(experienceBand !== undefined && { experienceBand }) })
+    return workout && catalogPicture(workout)?.shape
+  }, [focus, eventDistanceM, experienceBand])
+  return shape ? <WorkoutSign shape={shape} /> : null
 }
 
 /** 훈련 종류: "골고루(MIX)"를 맨 앞에. 회복만은 맨 뒤. 값은 그대로. */

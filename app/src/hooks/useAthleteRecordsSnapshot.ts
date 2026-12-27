@@ -1,4 +1,5 @@
 import { useEffect, useReducer } from "react"
+import { watchJournalEvents } from "../domain/journal-change-events"
 import { loadAthleteRecords, type AthleteRecord } from "../domain/athlete-records"
 import { activeLocalAccount, onLocalJournalScopeChange } from "../domain/account/local-journal-ownership"
 import { ACCOUNT_ATHLETE_RECORD_EVENT, accountAthleteRecordsEnabled, readAccountAthleteRecordsState } from "../domain/account/account-athlete-record-service"
@@ -24,10 +25,10 @@ export function useAthleteRecordsSnapshot() {
   const [, refresh] = useReducer((value: number) => value + 1, 0)
   useEffect(() => {
     const events = [ACCOUNT_ATHLETE_RECORD_EVENT, "storage", "focus"]
-    events.forEach(event => window.addEventListener(event, refresh))
+    const offEvents = watchJournalEvents(events, refresh)
     const stop = onLocalJournalScopeChange(refresh)
     refresh()
-    return () => { stop(); events.forEach(event => window.removeEventListener(event, refresh)) }
+    return () => { stop(); offEvents() }
   }, [])
   return readAthleteRecordsSnapshot()
 }

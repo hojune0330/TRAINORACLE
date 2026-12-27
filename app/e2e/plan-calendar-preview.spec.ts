@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test"
 import type { Page } from "@playwright/test"
-import { completeDetailedPlan } from "./plan-flow"
+import { completeDetailedPlan, openPlanChanges } from "./plan-flow"
 import { openActiveDayReader, openActivePlanCards } from "./active-plan-flow"
 
 test.use({ serviceWorkers: "block" })
@@ -26,6 +26,7 @@ test("shows a dated AM and PM plan before selection and after reload", async ({ 
   // When
   // The selected plan owns the calendar/day reader; comparison cards also
   // expose their own day lists, without the full prescription-reader controls.
+  await openPlanChanges(page)
   const selectedSchedule = page.getByRole("region", { name: "이번 일정", exact: true })
   const overview = selectedSchedule.getByLabel("9일 훈련 일정", { exact: true })
   await overview.getByRole("radio", { name: "하루씩", exact: true }).click()
@@ -51,6 +52,7 @@ test("shows a dated AM and PM plan before selection and after reload", async ({ 
   await candidateDay.getByRole("button", { name: "8월 25일 화요일 전체 처방 보기", exact: true }).click()
   const candidateReader = page.getByRole("dialog", { name: /^2026년 8월 25일/u })
   await candidateReader.getByRole("navigation", { name: "오전·오후 바로가기" }).getByRole("button", { name: /오후/u }).click()
+  await candidateReader.locator("summary:visible", { hasText: /^메모로 보기$/u }).click()
   await expect(candidateReader.getByRole("button", { name: "회복 운동 REC 훈련 설명 보기", exact: true })).toBeVisible()
   await candidateReader.getByRole("button", { name: /^(?:달력|하루씩)으로 돌아가기$/u, exact: true }).click()
   await page.getByRole("button", { name: /선택하기|이 일정으로 시작/u }).first().click()
@@ -78,10 +80,11 @@ test("shows a dated AM and PM plan before selection and after reload", async ({ 
   await activeDay.getByRole("navigation", { name: "오전·오후 바로가기" }).getByRole("button", { name: /오후/u }).click()
   await expect(activeDay.locator('[data-session-slot="PM"]')).toBeVisible()
   await expect(activeDay.locator('[data-session-slot="AM"]')).not.toBeVisible()
+  await activeDay.locator("summary:visible", { hasText: /^메모로 보기$/u }).click()
   await expect(activeDay.getByRole("button", { name: "회복 운동 REC 훈련 설명 보기", exact: true })).toBeVisible()
   await activeDay.locator('[data-session-slot="PM"]').getByRole("button", { name: "이 훈련을 하는 이유", exact: true }).click()
   const reader = page.locator(".session-explanation[open]")
-  await expect(reader.getByText("9일차 · 오후", { exact: true })).toBeVisible()
+  await expect(reader.getByText(/^9일차, .*오후$/u)).toBeVisible()
   await reader.getByRole("tab", { name: "이유·근거" }).click()
   await expect(reader.getByRole("heading", { name: "회복", exact: true })).toBeVisible()
   await expect(reader.getByRole("region", { name: "훈련 설명" })).toContainText("구간 사이 별도 회복 없음")

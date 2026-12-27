@@ -33,6 +33,7 @@ export function snapshotPlanMainDraft(
       eventDistanceM: intake.eventDistanceM,
       experienceBand: intake.experienceBand,
       trainingFocus: intake.trainingFocus,
+      ...(intake.personalSchedule ? { personalSchedule: intake.personalSchedule, secondSessionMode: intake.secondSessionMode } : {}),
       candidates: [...generated.candidates].sort((a, b) => a.kind.localeCompare(b.kind)).map(candidate => ({
         kind: candidate.kind,
         frame: candidate.frame,

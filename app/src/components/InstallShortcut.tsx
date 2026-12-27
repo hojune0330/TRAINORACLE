@@ -2,12 +2,16 @@ import React, { type ReactNode } from "react"
 import { createPortal } from "react-dom"
 import {
   BadgeCheck,
+  ChevronRight,
   Download,
   MonitorDown,
+  RotateCcw,
   Share2,
   Smartphone,
   X,
 } from "lucide-react"
+import { CategoryIcon } from "./CategoryCard"
+import "../styles/menu-action.css"
 import "./InstallShortcut.css"
 
 // Browser capability and manual-path references:
@@ -463,7 +467,7 @@ export function InstallShortcutMenuEntry() {
     return (
       <button
         key="install-shortcut-restore"
-        className="install-shortcut-restore"
+        className="menu-action install-shortcut-restore"
         type="button"
         data-testid="install-shortcut-restore"
         aria-label="바로가기 안내 다시 보기"
@@ -473,7 +477,8 @@ export function InstallShortcutMenuEntry() {
           fallback?.focus({ preventScroll: true })
         }}
       >
-        바로가기 안내 다시 보기
+        <CategoryIcon category="home" icon={RotateCcw} compact />
+        <span className="menu-action__copy"><strong>바로가기 안내 다시 보기</strong></span>
       </button>
     )
   }
@@ -483,7 +488,7 @@ export function InstallShortcutMenuEntry() {
   return (
     <button
       key="install-shortcut-menu"
-      className="more-screen__row install-shortcut-menu"
+      className="menu-action install-shortcut-menu"
       type="button"
       data-testid="install-shortcut-menu"
       aria-label={label}
@@ -492,11 +497,9 @@ export function InstallShortcutMenuEntry() {
         () => document.querySelector<HTMLElement>(".more-screen .utility-header button"),
       )}
     >
-      <Icon aria-hidden="true" size={19} />
-      <span>
-        <strong>{label}</strong>
-        <small>브라우저에 맞는 추가 방법을 확인해요</small>
-      </span>
+      <CategoryIcon category="home" icon={Icon} compact />
+      <span className="menu-action__copy"><strong>{label}</strong></span>
+      <ChevronRight className="menu-action__arrow" size={18} aria-hidden="true" />
     </button>
   )
 }

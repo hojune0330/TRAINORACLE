@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test"
+import { chosenTile } from "./workout-tiles"
 import { completeQuickPlan, refinePlan } from "./plan-flow"
 
 for (const [width, zoom, reduced] of [[320, 1, false], [375, 2, true], [1280, 1, true]] as const) {
@@ -28,8 +29,8 @@ for (const [width, zoom, reduced] of [[320, 1, false], [375, 2, true], [1280, 1,
     await shortcut.click()
     const picker = page.locator(".catalog-workout-picker")
     await expect(picker).toHaveAttribute("open", "")
-    const address = await picker.getByRole("combobox", { name: "바꿀 일정" }).inputValue()
-    const id = await picker.getByRole("combobox", { name: "훈련 구성" }).inputValue()
+    const address = (await chosenTile(picker, "바꿀 날").getAttribute("data-value"))!
+    const id = await chosenTile(picker, "훈련").getAttribute("data-value")
     const check = picker.getByRole("checkbox", { name: "가속하고 속도를 줄일 충분한 공간이 있어요" })
     await expect(check).not.toBeChecked()
     await expect(picker.getByRole("spinbutton")).toHaveCount(0)

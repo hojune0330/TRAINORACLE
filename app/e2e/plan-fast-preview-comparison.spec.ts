@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test"
 import type { Page } from "@playwright/test"
-import { completeQuickPlan, openPlanOptions, openPlanRefinement, refinePlan } from "./plan-flow"
+import { completeQuickPlan, openPlanOptions, openPlanRefinement, refinePlan, openPlanChanges } from "./plan-flow"
 
 test.use({ serviceWorkers: "block" })
 
@@ -21,6 +21,7 @@ test("creates unsaved candidates after four explicit answers and exposes optiona
   await expect(page.getByRole("button", { name: "이 일정으로 시작" })).toHaveCount(1)
   await expect(page.getByRole("button", { name: /계획 [AB]로 시작/u })).toHaveCount(0)
   await expect(page.locator(".plan-candidate")).toHaveCount(2)
+  await openPlanChanges(page)
   await expect(page.getByRole("group", { name: "계획 확인·변경" })
     .getByRole("button", { name: "훈련 조절", exact: true })).toHaveAttribute("aria-expanded", "false")
   await expect.poll(() => page.evaluate(

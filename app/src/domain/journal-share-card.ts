@@ -19,7 +19,12 @@ export type JournalShareStyle = {
 }
 export const DEFAULT_JOURNAL_SHARE_STYLE: JournalShareStyle = { paper: "white", format: "portrait", showDate: false, stamp: { animal: "otter", pose: "run" } }
 
-const numeric = (value: string): string | null => /^\d{1,5}(?:\.\d{1,3})?$/u.test(value.trim()) ? value.trim() : null
+/** A watch can hand over 5.904421 km; the card shows two decimals of it. */
+const numeric = (value: string): string | null => {
+  const clean = value.trim()
+  if (!/^\d{1,5}(?:\.\d+)?$/u.test(clean)) return null
+  return /\.\d{4,}$/u.test(clean) ? String(Math.round(Number(clean) * 100) / 100) : clean
+}
 
 /** Explicit projection, never a screenshot of the journal or a spread of its private fields. */
 export function journalShareCard(entry: JournalEntry): JournalShareCard | null {
@@ -68,17 +73,25 @@ export async function renderJournalSharePng(card: JournalShareCard, style: Journ
     const lines = wrapMemoText(value, width, line => ctx.measureText(line).width)
     for (const line of lines) { ctx.fillText(line, margin, y); y += size * 1.4 }
   }
-  text(card.example ? "예시 · 가상 기록" : "MY JOURNAL", 30, 700, "--brand")
-  if (style.showDate) { y += 16; text(card.date, 30, 500, "--ink-2") }
-  y += 32; text(card.title, 54, 700); y += 36
+  // The numbers are the picture: as large as the paper takes, always on one line.
+  const portrait = style.format === "portrait"
+  const number = (value: string, size: number) => {
+    ctx.font = `800 ${size}px ${font}`
+    text(value, Math.floor(size * Math.min(1, width / ctx.measureText(value).width)), 800)
+  }
+  if (card.example) text("예시 · 가상 기록", 30, 700, "--brand")
+  text(card.title, 40, 700, card.example ? "--ink" : "--brand")
+  if (style.showDate) { y += 8; text(card.date, 32, 500, "--ink-2") }
+  y += portrait ? 48 : 24
   card.metrics.forEach((metric, index) => {
-    text(metric.label, 30, 500, "--ink-2")
-    text(metric.value, index === 0 ? 100 : 64, 800)
-    y += 24
+    text(metric.label, 32, 500, "--ink-2")
+    number(metric.value, index === 0 ? portrait ? 200 : 140 : portrait ? 92 : 64)
+    y += portrait ? 24 : 16
   })
   const footerY = canvas.height - 170
   if (y > footerY - 24) throw new Error("SHARE_CONTENT_TOO_LONG")
-  if (image) ctx.drawImage(image, canvas.width - margin - 190, canvas.height - margin - 190, 190, 190)
+  const stamp = portrait ? 340 : 240
+  if (image) ctx.drawImage(image, canvas.width - margin - stamp, canvas.height - margin - stamp, stamp, stamp)
   y = footerY; text(card.source, 26, 500, "--ink-2")
   y += 24; text("TRAINORACLE", 30, 700)
   return new Promise((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error("SHARE_IMAGE_FAILED")), "image/png"))

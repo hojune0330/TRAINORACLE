@@ -1,4 +1,4 @@
-import { ALL_WORKOUT_CATALOG, calculatedWorkoutSequence } from "@impl/prescription/all-workout-calculator"
+import { BINDABLE_WORKOUT_CATALOG, calculatedWorkoutSequence } from "@impl/prescription/all-workout-calculator"
 import { resolveCatalogBinding } from "@impl/prescription/catalog-session-binding"
 import { formatPaceSeconds, roundedPaceSeconds } from "@impl/prescription/record-pace"
 import { matchesPacePrescriptionSequence } from "@impl/prescription/pace-sequence"
@@ -36,10 +36,28 @@ export type WorkoutMemo = {
   readonly lines: readonly WorkoutMemoLine[]
   readonly basis: string | null
   readonly basisSummary: string | null
+  readonly briefPaceBasis?: string
   readonly totalDuration: string | null
   readonly warnings: readonly string[]
   readonly wording: WorkoutNotationStyle
   readonly explanation: WorkoutMemoExplanation
+}
+
+export const ROUTINE_WORKOUT_REMINDER = "통증·어지럼·자세 무너짐이 생기면 시간을 채우지 말고 중단하세요."
+
+const paceStops = [
+  ["STOP_NEW_OR_WORSENING_PAIN", "새 통증이나 심해지는 통증이 생기면 중단"],
+  ["STOP_DIZZINESS_OR_FAINTNESS", "어지럽거나 쓰러질 것 같으면 중단"],
+  ["STOP_CHEST_PAIN_OR_UNUSUAL_BREATHING", "가슴 통증이나 평소와 다른 호흡 곤란이 생기면 중단"],
+  ["STOP_LOSS_OF_CONTROLLED_FORM", "자세를 유지하기 어려우면 중단"],
+] as const
+
+// Compact only the complete standard list. Partial or additional warnings keep their exact wording.
+export function readerWarnings(warnings: readonly string[]) {
+  const visible = warnings.filter(item => item !== ROUTINE_WORKOUT_REMINDER)
+  return visible.length === paceStops.length && paceStops.every(([, line]) => visible.includes(line))
+    ? ["통증, 어지럼, 호흡 곤란이 있거나 자세가 무너지면 멈추세요."]
+    : visible
 }
 
 function memoDate(value: string | undefined): string | null {
@@ -96,10 +114,7 @@ function projectMemo(session: WorkoutMemoSession, context: WorkoutMemoContext, w
     lines.push({ label: "준비", text: warmupSteps.join("\n"), steps: warmupSteps })
     lines.push({ label: "정리", text: `${notationTime(cooldown.easyDurationMinutes * 60, wording)} · ${notationEffort(`RPE ${range(cooldown.rpeMin, cooldown.rpeMax)}`, wording)}` })
     basis = sessionPrescriptionBasis(session)
-    if (p.stopCodes.includes("STOP_NEW_OR_WORSENING_PAIN")) warnings.push("새 통증이나 심해지는 통증이 생기면 중단")
-    if (p.stopCodes.includes("STOP_DIZZINESS_OR_FAINTNESS")) warnings.push("어지럽거나 쓰러질 것 같으면 중단")
-    if (p.stopCodes.includes("STOP_CHEST_PAIN_OR_UNUSUAL_BREATHING")) warnings.push("가슴 통증이나 평소와 다른 호흡 곤란이 생기면 중단")
-    if (p.stopCodes.includes("STOP_LOSS_OF_CONTROLLED_FORM")) warnings.push("자세를 유지하기 어려우면 중단")
+    for (const [code, line] of paceStops) if (p.stopCodes.includes(code)) warnings.push(line)
   } else {
     const catalog = p.kind === "RPE_TIME_RANGE" && p.catalogWorkout ? resolveCatalogBinding(p.catalogWorkout) : null
     const sequence = p.kind === "ADJUSTED_METHOD_V3" ? p.projection.sequence
@@ -151,7 +166,7 @@ function projectMemo(session: WorkoutMemoSession, context: WorkoutMemoContext, w
       if (p.catalogWorkout) warnings.push("세부 구성을 불러오지 못했어요. 저장된 전체 시간과 힘든 정도만 보여요.")
       else if (session.role === "QUALITY") warnings.push("상세 구성 미정 · 전체 시간을 본운동 시간으로 사용하지 마세요.")
     } else return null
-    warnings.push("통증·어지럼·자세 무너짐이 생기면 시간을 채우지 말고 중단하세요.")
+    warnings.push(ROUTINE_WORKOUT_REMINDER)
   }
   return { date, dateLabel: date ? `${date.replaceAll("-", ".")} (${new Intl.DateTimeFormat("ko-KR", { weekday: "short", timeZone: "UTC" }).format(new Date(`${date}T12:00:00Z`))})` : `${session.day}일차 · 날짜 미지정`,
     slotLabel: session.slot === "AM" ? "오전" : "오후",
@@ -160,6 +175,7 @@ function projectMemo(session: WorkoutMemoSession, context: WorkoutMemoContext, w
       ? "저장된 훈련" : sessionWorkoutName(session, wording === "COACH"), lines, basis,
     basisSummary: p.kind === "ADJUSTED_METHOD" || p.kind === "ADJUSTED_METHOD_V3"
       ? basis === "구간에 적힌 힘든 정도" ? null : basis : sessionPrimaryBasis(session),
+    ...(p.kind === "PACE_TARGET" && { briefPaceBasis: sessionPrescriptionBasis(session, "brief") ?? undefined }),
     totalDuration, warnings, wording,
     explanation: memoExplanation(session, context) }
 }
@@ -187,7 +203,7 @@ function memoExplanation(session: WorkoutMemoSession, context: WorkoutMemoContex
   const template = p.kind === "PACE_TARGET" ? templateExplanation(p) : null
   const binding = p.kind === "RPE_TIME_RANGE" ? p.catalogWorkout : undefined
   const catalog = binding && resolveCatalogBinding(binding)
-    ? ALL_WORKOUT_CATALOG.find(row => row.id === binding.catalogId && row.fingerprint === binding.catalogFingerprint) : undefined
+    ? BINDABLE_WORKOUT_CATALOG.find(row => row.id === binding.catalogId && row.fingerprint === binding.catalogFingerprint) : undefined
   const content = catalog?.explanation
   if (binding && !catalog) return unavailable
   return {

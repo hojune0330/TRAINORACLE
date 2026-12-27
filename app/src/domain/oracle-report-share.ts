@@ -47,7 +47,8 @@ export function projectOracleShare(report: OracleReport, template: OracleShareTe
   }
   const headline = safeOracleReportHeadline(report.insights.hero)
   if (headline === null || (report.distance.totalKm === null && report.workoutDayCount === 0 && report.raceChange === null)) return null
-  return { ...common, headline,
+  const showsDistance = months.some(month => month.km !== null)
+  return { ...common, headline: report.insights.hero.ruleId === "MONTH_PURPOSE_CHANGE" && showsDistance ? `${months.length}개월 동안 달린 거리` : headline,
     metrics: [...(validNumber(report.distance.totalKm) ? [{ label: "누적 거리", text: shareKm(report.distance.totalKm) }] : []),
       ...(report.workoutDayCount > 0 ? [{ label: "운동을 기록한 날", text: `${report.workoutDayCount}일` }] : []),
       ...(report.raceChange && Number.isFinite(report.raceChange.deltaSeconds) ? [{ label: "같은 종목 경기 기록 변화", text: `${report.raceChange.deltaSeconds > 0 ? "+" : ""}${report.raceChange.deltaSeconds}초` }] : [])], months }

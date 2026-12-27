@@ -1,4 +1,5 @@
 import { z } from "zod"
+import { displayedSplits, orderedTimes, splitDelta } from "./split-timing"
 import { canonicalJsonFingerprint } from "@impl/plan-generator/candidate-identity"
 import type { PaceTargetPlanPrescription } from "@impl/plan-generator/session-types"
 import type { LinkablePlanSession, PlannedSessionLink } from "./planned-session-link"
@@ -33,16 +34,59 @@ export function plannedRepeatRecovery(p: PaceTargetPlanPrescription, set: number
   return null
 }
 
-export type RepetitionComparison = {
-  readonly kind: "compared" | "unavailable"
+export type SplitAverages = {
+  readonly distanceM: number
+  readonly targetSeconds: number
+  readonly half: number
+  readonly first: number
+  readonly last: number
+  readonly middleSeconds?: number
+  readonly repSeconds?: readonly number[]
+}
+
+// Use equal groups in prescription order. For an odd count the middle rep belongs to neither group.
+export function splitAverages(times: readonly number[]) {
+  if (times.length < 4) throw new RangeError("Each group needs at least two repetitions")
+  const half = Math.floor(times.length / 2)
+  const mean = (values: number[]) => values.reduce((sum, time) => sum + time, 0) / values.length
+  return { half, first: mean(times.slice(0, half)), last: mean(times.slice(-half)),
+    repSeconds: [...times],
+    ...(times.length % 2 ? { middleSeconds: times[half]! } : {}) }
+}
+
+export type MissingDoseField = "workDistance" | "workTime" | "recoveryDistance" | "recoveryTime" | "jogTime" | "recoveryMode"
+type RecordedMode = NonNullable<PlannedRepetitionEvidence["results"][number]["recoveryMode"]>
+export type RecoveryChange = {
+  readonly position: string
+  readonly planned: number
+  readonly actual: number
+  readonly plannedMode?: RecordedMode
+  readonly actualMode?: RecordedMode
+  readonly terminal?: true
+}
+export type RepetitionComparison = (
+  | { readonly kind: "compared"; readonly recoveryChanges?: readonly RecoveryChange[] }
+  | { readonly kind: "unavailable"; readonly recoveryChanges?: never }
+) & {
+  readonly missingDoseFields?: readonly MissingDoseField[]
+  readonly missingAt?: Partial<Record<MissingDoseField, string>>
+  readonly changedRecovery?: { readonly planned: number; readonly actual: number; readonly terminal?: true }
+  readonly changedRecoveryMode?: {
+    readonly planned: RecordedMode
+    readonly actual: RecordedMode
+    readonly plannedSeconds: number
+    readonly actualSeconds: number
+  }
+  readonly splits?: SplitAverages
   readonly facts: readonly string[]
   readonly unknowns: readonly string[]
   readonly interpretation: string
   readonly completeDistanceCount: number
   readonly timedCount: number
   readonly changed: boolean
+  readonly incompleteDose?: boolean
 }
-const n = (value: number) => Number(value.toFixed(2)).toString()
+const n = (value: number) => Number(value.toFixed(2))
 
 /** Compare explicitly aligned numbers only. No free text, capability score or causal diagnosis. */
 export function comparePlannedRepetitions(value: unknown, link: PlannedSessionLink, session: LinkablePlanSession): RepetitionComparison {
@@ -74,13 +118,18 @@ export function comparePlannedRepetitions(value: unknown, link: PlannedSessionLi
   }
   if (timed.length < total) unknowns.push("모든 반복의 거리와 시간이 갖춰지지 않아 전체 훈련의 페이스 유지 여부는 판단하지 않아요.")
   let pacingObservation: string | null = null
-  if (timed.length === total && total >= 4) {
-    const half = Math.floor(total / 2)
-    const mean = (values: typeof timed) => values.reduce((sum, row) => sum + row.seconds!, 0) / values.length
-    const first = mean(timed.slice(0, half)), last = mean(timed.slice(-half))
-    facts.push(`앞 ${half}회 평균 ${n(first)}초 · 뒤 ${half}회 평균 ${n(last)}초. 뒤 구간은 ${n(Math.abs(last - first))}초 ${last > first ? "길어졌어요" : last < first ? "짧아졌어요" : "차이예요"}.`)
-    if (first < p.targetRepSeconds && last > first) {
-      pacingObservation = "앞 구간은 목표보다 빨랐고, 뒤 구간은 앞보다 오래 걸렸어요. 다음에는 첫 반복부터 목표 속도를 맞춰 비교해요."
+  const splits = timed.length === total && total >= 4
+    ? { distanceM: p.repetitionDistanceM, targetSeconds: p.targetRepSeconds, ...splitAverages(timed.map(row => row.seconds!)) }
+    : null
+  if (splits) {
+    const { half, first, last, targetSeconds } = displayedSplits(splits)
+    const difference = first === last ? "앞뒤 평균이 같았어요."
+      : `뒤 구간은 ${Math.abs(splitDelta(last, first))}초 ${last > first ? "길어졌어요" : "짧아졌어요"}.`
+    facts.push(`앞 ${half}회 평균 ${first}초, 뒤 ${half}회 평균 ${last}초. ${difference}`)
+    if (first < targetSeconds && last > first) {
+      const opening = orderedTimes(splits)?.[0]
+      pacingObservation = "앞 구간은 목표보다 빨랐고, 뒤 구간은 앞보다 오래 걸렸어요." +
+        (opening !== undefined && opening < targetSeconds ? " 다음에는 첫 반복부터 목표 속도를 맞춰 비교해요." : "")
     } else if (last > first) {
       pacingObservation = "뒤 구간이 앞보다 오래 걸렸어요. 회복 조건과 당일 피로·날씨·코스를 함께 확인해야, 반복 속도를 유지하기 어려웠던 이유를 좁힐 수 있어요."
     } else {
@@ -88,14 +137,65 @@ export function comparePlannedRepetitions(value: unknown, link: PlannedSessionLi
     }
   }
   let comparedRest = 0, changedRest = 0
+  const missing = new Set<MissingDoseField>()
+  if (fullDistance.length + differentDistances.length < total) missing.add("workDistance")
+  const missingAt: Partial<Record<MissingDoseField, string>> = {}
+  const byIndex = new Map(rows.map(row => [(row.set - 1) * p.repetitionsPerSet + row.repetition - 1, row]))
+  // Follow the editor's planned order, including repetitions with no saved row.
+  for (let index = 0; index < total; index++) {
+    const set = Math.floor(index / p.repetitionsPerSet) + 1
+    const repetition = index % p.repetitionsPerSet + 1
+    const row = byIndex.get(index)
+    const position = `${p.setCount > 1 ? `${set}세트 ` : ""}${repetition}번째`
+    if (row?.distanceM === undefined) missingAt.workDistance ??= position
+    if (!plannedRepeatRecovery(p, set, repetition)) continue
+    if (row?.recoverySeconds === undefined) {
+      const field = row?.recoveryMode === "JOG" ? "jogTime" : "recoveryTime"
+      if (row) missing.add(field)
+      missingAt[field] ??= `${position} 뒤`
+    }
+    if (row?.recoveryMode === undefined && row?.recoverySeconds !== 0) {
+      if (row) missing.add("recoveryMode")
+      missingAt.recoveryMode ??= `${position} 뒤`
+    }
+  }
+  // Keep the existing field priority: gaps in saved rows before entirely absent rests.
+  if (missingAt.recoveryTime) missing.add("recoveryTime")
+  if (missingAt.recoveryMode) missing.add("recoveryMode")
+  let changedRecovery: RepetitionComparison["changedRecovery"]
+  let changedRecoveryMode: RepetitionComparison["changedRecoveryMode"]
+  const recoveryChanges: RecoveryChange[] = []
   for (const row of rows) {
     const rest = plannedRepeatRecovery(p, row.set, row.repetition)
-    const nextSet = row.repetition === p.repetitionsPerSet ? row.set + 1 : row.set
-    const nextRep = row.repetition === p.repetitionsPerSet ? 1 : row.repetition + 1
-    const next = rows.find(item => item.set === nextSet && item.repetition === nextRep)
+    const next = byIndex.get((row.set - 1) * p.repetitionsPerSet + row.repetition)
     if (row.recoverySeconds === undefined && row.recoveryMode === undefined) continue
     if (!rest || !next || next.distanceM === undefined) {
       unknowns.push(`${row.set}세트 ${row.repetition}회 뒤 회복은 다음 반복의 거리 기록이 없어 비교하지 않았어요.`)
+      continue
+    }
+    if ((row.recoverySeconds !== undefined && row.recoverySeconds !== rest.seconds)
+        || (row.recoveryMode !== undefined && row.recoveryMode !== rest.mode)) changedRest++
+    if (rest.seconds != null && row.recoverySeconds !== undefined && rest.seconds !== row.recoverySeconds)
+      changedRecovery ??= { planned: rest.seconds, actual: row.recoverySeconds }
+    if (rest.seconds != null && Number.isFinite(rest.seconds) && rest.seconds >= 0 && row.recoverySeconds !== undefined) {
+      const modes = rest.seconds > 0 && row.recoverySeconds > 0 && row.recoveryMode !== undefined
+        && (rest.mode === "JOG" || rest.mode === "WALK" || rest.mode === "STAND")
+        ? { plannedMode: rest.mode, actualMode: row.recoveryMode } : undefined
+      const modeChanged = modes && modes.plannedMode !== modes.actualMode
+      if (rest.seconds !== row.recoverySeconds || modeChanged) {
+        const position = row.repetition === p.repetitionsPerSet
+          ? `${row.set}세트 뒤`
+          : `${p.setCount > 1 ? `${row.set}세트 ` : ""}${row.repetition}회 뒤`
+        recoveryChanges.push({ position, planned: rest.seconds, actual: row.recoverySeconds, ...modes })
+      }
+      if (modes && modeChanged) {
+        changedRecoveryMode ??= { planned: modes.plannedMode, actual: modes.actualMode,
+          plannedSeconds: rest.seconds, actualSeconds: row.recoverySeconds }
+      }
+    }
+    if (row.recoverySeconds === 0) {
+      comparedRest++
+      facts.push(`${row.set}세트 ${row.repetition}회 뒤에는 쉬지 않고 이어서 달렸어요.`)
       continue
     }
     if (row.recoverySeconds === undefined || row.recoveryMode === undefined) {
@@ -103,9 +203,8 @@ export function comparePlannedRepetitions(value: unknown, link: PlannedSessionLi
       continue
     }
     comparedRest++
-    if (row.recoverySeconds !== rest.seconds || row.recoveryMode !== rest.mode) changedRest++
     const label = { JOG: "조깅", WALK: "걷기", STAND: "서서 쉬기", NOT_APPLICABLE: "없음" }
-    facts.push(`${row.set}세트 ${row.repetition}회 뒤 · 계획 ${rest.seconds ?? "미지정"}초 ${label[rest.mode]} / 실제 ${n(row.recoverySeconds)}초 ${label[row.recoveryMode]}.`)
+    facts.push(`${row.set}세트 ${row.repetition}회 뒤: 계획 ${rest.seconds ?? "미지정"}초 ${label[rest.mode]} / 실제 ${n(row.recoverySeconds)}초 ${label[row.recoveryMode]}.`)
   }
   if (comparedRest < total - 1) unknowns.push("회복이 빠진 구간은 0초로 계산하지 않아요. 같은 회복 조건에서 반복했는지는 아직 일부 미확인이에요.")
   const interpretation = changedRest
@@ -113,6 +212,12 @@ export function comparePlannedRepetitions(value: unknown, link: PlannedSessionLi
     : timed.length === total
       ? `${pacingObservation ?? "입력한 반복별 시간과 목표 시간을 비교했어요."} ${comparedRest === total - 1 ? "입력한 회복은 계획과 같았어요." : "회복 기록이 일부 없어 같은 조건에서 달렸는지는 아직 확인되지 않았어요."} 빠르게 마쳤다고 다음 훈련을 늘리지는 않아요.`
       : "남긴 구간의 수행은 확인할 수 있지만, 어려웠던 원인은 아직 구분할 수 없어요. 목표 속도·초반 페이스·회복·당일 상태가 영향을 줄 수 있으며, 특정 에너지 능력의 부족으로 단정하지 않아요."
+  const incompleteDose = fullDistance.length < total || comparedRest < total - 1
   return { kind: "compared", facts, unknowns, interpretation, completeDistanceCount: fullDistance.length,
+    ...(changedRecovery ? { changedRecovery } : {}),
+    ...(changedRecoveryMode ? { changedRecoveryMode } : {}),
+    ...(recoveryChanges.length ? { recoveryChanges } : {}),
+    incompleteDose, ...(incompleteDose && missing.size ? { missingDoseFields: [...missing], missingAt } : {}),
+    ...(splits && !changedRest ? { splits } : {}),
     timedCount: timed.length, changed: differentDistances.length > 0 || changedRest > 0 }
 }

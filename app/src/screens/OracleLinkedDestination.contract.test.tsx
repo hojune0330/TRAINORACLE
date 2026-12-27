@@ -65,7 +65,7 @@ afterEach(async () => {
   setActiveLocalAccount(null); vi.useRealTimers(); vi.restoreAllMocks(); vi.unstubAllGlobals()
 })
 function enterRecord() {
-  expect(screen.getByRole("combobox", { name: "종목 거리" })).toHaveValue("5000")
+  expect(within(screen.getByRole("group", { name: "종목 거리" })).getByRole("button", { name: "5000m", pressed: true })).toBeVisible()
   expect(screen.queryByRole("textbox", { name: "기록 분" })).toBeNull()
   expect(screen.queryByRole("button", { name: "기록 저장" })).toBeNull()
   fireEvent.click(screen.getByRole("button", { name: "시간 입력" }))
@@ -187,7 +187,7 @@ it("remounts the record form on owner change and ignores a late save from the pr
   const record = parseAthleteRecord(vi.mocked(addAccountAthleteRecord).mock.calls[0]![0], new Date())
   if (!record) throw Error("Expected a validated synthetic athlete record")
   act(() => setActiveLocalAccount(OWNER_B))
-  expect(screen.getByRole("combobox", { name: "종목 거리" })).toBeVisible()
+  expect(screen.getByRole("group", { name: "종목 거리" })).toBeVisible()
   expect(screen.queryByRole("textbox", { name: "기록 분" })).toBeNull()
   expect(screen.queryByRole("button", { name: "기록 저장" })).toBeNull()
   fireEvent.click(screen.getByRole("button", { name: "시간 입력" }))

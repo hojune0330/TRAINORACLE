@@ -2,7 +2,7 @@ import type { PlanSession, PlannedEnergyIntent } from "@impl/plan-generator/type
 import type { PrescriptionSequence, PrescriptionSequenceNode, SequenceRecovery, SequenceTarget } from "@impl/prescription/sequence"
 import type { PrescriptionSequenceV3, SequenceNodeV3, RecoveryStepV3 } from "@impl/prescription/sequence-v3"
 import type { AdjustedSegmentTarget } from "./adjusted-method-resolution"
-import { ALL_WORKOUT_CATALOG, calculatedWorkoutSequence, calculateCatalogWorkout } from "../../../impl/src/prescription/all-workout-calculator"
+import { BINDABLE_WORKOUT_CATALOG, calculatedWorkoutSequence, calculateCatalogWorkout } from "../../../impl/src/prescription/all-workout-calculator"
 import { roundedPaceSeconds } from "@impl/prescription/record-pace"
 import { catalogDeliveryProfile } from "@impl/prescription/catalog-delivery"
 
@@ -173,7 +173,7 @@ function repeated(nodes: Sequence["main"]): boolean {
 export function sequenceWorkoutName(sequence: Sequence, intent?: PlannedEnergyIntent): string {
   if (intent === "LT_INTENT") return repeated(sequence.main) ? "크루즈 인터벌 · Cruise Intervals" : "템포런 · Tempo Run"
   if (intent === "RECOVERY_INTENT") return "회복 운동 · Recovery"
-  if (intent === "BASE_INTENT") return "저강도 달리기 · Easy Run"
+  if (intent === "BASE_INTENT") return "이지런 · Easy Run"
   if (intent === "MIXED_INTENT") return "혼합 훈련 · Mixed Session"
   if (intent === "ATP_PC_INTENT") return "짧은 고출력 훈련 · ATP-PC"
   return repeated(sequence.main) ? "인터벌 · Intervals" : "달리기 · Run"
@@ -196,17 +196,30 @@ export function rpePrescriptionNotation(p: RpePrescription, style: WorkoutNotati
     ? `전체 ${range(p.durationMinutes.minimum, p.durationMinutes.maximum)}분 · 힘든 정도 ${range(p.rpe.minimum, p.rpe.maximum)}/10`
     : `전체 ${range(p.durationMinutes.minimum, p.durationMinutes.maximum)}min @ RPE ${range(p.rpe.minimum, p.rpe.maximum)}`
 }
+export function sessionCatalogProfile(session: WorkoutDisplaySession) {
+  const p = session.prescription
+  if (p?.kind !== "RPE_TIME_RANGE" || !p.catalogWorkout) return
+  const binding = p.catalogWorkout
+  const catalog = BINDABLE_WORKOUT_CATALOG.find(e => e.id === binding.catalogId && e.fingerprint === binding.catalogFingerprint)
+  if (catalog) return { original: catalog.name, ...catalogDeliveryProfile(catalog) }
+}
+
+/** Omit only a translated subtitle, never a second movement such as walking. */
+export function compactWorkoutName(title: string): string {
+  return title.replace(/\s+\u00b7\s+[A-Za-z][A-Za-z\d\s/₂-]*$/u, "")
+}
+
 export function sessionWorkoutName(session: WorkoutDisplaySession, original = false): string {
   const p = session.prescription
   if (session.role === "REST") return "휴식 · Rest"
   if (p?.kind === "RPE_TIME_RANGE" && p.catalogWorkout) {
-    const catalog = ALL_WORKOUT_CATALOG.find(e => e.id === p.catalogWorkout!.catalogId && e.fingerprint === p.catalogWorkout!.catalogFingerprint)
-    if (catalog) return original ? catalog.name : catalogDeliveryProfile(catalog).name
+    const profile = sessionCatalogProfile(session)
+    if (profile) return original ? profile.original : profile.name
   }
   if (p?.kind === "ADJUSTED_METHOD_V3") return sequenceWorkoutName(p.projection.sequence, session.plannedEnergyIntent)
   if (p?.kind === "ADJUSTED_METHOD") return sequenceWorkoutName(p.snapshot.projection.sequence, session.plannedEnergyIntent)
   if (p?.kind === "PACE_TARGET") return original ? "인터벌 · Intervals" : `${notationDistance(p.repetitionDistanceM)} 반복 달리기`
-  if (session.role === "EASY") return session.plannedEnergyIntent === "RECOVERY_INTENT" ? "회복 운동 · Recovery" : "저강도 달리기 · Easy Run"
+  if (session.role === "EASY") return session.plannedEnergyIntent === "RECOVERY_INTENT" ? "회복 운동 · Recovery" : "이지런 · Easy Run"
   const names: Record<PlannedEnergyIntent, string> = {
     BASE_INTENT: "지구력 훈련 · Endurance", LT_INTENT: "템포 훈련 · LT", VO2_INTENT: "유산소 반복 훈련 · VO₂",
     GLY_INTENT: "고강도 반복 훈련 · GLY", ATP_PC_INTENT: "짧은 고출력 훈련 · ATP-PC",

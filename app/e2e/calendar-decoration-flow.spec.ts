@@ -1,5 +1,9 @@
 import { test, expect, type Locator, type Page } from "@playwright/test"
 
+if (process.env.PLAYWRIGHT_EXTERNAL_SERVER === "1" && process.env.PLAYWRIGHT_PORT) {
+  test.use({ baseURL: `http://127.0.0.1:${Number(process.env.PLAYWRIGHT_PORT)}` })
+}
+
 test.beforeEach(async ({ page }) => {
   await page.route("**/*", route => {
     const url = new URL(route.request().url())
@@ -25,10 +29,14 @@ async function seed(page: import("@playwright/test").Page) {
   return date
 }
 
-async function openDecorationStudio(page: Page) {
-  const entry = page.getByRole("button", { name: "일지 꾸미기", exact: true })
-  // The approved home exposes this directly. Wait for hydration rather than
-  // branching immediately to a removed legacy accordion on an empty account.
+async function openDecorationStudio(page: Page, from: "home" | "more" = "home") {
+  // The welcome screen has no shortcuts until a journal or plan exists.
+  if (from === "more") {
+    await page.getByRole("button", { name: "더보기", exact: true }).click()
+    await expect(page.getByRole("heading", { name: "더보기", level: 1 })).toBeVisible()
+  }
+  const menu = from === "home" ? page.getByRole("navigation", { name: "홈 바로가기" }) : page.getByRole("main")
+  const entry = menu.getByRole("button", { name: "일지 꾸미기", exact: true })
   await expect(entry).toBeVisible()
   await entry.click()
   await expect(page.getByRole("dialog", { name: "일지 꾸미기", exact: true })).toBeVisible()
@@ -152,7 +160,9 @@ test("large text, keyboard and browser back preserve draft and preview", async (
 
 test("empty calendar creates no fake journals and cancel discards only the draft", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 }); await page.goto("/?app=1")
-  await openDecorationStudio(page)
+  await openDecorationStudio(page, "more")
+  const sample = page.getByRole("region", { name: "일지 꾸미기 예시" })
+  await expect(sample).toBeVisible()
   await page.getByRole("button", { name: "달력", exact: true }).click()
   const drawer = await openMaterialsDrawer(page)
   const filters = drawer.getByRole("group", { name: "꾸미기 재료 종류" })
@@ -165,7 +175,10 @@ test("empty calendar creates no fake journals and cancel discards only the draft
   await expect(page.getByRole("button", { name: "모든 달에 적용", exact: true })).toBeEnabled()
   await page.getByRole("button", { name: "취소", exact: true }).click()
   await page.getByRole("button", { name: "변경 버리기", exact: true }).click()
+  await expect(page.getByRole("button", { name: "일지", exact: true })).toHaveAttribute("aria-pressed", "true")
+  await expect(sample).toBeVisible()
+  await page.getByRole("button", { name: "꾸미기 완료", exact: true }).click()
+  await expect(page.getByRole("heading", { name: "더보기", level: 1 })).toBeVisible()
   expect(await page.evaluate(() => localStorage.getItem("trainoracle.calendar-decorations.v1"))).toBeNull()
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem("to-local-journal.journal.v2") ?? "[]"))).toEqual([])
-  await expect(page.getByRole("button", { name: "일지", exact: true })).toHaveAttribute("aria-pressed", "true")
 })

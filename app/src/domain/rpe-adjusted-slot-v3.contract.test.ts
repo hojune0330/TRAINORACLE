@@ -1,4 +1,5 @@
-import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest"
+import { afterEach, beforeAll, beforeEach, expect, it, onTestFinished, vi } from "vitest"
+import { webcrypto } from "node:crypto"
 import { initializeCanonicalJournalFixture } from "../test/canonical-journal-fixture"
 import { createAdjustmentDraftV3, applyAdjustmentDraftV3 } from "@impl/prescription/prescription-adjustment-v3"
 import { sequenceV3ContentIdentity } from "@impl/prescription/sequence-v3-comparison"
@@ -7,6 +8,13 @@ import * as planBetaFlow from "./plan-beta-flow"
 import { prepareMultiAdjustedNextFrameV3 } from "./adjusted-plan-continuity"
 import { draftFor, RUNTIME_CASES, TODAY } from "./prescription-quality-matrix.test-fixtures"
 import { activeLocalAccount, setActiveLocalAccount } from "./account/local-journal-ownership"
+import { markAccountJournalFullListConfirmed, resetAccountJournalProjection, setAccountJournalProjectionStatus } from "./account/account-journal-projection"
+import { rememberStorageConsentRevision } from "./account/storage-consent-revision"
+import * as accountPlans from "./account/account-plan-service"
+import { createAccountPlanCollectionService } from "./account/account-plan-collection-service"
+import { COLLECTION_OWNER, collectionMemoryBuffers, collectionServer } from "./account/account-plan-collection.test-support"
+import { accountPlanEntry, emptyAccountPlanDocument } from "./account/account-plan-document-schema"
+import { CURRENT_ACCOUNT_LEGAL_VERSION } from "./account/config"
 import { unanchoredAdjustmentFixtureV3 } from "./unanchored-adjustment-v3.test-fixtures"
 import { prepareUnanchoredAdjustmentOfferV3 } from "./unanchored-adjustment-offer-v3"
 import { createAdjustedMethodSnapshotV3 } from "./adjusted-method-snapshot-v3"
@@ -385,7 +393,7 @@ it("opens a saved multi-plan through real application navigation with independen
     name: new RegExp(`${date.getFullYear()}년 ${date.getMonth() + 1}월 ${date.getDate()}일`),
   }))
   await act(async () => { fireEvent.click(within(screen.getByRole("region", { name: `${slotName} 훈련` })).getByRole("button", { name: "이 훈련 일지 쓰기" })) })
-  expect(screen.getByText(`계획 ${address.day}일차 · ${slotName}`)).toBeVisible()
+  expect(screen.getByText(`${slotName} 계획`)).toBeVisible()
   expect(loadEntries()).toEqual([])
   expect(localStorage.getItem(activePlanBetaStorageKey())).toBe(before)
   fireEvent.click(screen.getByRole("button", { name: "계획대로 마쳤어요" }))
@@ -394,7 +402,7 @@ it("opens a saved multi-plan through real application navigation with independen
   fireEvent.click(screen.getByRole("button", { name: "없어요" }))
   expect(loadEntries()).toHaveLength(0)
   await act(async () => { fireEvent.click(screen.getByRole("button", { name: "이대로 저장" })) })
-  expect(screen.getByText(`계획 ${address.day}일차 · ${slotName}`)).toBeVisible()
+  expect(screen.getByRole("button", { name: "기록 보기" })).toBeVisible()
   expect(loadEntries()).toHaveLength(1)
   expect(loadEntries()[0]).toMatchObject({ activityOutcome: "COMPLETED", rpe: 6,
     plannedSessionLink: { sessionDay: address.day, sessionSlot: address.slot } })
@@ -611,8 +619,8 @@ it("reads through the shared account store and records each adjusted MAIN indepe
   expect(read().kind).toBe("missing")
 })
 
-it("retains a multi-plan journal original and reads the exact slot after the active plan is gone without reading memo", async () => {
-  setActiveLocalAccount("journal-owner")
+it.each(["local", "account"] as const)("retains a multi-plan journal original and reads the exact slot after the active plan is gone without reading memo (%s)", async scope => {
+  if (scope === "account") setActiveLocalAccount(COLLECTION_OWNER)
   const input = storageFixture(), saved = await saveSelectedMultiAdjustedPlanV6(input)
   if (saved.kind !== "saved") throw Error("Initial save failed")
   const retained = input.readReview().retained
@@ -636,13 +644,54 @@ it("retains a multi-plan journal original and reads the exact slot after the act
   expect(getter).not.toHaveBeenCalled()
   if (original.kind !== "matched_multi_adjusted_v3" || original.explanation === undefined) throw Error("Original explanation missing")
   expect(original.explanation).toEqual(retained[0]!.slots.find(s => s.address.day === slot.day && s.address.slot === slot.slot)!.explanation)
-  render(React.createElement(MultiPlanEvidenceContext.Provider, { value: () => retained },
-    React.createElement(JournalOriginalPlan, { entry: loaded })))
-  const details = screen.getByText("계획한 훈련과 비교하기").closest("details")!
-  details.open = true
-  fireEvent(details, new Event("toggle"))
+  const view = React.createElement(MultiPlanEvidenceContext.Provider, { value: () => retained },
+    React.createElement(JournalOriginalPlan, { entry: loaded }))
+  if (scope === "account") {
+    const document = emptyAccountPlanDocument()
+    document.data.plans.push({ ...accountPlanEntry({ state: saved.state, evidence: retained[0]! }), archivedAt: TODAY.toISOString() })
+    const server = collectionServer(document), stores = collectionMemoryBuffers()
+    const service = createAccountPlanCollectionService({ ownerId: COLLECTION_OWNER, isCurrent: () => activeLocalAccount() === COLLECTION_OWNER,
+      client: server.client, buffers: stores.dependencies, legacyBuffer: stores.legacy.buffer,
+      runExclusive: async run => run(), yieldTask: async () => {},
+      changed: () => window.dispatchEvent(new Event(accountPlans.ACCOUNT_PLAN_EVENT)) })
+    onTestFinished(() => {
+      service.close(); resetAccountJournalProjection(null); setActiveLocalAccount(null)
+      vi.unstubAllEnvs(); vi.unstubAllGlobals()
+    })
+    vi.stubGlobal("crypto", webcrypto)
+    vi.stubGlobal("fetch", () => { throw Error("Unexpected network request") })
+    vi.stubEnv("VITE_ACCOUNT_PUBLIC_ENABLED", "true")
+    vi.stubEnv("VITE_FEATURE_ACCOUNT_JOURNAL", "true")
+    vi.stubEnv("VITE_SUPABASE_URL", "https://synthetic.invalid")
+    vi.stubEnv("VITE_SUPABASE_ANON_KEY", "sb_publishable_synthetic_plan_ui_test_only")
+    vi.stubEnv("VITE_PRIVACY_POLICY_URL", "https://synthetic.invalid/privacy")
+    vi.stubEnv("VITE_PRIVACY_POLICY_VERSION", CURRENT_ACCOUNT_LEGAL_VERSION)
+    vi.stubEnv("VITE_TERMS_OF_SERVICE_URL", "https://synthetic.invalid/terms")
+    vi.stubEnv("VITE_TERMS_OF_SERVICE_VERSION", CURRENT_ACCOUNT_LEGAL_VERSION)
+    vi.spyOn(accountPlans, "accountPlanService").mockImplementation(() => activeLocalAccount() === COLLECTION_OWNER ? service : null)
+    resetAccountJournalProjection(COLLECTION_OWNER)
+    render(view)
+    expect(screen.getByRole("status")).toHaveTextContent("기록과 계획을 확인한 뒤 비교할 수 있어요.")
+    expect(screen.queryByText("계획과 비교")).toBeNull()
+    rememberStorageConsentRevision(COLLECTION_OWNER, 1)
+    await act(async () => {
+      expect(await service.hydrate()).toBe(true)
+      expect(await service.loadHistory()).toBe(true)
+    })
+    expect(screen.queryByText("계획과 비교")).toBeNull()
+    await act(async () => {
+      setAccountJournalProjectionStatus(COLLECTION_OWNER, "READY")
+      expect(markAccountJournalFullListConfirmed(COLLECTION_OWNER)).toBe(true)
+    })
+    expect(readJournalOriginalPlan(loaded, [], [], retained)).toMatchObject({ kind: "matched_multi_adjusted_v3", source: "ARCHIVED", session: slot })
+  } else render(view)
+  const summary = await screen.findByText("계획과 비교", { selector: "summary" })
+  const details = summary.closest("details")!
+  fireEvent.click(summary)
+  const more = await screen.findByRole("button", { name: "자세히" })
+  expect(details.open).toBe(true)
   expect(screen.queryByText("저장 당시 기록으로 계산한 참고 시간")).toBeNull()
-  fireEvent.click(screen.getByRole("button", { name: "자세히" }))
+  fireEvent.click(more)
   fireEvent.click(screen.getByText("이 훈련의 이유"))
   const purposeSection = screen.getByRole("heading", { name: "목적" }).closest("section")!
   const recoverySection = screen.getByRole("heading", { name: "회복" }).closest("section")!
@@ -654,7 +703,8 @@ it("retains a multi-plan journal original and reads the exact slot after the act
   expect(loaded.distanceKm).toBe("")
   act(() => { setActiveLocalAccount("another-account") })
   expect(details.open).toBe(false)
-  expect(readJournalOriginalPlan(loaded, [], [], retained).kind).toBe("unavailable")
+  expect(screen.queryByText("계획과 비교")).toBeNull()
+  if (scope === "account") expect(readJournalOriginalPlan(loaded, [], [], retained).kind).toBe("unavailable")
 })
 
 it("retains the same multi-plan original idempotently without duplicating archived entries", async () => {

@@ -5,8 +5,8 @@ import { createServer, type ViteDevServer } from "vite"
 import type { AccountJournalRecord } from "../src/domain/account/account-journal-record-schema"
 import type { AccountAthleteRecordDocument } from "../src/domain/account/account-athlete-record-schema"
 import { mockPlanCollectionServer } from "./fixtures/account-plan-collection-server"
-import { closeActiveDayReader, expectActivePlanHeading, openActivePlanCards, openActiveSessionDetails } from "./active-plan-flow"
-import { completeQuickPlan, openPlanOptions, refinePlan } from "./plan-flow"
+import { closeActiveDayReader, expectActivePlanHeading, openActivePlanCards, openMemo } from "./active-plan-flow"
+import { completeQuickPlan, openPlanOptions, refinePlan, openPlanChanges } from "./plan-flow"
 
 const origin = "http://127.0.0.1:4497"
 const owner = "11111111-1111-4111-8111-111111111111"
@@ -307,6 +307,7 @@ async function saveImport(page: Page) {
 async function openFileAnalysis(page: Page) {
   const panel = page.getByTestId("file-analysis-panel")
   if (await panel.isVisible()) return panel
+  await page.getByRole("button", { name: "다른 분석 보기", exact: true }).click()
   await page.getByRole("button", { name: "파일 분석", exact: true }).click()
   await expect(panel).toBeVisible()
   return panel
@@ -403,6 +404,7 @@ test("TCX account acknowledgement -> report -> pace plan saved/reopened -> confi
   await panel.getByRole("button", { name: "훈련 계획 보기" }).click()
   await completeQuickPlan(page, { event: /^5000m/u, experience: /빠른 훈련과 쉬운 훈련을 나눠 꾸준히 해왔어요/u })
   await refinePlan(page, "훈련 종류", /유산소 반복 훈련/u)
+  await openPlanChanges(page)
   await page.getByRole("group", { name: "계획 확인·변경" })
     .getByRole("button", { name: "훈련 조절", exact: true }).click()
   const method = page.getByRole("region", { name: "처방 확인·조절", exact: true })
@@ -446,6 +448,7 @@ test("TCX account acknowledgement -> report -> pace plan saved/reopened -> confi
   const choose = candidate.getByRole("button", { name: "A안 선택됨", exact: true })
   await expect(choose).toBeDisabled()
   await assertNoAutomaticPlanWrite()
+  await openPlanChanges(page)
   await page.getByRole("group", { name: "계획 확인·변경" })
     .getByRole("button", { name: "훈련 조절", exact: true }).click()
   await method.getByRole("button", { name: "이 훈련으로 변경", exact: true }).click()
@@ -455,7 +458,7 @@ test("TCX account acknowledgement -> report -> pace plan saved/reopened -> confi
   await openComparison(page)
   const candidateDetails = page.getByRole("button", { name: "계획안 A 일정 펼치기" })
   if (await candidateDetails.count()) await candidateDetails.click()
-  await candidate.getByRole("button", { name: /훈련 내용 보기$/u }).filter({ hasText: /5 × 1km/u }).click()
+  await candidate.getByRole("button", { name: /훈련 내용 보기$/u }).filter({ hasText: /1km씩 5회|5 × 1km/u }).click()
   const previewReader = page.locator(".plan-day-reader[open]")
   await expect(previewReader).toBeVisible()
   await previewReader.getByRole("button", { name: "이 훈련을 하는 이유", exact: true }).click()
@@ -501,14 +504,23 @@ test("TCX account acknowledgement -> report -> pace plan saved/reopened -> confi
     await next.getByRole("heading", { name: "9일 훈련 계획", exact: true }).scrollIntoViewIfNeeded()
     await next.screenshot({ path: testInfo.outputPath("account-plan-reopened.png") })
     await openActivePlanCards(next)
+    const trainingDay = next.getByRole("group", { name: "훈련 날짜 선택", exact: true })
+      .getByRole("button", { name: "9월 23일 수요일 선택", exact: true })
+    await trainingDay.click()
+    await expect(trainingDay).toHaveAttribute("aria-pressed", "true")
+    const workout = next.getByRole("button", { name: "9월 23일 수요일 오전 훈련 내용 보기", exact: true })
+    await expect(workout).toBeVisible()
+    await expect(workout).toContainText(/1km씩 5회|5 × 1km/u)
     // Compact workout notation rounds to one decimal; the canonical stored
     // prescription and comparison arithmetic above/below retain 222.25 seconds.
     const displayedPrescription = /5 × 1km · 222\.3초\/1km · 5K 경기 평균 페이스/u
-    expect(await next.locator(".plan-session-metric").allTextContents()).toEqual(expect.arrayContaining([
-      expect.stringMatching(displayedPrescription),
-    ]))
-    const active = await openActiveSessionDetails(next, /1000m마다 3분 42\.3초/u)
+    await expect(workout).toHaveAccessibleDescription(displayedPrescription)
+    await workout.click()
+    const active = next.locator(".plan-day-reader[open]")
+    await expect(active.getByRole("heading", { level: 2 })).toContainText("9월 23일 수요일")
+    await openMemo(active)
     const memo = active.getByRole("article", { name: "훈련 메모 미리보기" })
+    await expect(memo).toBeVisible()
     await expect(memo).toContainText("5 × 1000m")
     await expect(memo).toContainText("1000m마다 3분 42.3초")
     await expect(memo).toContainText("2분 30초 조깅")

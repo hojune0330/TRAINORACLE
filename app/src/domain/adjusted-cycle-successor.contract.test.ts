@@ -136,6 +136,12 @@ for (const version of [4, 5, 6] as const) {
       version: 1, source: "SELF_REPORTED", plannedSessionId: link.plannedSessionId, sessionContentFingerprint: link.sessionContentFingerprint,
       results: [{ set: 1, repetition: 1, distanceM: 400, seconds: 60.001, recoverySeconds: 30 }] } } }
     expect(saveEntry(entry).ok).toBe(true)
+    // The V4 fixture opens before the first linked session. A future result
+    // can expire a snapshot but must not count as completed work.
+    if (entry.date > f.now.toISOString().slice(0, 10)) {
+      expect(readCatalogCycleDraftSource(f.old.state, f.evidence)!.response.rows).toHaveLength(0)
+      vi.setSystemTime(new Date(entry.date + "T04:00:00Z"))
+    }
     const source = readCatalogCycleDraftSource(f.old.state, f.evidence)!
     const changed = structuredClone(entry)
     changed.exerciseLog!.plannedRepetitions!.results[0]!.seconds = 60.002

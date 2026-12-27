@@ -125,21 +125,10 @@
 }
 
 .training-instructions__coach {
-  margin-block-start: var(--space-3);
-  padding: var(--space-3);
-  border-radius: var(--r-task-surface);
-  background: var(--paper);
-}
-
-.training-instructions__coach-heading {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-  margin-block-end: var(--space-2);
   min-width: 0;
-}
-
-.training-instructions .training-instructions__coach-name {
-  font-weight: var(--fw-app-heading);
+  flex-wrap: wrap;
 }

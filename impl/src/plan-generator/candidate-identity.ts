@@ -10,6 +10,36 @@ import type {
 import type { CanonicalPlanFrame, PlanSession } from "./session-types"
 
 const CANDIDATE_HASH_MARKER = ":candidate-sha256-"
+export const CANDIDATE_ID_PATTERN = /^beta:(?:balanced|conservative):(?:middle_distance|five_k|ten_k|general_endurance):event-(?:800|1500|3000|5000|10000|21097|42195):(?:new_to_running|developing|experienced):(?:recovery_intent|base_intent|lt_intent|vo2_intent|gly_intent|atp_pc_intent|mixed_intent):(?:single_session_only|recovery_pm_allowed):(?:morning|evening|varies):projection-(?:7|9|9\.5|10):local-civil-9-5:[a-z0-9-]+:\d+(?:-\d+)*:(?:no_usable_journal|recent_journal_context):(?:no-continuity|(?:balanced|conservative):(?:completed|rested|skipped|pain_checkin)-\d+(?:-(?:completed|rested|skipped|pain_checkin)-\d+)*):template-(?:rpe-only|[a-z0-9-]+\.\d+\.\d+\.\d+\.[a-f0-9]{64})(?::reserved-[a-f0-9]{64})?(?::first-quality-only)?:candidate-sha256-[a-f0-9]{64}$/u
+
+export function firstQualityOnlyId(id: string): boolean {
+  return id.includes(":first-quality-only" + CANDIDATE_HASH_MARKER)
+}
+
+type ReservedDates = { startDate: string; otherTrainingDates?: readonly string[] | undefined }
+
+function reservedMarker(schedule?: ReservedDates): string {
+  if (!schedule?.otherTrainingDates) return ""
+  const input = [schedule.startDate, ...schedule.otherTrainingDates]
+  return ":reserved-" + sha256Hex("trainoracle.reserved-dates.v1\0" + canonicalJson(input))
+}
+
+// Two otherwise identical calendars can make different promises about non-app days.
+export function withReservedDates(candidate: PlanCandidate, schedule: ReservedDates): PlanCandidate {
+  const base = candidateBaseId(candidate.candidateId)
+  const suffix = ":first-quality-only"
+  const tag = reservedMarker(schedule)
+  const candidateId = base.endsWith(suffix)
+    ? base.slice(0, -suffix.length) + tag + suffix
+    : base + tag
+  return { ...candidate, candidateId }
+}
+
+export function reservedDatesMatch(candidateId: string, schedule?: ReservedDates): boolean {
+  const base = candidateBaseId(candidateId)
+  const marker = base.match(/:reserved-[a-f0-9]{64}(?=:first-quality-only$|$)/u)?.[0] ?? ""
+  return marker === reservedMarker(schedule)
+}
 const PAIR_HASH_MARKER = ":pair-sha256-"
 const PACE_TARGET_MARKER = ":pace-target:"
 
@@ -202,12 +232,15 @@ export function deriveCandidateId(
   candidateId: string,
   projection: PlanCandidateIdentityProjection,
 ): string {
-  const digest = sha256Hex(`trainoracle.plan-candidate-identity.v1\0${canonicalJson(projection)}`)
+  const baseId = candidateBaseId(candidateId)
+  const choice = baseId.endsWith(":first-quality-only") ? { ...projection, firstQualityOnly: true } : projection
+  const content = baseId.includes(":reserved-") ? { ...choice, baseId } : choice
+  const digest = sha256Hex(`trainoracle.plan-candidate-identity.v1\0${canonicalJson(content)}`)
   const prescriptionFingerprint = detailedFingerprint(projection)
   const prescriptionSuffix = prescriptionFingerprint === null
     ? ""
     : `${PACE_TARGET_MARKER}${prescriptionFingerprint}`
-  return `${candidateBaseId(candidateId)}${CANDIDATE_HASH_MARKER}${digest}${prescriptionSuffix}`
+  return `${baseId}${CANDIDATE_HASH_MARKER}${digest}${prescriptionSuffix}`
 }
 
 export function hasValidCandidateIdentity(

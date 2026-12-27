@@ -301,7 +301,7 @@ export function SleepInnLoungeEntry({ onJournalSaved, initialOpen = false, onOpe
   return <>
     <button type="button" className="game-lounge__game" onClick={() => setDate(todayISO())}>
       <span className="game-lounge-art" aria-hidden="true"><img src={`${import.meta.env.BASE_URL}games/pet-room-v1/room.webp`} alt="" draggable={false} /></span>
-      <span className="game-lounge__game-copy"><strong>우리 집 친구들</strong><span>놀러 온 동물을 돌보고, 함께 자요</span><small>{PETS.length}명의 친구 · 일지와 돌봄으로 입양</small></span>
+      <span className="game-lounge__game-copy"><strong>우리 집 친구들</strong></span>
     </button>
     {date && <SleepInnEntry date={date} onBack={() => setDate(null)} onJournalSaved={onJournalSaved} returnLabel="다른 게임 보기" />}
   </>

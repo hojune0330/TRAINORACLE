@@ -41,7 +41,7 @@ test("excludes a tampered distance with trailing text from the trends total", as
   await detailMenu.getByRole("button", { name: "훈련량", exact: true }).click()
   await expect(distance.getByText("이 기간에는 거리 값이 없어요", { exact: true })).toBeVisible()
   await expect(distance.getByText(/집계 제외 · 거리 1건/u)).toBeVisible()
-  await distance.locator("summary", { hasText: "집계 기준·출처" }).click()
+  await distance.locator("summary", { hasText: "집계 기준" }).click()
   await expect(distance.getByText(/거리 합계: 반영 0건 · 제외 1건/u)).toBeVisible()
   await expect(page.getByText(/12\s*km/u)).toHaveCount(0)
 })

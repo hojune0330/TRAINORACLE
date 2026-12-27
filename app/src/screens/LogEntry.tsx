@@ -5,7 +5,7 @@ import { RaceForm } from "./log-entry/RaceForm"
 import { QuickSessionForm } from "./log-entry/QuickSessionForm"
 import type { JournalEntryType, LogEntryType } from "./log-entry/shared"
 import type { JournalEntry } from "../domain/journal-store"
-import type { PlannedSessionLink } from "../domain/planned-session-link"
+import type { PlannedSessionLink, PlannedSessionLogDraft } from "../domain/planned-session-link"
 
 export type EntryType = "choose" | "quick-session" | JournalEntryType
 
@@ -25,11 +25,13 @@ export interface LogEntryProps {
   readonly onSaved?: (entry: JournalEntry, reviewMessage?: string, storageMessage?: string) => void
   /** 기기 데이터 가져오기 화면 진입 — 선택 화면에서만 노출 */
   readonly onOpenImport?: () => void
+  readonly onPlanLogin?: (() => void) | undefined
+  readonly onWritePlanned?: ((draft: PlannedSessionLogDraft) => void) | undefined
 }
 
-export function LogEntry({ entryType = "choose", onBack, onExit, onDone, onSaved, onOpenImport, onContinueDetailed, targetDate, initialEntry, initialBodyPartId, initialSection, embedded, onNavigationReady, plannedSessionLink }: LogEntryProps) {
+export function LogEntry({ entryType = "choose", onBack, onExit, onDone, onSaved, onOpenImport, onPlanLogin, onWritePlanned, onContinueDetailed, targetDate, initialEntry, initialBodyPartId, initialSection, embedded, onNavigationReady, plannedSessionLink }: LogEntryProps) {
   if (entryType === "choose") {
-    return <EntryChooser onBack={onBack} onPick={(picked) => onDone?.(picked)} onOpenImport={onOpenImport} targetDate={targetDate} />
+    return <EntryChooser onBack={onBack} onPick={(picked) => onDone?.(picked)} onOpenImport={onOpenImport} onWritePlanned={onWritePlanned} targetDate={targetDate} />
   }
   const handleSaved = (
     picked: JournalEntryType,
@@ -57,6 +59,7 @@ export function LogEntry({ entryType = "choose", onBack, onExit, onDone, onSaved
       targetDate={targetDate}
       initialEntry={initialEntry?.kind === "post-session" ? initialEntry : undefined}
       plannedSessionLink={plannedSessionLink}
+      onPlanLogin={onPlanLogin}
       onDone={(entry, reviewMessage, storageMessage) => handleSaved("post-session", entry, reviewMessage, storageMessage)}
       onContinueDetailed={onContinueDetailed}
       onSaved={onSaved}

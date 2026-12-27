@@ -18,6 +18,8 @@
 .journal-share-editor__choices { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin-block: var(--space-4); }
 .journal-share-editor__choices label { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); min-height: 44px; font-size: var(--fs-body-sm); }
 .journal-share-editor select { background: var(--surface); color: var(--ink); border: 1px solid var(--line); padding-inline: var(--space-2); max-width: 100%; }
+.journal-share-editor__stamps { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.journal-share-editor__stamps button.app-choice-control { display: grid; place-items: center; min-width: 56px; min-height: 52px; padding: 4px 10px; }
 .journal-share-editor__swatches { display: flex; gap: var(--space-2); }
 .journal-share-editor__swatches button { width: 44px; display: grid; place-items: center; border: 1px solid var(--line); color: var(--ink); }
 .journal-share-editor__swatches button[aria-pressed="true"] { border-color: var(--brand); }

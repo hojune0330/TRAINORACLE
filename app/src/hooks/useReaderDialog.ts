@@ -4,6 +4,15 @@ import { hasPendingBrowserBackLayer, isBrowserPopNavigationConsumed, subscribeBr
 export const READER_HISTORY_KEY = "trainoracleReader"
 const HISTORY_KEY = READER_HISTORY_KEY
 
+/** The shell can keep the previous page mounted but hidden behind the new one. */
+function isOnScreen(target: HTMLElement | null | undefined): boolean {
+  if (!target?.isConnected) return false
+  for (let element: HTMLElement | null = target; element; element = element.parentElement) {
+    if (element.hidden || window.getComputedStyle(element).display === "none") return false
+  }
+  return true
+}
+
 function canRestoreFocus(target: HTMLElement | null | undefined): target is HTMLElement {
   if (!target?.isConnected || target.matches(":disabled, [aria-disabled='true']")) return false
   for (let element: HTMLElement | null = target; element; element = element.parentElement) {
@@ -76,9 +85,11 @@ export function useReaderDialog(dialog: RefObject<HTMLDialogElement | null>, onC
       }
       if (element?.open && typeof element.close === "function") element.close()
       document.body.style.overflow = overflow
-      if (region?.isConnected) region.scrollTop = top
+      const requestedFocus = fallbackFocus.current?.()
+      // Pages share one scroll region. When an action inside the reader opened
+      // another page, the old position must not scroll the new one.
+      if (region?.isConnected && (isOnScreen(opener) || isOnScreen(requestedFocus))) region.scrollTop = top
       if (enabledRef.current) {
-        const requestedFocus = fallbackFocus.current?.()
         if (canRestoreFocus(requestedFocus)) requestedFocus.focus({ preventScroll: true })
         else if (canRestoreFocus(opener)) opener.focus({ preventScroll: true })
       }

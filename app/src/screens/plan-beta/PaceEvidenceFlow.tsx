@@ -75,9 +75,7 @@ export function PaceEvidenceFlow({
   return (
     <section ref={sectionRef} tabIndex={-1} className="pace-evidence-flow" aria-label="개인 페이스 기준 기록">
       <header>
-        <span>상세 페이스를 위한 기록 선택</span>
         <h2>개인 페이스 기준 기록</h2>
-        <p>최근 경기를 먼저 추천해요. 다른 기록으로 바꿀 수도 있어요.</p>
       </header>
       {navigation?.openPaceCalculator && <button type="button" className="plan-text-action" onClick={() => {
         const scope = localAccountScopeSnapshot()
@@ -103,7 +101,10 @@ export function PaceEvidenceFlow({
               <PlanChoice
                 key={record.id}
                 title={`${record.id === choices.recommendedRecordId ? "추천 · " : ""}${recordTitle(record)}`}
-                detail={`${recordDetail(record)} · ${choices.options.find(option => option.recordId === record.id)?.badges.map(b => b === "RECENT_ACTUAL" ? "최근 경기" : b === "ROLLING_12_BEST" ? "최근 12개월 최고" : b === "LIFETIME_BEST" ? "입력된 개인 최고" : "목표").join(" · ") || "경기 기록"} · ${currentnessLabel(record)}`}
+                detail={[recordDetail(record),
+                  // With a single record there is nothing to rank it against.
+                  ...(shownRecords.length > 1 ? choices.options.find(option => option.recordId === record.id)?.badges.flatMap(b => b === "ROLLING_12_BEST" ? ["최근 12개월 최고"] : b === "LIFETIME_BEST" ? ["입력된 개인 최고"] : []) ?? [] : []),
+                  currentnessLabel(record)].filter(Boolean).join(" · ")}
                 selected={record.id === selectedRecordId}
                 onClick={() => {
                   onSelectRecord(record.id)
@@ -206,6 +207,6 @@ function recordDetail(record: AthleteRecord): string {
 function currentnessLabel(record: AthleteRecord): string {
   if (record.purpose === "RACE_GOAL") return "목표 기준 · 현재 실력 아님"
   const currentness = deriveRecordCurrentness(record, new Date())
-  return currentness === "CURRENT" ? "기록일 기준 범위 안" : currentness === "STALE"
+  return currentness === "CURRENT" ? "" : currentness === "STALE"
     ? "오래된 기록 · 현재 페이스 계산 제외" : "기록일 확인 필요 · 현재 페이스 계산 제외"
 }

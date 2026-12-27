@@ -15,6 +15,8 @@ import { FIELD_PROVENANCE } from "./field-provenance"
 import { createPlannedSessionLogDraft, resolveCurrentPlannedSession } from "./planned-session-link"
 import type { PlanJournalEvidenceRow } from "./plan-journal-evidence"
 import { PLAN_CYCLE_RESPONSE_VERSION, type PlanCycleResponse } from "./plan-cycle-response"
+import { cycleEffortSignal, groupCycleEffort, needsCyclePainReview } from "./cycle-effort"
+import { journalNeedsCyclePainReview } from "./body-part-metadata"
 import { comparePlannedSegments, plannedSegmentEvidenceSchema } from "./planned-segment-evidence"
 import { comparePlannedRepetitions, plannedRepetitionEvidenceSchema } from "./planned-repetition-evidence"
 import { sessionWorkoutNotation } from "./workout-notation"
@@ -71,6 +73,7 @@ export function deriveAdjustedCycleResponse(entries: readonly JournalEntry[], pr
     const set = signatures.get(entry.id) ?? new Set<string>()
     set.add(hash({ id: entry.id, date: entry.date, plannedSessionId: entry.plannedSessionLink?.plannedSessionId ?? null,
       rpe: explicitRpe(entry), outcome: entry.activityOutcome ?? null, relation: entry.planExecutionRelation ?? null,
+      painSignal: journalNeedsCyclePainReview(entry), painCheckStatus: entry.painCheckStatus ?? null,
       slot: entry.activitySlot ?? null, detail: actualDetail(entry) }))
     signatures.set(entry.id, set)
   }
@@ -88,6 +91,8 @@ export function deriveAdjustedCycleResponse(entries: readonly JournalEntry[], pr
   const rows: PlanJournalEvidenceRow[] = []
   for (const group of groups.values()) {
     const { entry, session } = group[0]!
+    const pain = previous.progress.some(p => p.state === "PAIN_CHECKIN" && p.sessionDay === session.day && p.sessionSlot === session.slot)
+      || group.some(item => journalNeedsCyclePainReview(item.entry))
     const conflict = new Set(group.map(g => g.entry.id)).size > 1
       || group.some(g => signatures.get(g.entry.id)!.size > 1)
     if (conflict) conflictCount++
@@ -111,6 +116,7 @@ export function deriveAdjustedCycleResponse(entries: readonly JournalEntry[], pr
     rows.push({ plannedSessionId: entry.plannedSessionLink!.plannedSessionId,
       currentPlannedSessionId: createPlannedSessionLogDraft<AdjustedCycleSession>(state, session, state.generatedAt)!.link.plannedSessionId,
       source: "ACTIVE", date: entry.date, day: session.day, slot: session.slot, role: session.role,
+      ...(pain ? { adaptationEligibility: "PAIN_SIGNAL" as const } : {}),
       actualRpe: conflict || notPerformed ? null : rpe,
       plannedRpe: plannedRpe ? { ...plannedRpe } : null,
       ...(executionComparison ? { executionComparison } : {}),
@@ -123,16 +129,20 @@ export function deriveAdjustedCycleResponse(entries: readonly JournalEntry[], pr
   const within = rows.filter(r => r.comparison === "WITHIN_RANGE").length,
     above = rows.filter(r => r.comparison === "ABOVE_RANGE").length, below = rows.filter(r => r.comparison === "BELOW_RANGE").length
   const comparable = within + above + below
-  return { version: PLAN_CYCLE_RESPONSE_VERSION, signal: !rows.length ? "NO_LINKED_RESULTS" : !comparable ? "NO_COMPARABLE_RESULTS"
-    : comparable === 1 ? "ONE_SIGNAL" : above >= 2 ? "REPEATED_HIGHER_EFFORT" : within === comparable ? "REPEATED_MATCH" : "MIXED_SIGNAL",
-    recommendation: "MAINTAIN", headline: "수정된 당시 훈련과 연결된 기록을 확인했어요.", rows,
+  const efforts = groupCycleEffort(state.activePlan.sessions, rows, "descriptive").map(g => g.effort)
+  const pain = needsCyclePainReview(previous.progress, rows)
+  return { version: PLAN_CYCLE_RESPONSE_VERSION, efforts, signal: cycleEffortSignal(efforts, rows.length, comparable, within),
+    recommendation: pain ? "MAINTAIN_AND_REVIEW" : "MAINTAIN",
+    ...(pain ? { painReview: true as const } : {}),
+    headline: pain ? "훈련량보다 몸 상태를 먼저 확인해요" : "수정된 당시 훈련과 연결된 기록을 확인했어요.", rows,
     linkedResultCount: rows.length, comparableRpeCount: comparable, withinRangeCount: within, higherThanRangeCount: above,
     lowerThanRangeCount: below, unknownCount: rows.length - comparable, rejectedLinkCount, duplicateCount, conflictCount,
     archivedResultCount: 0, historyReadIncomplete: false, evidence: [] }
 }
 
-export function adjustedCycleStructuredSource(previous: AdjustedCyclePredecessor, entries: readonly JournalEntry[]) {
-  const response = deriveAdjustedCycleResponse(entries, previous)
+export function adjustedCycleStructuredSource(previous: AdjustedCyclePredecessor, entries: readonly JournalEntry[], through?: string) {
+  // The write guard covers even a future linked row. It is not evidence of a completed workout.
+  const response = deriveAdjustedCycleResponse(through ? entries.filter(entry => entry.date <= through) : entries, previous)
   // Capture exact validated detail changes even if their RPE classification stays the same.
   const details = entries.filter((e): e is PostSessionEntry => e.kind === "post-session" && e.plannedSessionLink !== undefined)
     .map(e => ({ id: e.id, link: e.plannedSessionLink, detail: actualDetail(e) }))

@@ -24,7 +24,7 @@ describe("goal program entry presentation", () => {
     render(<GoalProgramEntry today="2026-10-11" onPreview={onPreview} onBack={vi.fn()} />)
     fireEvent.click(screen.getByRole("button", { name: "50분 목표" }))
     fireEvent.click(screen.getByRole("button", { name: "대회 날짜에 맞추기" }))
-    expect(screen.getByText("대회 전 훈련량은 자동으로 줄이지 않아요.")).toBeVisible()
+    expect(screen.getByText("강한 훈련은 대회 3일 전까지만 넣어요. 훈련량은 자동으로 줄이지 않아요.")).toBeVisible()
     fireEvent.change(screen.getByLabelText("대회 날짜"), { target: { value: "2026-11-15" } })
     fireEvent.click(screen.getByRole("button", { name: "다음" }))
     expect(onPreview.mock.calls[0]?.[0]).toMatchObject({ window: { startDate: "2026-10-18", endDate: "2026-11-15", deadline: "2026-11-15" } })

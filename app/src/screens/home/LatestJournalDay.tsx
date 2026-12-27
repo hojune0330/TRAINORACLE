@@ -1,5 +1,8 @@
 import { ChevronRight } from "lucide-react"
 import { CategoryCard } from "../../components/CategoryCard"
+import { CalendarRoleIcon } from "../../components/CalendarTrainingMark"
+import { journalCalendarMarks } from "../../domain/calendar-training-presentation"
+import { parseDistanceKm, parseDurationMin } from "../../domain/numeric-input"
 import { useId, useMemo } from "react"
 import type { JournalEntry } from "../../domain/journal-schema"
 import type { CalendarReadiness } from "../../domain/calendar-context"
@@ -46,6 +49,7 @@ export function LatestJournalDay({ entries, today, storage, onOpenDay, onOpenArc
   const dateLabel = `${Number(month)}월 ${Number(day)}일`
   const visibleDate = latest === today ? "오늘" : year === today.slice(0, 4) ? dateLabel : `${year}년 ${dateLabel}`
   const singleKind = dayEntries.length === 1 ? KIND_LABELS.find(([kind]) => kind === dayEntries[0]?.kind)?.[1] : null
+  const amount = dayEntries.length === 1 && dayEntries[0]?.kind === "post-session" ? writtenAmount(dayEntries[0]) : null
   const storageLabel = describeStorage(dayEntries, storage)
   const imported = dayEntries.some(entry => hasImportedField(entry.fieldProvenance))
   const notice = [storageLabel, imported ? "가져온 기록 포함" : null].filter(Boolean).join(" · ")
@@ -56,9 +60,10 @@ export function LatestJournalDay({ entries, today, storage, onOpenDay, onOpenArc
       <button type="button" onClick={onOpenArchive}>전체 일지 <ChevronRight size={16} aria-hidden="true" /></button>
     </div>
     <CategoryCard variant="row" category="journal" onClick={() => onOpenDay?.(latest)}
-      aria-label={`${year}년 ${dateLabel} 기록 ${dayEntries.length}개 보기 · ${kinds}`} aria-describedby={notice ? descriptionId : undefined}
+      aria-label={`${year}년 ${dateLabel} 기록 ${dayEntries.length}개 보기 · ${kinds}${amount ? `, ${amount.text}` : ""}`} aria-describedby={notice ? descriptionId : undefined}
       title={<span className="home-hub__latest-heading">
           <strong>{visibleDate} · {singleKind ?? `기록 ${dayEntries.length}개`}</strong>
+          {amount && <span className="home-hub__latest-amount"><CalendarRoleIcon tone={amount.tone} />{amount.text}</span>}
           <JournalDecorationPreview item={decorationPreviews.get(latest)} />
         </span>}
       description={dayEntries.length > 1 || notice ? <span className="home-hub__summary-copy">
@@ -66,6 +71,15 @@ export function LatestJournalDay({ entries, today, storage, onOpenDay, onOpenArc
         {notice && <small id={descriptionId}>{notice}</small>}
       </span> : undefined} />
   </section>
+}
+
+/** What the one training of that day was and how much, only from what was written. */
+function writtenAmount(entry: Extract<JournalEntry, { kind: "post-session" }>) {
+  const mark = journalCalendarMarks(entry)[0]!
+  const km = parseDistanceKm(entry.distanceKm), minutes = parseDurationMin(entry.durationMin)
+  const value = km !== null ? `${Number(km.toFixed(2))}km` : minutes !== null ? `${Math.round(minutes)}분` : null
+  const text = [mark.label !== "훈련" && mark.label, mark.record && value].filter(Boolean).join(" ")
+  return text ? { tone: mark.tone, text } : null
 }
 
 function describeStorage(entries: readonly JournalEntry[], storage?: LatestJournalStorage): string | null {

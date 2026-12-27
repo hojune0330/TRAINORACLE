@@ -1,0 +1,15 @@
+.workout-peek > summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--app-touch-min);
+  list-style: none;
+  color: var(--ink);
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.workout-peek > summary::-webkit-details-marker { display: none; }
+.workout-peek > summary > strong { flex: 1; min-width: 0; font-size: var(--fs-body); }
+.workout-peek > summary > span { color: var(--ink-2); font-size: var(--fs-body-sm); }
+.workout-peek > summary > svg { flex: none; color: var(--ink-2); }
+.workout-peek[open] > summary > svg { transform: rotate(180deg); }

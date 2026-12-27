@@ -277,7 +277,8 @@ describe("journal archive surface", () => {
     await user.click(screen.getByRole("radio", { name: "기록 묶음" }))
     expect(screen.getByRole("radio", { name: "기록 묶음" })).toHaveAttribute("data-state", "checked")
     expect(screen.getByRole("button", { name: "기록하기" })).toBeVisible()
-    await user.click(screen.getByRole("button", { name: "월간 달력으로" }))
+    expect(screen.queryByRole("button", { name: "월간 달력으로" })).toBeNull()
+    await user.click(screen.getByRole("radio", { name: "월간 달력" }))
     await user.click(screen.getByRole("button", { name: "기록하기" }))
     expect(onWriteLog).toHaveBeenCalledOnce()
   })
@@ -353,15 +354,47 @@ describe("journal archive surface", () => {
       onSelectionChange={onSelectionChange} onOpenDay={onOpenDay} onBack={vi.fn()} />)
     expect(screen.getByRole("grid", { name: `${now.getFullYear()}년 ${now.getMonth() + 1}월 달력` })).toBeVisible()
     expect(screen.queryByText("예시 · 내 기록에 저장되지 않아요")).toBeNull()
-    await user.click(screen.getByRole("button", { name: "일지가 쌓인 예시 보기" }))
+    const empty = screen.getByText("아직 남긴 일지가 없어요.")
+    const example = screen.getByRole("button", { name: "일지가 쌓인 예시 보기" })
+    expect(empty).toAppearBefore(screen.getByRole("grid"))
+    expect(example).toAppearBefore(screen.getByRole("grid"))
+    await user.click(example)
     expect(screen.getByRole("heading", { name: "일지가 쌓인 달력" })).toBeVisible()
-    await user.click(screen.getByRole("button", { name: "내 달력" }))
+    const back = screen.getByRole("button", { name: "내 달력" })
+    expect(back).toAppearBefore(screen.getByRole("grid"))
+    await user.click(back)
     expect(screen.getByRole("grid", { name: `${now.getFullYear()}년 ${now.getMonth() + 1}월 달력` })).toBeVisible()
     await user.click(screen.getByRole("button", { name: "오늘" }))
     expect(onOpenDay).not.toHaveBeenCalled()
     expect(screen.queryByRole("status")).toBeNull()
     await user.click(screen.getByRole("button", { name: "다음 달" }))
     expect(onSelectionChange).not.toHaveBeenCalled()
+  })
+
+  it("says in words whether the whole journal or only this month is empty", () => {
+    vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(new Date("2026-08-20T03:00:00Z"))
+    try {
+      const view = (entries: readonly JournalEntry[], readiness: "READY" | "ERROR" = "READY") => <JournalArchive entries={entries} readiness={readiness}
+        selection={{ selectedMonth: null, selectedWeekStart: null }} onSelectionChange={vi.fn()} onOpenDay={vi.fn()} onBack={vi.fn()} />
+      const move = (name: string, times = 1) => { for (let step = 0; step < times; step += 1) fireEvent.click(screen.getByRole("button", { name })) }
+      const { rerender, unmount } = render(view(ENTRIES))
+      expect(screen.getByRole("grid", { name: "2026년 7월 달력" })).toBeVisible()
+      expect(screen.queryByText(/남긴 일지가 없어요/u)).toBeNull()
+      move("다음 달")
+      expect(screen.getByText("8월에 남긴 일지가 없어요.")).toBeVisible()
+      // An unread journal is unknown, never empty.
+      rerender(view(ENTRIES, "ERROR"))
+      expect(screen.getByRole("grid", { name: "2026년 8월 달력" })).toBeVisible()
+      expect(screen.queryByText(/남긴 일지가 없어요/u)).toBeNull()
+      rerender(view(ENTRIES))
+      move("이전 달", 8)
+      expect(screen.getByText("2025년 12월에 남긴 일지가 없어요.")).toBeVisible()
+      expect(screen.queryByText("아직 남긴 일지가 없어요.")).toBeNull()
+      unmount()
+      render(view([]))
+      expect(screen.getByText("아직 남긴 일지가 없어요.")).toBeVisible()
+      expect(screen.queryByText(/월에 남긴 일지가 없어요/u)).toBeNull()
+    } finally { vi.useRealTimers() }
   })
 
   it("drills from month to week to day without exposing private text", async () => {
@@ -454,7 +487,7 @@ describe("journal archive surface", () => {
     expect(document.body.textContent).not.toContain(SECRET)
     expect(screen.getByText(/계획을 자동으로 바꾸지 않아요/u)).toBeVisible()
     expect(screen.getByText(/처방이나 정답 주기가 아니에요/u)).toBeVisible()
-    expect(screen.getByRole("button", { name: "월간 달력으로" })).toBeVisible()
+    expect(screen.getByRole("radio", { name: "월간 달력" })).toBeVisible()
     await user.click(screen.getByRole("button", { name: "다음 달" }))
     expect(screen.queryByText(/0일 · 0개 기록/)).toBeNull()
     await user.click(screen.getByRole("button", { name: "선택한 주기로 이동" }))

@@ -20,7 +20,7 @@ it("counts actual sessions/quality days rather than reserved formation exposure 
   expect(view.days).toHaveLength(9)
   expect(view.days.flatMap(day => day.sessions).filter(session => session.role === "MAIN")).toHaveLength(
     visible.filter(session => session.role === "QUALITY").length)
-  expect(view.days.filter(day => day.sessions.some(session => session.role === "MAIN")).map(day => day.date)).toEqual(["2026-09-21", "2026-09-28"])
+  expect(view.days.filter(day => day.sessions.some(session => session.role === "MAIN")).map(day => day.date)).toEqual(["2026-09-21", "2026-09-26"])
   expect(view.days[0]!.sessions).toHaveLength(2)
   expect(view.days.every(day => day.sessions.map(session => session.slotLabel).join(",") === "오전,오후")).toBe(true)
   expect(view.days[1]!.sessions.find(session => session.role === "MAIN")?.slotLabel).toBe("오후")

@@ -64,6 +64,16 @@ export function journalPainPartsForSafety(entry: BodySignalSource): Readonly<Rec
   return parts
 }
 
+export function painLevelsRequireReview(painParts: Readonly<Record<string, number>>): boolean {
+  return Object.values(painParts).some(level => level >= 4)
+}
+
+// The cycle review flag has different criteria from the any-signal check below.
+export function journalNeedsCyclePainReview(entry: BodySignalSource & { readonly painCheckStatus?: string }): boolean {
+  return entry.painCheckStatus === "SIGNAL_REPORTED" || journalBodyMetadataNeedsReview(entry)
+    || painLevelsRequireReview(journalPainPartsForSafety(entry))
+}
+
 export function journalHasPainSignal(entry: BodySignalSource): boolean {
   if (journalBodyMetadataNeedsReview(entry)) return true
   return Object.values(journalPainPartsForSafety(entry)).some(value => value > 0)

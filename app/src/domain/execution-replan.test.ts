@@ -16,7 +16,11 @@ describe("remaining-schedule owner scope", () => {
     if (edit.kind !== "ready") throw Error(edit.reasonCode)
     const newEntry = { ...fixture.entries[0]!, id: "after-edit-log", plannedSessionLink:
       createPlannedSessionLogDraft(edit.proposal.after, edit.proposal.after.activePlan.sessions[0]!, fixture.now)!.link }
-    const result = prepareExecutionReplan({ ...fixture, state: edit.proposal.after, entries: [newEntry], entryId: newEntry.id })
+    const tied = prepareExecutionReplan({ ...fixture, state: edit.proposal.after, entries: [newEntry], entryId: newEntry.id })
+    expect(tied.kind).toBe("blocked")
+    const now = new Date(Date.parse(fixture.now) + 1000).toISOString()
+    const afterEdit = { ...newEntry, savedAt: now, plannedSessionLink: { ...newEntry.plannedSessionLink, linkedAt: now } }
+    const result = prepareExecutionReplan({ ...fixture, now, state: edit.proposal.after, entries: [afterEdit], entryId: newEntry.id })
     expect(result.kind).toBe("ready")
     if (result.kind !== "ready") throw Error("replan required")
     for (const proposal of result.proposals) {

@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { RecordReadingOracle } from "./RecordReadingOracle"
 import type { ReadingStage } from "../domain/record-reading-oracle"
+import { activeAthleteRecordsStorageKey } from "../domain/athlete-records"
 
 afterEach(cleanup)
 beforeEach(() => { Element.prototype.scrollIntoView = vi.fn() })
@@ -24,6 +25,23 @@ async function ownReading() {
 }
 
 describe("record reading flow", () => {
+  it("offers a saved race result first, never a goal, without saving anything", async () => {
+    const base = { schemaVersion: 1, performanceSeconds: 1230, seasonId: null, enteredBy: "ATHLETE", verificationState: "SELF_REPORTED", savedAt: "2026-09-02T03:00:00.000Z" }
+    localStorage.setItem(activeAthleteRecordsStorageKey(), JSON.stringify([
+      { ...base, id: "real", sourceRef: "athlete-record:real", eventDistanceM: 5000, purpose: "RECENT_RESULT", achievedOn: "2026-09-01" },
+      { ...base, id: "goal", sourceRef: "athlete-record:goal", eventDistanceM: 10000, purpose: "RACE_GOAL", achievedOn: null },
+    ]))
+    const before = localStorage.getItem(activeAthleteRecordsStorageKey())
+    const user = userEvent.setup()
+    render(<Harness />)
+    expect(screen.queryByRole("button", { name: /저장한 기록 10km/u })).not.toBeInTheDocument()
+    await user.click(screen.getByRole("button", { name: /저장한 기록 ?5000m 20:30/u }))
+    expect(screen.getByRole("heading", { name: "내 5000m 기록 요약" })).toBeVisible()
+    expect(screen.getByText(/저장한 경기 기록/u)).toBeVisible()
+    expect(localStorage.getItem(activeAthleteRecordsStorageKey())).toBe(before)
+    localStorage.clear()
+  })
+
   it("aligns a selected chapter only inside the app and leaves the outer page alone", async () => {
     const user = userEvent.setup()
     const view = render(<main className="app-scroll-region"><Harness /></main>)

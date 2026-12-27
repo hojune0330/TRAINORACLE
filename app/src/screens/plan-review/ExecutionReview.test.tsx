@@ -32,7 +32,7 @@ describe("compact execution review", () => {
     expect(screen.queryByRole("heading", { name: "당시 계획한 훈련" })).toBeNull()
     expect(screen.queryByText("FACT-DETAIL")).toBeNull()
     expect(screen.queryByText("6분 40초/km")).toBeNull()
-    expect(screen.getByText("읽기만 해서는 일정이 바뀌지 않아요.")).toBeVisible()
+    expect(screen.queryByText("읽기만 해서는 일정이 바뀌지 않아요.")).toBeNull()
     fireEvent.click(screen.getByRole("button", { name: "현재 일정" }))
     await waitFor(() => expect(onOpenPlan).toHaveBeenCalledTimes(1))
     expect(onClose).toHaveBeenCalledTimes(1)

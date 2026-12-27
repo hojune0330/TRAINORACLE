@@ -11,7 +11,7 @@ describe("DS-04 reading layouts", () => {
     expect(css).toMatch(/\.training-content-article\s*\{[^}]*width:\s*min\(100%,\s*680px\)/u)
     expect(css).toMatch(/\.training-content-article__compatibility-boundary\s*\{[^}]*font-size:\s*var\(--fs-caption\)/u)
     expect(css).toMatch(/\.training-content-article__source\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)\s*auto/u)
-    expect(css).toMatch(/\.training-content-article__compatibility details summary\s*\{[^}]*min-height:\s*var\(--app-touch-min\)/u)
+    expect(css).toMatch(/\.training-content-article__compatibility details details summary\s*\{[^}]*min-height:\s*var\(--app-touch-min\)/u)
   })
 
   it("keeps the lexicon detail narrower than the index and long Korean copy reflowable", () => {

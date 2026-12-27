@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test"
+import { chooseTile, chosenTile } from "./workout-tiles"
 import { build } from "esbuild"
 import type { PlanBetaStateV3 } from "../src/domain/plan-beta-schema"
 
@@ -44,25 +45,24 @@ for (const viewport of [
 
     // The Node test runner cannot directly load the app's JSON-importing catalog
     // graph, so bundle only the synthetic fixture factory in memory.
-    const sessionPicker = editor.getByLabel("수정할 훈련")
-    await sessionPicker.selectOption("3:AM")
+    await chooseTile(editor, "바꿀 훈련", "3:AM")
     await editor.getByRole("checkbox", { name: "이 훈련은 아직 시작하지 않았어요." }).check()
-    await expect(editor.getByLabel("훈련 구성")).toBeVisible()
+    await expect(chosenTile(editor, "훈련")).toBeVisible()
     await expect(editor.getByRole("button", { name: "이 구성으로 바꾸기" })).toBeVisible()
 
     // Exercise the supported non-catalog duration path through prepare and apply.
-    await sessionPicker.selectOption("1:AM")
+    await chooseTile(editor, "바꿀 훈련", "1:AM")
     await editor.getByRole("checkbox", { name: "이 훈련은 아직 시작하지 않았어요." }).check()
-    await editor.getByLabel("새 최대 시간 · 분").fill("25")
-    await editor.getByRole("button", { name: "변경안 미리보기" }).click()
+    await editor.getByRole("group", { name: /길어도 몇 분까지 할까요/u }).getByRole("button", { name: "25분", exact: true }).click()
     const preview = editor.locator(".active-plan-session-editor__preview")
-    await expect(preview.getByRole("heading", { name: "변경안 미리보기" })).toBeVisible()
-    await expect(preview.locator(".active-plan-session-editor__comparison").getByText("20–30분")).toBeVisible()
-    await expect(preview.locator(".active-plan-session-editor__comparison").getByText("20–25분")).toBeVisible()
+    await expect(preview.getByRole("heading", { name: "이렇게 바뀌어요" })).toBeFocused()
+    await assertFits(page, ".active-plan-session-editor")
+    await expect(preview.locator(".plan-change__before")).toContainText(/20[~–]30분/u)
+    await expect(preview.locator(".plan-change .workout-board")).toContainText(/20[~–]25분/u)
     await editor.getByRole("checkbox", { name: "지금 통증이나 몸 상태 이상이 없어요." }).check()
-    await editor.getByRole("button", { name: "변경안 적용하기" }).click()
+    await editor.getByRole("button", { name: "이렇게 바꾸기" }).click()
     await expect(editor).toHaveCount(0)
-    await expect(page.getByText("수정한 계획이에요. 이전 계획과 일지는 보관되어 있어요.")).toBeVisible()
+    await expect(page.getByText("계획을 수정했어요. 이전 계획과 일지는 남겨두었어요.")).toBeVisible()
 
     const appliedBytes = await page.evaluate(() => window.localStorage.getItem("trainoracle.plan-beta.v1"))
     expect(appliedBytes).not.toBeNull()
@@ -84,7 +84,7 @@ for (const viewport of [
     await page.getByRole("button", { name: "새 계획 만들기" }).click()
     await expect(page.getByRole("heading", { name: "새 계획 만들기" })).toBeVisible()
     await page.getByLabel("시작 날짜").fill("2026-10-02")
-    await page.getByRole("button", { name: "취소" }).click()
+    await page.getByRole("region", { name: "새 계획 만들기", exact: true }).getByRole("button", { name: "닫기", exact: true }).click()
     await expect(page.getByRole("heading", { name: "9일 훈련 계획" })).toBeVisible()
     expect(await page.evaluate(() => window.localStorage.getItem("trainoracle.plan-beta.v1"))).toBe(appliedBytes)
     expect(pageErrors).toEqual([])
@@ -115,18 +115,16 @@ test("catalog edit prepares, previews, applies, and persists at 390px", async ({
   await page.locator("[data-plan-edit-button]").click()
   await page.getByRole("button", { name: "훈련 내용 바꾸기" }).click()
   const editor = page.getByRole("region", { name: "훈련 내용 바꾸기", exact: true })
-  await editor.getByLabel("수정할 훈련").selectOption("3:AM")
+  await chooseTile(editor, "바꿀 훈련", "3:AM")
   await editor.getByRole("checkbox", { name: "이 훈련은 아직 시작하지 않았어요." }).check()
-  await editor.getByLabel("훈련 구성").selectOption(fixture.alternateCatalogId)
+  await chooseTile(editor, "훈련", fixture.alternateCatalogId)
   await editor.getByRole("button", { name: "이 구성으로 바꾸기" }).click()
-  await editor.getByRole("button", { name: "변경안 미리보기" }).click()
   const preview = editor.locator(".active-plan-session-editor__preview")
-  await expect(preview.getByRole("heading", { name: "변경안 미리보기" })).toBeVisible()
-  const comparison = preview.locator(".active-plan-session-editor__comparison > div")
-  await expect(comparison.nth(0)).toContainText(fixture.catalogBeforeDuration)
-  await expect(comparison.nth(1)).toContainText(fixture.catalogAfterDuration)
+  await expect(preview.getByRole("heading", { name: "이렇게 바뀌어요" })).toBeVisible()
+  await expect(preview.locator(".plan-change__before .workout-sign")).toBeVisible()
+  await expect(preview.locator(".plan-change .workout-board .workout-profile")).toBeVisible()
   await editor.getByRole("checkbox", { name: "지금 통증이나 몸 상태 이상이 없어요." }).check()
-  await editor.getByRole("button", { name: "변경안 적용하기" }).click()
+  await editor.getByRole("button", { name: "이렇게 바꾸기" }).click()
   await expect(editor).toHaveCount(0)
   const appliedBytes = await page.evaluate(() => window.localStorage.getItem("trainoracle.plan-beta.v1"))
   expect(appliedBytes).not.toBeNull()
@@ -143,8 +141,6 @@ test("catalog edit prepares, previews, applies, and persists at 390px", async ({
 type ActivePlanFixture = {
   readonly state: PlanBetaStateV3
   readonly alternateCatalogId: string
-  readonly catalogBeforeDuration: string
-  readonly catalogAfterDuration: string
 }
 
 async function activePlanFixture(): Promise<ActivePlanFixture> {
@@ -207,12 +203,6 @@ async function activePlanFixture(): Promise<ActivePlanFixture> {
       return {
         state: parsed.data,
         alternateCatalogId: alternate.id,
-        catalogBeforeDuration: catalog.prescription.durationMinutes.minimum === catalog.prescription.durationMinutes.maximum
-          ? catalog.prescription.durationMinutes.maximum + "분"
-          : catalog.prescription.durationMinutes.minimum + "–" + catalog.prescription.durationMinutes.maximum + "분",
-        catalogAfterDuration: replacement.prescription.durationMinutes.minimum === replacement.prescription.durationMinutes.maximum
-          ? replacement.prescription.durationMinutes.maximum + "분"
-          : replacement.prescription.durationMinutes.minimum + "–" + replacement.prescription.durationMinutes.maximum + "분",
       };
     }
   `

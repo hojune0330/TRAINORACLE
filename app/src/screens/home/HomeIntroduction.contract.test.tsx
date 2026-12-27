@@ -4,7 +4,6 @@ import { buildTrainingHomeViewModel } from "../../domain/home-view-model"
 import { TrainingHome } from "./TrainingHome"
 import { HOME_INTRODUCTION_KEY, isPlainHomeEntry } from "./HomeIntroduction"
 const model = buildTrainingHomeViewModel([], [], null, "2026-10-27")
-const artwork = () => document.querySelector('img[src$="training-analysis-plan-v1.webp"]')
 beforeEach(() => { localStorage.clear(); sessionStorage.clear() })
 afterEach(() => { cleanup(); vi.restoreAllMocks() })
 
@@ -13,7 +12,7 @@ describe("compact home identity without onboarding promotion", () => {
     localStorage.setItem("trainoracle.home-introduction.v1", "seen")
     render(<TrainingHome model={{ ...model, homeMode }} onWriteLog={vi.fn()} onOpenPlan={vi.fn()} />)
     expect(screen.getByRole("heading", { level: 1, name: "훈련과 기록" })).toBeVisible()
-    expect(artwork()).toHaveAttribute("width", "48")
+    expect(document.querySelector("img")).toBeNull()
     expect(screen.queryByRole("region", { name: "앱 소개" })).toBeNull()
     expect(screen.queryByRole("button", { name: /예시/ })).toBeNull()
     expect(screen.getByRole("button", { name: "운동 내용도 기록하기" })).toBeVisible()
@@ -27,11 +26,11 @@ describe("compact home identity without onboarding promotion", () => {
     expect(localStorage.length).toBe(0)
     expect(document.activeElement).toBe(focus)
   })
-  it("keeps the plan action when the compact artwork fails", () => {
+  it("names the app in text and opens the plan without any artwork", () => {
     const plan = vi.fn()
     render(<TrainingHome model={model} onOpenPlan={plan} />)
-    fireEvent.error(artwork()!)
-    expect(artwork()).toBeNull()
+    expect(document.querySelector("img")).toBeNull()
+    expect(screen.getByRole("banner")).toHaveTextContent("TRAINORACLE")
     fireEvent.click(screen.getByRole("button", { name: "훈련 계획" }))
     expect(plan).toHaveBeenCalledOnce()
     expect(screen.queryByRole("dialog")).toBeNull()

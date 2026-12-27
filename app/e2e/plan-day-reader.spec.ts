@@ -76,6 +76,6 @@ test("enlarged AM/PM reader, nested records, back restoration and linked writing
   await afternoon.getByText("일지·진행 기록", { exact: true }).click()
   await afternoon.getByRole("button", { name: "이 훈련 일지 쓰기" }).click()
   await expect(reader).not.toBeVisible()
-  await expect(page.getByRole("region", { name: "오늘 운동은 어떻게 됐나요?" })).toContainText("계획 1일차 · 오후")
+  await expect(page.getByRole("region", { name: "오늘 운동은 어떻게 됐나요?" })).toContainText("오후 계획")
   expect(await page.evaluate(() => localStorage.getItem("trainoracle.plan-beta.v1"))).toBe(planBefore)
 })

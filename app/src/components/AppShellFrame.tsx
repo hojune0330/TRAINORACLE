@@ -5,9 +5,11 @@ import type { SavedFactReceipt } from "../domain/save-receipt"
 import { ShellToastHostProvider, ShellToastOutlet } from "./ShellToastHost"
 import { JournalSaveResult } from "./JournalSaveResult"
 import { useCalendarMotion } from "../hooks/useCalendarMotion"
+import { useArrowChoices } from "../hooks/useArrowChoices"
 import type { SavedPetJournalRef } from "../domain/pet-journal-progress"
 import { DomainDock } from "./DomainNavigation"
 import type { DomainDockState } from "./DomainNavigation"
+import { DiscardQuestionHost } from "./DiscardQuestionHost"
 
 export type ShellToastState = {
   readonly count: number
@@ -21,6 +23,8 @@ export type ShellToastState = {
   readonly rewardMessage?: string
   readonly rewardRetry?: boolean
   readonly rewardLoading?: boolean
+  /** The account has not answered yet, so the notice must stay reachable. */
+  readonly rewardPending?: boolean
   /** A flow such as QuickSession already showed its own actionable completion. */
   readonly completionAlreadyShown?: boolean
 }
@@ -92,6 +96,7 @@ export function AppShellFrame({
   readonly wideResults?: boolean
 }) {
   const { reduced } = useCalendarMotion()
+  useArrowChoices(scrollRegionRef)
   const [inlineResult, setInlineResult] = React.useState<{ date: string; token: symbol } | null>(null)
   const registerInlineResult = React.useCallback((date: string) => {
     const token = Symbol("inline-journal-result")
@@ -105,6 +110,14 @@ export function AppShellFrame({
   const inlineConfirmedResult = savedToast?.completionAlreadyShown === true
     && savedToast.storageStatus === "CONFIRMED"
     && inlineResult?.date === savedToast.receipt.savedDate
+  // A result screen that already showed this exact receipt is not repeated over the
+  // next screen. Anything it did not show, or that still needs an answer, stays.
+  const receiptKey = savedToast && JSON.stringify([savedToast.savedJournal, savedToast.receipt, savedToast.storageMessage, savedToast.rewardMessage])
+  const [readInline, setReadInline] = React.useState<string | null>(null)
+  React.useLayoutEffect(() => { if (inlineConfirmedResult) setReadInline(receiptKey) }, [inlineConfirmedResult, receiptKey])
+  const alreadyRead = savedToast?.completionAlreadyShown === true && savedToast.storageStatus === "CONFIRMED"
+    && savedToast.reviewMessage === undefined && !savedToast.rewardRetry && !savedToast.rewardLoading && !savedToast.rewardPending
+    && receiptKey === readInline
   const taskSurface = wideTask || showResult
   const previousResult = React.useRef(showResult)
   React.useLayoutEffect(() => {
@@ -119,6 +132,7 @@ export function AppShellFrame({
   }, [showResult, scrollRegionRef])
   return (
     <ShellToastHostProvider>
+      <DiscardQuestionHost />
       <InlineJournalSaveResultContext.Provider value={resultHost}>
       <div className={`app-shell${taskSurface ? " app-shell--task" : wideResults ? " app-shell--results" : ""}`}
         data-tab={tab} data-reduced-motion={reduced || undefined} style={{
@@ -134,7 +148,7 @@ export function AppShellFrame({
             onOpenSaved={onOpenSaved} onDecorateSaved={onDecorateSaved}
             onOpenTrends={onOpenTrends} onRetryReward={onRetryReward} />}
         </main>
-        {savedToast !== null && !showResult && !inlineConfirmedResult && (
+        {savedToast !== null && !showResult && !inlineConfirmedResult && !alreadyRead && (
           <ShellToastOutlet>
             <SavedToast
               count={savedToast.count}

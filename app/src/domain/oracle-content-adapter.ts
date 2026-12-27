@@ -1,6 +1,6 @@
 import { z } from "zod"
 import { isValidIsoDate, isoShift } from "./dates"
-import { ALL_WORKOUT_CATALOG } from "@impl/prescription/all-workout-calculator"
+import { BINDABLE_WORKOUT_CATALOG } from "@impl/prescription/all-workout-calculator"
 import { resolveCatalogBinding, type CatalogSessionBinding } from "@impl/prescription/catalog-session-binding"
 import { isProjectedFileObservation, type ProjectedFileObservation } from "./import/file-analysis"
 import { fileAnalysisFormats } from "./import/file-analysis-policy"
@@ -13,6 +13,8 @@ import type { EnergySystemKey } from "./energy-system-taxonomy"
 import { planHistorySchema, planBetaStateV2Schema, planBetaStateV3Schema, type PlanBetaState } from "./plan-beta-schema"
 import { plannedSessionLinkSchema, resolveCurrentPlannedSession } from "./planned-session-link"
 import { resolveExecutionReplanSource } from "./execution-replan-source"
+import { collectPlanJournalEvidence } from "./plan-journal-evidence"
+import { planComparisonScope } from "./plan-cycle-response"
 import { comparePlannedRepetitions, plannedRepetitionEvidenceSchema, repetitionPrescription } from "./planned-repetition-evidence"
 import { comparePlannedSegments, plannedSegmentEvidenceSchema, linkedCatalogWorkout } from "./planned-segment-evidence"
 import type {
@@ -73,6 +75,7 @@ function safeEntry(entry: PostSessionEntry): PostSessionEntry {
     id: entry.id, kind: "post-session", date: entry.date, savedAt: entry.savedAt, syncState: "local",
     system: entry.system, distanceKm: entry.distanceKm, durationMin: entry.durationMin, avgPace: entry.avgPace, rpe: entry.rpe,
     title: "", memo: "", fieldProvenance: provenance, activityOutcome: entry.activityOutcome, activitySlot: entry.activitySlot,
+    planExecutionRelation: entry.planExecutionRelation,
     // rpeBand means the numeric RPE may be a display representative, not an exact observed value.
     rpeBand: entry.rpeBand,
   }
@@ -204,6 +207,14 @@ function adaptJournal(input: OracleContentAdapterInput): Omit<OracleContentAdapt
     return archived.success && "originalPlan" in archived.data ? [archived.data.originalPlan] : []
   }) : []
   const plans: OracleReaderPlanActual[] = []
+  // Check every linked copy before deduplication. Only eligibility leaves this boundary.
+  const linked = journal.data.entries.filter(raw => raw?.kind === "post-session"
+    && raw.date >= period.startDate && raw.date <= period.endDate
+    && plannedSessionLinkSchema.safeParse(raw.plannedSessionLink).success)
+  // Use the same comparison scope as the current cycle. A legacy range can
+  // describe an observation, but never certifies a detailed prescription.
+  const comparable = collectPlanJournalEvidence(linked, state, { kind: "loaded", plans: originals }).rows
+    .filter(planComparisonScope(state).include)
   const occurrences = new Map<string, Candidate[]>()
   const occurrence = (link: { plannedDate: string; sessionDay: number; sessionSlot: string }) => `${link.plannedDate}:${link.sessionDay}:${link.sessionSlot}`
   for (const candidate of included) if (candidate.link?.success) {
@@ -219,11 +230,15 @@ function adaptJournal(input: OracleContentAdapterInput): Omit<OracleContentAdapt
     const session = state.version === 3 ? resolved?.session : resolveCurrentPlannedSession(state, link.data)
     if (!session || session.role === "REST" || candidate.session?.slot !== undefined && candidate.session.slot !== session.slot) {
       diagnostics.rejectedPlanLinks++
-      if (state.version === 3 && (state.executionReplan || state.catalogReplacement) && history?.state !== "READY") unavailableHistory = true
+      if (state.version === 3 && (state.activePlanEdit || state.executionReplan || state.catalogReplacement) && history?.state !== "READY") unavailableHistory = true
       continue
     }
     const p = session.prescription
-    const completion = explicit(entry, "activityOutcome") ? entry.activityOutcome === "COMPLETED" ? "COMPLETED" as const
+    const effortConfirmed = comparable.some(row => row.date === entry.date && row.plannedSessionId === link.data.plannedSessionId
+      && row.adaptationEligibility !== "PAIN_SIGNAL")
+    const completion = entry.planExecutionRelation === "MODIFIED" || entry.planExecutionRelation === "NOT_APPLICABLE"
+      ? "CHANGED" as const
+      : explicit(entry, "activityOutcome") ? entry.activityOutcome === "COMPLETED" ? "COMPLETED" as const
       : entry.activityOutcome === "PARTIAL" ? "PARTIAL" as const : entry.activityOutcome === "LIGHT_ACTIVITY" ? "CHANGED" as const : "UNKNOWN" as const : "UNKNOWN" as const
     let pointTargets: OracleReaderPlanActual["pointTargets"]
     let segmentTargets: OracleReaderPlanActual["segmentTargets"]
@@ -232,12 +247,15 @@ function adaptJournal(input: OracleContentAdapterInput): Omit<OracleContentAdapt
     const actualSegments: NonNullable<OracleReaderSession["segments"]>[number][] = []
     let expectedSegmentCount = 0
     let executionValid = true
+    let comparisonBlocked = entry.activitySlot !== undefined && entry.activitySlot !== session.slot
     if (candidate.repetitions && candidate.segments) executionValid = false
     else if (candidate.repetitions) {
       const evidence = candidate.repetitions
       const prescription = repetitionPrescription(link.data, session)
-      if (!evidence.success || !prescription || comparePlannedRepetitions(evidence.data, link.data, session).kind !== "compared") executionValid = false
+      const check = evidence.success && comparePlannedRepetitions(evidence.data, link.data, session)
+      if (!evidence.success || !prescription || !check || check.kind !== "compared") executionValid = false
       else {
+        comparisonBlocked ||= check.changed || !!check.incompleteDose
         expectedSegmentCount = prescription.setCount * prescription.repetitionsPerSet
         const targets: NonNullable<OracleReaderPlanActual["pointTargets"]>[number][] = []
         for (let set = 1; set <= prescription.setCount; set++) for (let rep = 1; rep <= prescription.repetitionsPerSet; rep++) {
@@ -254,8 +272,10 @@ function adaptJournal(input: OracleContentAdapterInput): Omit<OracleContentAdapt
     } else if (candidate.segments) {
       const evidence = candidate.segments
       const calculation = linkedCatalogWorkout(link.data, session)
-      if (!evidence.success || !calculation || comparePlannedSegments(evidence.data, link.data, session).kind !== "compared") executionValid = false
+      const check = evidence.success && comparePlannedSegments(evidence.data, link.data, session)
+      if (!evidence.success || !calculation || !check || check.kind !== "compared") executionValid = false
       else {
+        comparisonBlocked ||= check.changed || !!check.incompleteDose
         // Only distance-bearing main work is a repetition. Recovery and time-only
         // steps must not be passed off as running laps or multiplied into km.
         const steps = calculation.steps.filter(step => step.phase === "main" && step.kind === "WORK" && step.distanceM !== null)
@@ -303,6 +323,8 @@ function adaptJournal(input: OracleContentAdapterInput): Omit<OracleContentAdapt
     }
     plans.push({ id: link.data.plannedSessionId, date: entry.date, sessionId: entry.id,
       originalPlanVersion: link.data.sessionContentFingerprint, completion,
+      ...(p.kind === "RPE_TIME_RANGE" ? { comparisonBlocked: comparisonBlocked || !effortConfirmed }
+        : comparisonBlocked ? { comparisonBlocked: true } : {}),
       ...(p.kind === "RPE_TIME_RANGE" ? {
         plannedRpe: { min: p.rpe.minimum, max: p.rpe.maximum },
         plannedDurationMinutesRange: { min: p.durationMinutes.minimum, max: p.durationMinutes.maximum },
@@ -346,7 +368,7 @@ function adaptCatalogMethod(source: OracleContentAdapterInput["catalogMethod"]):
   if (!opaque.safeParse(source.sourceVersion).success) return { state: "UNAVAILABLE" }
   const calculation = resolveCatalogBinding(source.data)
   if (!calculation) return { state: "UNAVAILABLE" }
-  const entry = ALL_WORKOUT_CATALOG.find(candidate => candidate.id === calculation.catalogId)
+  const entry = BINDABLE_WORKOUT_CATALOG.find(candidate => candidate.id === calculation.catalogId)
   if (!entry) return { state: "UNAVAILABLE" }
   if (entry.family === "OFF") return { state: "MISSING" }
   const metadata = z.object({ family: z.enum(["BASE", "LT", "VO2", "ATP-PC", "GLY", "MIX", "REC"]),

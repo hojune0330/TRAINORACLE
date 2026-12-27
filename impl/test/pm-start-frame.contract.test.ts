@@ -26,10 +26,12 @@ function pmFormation(mainTrainingDays: readonly [number, number] = [1, 10]): Loc
     })),
   }
 }
-function request(mainTrainingDays: readonly [number, number] = [1, 10]) {
+// The second hard day stays on the closing day only when the first one is late
+// enough to leave three days before the next plan, hence day 4 and not day 3.
+function request(mainTrainingDays: readonly [number, number] = [1, 10], availableTrainingDays: readonly number[] = [1, 4, 6, 8, 10]) {
   const base = baseRequest()
   return { ...base, formation: pmFormation(mainTrainingDays), requestedFrameLength: 9.5,
-    profile: { ...base.profile, availableTrainingDays: [1, 3, 5, 7, 10],
+    profile: { ...base.profile, availableTrainingDays,
       secondSessionMode: "SINGLE_SESSION_ONLY", trainingTimePreference: "EVENING" } }
 }
 
@@ -68,6 +70,13 @@ describe("explicit PM-start canonical frame compatibility", () => {
       expect(selected.activePlan.frame).toHaveProperty("startSlot", "PM")
       expect(selected.activePlan.sessions).toEqual(candidate.sessions)
     }
+  })
+
+  it("moves the second hard day off the closing slot when the next plan would follow too soon", () => {
+    const [candidate] = expectGenerated(generatePlanCandidates(request([1, 10], [1, 3, 5, 7, 10]))).candidates
+    expect(candidate.sessions.filter(session => session.role === "QUALITY").map(session => `${session.day}:${session.slot}`))
+      .toEqual(["3:PM", "7:PM"])
+    expect(isVerifiedPlanCandidate(candidate)).toBe(true)
   })
 
   it("does not invent an opening AM or a duplicate recovery session when two sessions are allowed", () => {

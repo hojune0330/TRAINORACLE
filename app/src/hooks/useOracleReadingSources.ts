@@ -7,7 +7,7 @@ import { ACCOUNT_PLAN_EVENT, accountPlanService, accountPlansEnabled } from "../
 import { activeLocalAccount, localJournalScopeGeneration, onLocalJournalScopeChange } from "../domain/account/local-journal-ownership"
 import { isValidIsoDate } from "../domain/dates"
 import { buildFileAnalysisReport, type ProjectedFileObservation } from "../domain/import/file-analysis"
-import { LOCAL_JOURNALS_CHANGED } from "../domain/journal-change-events"
+import { LOCAL_JOURNALS_CHANGED, watchJournalEvents } from "../domain/journal-change-events"
 import type { OraclePeriod, OracleReaderSource } from "../domain/oracle-content-reader"
 import type { PlanBetaState } from "../domain/plan-beta-schema"
 import { readPlanBetaStateFromStorage } from "../domain/plan-beta-store"
@@ -147,9 +147,9 @@ export function useOracleReadingSources(today: string): OracleReadingSources {
     }
     const unsubscribe = onLocalJournalScopeChange(invalidate)
     const events = [ACCOUNT_PLAN_EVENT, LOCAL_JOURNALS_CHANGED, "trainoracle:account-journals-changed", "storage", "focus"]
-    events.forEach(event => window.addEventListener(event, invalidate))
+    const offEvents = watchJournalEvents(events, invalidate)
     invalidate()
-    return () => { unsubscribe(); events.forEach(event => window.removeEventListener(event, invalidate)) }
+    return () => { unsubscribe(); offEvents() }
   }, [today])
 
   useEffect(() => {

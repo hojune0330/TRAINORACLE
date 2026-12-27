@@ -42,7 +42,8 @@ export type InstantPlanActionState =
   | { readonly kind: "READY" }
   | { readonly kind: "SAVING" }
   | { readonly kind: "PENDING"; readonly message: string }
-  | { readonly kind: "BLOCKED" | "FAILED"; readonly message: string }
+  | { readonly kind: "FAILED"; readonly message: string }
+  | { readonly kind: "BLOCKED"; readonly message: string }
 
 /** Stable presentation role. Labels remain user-facing copy, never selection keys. */
 export type InstantPlanStepRole =

@@ -11,7 +11,7 @@ export type ProductAnnouncement = {
 
 export const MINIGAME_ANNOUNCEMENT: ProductAnnouncement = {
   id: "running-tour", version: 1, enabled: true,
-  title: "게임 라운지에서 한 판 어때요?",
+  title: "게임 라운지",
   description: "달리기부터 디펜스까지, 혼자 또는 친구와 즐겨요.",
   actionLabel: "게임 라운지 열기",
   illustration: "running-game-announcement",

@@ -7,6 +7,7 @@ import { sessionSlotLabel } from "./labels"
 import "../../styles/plan-day-reader.css"
 import { useCalendarMotion } from "../../hooks/useCalendarMotion"
 import { useShellReaderVisibility } from "../../components/AppShellFrame"
+import { continueForwardAfterPop } from "../../navigation/browserNavigation"
 
 export function PlanDayReader({ date, sessions, initialSlot, initialSection, canPrevious, canNext, onPrevious, onNext, onClose, returnFocusTo, notice, children, backLabel = "달력으로 돌아가기" }: {
   readonly date: string
@@ -40,7 +41,9 @@ export function PlanDayReader({ date, sessions, initialSlot, initialSection, can
     onClose()
     const action = pendingAction.current
     pendingAction.current = null
-    action?.()
+    if (action === null) return
+    continueForwardAfterPop()
+    action()
   }, () => requestedReturnFocus.current?.(date)
     ?? calendar.current?.querySelector<HTMLElement>(`button[data-date="${date}"]`)
     ?? calendar.current?.querySelector<HTMLElement>(".month-calendar__month") ?? null, enabled)

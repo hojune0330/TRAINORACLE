@@ -95,7 +95,7 @@ describe("provenance-safe Trends surface", () => {
     const distance = screen.getByRole("region", { name: "기간별 훈련 리포트" })
     expect(within(distance).getByRole("img")).toHaveAccessibleName(/8 km/u)
     expect(within(distance).getByText(/집계 제외 · 거리 2건/u)).toBeVisible()
-    fireEvent.click(screen.getByText("집계 기준·출처"))
+    fireEvent.click(screen.getByText("집계 기준"))
     expect(screen.getByTestId("trends-excluded-imported")).toBeVisible()
     expect(screen.getByTestId("trends-excluded-imported")).toHaveTextContent("가져온 일지 1개")
     expect(screen.getByTestId("trends-excluded-no-provenance")).toBeVisible()
@@ -114,7 +114,7 @@ describe("provenance-safe Trends surface", () => {
     await user.click(within(monthly).getByRole("button", { name: "지표 선택: 거리" }))
     await user.click(within(monthly).getByRole("button", { name: "페이스" }))
     expect(within(monthly).getByRole("img")).toHaveAccessibleName(/5:00\/km/u)
-    await user.click(within(monthly).getByText("집계 기준·출처"))
+    await user.click(within(monthly).getByText("집계 기준"))
     expect(within(monthly).getByText(/페이스: 반영 1건/u)).toBeVisible()
 
     await user.click(within(monthly).getByRole("button", { name: /^지표 선택:/u }))

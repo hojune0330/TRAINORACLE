@@ -14,7 +14,9 @@ it("keeps area destinations and 22px icons stable without a duplicate upper menu
   const icons = buttons.map(button => button.querySelector("svg")!.innerHTML)
   expect(screen.queryByRole("navigation", { name: "오라클 항목" })).toBeNull()
   expect(screen.queryByRole("button", { name: "뒤로" })).toBeNull()
-  expect(screen.getByRole("button", { name: "기록하기" })).toBeVisible()
+  const record = screen.getByRole("button", { name: "오라클에서 기록하기" })
+  expect(record).toBeVisible()
+  expect(record).toHaveTextContent("기록")
   for (const [index, section] of (["training", "profile", "library"] as OracleHubSection[]).entries()) {
     view.rerender(<OracleSectionNavigation current={section} onSelect={onSelect} />)
     expect(within(nav).getAllByRole("button").slice(1)).toEqual(buttons)

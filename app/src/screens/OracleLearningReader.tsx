@@ -1,7 +1,5 @@
 import React from "react"
 import { AppHeading } from "../components/AppHeading"
-import { VisualTrainingGuide } from "../components/VisualTrainingGuide"
-import { trainingVisualContent } from "../domain/training-visual-content"
 import { ArrowLeft, ArrowRight, Check, ExternalLink, RotateCcw } from "lucide-react"
 import { ORACLE_EVIDENCE_PAGES, ORACLE_EXAMPLE_PAGES, ORACLE_GLOSSARY_PAGES, ORACLE_LEARNING_QUIZ,
   ORACLE_LEARNING_TITLES, ORACLE_SOURCE_GRADE_LABELS, ORACLE_SOURCE_STATE_LABELS, ORACLE_SYNTHETIC_NOTICE,
@@ -9,6 +7,8 @@ import { ORACLE_EVIDENCE_PAGES, ORACLE_EXAMPLE_PAGES, ORACLE_GLOSSARY_PAGES, ORA
 import "./oracle-learning-reader.css"
 
 export type { OracleLearningDestination } from "../domain/oracle-learning-content"
+const ArticlePicture = React.lazy(() => import("./training/ArticlePictures"))
+const MethodPictures = React.lazy(() => import("./training/MethodPictures"))
 export type OracleLearningReaderProps = Readonly<{ destination: OracleLearningDestination; onBack: () => void }>
 
 /** Content only: OracleProfileReader owns the dialog, Escape, focus trap and close lifecycle. */
@@ -19,7 +19,9 @@ export function OracleLearningReader(props: OracleLearningReaderProps) {
 function PageContent({ page }: { page: OracleLearningPage }) {
   return <>
     {page.paragraphs.map(paragraph => <p key={paragraph}>{paragraph}</p>)}
-    {page.visual && <VisualTrainingGuide guide={trainingVisualContent(page.visual)} />}
+    {page.visual === "CONTINUOUS_AND_CRUISE" ? <React.Suspense fallback={null}><MethodPictures methods={["TEMPO", "CRUISE"]} /></React.Suspense>
+      : page.visual && <React.Suspense fallback={null}><ArticlePicture topic="H04" /></React.Suspense>}
+    {page.id === "training-notation" && <React.Suspense fallback={null}><ArticlePicture topic="training-notation" /></React.Suspense>}
     {page.table && <table><caption>{page.table.caption}</caption><thead><tr>{page.table.columns.map(column => <th scope="col" key={column}>{column}</th>)}</tr></thead>
       <tbody>{page.table.rows.map((row, index) => <tr key={index}>{row.map((cell, i) => i === 0 ? <th scope="row" key={i}>{cell}</th> : <td key={i}>{cell}</td>)}</tr>)}</tbody></table>}
     {page.limitation && <p className="oracle-learning__boundary">{page.limitation}</p>}

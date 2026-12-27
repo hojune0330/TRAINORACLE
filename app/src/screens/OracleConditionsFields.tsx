@@ -2,11 +2,17 @@ import React from "react"
 import { Check, Pencil, Plus, Trash2 } from "lucide-react"
 import { oracleContextConditionsSchema, type OracleProfileContext } from "../domain/oracle-profile-context"
 import type { AthleteRecord } from "../domain/athlete-records"
+import { ChoiceButtons } from "../components/ChoiceButtons"
 
 type Conditions = OracleProfileContext["conditions"]
 type Race = NonNullable<Conditions["races"]>[number]
 type Event = NonNullable<Conditions["events"]>[number]
 type Meeting = NonNullable<Conditions["meetingWindows"]>[number]
+const COURSES = [["", "모름"], ["TRACK", "트랙"], ["ROAD", "도로"], ["TRAIL", "트레일"], ["HILLY", "언덕이 있는 코스"]] as const
+const WEATHERS = [["", "모름"], ["DRY", "비 없이 달림"], ["RAIN", "비"], ["WIND", "바람"], ["HEAT", "더위"], ["COLD", "추위"]] as const
+const ROUNDS = [["", "모름"], ["HEAT", "예선"], ["SEMIFINAL", "준결승"], ["FINAL", "결승"], ["TIMED", "기록으로 순위 결정"]] as const
+const GOALS = [["", "미입력"], ["RECORD", "목표 기록"], ["FINISH", "완주"], ["EXPERIENCE", "경험"], ["RANK", "순위"], ["QUALIFY", "예선 통과"],
+  ["REFRESH", "기분 전환"], ["ROUTINE", "꾸준한 일상"], ["LEARN", "배움"]] as const
 const asTime = (minute: number) => `${String(Math.floor(minute / 60)).padStart(2, "0")}:${String(minute % 60).padStart(2, "0")}`
 const asMinute = (time: string) => /^\d{2}:\d{2}$/u.test(time) ? Number(time.slice(0, 2)) * 60 + Number(time.slice(3)) : Number.NaN
 const optionalNumber = (value: string) => value === "" ? undefined : Number(value)
@@ -66,10 +72,10 @@ export const OracleConditionsFields = React.forwardRef<OracleConditionsHandle, {
         <option value="">선택해 주세요</option>{actualRecords?.map(record => <option key={record.id} value={record.id}>{raceLabel(record)}</option>)}
       </select></label>}
       {race && <>
-        <label>코스<select value={race.course ?? ""} onChange={e => change(() => setRace({ ...race, course: (e.target.value || undefined) as Race["course"] }))}><option value="">모름</option><option value="TRACK">트랙</option><option value="ROAD">도로</option><option value="TRAIL">트레일</option><option value="HILLY">언덕이 있는 코스</option></select></label>
-        <label>날씨<select value={race.weather ?? ""} onChange={e => change(() => setRace({ ...race, weather: (e.target.value || undefined) as Race["weather"] }))}><option value="">모름</option><option value="DRY">비 없이 달림</option><option value="RAIN">비</option><option value="WIND">바람</option><option value="HEAT">더위</option><option value="COLD">추위</option></select></label>
-        <label>경기 단계<select value={race.round ?? ""} onChange={e => change(() => setRace({ ...race, round: (e.target.value || undefined) as Race["round"] }))}><option value="">모름</option><option value="HEAT">예선</option><option value="SEMIFINAL">준결승</option><option value="FINAL">결승</option><option value="TIMED">기록으로 순위 결정</option></select></label>
-        <label>그 경기의 목표<select value={race.goal ?? ""} onChange={e => change(() => setRace({ ...race, goal: (e.target.value || undefined) as Race["goal"] }))}><option value="">미입력</option><option value="RECORD">목표 기록</option><option value="FINISH">완주</option><option value="EXPERIENCE">경험</option><option value="RANK">순위</option><option value="QUALIFY">예선 통과</option><option value="REFRESH">기분 전환</option><option value="ROUTINE">꾸준한 일상</option><option value="LEARN">배움</option></select></label>
+        <ChoiceButtons title="코스" options={COURSES} value={race.course ?? ""} onChoose={course => change(() => setRace({ ...race, course: course || undefined }))} />
+        <ChoiceButtons title="날씨" options={WEATHERS} value={race.weather ?? ""} onChoose={weather => change(() => setRace({ ...race, weather: weather || undefined }))} />
+        <ChoiceButtons title="경기 단계" options={ROUNDS} value={race.round ?? ""} onChoose={round => change(() => setRace({ ...race, round: round || undefined }))} />
+        <ChoiceButtons title="그 경기의 목표" options={GOALS} value={race.goal ?? ""} onChoose={goal => change(() => setRace({ ...race, goal: goal || undefined }))} />
         <button type="button" disabled={saved} onClick={() => commit({ ...value, races: [...(value.races ?? []).filter(item => item.recordId !== race.recordId), race] })}><Check size={16} />이 경기 조건 반영</button>
         {value.races?.some(item => item.recordId === race.recordId) && <button type="button" onClick={() => { if (commit({ ...value, races: value.races?.filter(item => item.recordId !== race.recordId) })) setRace(null) }}><Trash2 size={16} />조건 지우기</button>}
       </>}

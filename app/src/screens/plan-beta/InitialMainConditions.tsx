@@ -3,9 +3,10 @@ import { Check, ArrowRight } from "lucide-react"
 import { applyInitialMainConditions, applyInitialMainManual, reviewInitialMainConditions } from "../../domain/initial-main-conditions"
 import type { InitialMainInput, InitialMainAlternative } from "../../domain/initial-main-conditions"
 import type { WorkoutCalculationInputs } from "@impl/prescription/all-workout-calculator"
-import { calculatedWorkoutSequence } from "@impl/prescription/all-workout-calculator"
-import { sequenceNotation } from "../../domain/workout-notation"
-import { formatTrainingSeconds } from "./labels"
+import { catalogPicture, pictureTotal } from "../../domain/workout-shape"
+import { WorkoutTiles } from "../../components/WorkoutTiles"
+import { dayLabel, dayTile } from "./workout-tiles"
+import { sessionSlotLabel } from "./labels"
 import { catalogRequirementLabels } from "../../domain/catalog-schedule-conditions"
 import { CatalogWorkoutDetail } from "./CatalogWorkoutDetail"
 import { CatalogWorkoutEditor } from "./CatalogWorkoutPicker"
@@ -53,24 +54,21 @@ export function InitialMainConditions({ input, disabled = false, onApply, onAppl
   const preview = review.offers.find(row => `${row.day}:${row.slot}` === previewAddress) ?? review.offers[0]
   return <section className="catalog-workout-picker" aria-label="첫 주요 훈련 조건">
     {review.offers.length > 0 && <>
-      <h3>짧은 고출력 훈련 · 장소 확인</h3>
-      <ul aria-label="확인할 주요 훈련">{review.offers.map(offer => {
-        const sequence = calculatedWorkoutSequence(offer.workout), total = offer.workout.totals.seconds!
-        return <li key={`${offer.day}:${offer.slot}`}>
-        <h4>{offer.date} {offer.slot === "AM" ? "오전" : "오후"} · {offer.name}</h4>
-        {sequence && <code>{sequenceNotation(sequence)}</code>}
-        <small style={{ display: "block" }}>준비·회복·정리 포함 약 {formatTrainingSeconds(total.maximum)}
-          {offer.longerThanOriginal ? " · 처음 안내보다 긴 구성" : ""}</small>
-      </li>})}</ul>
+      <WorkoutTiles label="확인할 훈련" value={preview && `${preview.day}:${preview.slot}`} onChoose={setPreviewAddress} tiles={review.offers.map(offer => {
+        const picture = catalogPicture(offer.workout)
+        return { value: `${offer.day}:${offer.slot}`, name: `${dayLabel(offer.date)} ${sessionSlotLabel(offer.slot)}`, shape: picture?.shape,
+          amount: [offer.name, picture?.shape.amount, picture && `총 ${pictureTotal(picture)}`].filter(Boolean).join(", "),
+          needs: offer.longerThanOriginal ? "처음 안내보다 길어요" : undefined }
+      })} />
       <fieldset className="catalog-workout-picker__required catalog-schedule-review" disabled={disabled || manualPending}>
-        <legend>아래 날짜의 장소·장비를 확인해 주세요</legend>
+        <legend>장소와 장비를 확인해 주세요</legend>
         {requirements.map(requirement => <label key={requirement}>
           <input type="checkbox" checked={checked.includes(requirement)} onChange={event => {
             setAnswer({ key, checked: event.target.checked ? [...checked, requirement] : checked.filter(value => value !== requirement) })
             setMessage("")
           }} />
           <span>{catalogRequirementLabels[requirement]}<small>{review.offers.filter(offer => offer.requirements.includes(requirement))
-            .map(offer => `${offer.date} ${offer.slot === "AM" ? "오전" : "오후"}`).join(" · ")}</small></span>
+            .map(offer => `${dayLabel(offer.date)} ${sessionSlotLabel(offer.slot)}`).join(", ")}</small></span>
         </label>)}
         <div className="catalog-workout-picker__actions">
           <button type="button" className="instant-plan__secondary" disabled={disabled || !requirements.every(requirement => checked.includes(requirement))}
@@ -85,12 +83,7 @@ export function InitialMainConditions({ input, disabled = false, onApply, onAppl
         </div>
       </fieldset>
       {preview && <details>
-        <summary>상세 훈련 미리보기</summary>
-        <label>확인할 훈련<select value={`${preview.day}:${preview.slot}`} onChange={event => setPreviewAddress(event.target.value)}>
-          {review.offers.map(offer => <option key={`${offer.day}:${offer.slot}`} value={`${offer.day}:${offer.slot}`}>
-            {offer.date} {offer.slot === "AM" ? "오전" : "오후"} · {offer.name}
-          </option>)}
-        </select></label>
+        <summary>고른 날 자세히</summary>
         <CatalogWorkoutDetail workout={preview.workout} />
       </details>}
     </>}
@@ -100,17 +93,16 @@ export function InitialMainConditions({ input, disabled = false, onApply, onAppl
         : review.fallbacks.some(fallback => fallback.reason === "EXPLICIT_SEGMENT_TIME_REQUIRED")
           ? "몇 초에 달릴지 정하면 반복·회복까지 자세히 볼 수 있어요."
           : "아직 자세한 반복 구성을 제공하지 못하는 조건이에요."}</p>
-      <p>{review.fallbacks.map(fallback => `${fallback.date} ${fallback.slot === "AM" ? "오전" : "오후"}`).join(" · ")}</p>
+      {!(onApplyManual && selectedManual) && <p>{review.fallbacks.map(fallback => `${dayLabel(fallback.date)} ${sessionSlotLabel(fallback.slot)}`).join(", ")}</p>}
       {onApplyManual && selectedManual && [selectedManual].map(fallback => {
         const session = input.generated.candidates[0].sessions.find(session => session.day === fallback.day && session.slot === fallback.slot)!
         return <details key={`${fallback.day}:${fallback.slot}`}>
-          <summary>{fallback.date} {fallback.slot === "AM" ? "오전" : "오후"} · 구간 시간 정하기</summary>
-          <label>시간을 정할 일정<select value={`${fallback.day}:${fallback.slot}`} disabled={disabled || pending}
-            onChange={event => setManualAddress(event.target.value)}>
-            {manualFallbacks.map(row => <option key={`${row.day}:${row.slot}`} value={`${row.day}:${row.slot}`}>
-              {row.date} {row.slot === "AM" ? "오전" : "오후"}
-            </option>)}
-          </select></label>
+          <summary>{dayLabel(fallback.date)} {sessionSlotLabel(fallback.slot)}, 구간 시간 정하기</summary>
+          {manualFallbacks.length > 1 && <WorkoutTiles days label="시간을 정할 날" value={`${fallback.day}:${fallback.slot}`} disabled={disabled || pending} onChoose={setManualAddress}
+            tiles={manualFallbacks.flatMap(row => {
+              const session = input.generated.candidates[0].sessions.find(item => item.day === row.day && item.slot === row.slot)
+              return session ? [dayTile(session, input.context.startDate)] : []
+            })} />}
           <CatalogWorkoutEditor key={`${input.generated.pairId}:${fallback.day}:${fallback.slot}:${cancelRevision}`}
             intake={input.intake} records={[]} session={session} startDate={input.context.startDate} selectionMode="DRAFT"
             disabled={disabled || checked.length > 0} drawHistory={drawHistory.current}

@@ -38,6 +38,55 @@ export function buildExerciseDraft(draft: ExerciseEditorDraft): ExerciseComponen
   return parsed.success ? parsed.data : null
 }
 
+// People type km and minutes; the draft and the saved row stay in metres and seconds.
+// Digits are moved as text, so 8.25km is exactly 8250m.
+const DECIMAL = /^(\d*)(?:\.(\d*))?$/
+function movePoint(text: string, places: number): string {
+  const match = DECIMAL.exec(text.trim())
+  if (!match || !(match[1] || match[2])) return text
+  const whole = match[1] ?? "", digits = whole + (match[2] ?? "")
+  const point = whole.length + places
+  const padded = "0".repeat(Math.max(0, -point)) + digits + "0".repeat(Math.max(0, point - digits.length))
+  const at = Math.max(0, point)
+  const head = padded.slice(0, at).replace(/^0+(?=\d)/, "") || "0", tail = padded.slice(at).replace(/0+$/, "")
+  return tail ? `${head}.${tail}` : head
+}
+
+export function joinSeconds(minutes: string, seconds: string): string {
+  if (!minutes.trim()) return seconds
+  const match = DECIMAL.exec(seconds.trim())
+  if (!/^\d+$/.test(minutes.trim()) || !match) return `${minutes}:${seconds}` // left invalid, so validation reports it
+  const total = String(Number(minutes) * 60 + Number(match[1] || 0))
+  return match[2] ? `${total}.${match[2]}` : total
+}
+
+function splitSeconds(value: string): readonly [string, string] {
+  const invalid = value.split(":")
+  if (invalid.length === 2) return [invalid[0]!, invalid[1]!]
+  const match = /^(\d+)(\.\d*)?$/.exec(value)
+  if (!match || Number(match[1]) < 60) return ["", value]
+  const whole = Number(match[1])
+  return [String(Math.floor(whole / 60)), `${whole % 60}${match[2] ?? ""}`]
+}
+
+function KmInput({ name, metres, onChange }: { readonly name: string; readonly metres: string; readonly onChange: (metres: string) => void }) {
+  const [typed, setTyped] = React.useState<string | null>(null)
+  const text = typed !== null && movePoint(typed, 3) === metres ? typed : movePoint(metres, -3)
+  return <label>거리 (km)<input aria-label={`${name} 거리 (km)`} type="text" inputMode="decimal" value={text} onChange={event => {
+    setTyped(event.target.value); onChange(movePoint(event.target.value, 3))
+  }} /></label>
+}
+
+function MinuteSecondInput({ name, seconds, onChange }: { readonly name: string; readonly seconds: string; readonly onChange: (seconds: string) => void }) {
+  const [typed, setTyped] = React.useState<readonly [string, string] | null>(null)
+  const [minute, second] = typed && joinSeconds(...typed) === seconds ? typed : splitSeconds(seconds)
+  const change = (next: readonly [string, string]) => { setTyped(next); onChange(joinSeconds(...next)) }
+  return <div className="exercise-editor__time" role="group" aria-label={`${name} 시간`}>
+    <label>분<input aria-label={`${name} 시간 분`} type="text" inputMode="numeric" value={minute} onChange={event => change([event.target.value, second])} /></label>
+    <label>초<input aria-label={`${name} 시간 초`} type="text" inputMode="decimal" value={second} onChange={event => change([minute, event.target.value])} /></label>
+  </div>
+}
+
 export function ExerciseLogSummary({ log }: { readonly log?: ExerciseLog }) {
   if (!log?.components.length) return null
   return <ul className="exercise-records" aria-label="실제로 한 운동">
@@ -110,12 +159,16 @@ export function ExerciseLogEditor({ value, onChange, draft, onDraftChange, recen
             previousKinds: { ...editing.previousKinds, [editing.kind]: { name: editing.name, rows: editing.rows } } })
         }}>{label}</button>)}
       </div>
-      <label>운동 이름 · 선택<input aria-label="운동 이름" maxLength={80} value={editing.name} onChange={event => write({ ...editing, name: event.target.value })} /></label>
+      <label>운동 이름<input aria-label="운동 이름" maxLength={80} value={editing.name} onChange={event => write({ ...editing, name: event.target.value })} /></label>
       {editing.rows.length > 0 && <InfoDisclosure title="숫자는 어떻게 적나요?"><p>거리·시간은 한 번, 반복 횟수는 한 세트 기준이에요. 모르는 값은 비워 두세요.</p></InfoDisclosure>}
       {editing.rows.map((row, index) => <fieldset key={row.id}>
         <legend>{index + 1}번 구간</legend>
         <div className="exercise-editor__fields">
-          {KEYS[editing.kind].map(key => <label key={key}>{NUMBERS[key]}<input aria-label={`${index + 1}번 ${NUMBERS[key]}`} type="text" inputMode="decimal" value={row[key]} onChange={event => changeRow(index, key, event.target.value)} /></label>)}
+            {KEYS[editing.kind].map(key => editing.kind === "RUNNING"
+              ? key === "distanceM"
+                ? <KmInput key={key} name={`${index + 1}번`} metres={row.distanceM} onChange={next => changeRow(index, key, next)} />
+                : <MinuteSecondInput key={key} name={`${index + 1}번`} seconds={row.durationSeconds} onChange={next => changeRow(index, "durationSeconds", next)} />
+              : <label key={key}>{NUMBERS[key]}<input aria-label={`${index + 1}번 ${NUMBERS[key]}`} type="text" inputMode="decimal" value={row[key]} onChange={event => changeRow(index, key, event.target.value)} /></label>)}
           {(editing.kind === "STRENGTH" || editing.kind === "PLYOMETRIC") && <label>좌우<select aria-label={`${index + 1}번 좌우`} value={row.side} onChange={event => changeRow(index, "side", event.target.value)}><option value="">미기록</option><option value="LEFT">왼쪽</option><option value="RIGHT">오른쪽</option><option value="BOTH">양쪽</option></select></label>}
         </div>
           {(["recovery", "setRecovery"] as const).map(key => {

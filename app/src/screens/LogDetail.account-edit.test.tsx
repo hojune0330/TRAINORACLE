@@ -72,7 +72,7 @@ it("keeps the existing current-account private overlay when the reader supplies 
   const supplied = [{ ...privateEntry, memo: "" }]
   render(<LogDetail date={session.date} entries={supplied} readOnly />)
   expect(screen.getByText("synthetic supplied private body")).toBeVisible()
-  expect(screen.getByText("나만의 메모 · 분석하지 않아요")).toBeVisible()
+  expect(screen.getByText("나만의 메모예요. 분석하지 않아요.")).toBeVisible()
   expect(readAccountJournalPrivateEntry(session.id)).toEqual(privateEntry)
   act(() => { setActiveLocalAccount("22222222-2222-4222-8222-222222222222") })
   expect(screen.queryByText("synthetic supplied private body")).toBeNull()

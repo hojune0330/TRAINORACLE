@@ -246,11 +246,13 @@ describe("session explanation review regressions", () => {
   })
 
   it("reads one memo with exact execution and keeps record calculation in reasons", async () => {
-    render(<SessionExplanationEntry session={paceSession()} />)
+    render(<SessionExplanationEntry session={paceSession()} date="2026-09-01" />)
     await userEvent.click(screen.getByRole("button", { name: "훈련 방법과 이유" }))
 
     const reader = screen.getByRole("dialog")
     const paper = within(reader).getByRole("article", { name: "훈련 메모 미리보기" })
+    expect(reader.querySelector(".session-explanation__header")).toHaveTextContent("5일차, 2026.09.01 (화) 오후")
+    expect(paper).not.toHaveTextContent("2026.09.01")
     expect(paper).toBeVisible()
     expect(paper).toHaveTextContent("5 × 1000m")
     expect(paper).toHaveTextContent("1000m마다 3분 42초")
@@ -259,11 +261,13 @@ describe("session explanation review regressions", () => {
     expect(paper).not.toHaveTextContent("15분")
 
     expect(paper).toHaveTextContent("5000m 18:30")
-    expect(paper).toHaveTextContent("새 통증이나 심해지는 통증이 생기면 중단")
+    expect(paper).toHaveTextContent("통증, 어지럼, 호흡 곤란이 있거나 자세가 무너지면 멈추세요.")
     expect(reader.querySelector(".plan-detailed-prescription--sequence-lead")).toBeNull()
     expect(reader.querySelector(".prescription-structure")).toBeNull()
     await userEvent.click(within(reader).getByRole("button", { name: "자세히" }))
     expect(paper).toHaveAttribute("data-view", "method")
+    expect(paper).toHaveTextContent("새 통증이나 심해지는 통증이 생기면 중단")
+    expect(paper).toHaveTextContent("가슴 통증이나 평소와 다른 호흡 곤란이 생기면 중단")
     expect(paper).toHaveTextContent("15분")
     expect(paper).toHaveTextContent("4 × 20초")
     expect(paper).toHaveTextContent("40초 걷기/조깅")
@@ -431,9 +435,10 @@ describe("session explanation review regressions", () => {
     const originalMethod = method.textContent
     expect(method).toBeVisible()
     await userEvent.click(screen.getByRole("tab", { name: "이유·근거" }))
-    expect(screen.getByText(kind === "matching" ? "저장된 처방과 설명 버전이 일치해요." : /과거 선택 이유를 복원한 것은 아니에요/u)).toBeVisible()
-    expect(screen.getByText("코치 계획과 비교하기 · 출시 예정")).toBeVisible()
+    if (kind === "legacy") expect(screen.getByText(/과거 선택 이유를 복원한 것은 아니에요/u)).toBeVisible()
+    expect(screen.queryByText(/출시 예정/u)).toBeNull()
     await userEvent.click(screen.getByText("구성·회복의 이유와 근거"))
+    if (kind === "matching") expect(screen.getByText("저장된 처방과 설명 버전이 일치해요.")).toBeVisible()
     for (const heading of ["목적", "에너지 공급", "거리·시간·강도·반복을 이렇게 정한 이유", "회복을 이렇게 넣은 이유", "이번 주기에서 맡는 역할", "기대와 한계", "실제로 사용한 내 정보", "연구·코칭 근거"]) {
       expect(screen.getByRole("heading", { name: heading })).toBeVisible()
     }

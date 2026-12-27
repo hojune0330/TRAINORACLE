@@ -24,3 +24,10 @@
   color: var(--ink);
 }
 .import-method__automatic { margin-top: var(--space-4); }
+.import-method__hint {
+  margin: 0 0 var(--space-4);
+  font: 500 var(--fs-body-sm)/1.55 var(--sans);
+  color: var(--ink-2);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}

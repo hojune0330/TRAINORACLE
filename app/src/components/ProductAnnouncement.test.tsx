@@ -21,6 +21,21 @@ it("uses generated art without changing acknowledgement or losing navigation whe
   expect(localStorage.getItem(announcementKey(notice))).toBe("acknowledged")
 })
 
+it("folds to one line on request, still dismissible, and opens only from the unfolded action", () => {
+  const notice = { ...MINIGAME_ANNOUNCEMENT, id: "folded-test" }, open = vi.fn()
+  render(<ProductAnnouncement folded notice={notice} onOpen={open} />)
+  expect(screen.getByText(notice.title)).toBeVisible()
+  expect(screen.getByText(notice.description)).not.toBeVisible()
+  expect(screen.getByRole("button", { name: notice.title + " 안내 닫기" })).toBeVisible()
+  fireEvent.click(screen.getByText(notice.title))
+  expect(screen.getByText(notice.description)).toBeVisible()
+  expect(open).not.toHaveBeenCalled()
+  expect(localStorage.getItem(announcementKey(notice))).toBeNull()
+  fireEvent.click(screen.getByRole("button", { name: "게임 라운지 열기" }))
+  expect(open).toHaveBeenCalledOnce()
+  expect(localStorage.getItem(announcementKey(notice))).toBe("acknowledged")
+})
+
 it("can reuse the calculator illustration without mounting a calculator or creating a plan", () => {
   const open = vi.fn()
   const { container } = render(<ProductAnnouncement notice={{ ...MINIGAME_ANNOUNCEMENT, id: "calculator-art-test",

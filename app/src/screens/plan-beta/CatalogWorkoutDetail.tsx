@@ -1,16 +1,34 @@
-import { ALL_WORKOUT_CATALOG, calculatedWorkoutSequence, type CalculatedWorkout } from "@impl/prescription/all-workout-calculator"
+import { ALL_WORKOUT_CATALOG, calculatedWorkoutSequence, verifyCalculatedWorkout, type CalculatedWorkout } from "@impl/prescription/all-workout-calculator"
 import { PrescriptionStructureV3 } from "./PrescriptionStructureV3"
+import type { SequenceNodeV3 } from "@impl/prescription/sequence-v3"
 import { notationNumber, notationTime, notationDistance, notationEffort } from "../../domain/workout-notation"
-import { formatTrainingSeconds } from "./labels"
 import type { PlannedEnergyIntent } from "@impl/plan-generator/types"
 import { formatPaceSeconds } from "@impl/prescription/record-pace"
 import { conciseReviewedEffortCue } from "./workout-notation-presentation"
+import { CatalogBoard } from "../../components/WorkoutPicture"
+import { CatalogBrief } from "./WorkoutBrief"
 import { catalogPrescriptionBasis } from "../../domain/prescription-basis"
-import { catalogExecutionReading } from "../../domain/catalog-workout-reader"
 import { catalogDeliveryProfile } from "@impl/prescription/catalog-delivery"
 
 const intents: Record<string, PlannedEnergyIntent> = { BASE: "BASE_INTENT", LT: "LT_INTENT", VO2: "VO2_INTENT", GLY: "GLY_INTENT",
   "ATP-PC": "ATP_PC_INTENT", MIX: "MIXED_INTENT", REC: "RECOVERY_INTENT" }
+
+/** Equal steps in a row are written once with their count. For reading only: the times stay the same. */
+function foldRepeats(nodes: readonly SequenceNodeV3[]): readonly SequenceNodeV3[] {
+  const work = ({ id: _id, recoveryAfter: _after, ...rest }: SequenceNodeV3) => JSON.stringify(rest)
+  const single = (node: SequenceNodeV3) => node.kind === "segment" && node.repeatCount === 1
+  const folded: SequenceNodeV3[] = []
+  for (let start = 0; start < nodes.length;) {
+    const first = nodes[start]!
+    let end = start + 1
+    while (single(first) && end < nodes.length && work(nodes[end]!) === work(first)
+      && JSON.stringify(nodes[end - 1]!.recoveryAfter) === JSON.stringify(first.recoveryAfter)) end++
+    folded.push(end - start === 1 ? first : { ...first, repeatCount: end - start,
+      recoveryBetweenRepeats: first.recoveryAfter, recoveryAfter: nodes[end - 1]!.recoveryAfter })
+    start = end
+  }
+  return folded
+}
 
 export function CatalogWorkoutDetail({ workout, evidence = false }: { readonly workout: CalculatedWorkout; readonly evidence?: boolean }) {
   const entry = ALL_WORKOUT_CATALOG.find(e => e.id === workout.catalogId)!
@@ -45,15 +63,14 @@ export function CatalogWorkoutDetail({ workout, evidence = false }: { readonly w
   // both named disclosures. Keep other instructions, targets and warnings visible.
   const detailTargets = sequence ? targets.filter(s => s.distanceM !== null || s.referenceRecordId != null
     || conciseReviewedEffortCue(s.instruction) === null) : targets
-  const reading = catalogExecutionReading(workout)
-  return <div>
-    {reading && <dl className="session-explanation__execution">
-      {([['warmup', '준비'], ['main', '본운동'], ['cooldown', '정리']] as const).filter(([phase]) => reading.phases[phase])
-        .map(([phase, label]) => <div key={phase} data-phase={phase}><dt>{label}</dt><dd>{reading.phases[phase]}</dd></div>)}
-    </dl>}
-    <details open={!reading}><summary>원본 구간표</summary>
+  return <div className="catalog-detail coach-brief__detail">
+    <CatalogBoard workout={workout} name={catalogDeliveryProfile(entry).name} />
+    <CatalogBrief workout={workout} />
+    {/* Words that are not the reviewed ones, such as an added warning, are never left behind a closed line. */}
+    <details open={!verifyCalculatedWorkout(workout)}><summary>구간 모두 보기</summary>
     <p>{workout.totals.workOccurrences}개 운동 구간{workout.totals.mainDistanceM !== null ? ` · 본운동 ${notationDistance(workout.totals.mainDistanceM)}` : ""}</p>
-    {sequence && <PrescriptionStructureV3 sequence={sequence} intent={intents[entry.family]} compact collapseSupport hideTotals />}
+    {sequence && <PrescriptionStructureV3 sequence={{ ...sequence, warmup: foldRepeats(sequence.warmup), main: foldRepeats(sequence.main),
+      cooldown: foldRepeats(sequence.cooldown) }} intent={intents[entry.family]} compact collapseSupport hideTotals />}
     {detailTargets.length > 0 && <dl>{detailTargets.map(s => <div key={s.segmentId}>
       <dt>{s.distanceM !== null ? notationDistance(s.distanceM) : s.seconds ? notationTime(s.seconds.minimum, "PLAIN") : "운동 구간"}</dt>
       <dd>{s.distanceM !== null && s.seconds ? s.referenceRecordId
@@ -79,6 +96,6 @@ export function CatalogWorkoutDetail({ workout, evidence = false }: { readonly w
     {timedDistanceRecoveries.length > 0 && <dl>{timedDistanceRecoveries.map(s => <div key={s.segmentId}>
       <dt>거리 회복 · {notationDistance(s.distanceM!)}</dt><dd>{s.instruction}</dd>
     </div>)}</dl>}
-    <p>{workout.totals.seconds ? `준비·회복·정리 포함 약 ${formatTrainingSeconds(workout.totals.seconds.minimum)}${workout.totals.seconds.minimum === workout.totals.seconds.maximum ? "" : `~${formatTrainingSeconds(workout.totals.seconds.maximum)}`}` : "구간 시간을 정하면 총시간을 보여드려요."}</p>
+    {!workout.totals.seconds && <p>구간 시간을 정하면 총시간을 보여드려요.</p>}
   </div>
 }

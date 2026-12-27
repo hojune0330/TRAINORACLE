@@ -25,12 +25,11 @@ describe("precision plan intake", () => {
     expect(screen.getByRole("heading", { name: "지금까지 어떻게 달려왔나요?" })).toBeVisible()
     await user.click(screen.getByRole("button", { name: "설정 목차" }))
     expect(screen.getByRole("heading", { name: "기록·일정 직접 설정" })).toBeVisible()
-    await user.click(screen.getByRole("button", { name: "훈련 구성 설정 열기" }))
-    await user.click(screen.getByRole("button", { name: /혼합 훈련 기본값/u }))
-    expect(onDraftChange).toHaveBeenCalledWith(
-      expect.objectContaining({ trainingFocus: "MIXED_INTENT", selectedDetailedTemplateRef: null }),
-      expect.objectContaining({ trainingFocus: "DEFAULT", selectedDetailedTemplateRef: "DEFAULT" }),
-    )
+    await user.click(screen.getByRole("button", { name: "훈련 일정 설정 열기" }))
+    await user.click(screen.getByRole("button", { name: "오늘부터 · 기본값" }))
+    expect(onDraftChange).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ startDate: "DEFAULT" }))
+    // The recommended card is the default, so no second button says the same.
+    expect(screen.queryByRole("button", { name: /건너뛰기/u })).not.toBeInTheDocument()
 
     await user.click(screen.getByRole("button", { name: "선택한 조건" }))
     expect(screen.getByRole("heading", { name: "계획 기준 확인" })).toBeVisible()
@@ -60,6 +59,18 @@ describe("precision plan intake", () => {
     expect(screen.getByText(/대회 날짜/u)).toBeVisible()
     await user.click(screen.getByRole("button", { name: "날짜 없이 계속" }))
     expect(screen.getByRole("heading", { name: /언제부터 계획을 시작/u })).toBeVisible()
+  })
+
+  it("does not ask a question that has a single answer, and still keeps it in the summary", async () => {
+    const user = userEvent.setup()
+    const onDraftChange = vi.fn()
+    render(<PrecisionPlanIntake {...props({ onDraftChange })} />)
+    await user.click(screen.getByRole("button", { name: "설정 목차" }))
+    await user.click(screen.getByRole("button", { name: "훈련 구성 설정 열기" }))
+    await user.click(screen.getByRole("button", { name: /^골고루|혼합/u }))
+    expect(onDraftChange).toHaveBeenCalledWith(expect.objectContaining({ selectedDetailedTemplateRef: null }), expect.anything())
+    expect(screen.getByRole("heading", { name: "계획 기준 확인" })).toBeVisible()
+    expect(screen.getByText("훈련 구성·페이스")).toBeVisible()
   })
 
   it("allows direct chapter access and entry editing without completing or saving", async () => {

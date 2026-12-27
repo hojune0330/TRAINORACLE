@@ -1,10 +1,9 @@
-import { ALL_WORKOUT_CATALOG, verifyCalculatedWorkout, type CalculatedWorkout, type WorkoutCalculatedStep, type WorkoutCatalogEntry } from "@impl/prescription/all-workout-calculator"
+import { ALL_WORKOUT_CATALOG, BINDABLE_WORKOUT_CATALOG, catalogSourceMatches, verifyCalculatedWorkout, type CalculatedWorkout, type WorkoutCalculatedStep, type WorkoutCatalogEntry } from "@impl/prescription/all-workout-calculator"
 import { resolveCatalogBinding } from "@impl/prescription/catalog-session-binding"
 import { roundedPaceSeconds } from "@impl/prescription/record-pace"
 import type { RecoveryStepV3, SequenceNodeV3 } from "@impl/prescription/sequence-v3"
 import { notationDistance, notationEffort, type WorkoutDisplaySession } from "./workout-notation"
 import { catalogDeliveryProfile } from "@impl/prescription/catalog-delivery"
-import { canonicalJsonFingerprint } from "@impl/plan-generator/candidate-identity"
 
 type Phase = WorkoutCalculatedStep["phase"]
 type Segment = Extract<SequenceNodeV3, { readonly kind: "segment" }>
@@ -41,7 +40,7 @@ const reviewedCues = new Set([
   "힘들지만 정해진 구간 동안 고르게 유지하는 노력 본운동 체감 노력 제안 RPE 6~7",
 ])
 function supportedSource(entry: WorkoutCatalogEntry, workout: CalculatedWorkout): boolean {
-  if (entry.version !== "1.0.0" || sourceFingerprints[entry.id] !== entry.fingerprint
+  if (!catalogSourceMatches(entry) || sourceFingerprints[entry.id] !== entry.fingerprint
     || !entry.sequence || entry.sequence.label !== null || entry.requirements.length
     || entry.segments.some(segment => segment.modality !== "RUN" || segment.terrain !== "FLAT")) return false
   const racePace = racePaceIds.has(entry.id)
@@ -235,6 +234,7 @@ export function catalogWorkoutReader(session: WorkoutDisplaySession): CatalogWor
   if (prescription?.kind !== "RPE_TIME_RANGE" || !prescription.catalogWorkout) return null
   try {
     const workout = resolveCatalogBinding(prescription.catalogWorkout)
+    // The abbreviated reader is reviewed for originals only. Adaptations use the full sequence below.
     const entry = workout && ALL_WORKOUT_CATALOG.find(item => item.id === workout.catalogId && item.fingerprint === workout.catalogFingerprint)
     const sequence = entry?.sequence
     if (!workout || !entry || !sequence || !supportedSource(entry, workout)) return null
@@ -267,14 +267,9 @@ export function catalogWorkoutReader(session: WorkoutDisplaySession): CatalogWor
  */
 export function catalogExecutionReading(workout: CalculatedWorkout): CatalogWorkoutReading | null {
   try {
-    const entry = ALL_WORKOUT_CATALOG.find(item => item.id === workout.catalogId && item.fingerprint === workout.catalogFingerprint)
-    if (!entry?.sequence || entry.version !== "1.0.0" || workout.unavailable.length || !verifyCalculatedWorkout(workout)) return null
-    const { fingerprint, ...content } = entry
-    const { version: _version, reviewRef: _review, ...originalContent } = content
-    const sourceIdentity = entry.id.startsWith("RP-")
-      ? canonicalJsonFingerprint("trainoracle.same-event-race-pace.v1", content)
-      : canonicalJsonFingerprint("trainoracle.all-workout-catalog.v1", originalContent)
-    if (sourceIdentity !== fingerprint) return null
+    const catalog = workout.catalogId.endsWith("-LOWER") ? BINDABLE_WORKOUT_CATALOG : ALL_WORKOUT_CATALOG
+    const entry = catalog.find(item => item.id === workout.catalogId && item.fingerprint === workout.catalogFingerprint)
+    if (!entry?.sequence || !catalogSourceMatches(entry) || workout.unavailable.length || !verifyCalculatedWorkout(workout)) return null
     const phaseReading = (phase: Phase) => {
       const lines = nodesLines(entry.sequence![phase], phase, workout)
       // Calculated speed can replace an effort cue in targetText. Keep the

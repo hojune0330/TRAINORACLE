@@ -5,6 +5,7 @@ import { useReaderDialog } from "../../hooks/useReaderDialog"
 import { useJournalPageTurn } from "../../hooks/useJournalPageTurn"
 import { useOrderedStepMotion } from "../../hooks/useOrderedStepMotion"
 import type { ExecutionReview as Review } from "../../domain/plan-execution-review"
+import { EffortRuler } from "../../components/EffortRuler"
 import "../../styles/plan-day-reader.css"
 import "../../styles/execution-review.css"
 
@@ -21,23 +22,34 @@ export const COACHING_READING = [
   ] },
 ] as const
 
-function ReviewMetrics({ review, compact = false }: { readonly review: Review; readonly compact?: boolean }) {
-  const metrics = compact ? review.metrics.slice(0, 2) : review.metrics
-  if (metrics.length === 0) return null
-  return <dl className="execution-review__metrics" data-compact={compact || undefined}>{metrics.map(metric => <div key={metric.label}>
-    <dt>{metric.label}</dt><dd><span><small>기록</small><strong>{metric.actual}</strong></span>
-      {metric.planned && <span><small>계획</small><strong>{metric.planned}</strong></span>}</dd>
-  </div>)}</dl>
+/** An effort answer is a place on the 1 to 10 ruler, next to the planned one when there is one. */
+function effortOf({ label, actual, planned }: Review["metrics"][number]) {
+  if (!label.startsWith("힘든 정도")) return null
+  const [minimum, maximum] = planned?.split("~").map(Number) ?? []
+  return { result: Number(actual), goal: minimum && maximum ? { minimum, maximum } : undefined }
 }
 
-function ReviewSummary({ review }: { readonly review: Review }) {
-  return <><p className="execution-review__lead">{review.summary}</p>
-    {review.awaitingDeviceData && <p className="execution-review__status" role="status">워치 기록을 기다리고 있어요.</p>}
+function ReviewMetrics({ review, compact = false }: { readonly review: Review; readonly compact?: boolean }) {
+  const efforts = review.metrics.flatMap(metric => effortOf(metric) ?? [])
+  const rest = review.metrics.filter(metric => !effortOf(metric))
+  const metrics = compact ? rest.slice(0, 2) : rest
+  return <>
+    {efforts.map(({ result, goal }, index) => <EffortRuler key={index} results={[result]} mark="기록" {...(goal && { goal })} />)}
+    {metrics.length > 0 && <dl className="execution-review__metrics" data-compact={compact || undefined}>{metrics.map(metric => <div key={metric.label}>
+      <dt>{metric.label}</dt><dd><strong>{metric.actual}</strong>
+        {metric.planned && <span><small>계획</small><strong>{metric.planned}</strong></span>}</dd>
+    </div>)}</dl>}
+  </>
+}
+
+function ReviewSummary({ review, compact = true }: { readonly review: Review; readonly compact?: boolean }) {
+  // Inside the journal the ruler below already shows the score, so only the verdict is left in words.
+  const lead = !compact && review.effortConclusion && review.status !== "SAFETY_REVIEW" ? `${review.effortConclusion}.` : review.summary
+  return <><p className="execution-review__lead">{lead}</p>
+    {compact && review.awaitingDeviceData && <p className="execution-review__status" role="status">워치 기록을 기다리고 있어요.</p>}
     {review.timingChange && <p className="execution-review__muted">{review.timingChange}</p>}
-    <ReviewMetrics review={review} compact />
-    {review.metrics.some(metric => metric.planned !== undefined) && <p className="execution-review__muted">목표와 기록을 나란히 표시해요. 같은 구성을 했는지는 아직 확인되지 않았어요.</p>}
-    <p className="execution-review__next">{review.next}</p>
-    <p className="execution-review__muted">읽기만 해서는 일정이 바뀌지 않아요.</p></>
+    <ReviewMetrics review={review} compact={compact} />
+    <p className="execution-review__next">{review.next}</p></>
 }
 
 function ExerciseRows({ exercise }: { readonly exercise: Review["actualExercises"][number] }) {
@@ -46,8 +58,8 @@ function ExerciseRows({ exercise }: { readonly exercise: Review["actualExercises
   </div>
 }
 
-function ReviewEvidence({ review }: { readonly review: Review }) {
-  return <section><h3>실제로 남긴 기록</h3><ReviewMetrics review={review} />
+function ReviewEvidence({ review, withMetrics = true }: { readonly review: Review; readonly withMetrics?: boolean }) {
+  return <section><h3>실제로 남긴 기록</h3>{withMetrics && <ReviewMetrics review={review} />}
     {review.repetitionComparison?.kind === "compared" && <section>
       <h4>반복·회복 비교</h4>
       <ul>{review.repetitionComparison.facts.slice(0, 3).map(fact => <li key={fact}>{fact}</li>)}</ul>
@@ -58,7 +70,6 @@ function ReviewEvidence({ review }: { readonly review: Review }) {
     {review.actualExercises.slice(0, 2).map((exercise, index) => <ExerciseRows key={index} exercise={exercise} />)}
     {review.actualExercises.length > 2 && <details><summary>다른 운동 {review.actualExercises.length - 2}개</summary>{review.actualExercises.slice(2).map((exercise, index) => <ExerciseRows key={index} exercise={exercise} />)}</details>}
     {review.metrics.length === 0 && review.actualExercises.length === 0 && <p>{review.summary}</p>}
-    {review.actualExercises.length > 0 && <p className="execution-review__muted">본인이 입력한 구성이에요. 계획 구간과 자동으로 맞추지 않아요.</p>}
   </section>
 }
 
@@ -70,8 +81,8 @@ function ReviewReasons({ review }: { readonly review: Review }) {
 }
 
 export function ExecutionReviewContent({ review, originalMethod }: { readonly review: Review; readonly originalMethod?: ReactNode }) {
-  return <div className="execution-review"><ReviewSummary review={review} />
-    <div className="execution-review__comparison">{originalMethod}<ReviewEvidence review={review} /></div>
+  return <div className="execution-review"><ReviewSummary review={review} compact={false} />
+    <div className="execution-review__comparison">{originalMethod}{review.actualExercises.length > 0 && <ReviewEvidence review={review} withMetrics={false} />}</div>
     <details><summary>이렇게 안내하는 이유</summary><ReviewReasons review={review} /></details>
   </div>
 }

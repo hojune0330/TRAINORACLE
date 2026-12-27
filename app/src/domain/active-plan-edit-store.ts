@@ -10,7 +10,9 @@ import { localAccountScopeSnapshot, localAccountScopeIsCurrent, accountScopedSto
 import { onLocalJournalScopeChange } from "./account/local-journal-ownership"
 import { loadEntriesForPlanSafety, todayISO } from "./journal-store"
 import { loadVersionedPlanBetaState, activePlanBetaStorageKey } from "./plan-beta-store"
-import { evaluatePlanSafety } from "./plan-beta-flow"
+import { activeEditScheduleCheck, evaluatePlanSafety, replacementReview } from "./plan-beta-flow"
+import { captureCoachScope, coachWriteGuard } from "./coach-scope"
+import { scheduleProblem } from "./plan-schedule"
 import { planBetaStateV3Schema, planHistoryListSchema, planHistorySchema, type PlanBetaStateV3 } from "./plan-beta-schema"
 import { planHistorySnapshotContent } from "./plan-history-snapshot-content"
 import { getPlanMutationLockManager, PLAN_BETA_MUTATION_LOCK_NAME } from "./plan-mutation-lock"
@@ -92,6 +94,7 @@ async function prepareCurrentEdit(selection: ActivePlanEditSelection | { action:
       catalog = { replacement, acceptedRpeMaximum: stronger ? replacement.prescription.rpe.maximum : null, acceptedLongerDuration: longer }
     }
     return prepareActivePlanEdit({ ...context, source: selection.source, action: selection.action,
+      checkSchedule: activeEditScheduleCheck(state),
       target: selection.target, maximumMinutes: selection.maximumMinutes, ...catalog,
       unstartedConfirmed: selection.unstartedConfirmed, noFixedFutureCommitments: selection.noFixedFutureCommitments })
   } catch { return unavailable("변경안을 확인하지 못했어요. 원래 계획은 그대로예요.") }
@@ -179,6 +182,7 @@ export async function applyActivePlanEdit(proposal: ActivePlanEditProposal, conf
           activePlanEditFingerprint(record) === activePlanEditFingerprint(proposal.paceSourceRecord))) return false
         const state = loadVersionedPlanBetaState(), read = loadEntriesForPlanSafety()
         return state?.version === 3 && read.status === "complete"
+          && ((receipt.action !== "SWAP" && receipt.action !== "CATALOG") || activeEditScheduleCheck(state)(after.data.activePlan.sessions))
           && permittedDetailedState(after.data, receipt.action === "PACE_REFERENCE" ? receipt.replacements! : after.data.activePlan.sessions, receipt.undoOf !== undefined)
           && !state.progress.some(p => p.state === "PAIN_CHECKIN")
           && activePlanEditEvidenceFingerprint(read.entries) === receipt.evidenceFingerprint
@@ -194,6 +198,7 @@ export async function applyActivePlanEdit(proposal: ActivePlanEditProposal, conf
         record: proposal.paceSourceRecord!, explicitPaceBasis: proposal.explicitPaceBasis, today: receipt.today, now: receipt.acceptedAt, timeZone: receipt.timeZone,
         journalGuard: receipt.journalGuard, ...(receipt.paceRecordGuard ? { paceRecordGuard: receipt.paceRecordGuard } : {}) },
         accountPlansEnabled() ? readAccountAthleteRecordsState().records : undefined) : prepareActivePlanEdit({ state: proposal.before, entries: read.entries, source: receipt.source,
+        checkSchedule: activeEditScheduleCheck(proposal.before),
         action: receipt.action, target: receipt.target ?? undefined, maximumMinutes: receipt.maximumMinutes ?? undefined,
         replacement: receipt.replacement ?? undefined, acceptedRpeMaximum: receipt.acceptedRpeMaximum,
         ...(receipt.replacements === undefined ? {} : { replacements: receipt.replacements }),
@@ -235,12 +240,18 @@ export async function replaceActivePlanWithDraft(input: {
   const blocked = (message: string): ActivePlanEditApplyResult => ({ kind: "blocked", message })
   try {
     if (!locks || !input.confirmsNoKnownRisk || scope && !accountPlansEnabled()) return blocked("몸 상태와 저장 연결을 확인해 주세요.")
+    if (!captureCoachScope()) return blocked("계정과 기록 연결을 확인한 뒤 다시 시도해 주세요.")
     if (accountPlansEnabled() && !await ensureAccountPlanHistory()) return blocked("이전 계획을 불러온 뒤 다시 적용해 주세요.")
     return await locks.request(PLAN_BETA_MUTATION_LOCK_NAME, { mode: "exclusive", ifAvailable: true }, async lock => {
       if (!lock) return blocked("다른 저장이 진행 중이에요. 잠시 후 다시 시도해 주세요.")
       const parsed = planBetaStateV3Schema.safeParse(input.after)
       if (!parsed.success || input.after.activePlanEdit || input.after.executionReplan || input.after.progress.length) return blocked("새 계획안을 다시 확인해 주세요.")
+      const access = captureCoachScope()
+      if (!access || scheduleProblem(input.after.intake, input.after.activePlan.sessions)
+        || replacementReview(input.before, input.after.intake)) return blocked("지난 훈련과 새 일정을 다시 확인해 주세요. 현재 계획은 그대로예요.")
+      const authorized = coachWriteGuard(access)
       const fresh = () => {
+        if (!authorized?.()) return false
         const state = loadVersionedPlanBetaState(), read = loadEntriesForPlanSafety()
         return !changed && localAccountScopeIsCurrent(scope) && todayISO() === today && input.freshDraft()
           && state?.version === 3 && activePlanEditFingerprint(state) === activePlanEditFingerprint(input.before)

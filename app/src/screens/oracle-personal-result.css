@@ -81,7 +81,13 @@
   text-align: right;
 }
 
+/* Times are read, not measured: a longer bar would mean a slower run. */
+.oracle-personal-result__bar-row[data-plain] { grid-template-columns: minmax(0, 1fr) auto; }
+.oracle-personal-result__bar-row[data-plain] .oracle-personal-result__bar-label { grid-column: auto; }
+/* The planned range as a frame around the same scale. */
+.oracle-personal-result__goal { position: absolute; inset-block: -4px; min-width: 6px; border: 2px solid var(--ink); border-radius: 4px; box-sizing: border-box; }
 .oracle-personal-result__bar-track {
+  position: relative;
   min-width: 0;
   height: var(--space-2);
   background: var(--surface-2);

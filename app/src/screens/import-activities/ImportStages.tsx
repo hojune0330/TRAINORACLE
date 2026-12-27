@@ -35,15 +35,47 @@ export function PickStage({ busy, failure, progress, fileInputRef, onFile, onCan
   React.useEffect(() => {
     if (preparationOpen) preparationHeading.current?.focus()
   }, [preparationOpen, source])
+  const failureRef = React.useRef<HTMLDivElement>(null)
+  // The result of choosing a file must be on screen, wherever the page was scrolled.
+  React.useEffect(() => { if (failure !== null) failureRef.current?.scrollIntoView?.({ block: "nearest" }) }, [failure])
   return (
-    <div style={{ marginTop: 20, display: "flex", flexDirection: "column", gap: 14 }}>
-      <div className="contextual-entry-intro">
-        {!busy && failure === null && <ContextualIllustration image="watch-file-v2" size="medium" />}
-      </div>
+    <div className="import-pick">
+      {!busy && failure === null && <div className="contextual-entry-intro"><ContextualIllustration image="watch-file-v2" size="medium" /></div>}
 
       <RecordAction disabled={busy} onClick={() => fileInputRef.current?.click()}>
         <Upload size={18} aria-hidden="true" /> 파일이 있어요 · 바로 선택
       </RecordAction>
+      {busy && (
+        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
+          <p role="status" style={{ ...mono, fontSize: "var(--fs-body-sm)", color: "var(--ink-3)", margin: 0 }}>{progress?.checking ? "기존 일지와 대조 중이에요."
+            : progress ? `파일 ${progress.files}개 확인, 운동 ${progress.activities}건 읽음` : "읽는 중…"}</p>
+          <button type="button" onClick={onCancel} style={{ ...secondaryBtn, width: "auto", minHeight: 44 }}>
+            가져오기 취소
+          </button>
+        </div>
+      )}
+
+      {failure !== null && (
+        <div ref={failureRef}>
+        <RecordNotice kind={failure === "empty" ? "empty" : failure === "cancelled" ? "blocked" : "error"} title={failure === "empty" ? "파일에 활동이 없어요" : failure === "cancelled" ? "가져오기를 취소했어요" : "파일을 확인해 주세요"} headingLevel={2} announce="assertive" data-testid="import-failure">
+          <div style={{ ...mono, fontSize: "var(--fs-body)", color: "var(--ink)", lineHeight: 1.6 }}>
+            {failure === "batch-empty" ? "FIT, TCX, GPX 운동 파일을 찾지 못했어요. ZIP에 운동 파일이 들어 있는지 확인해 주세요."
+              : failure === "batch-limit" ? "한 번에 읽을 수 있는 크기나 개수를 넘었어요. ZIP을 풀고 운동 파일을 나눠 선택해 주세요."
+              : failure === "batch-unreadable" ? "운동을 읽지 못했어요. 암호가 없고 손상되지 않은 ZIP이나 개별 운동 파일을 선택해 주세요."
+              : failure === "unsupported-format" ? "아직 지원하지 않는 파일 형식이에요. 건강앱의 전체 ZIP·XML 백업 대신 개별 운동의 FIT·TCX·GPX 또는 지원하는 CSV·JSON을 골라 주세요." : failure === "account-unavailable" ? "계정 기록을 조회하지 못했어요. 연결과 로그인을 확인한 뒤 다시 시도해 주세요." : failure === "empty"
+              ? "파일은 읽었지만 일지로 옮길 활동을 찾지 못했어요. 날짜·거리·시간이 비어 있는 파일일 수 있어요."
+              : failure === "too-many-records" ? "한 파일에서 읽을 수 있는 운동은 1,000개까지예요. 기간을 나눠 내보내 주세요."
+                : failure === "too-many-segments" ? "구간이나 위치 기록이 너무 많아요. 운동을 나눈 파일로 다시 골라 주세요."
+              : failure === "too-large"
+                ? "파일이 너무 커요. 10MB 이하 파일로 나누어 다시 골라 주세요."
+                : failure === "cancelled"
+                  ? "가져오기를 취소했어요. 같은 파일도 다시 고를 수 있어요."
+                  : "이 파일을 읽지 못했어요. .fit, .csv, .json, .tcx 또는 .gpx 파일인지 확인해 주세요."}
+            <br />기존 일지는 그대로 있어요.
+          </div>
+        </RecordNotice>
+        </div>
+      )}
       <p className="import-review__time-notice">Garmin에서 받은 ZIP을 그대로 선택하세요. FIT, TCX, GPX 파일은 여러 개를 한 번에 고를 수 있어요.</p>
 
       <section aria-label="운동 파일 준비" className="import-preparation">
@@ -118,36 +150,6 @@ export function PickStage({ busy, failure, progress, fileInputRef, onFile, onCan
         }}
       />
       <p className="import-preparation__formats">ZIP 최대 2GB, 운동 파일은 개당 10MB, 한 번에 최대 1,000건이에요. CSV와 JSON은 하나씩 선택하세요.</p>
-      {busy && (
-        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
-          <p role="status" style={{ ...mono, fontSize: "var(--fs-body-sm)", color: "var(--ink-3)", margin: 0 }}>{progress?.checking ? "기존 일지와 대조 중이에요."
-            : progress ? `파일 ${progress.files}개 확인, 운동 ${progress.activities}건 읽음` : "읽는 중…"}</p>
-          <button type="button" onClick={onCancel} style={{ ...secondaryBtn, width: "auto", minHeight: 44 }}>
-            가져오기 취소
-          </button>
-        </div>
-      )}
-
-      {failure !== null && (
-        <RecordNotice kind={failure === "empty" ? "empty" : failure === "cancelled" ? "blocked" : "error"} title={failure === "empty" ? "파일에 활동이 없어요" : failure === "cancelled" ? "가져오기를 취소했어요" : "파일을 확인해 주세요"} headingLevel={2} announce="assertive" data-testid="import-failure">
-          <div style={{ ...mono, fontSize: "var(--fs-body)", color: "var(--ink)", lineHeight: 1.6 }}>
-            {failure === "batch-empty" ? "FIT, TCX, GPX 운동 파일을 찾지 못했어요. ZIP에 운동 파일이 들어 있는지 확인해 주세요."
-              : failure === "batch-limit" ? "한 번에 읽을 수 있는 크기나 개수를 넘었어요. ZIP을 풀고 운동 파일을 나눠 선택해 주세요."
-              : failure === "batch-unreadable" ? "운동을 읽지 못했어요. 암호가 없고 손상되지 않은 ZIP이나 개별 운동 파일을 선택해 주세요."
-              : failure === "unsupported-format" ? "아직 지원하지 않는 파일 형식이에요. 건강앱의 전체 ZIP·XML 백업 대신 개별 운동의 FIT·TCX·GPX 또는 지원하는 CSV·JSON을 골라 주세요." : failure === "account-unavailable" ? "계정 기록을 조회하지 못했어요. 연결과 로그인을 확인한 뒤 다시 시도해 주세요." : failure === "empty"
-              ? "파일은 읽었지만 일지로 옮길 활동을 찾지 못했어요. 날짜·거리·시간이 비어 있는 파일일 수 있어요."
-              : failure === "too-many-records" ? "한 파일에서 읽을 수 있는 운동은 1,000개까지예요. 기간을 나눠 내보내 주세요."
-                : failure === "too-many-segments" ? "구간이나 위치 기록이 너무 많아요. 운동을 나눈 파일로 다시 골라 주세요."
-              : failure === "too-large"
-                ? "파일이 너무 커요. 10MB 이하 파일로 나누어 다시 골라 주세요."
-                : failure === "cancelled"
-                  ? "가져오기를 취소했어요. 같은 파일도 다시 고를 수 있어요."
-                  : "이 파일을 읽지 못했어요. .fit, .csv, .json, .tcx 또는 .gpx 파일인지 확인해 주세요."}
-            <br />기존 일지는 그대로 있어요.
-          </div>
-        </RecordNotice>
-      )}
-
       <div data-testid="oauth-status">
         <InfoDisclosure title="새 운동을 자동으로 가져오고 싶어요">
           <p>위의 자동연동에서 워치별 연결 가능 여부와 받은 기록을 확인할 수 있어요.</p>
@@ -265,7 +267,7 @@ export function ReviewStage({ drafts, result, selected, intents, onIntent, onTog
                   )}
                 <ImportedActivityFacts activity={activity} showTimeNotice={false} compact />
                 {activity.observation && <div>
-                  <button type="button" disabled={busy} aria-expanded={previewIndex === index}
+                  <button type="button" className="import-review__preview" disabled={busy} aria-expanded={previewIndex === index}
                     onClick={() => setPreviewIndex(current => current === index ? null : index)}>
                     {previewIndex === index ? "상세 미리보기 닫기" : "저장 전 상세 보기"}
                   </button>
@@ -310,20 +312,9 @@ export function ReviewStage({ drafts, result, selected, intents, onIntent, onTog
       {visible < drafts.length && <RecordAction priority="secondary" disabled={busy} onClick={() => setVisible(n => n + 20)}>
         운동 더 보기 ({visible}/{drafts.length}건)
       </RecordAction>}
-      {drafts.some(({ activity }) => {
-        const { file, meaning } = importedActivityFactLabels(activity)
-        return file && (meaning === "UNKNOWN" || meaning === "SOURCE_DEFINED")
-      }) && <p className="import-review__time-notice">시간 종류를 몰라도 저장할 수 있어요. 시간 비교와 페이스 계산은 보류해요.</p>}
       <p style={{ fontFamily: "var(--sans)", fontSize: "var(--fs-body-sm)", color: "var(--ink-2)", lineHeight: 1.6, margin: 0 }}>
         {analysisEnabled ? "가져오기만으로 최고기록·훈련 목표·강도는 바뀌지 않아요." : "새 일지는 읽기 전용이에요. 가져온 숫자는 주간 통계·추이·훈련계획에는 들어가지 않아요."}
       </p>
-      <InfoDisclosure title="수정·분석 범위">
-        <p>기존 일지를 보완하면 힘든 정도(RPE<TermHelp term="rpe" />)와 메모는 계속 수정할 수 있어요.</p>
-        {analysisEnabled && <p>파일 기록은 오라클의 파일 분석에서 수정할 수 있어요.</p>}
-        <p>{analysisEnabled
-          ? "계정에 저장된 달리기 거리는 누적 거리에 포함해요. 시간과 페이스는 시간의 뜻을 확인한 항목끼리만 비교해요."
-          : "가져온 숫자를 다시 입력해서 분석에 넣을 필요는 없어요. 저장한 거리·시간은 오라클의 가져온 기록에서 먼저 볼 수 있어요."}</p>
-      </InfoDisclosure>
       <div className="import-review__save">
       <RecordAction disabled={busy || chosenCount === 0 || missingIntent} onClick={onSave}>
         {chosenCount === 0 ? "저장할 활동을 골라 주세요" : missingIntent ? "저장 방식을 골라 주세요"
@@ -332,6 +323,17 @@ export function ReviewStage({ drafts, result, selected, intents, onIntent, onTog
       </RecordAction>
       {busy && <p id="import-write-state" role="status">{saving ?? (accountJournalRecordsEnabled() ? "계정 저장 확인 중" : "이 브라우저에 저장 중")}</p>}
       </div>
+      {drafts.some(({ activity }) => {
+        const { file, meaning } = importedActivityFactLabels(activity)
+        return file && (meaning === "UNKNOWN" || meaning === "SOURCE_DEFINED")
+      }) && <p className="import-review__time-notice">시간 종류를 몰라도 저장할 수 있어요. 시간 비교와 페이스 계산은 보류해요.</p>}
+      <InfoDisclosure title="수정·분석 범위">
+        <p>기존 일지를 보완하면 힘든 정도(RPE<TermHelp term="rpe" />)와 메모는 계속 수정할 수 있어요.</p>
+        {analysisEnabled && <p>파일 기록은 오라클의 파일 분석에서 수정할 수 있어요.</p>}
+        <p>{analysisEnabled
+          ? "계정에 저장된 달리기 거리는 누적 거리에 포함해요. 시간과 페이스는 시간의 뜻을 확인한 항목끼리만 비교해요."
+          : "가져온 숫자를 다시 입력해서 분석에 넣을 필요는 없어요. 저장한 거리·시간은 오라클의 가져온 기록에서 먼저 볼 수 있어요."}</p>
+      </InfoDisclosure>
       <RecordAction priority="secondary" disabled={busy} onClick={onRestart}>다른 파일 고르기</RecordAction>
     </div>
   )

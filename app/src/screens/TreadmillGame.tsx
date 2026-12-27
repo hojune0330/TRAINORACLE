@@ -422,7 +422,7 @@ function SoloTreadmillGame({ onBack, backLabel, initialCityId, onDefense }: { re
     }}>
     <header className="treadmill-game__header">
       {screen === "map"
-        ? <button type="button" className="treadmill-game__icon treadmill-game__nav" onClick={onBack} aria-label={backLabel}><ArrowLeft size={18} aria-hidden="true" />{backLabel.startsWith("홈") ? "홈" : "더보기"}</button>
+        ? <button type="button" className="treadmill-game__icon treadmill-game__nav" onClick={onBack} aria-label={backLabel}><ArrowLeft size={18} aria-hidden="true" />{backLabel.startsWith("홈") ? "홈" : backLabel.startsWith("게임") ? "게임 소개" : "더보기"}</button>
         : <button type="button" className="treadmill-game__icon treadmill-game__nav" onClick={backToMap} aria-label="투어 지도로"><MapIcon size={18} aria-hidden="true" />지도</button>}
       <div className="treadmill-game__title"><span>TRAINORACLE 미니게임</span><h1>{title}</h1></div>
       <div className="treadmill-game__header-actions">

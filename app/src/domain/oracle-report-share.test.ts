@@ -22,7 +22,9 @@ describe("Oracle local image export boundary", () => {
     const report = fixture()
     const poisoned = { ...report, name: "SECRET_NAME", memo: "SECRET_MEMO", accountId: "SECRET_ACCOUNT", route: "SECRET_ROUTE", notices: ["SECRET_NOTICE"], evidence: report.evidence.map(item => ({ ...item, id: "SECRET_ID", title: "SECRET_TITLE", body: "SECRET_BODY", sourceRef: { ...item.sourceRef, sourceId: "SECRET_SOURCE" }, metrics: { ...item.metrics, MOOD: 99999, PAIN_MAX: 88888 } })) }
     const snapshot = projectOracleShare(poisoned, "summary")!
-    expect(snapshot.headline).toBe(report.insights.hero.headline)
+    // The card draws distance, so its headline speaks of distance too.
+    expect(report.insights.hero.ruleId).toBe("MONTH_PURPOSE_CHANGE")
+    expect(snapshot.headline).toBe(`${report.monthly.length}개월 동안 달린 거리`)
     expect(JSON.stringify(snapshot)).not.toMatch(/SECRET|99999|88888|sourceRef|accountId|PAIN|MOOD|memo/)
     expect(snapshot.metrics).toHaveLength(report.raceChange ? 3 : 2)
     expect(projectOracleShare({ ...report, insights: { ...report.insights, hero: { ...report.insights.hero, headline: "SECRET_MEMO" } } }, "summary")).toBeNull()

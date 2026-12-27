@@ -5,6 +5,8 @@ import { OracleConditionsFields, type OracleConditionsHandle } from "./OracleCon
 import type { OracleProfileContext } from "../domain/oracle-profile-context"
 import type { AthleteRecord } from "../domain/athlete-records"
 
+import { chooseTile } from "../test/workout-tiles"
+
 afterEach(cleanup)
 it("keeps unknown costs absent and explicitly entered zero as zero", () => {
   const change = vi.fn()
@@ -77,10 +79,10 @@ it("commits the edited race conditions before switching the selected race", () =
   }))
   render(<StatefulConditions kind="race" records={records} />)
   fireEvent.change(screen.getByLabelText("경기 선택"), { target: { value: records[0]!.id } })
-  fireEvent.change(screen.getByLabelText("코스"), { target: { value: "TRACK" } })
+  chooseTile("코스", "TRACK")
   fireEvent.change(screen.getByLabelText("경기 선택"), { target: { value: records[1]!.id } })
   expect(JSON.parse(screen.getByTestId("conditions-state").textContent!)).toMatchObject({ races: [{ recordId: records[0]!.id, course: "TRACK" }] })
-  fireEvent.change(screen.getByLabelText("날씨"), { target: { value: "WIND" } })
+  chooseTile("날씨", "WIND")
   fireEvent.click(screen.getByRole("button", { name: "검사용 입력 마치기" }))
   expect(JSON.parse(screen.getByTestId("conditions-state").textContent!)).toMatchObject({ races: [
     { recordId: records[0]!.id, course: "TRACK" }, { recordId: records[1]!.id, weather: "WIND" },

@@ -33,6 +33,11 @@ button.app-choice-control.app-choice-control.app-choice-control:is([aria-pressed
   color: var(--surface);
   font-weight: 700;
 }
+.choice-buttons { display: grid; gap: 8px; min-width: 0; color: var(--ink-2); font: 600 15px/1.4 var(--sans); }
+.choice-buttons .app-choice-group.app-choice-group { display: flex; flex-wrap: wrap; gap: 8px; }
+.choice-buttons button.app-choice-control.app-choice-control { justify-content: center; padding-inline: 14px; text-align: center; }
+.choice-buttons[data-even] .app-choice-group.app-choice-group { display: grid; grid-template-columns: repeat(auto-fit, minmax(76px, 1fr)); }
+.choice-buttons[data-even] button.app-choice-control.app-choice-control { padding-inline: 4px; white-space: nowrap; }
 /* Only the mutually exclusive plan panes use expanded as their selection state. */
 .plan-purpose-entries button.app-choice-control.app-choice-control[aria-expanded="true"] {
   background: var(--ink);

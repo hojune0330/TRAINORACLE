@@ -1,37 +1,20 @@
 .goal-preview { display: grid; gap: var(--space-2, 8px); min-width: 0; }
 .goal-preview__topline { display: flex; flex-wrap: wrap; gap: 4px 16px; color: var(--ink-2); font-size: 13px; }
-.goal-preview__summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
-.goal-preview__summary strong { font-size: var(--fs-app-section-title, 18px); }
-.goal-preview__summary > span { font-size: 14px; color: var(--ink-2); }
-.goal-preview__conditions { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0 12px; }
-.goal-preview__conditions p { font-size: 14px; }
-.goal-preview__origin { display: inline-block; margin-left: 8px; color: var(--ink-2); font-size: 13px; }
 .goal-preview__edit { display: inline-flex; align-items: center; gap: 8px; background: none; border: none; padding: 4px 0; color: var(--category-training); font: inherit; font-size: 14px; font-weight: 650; cursor: pointer; }
 .goal-preview__reason { border-bottom: 1px solid var(--line); font-size: 14px; }
 .goal-preview__deadline { font-size: 14px; color: var(--ink-2); }
-.goal-preview__session { display: grid; gap: 12px; min-width: 0; padding: 16px; border: 1px solid var(--line); border-radius: var(--r-task-surface, 16px); background: var(--surface); }
-.goal-preview__session-heading { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: start; justify-content: space-between; }
-.goal-preview__session-heading h3 { margin-top: 4px; font-size: 18px; }
-.goal-preview__session-heading > div > span, .goal-preview__caption { color: var(--ink-2); font-size: 13px; line-height: 1.5; }
-.goal-preview__duration { display: flex; align-items: center; gap: 4px; font-size: 14px; font-weight: 650; }
-.goal-preview__sequence { list-style: none; padding: 0; margin: 0; display: grid; gap: 4px; }
-.goal-preview__sequence button { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; gap: 8px; width: 100%; padding: 12px 8px; text-align: left; font: inherit; color: var(--ink); border: 1px solid transparent; border-radius: var(--r-action, 12px); background: transparent; cursor: pointer; transition: background-color 160ms ease-out; }
-.goal-preview__sequence button[aria-pressed=true] { background: var(--category-training-wash); border-color: var(--category-training); }
-.goal-preview__sequence button[aria-pressed=true] .goal-preview__step-number { font-weight: 800; text-decoration: underline; text-underline-offset: 4px; }
-.goal-preview__sequence button > span:nth-child(2) { display: grid; gap: 4px; min-width: 0; }
-.goal-preview__sequence strong { font-size: 16px; line-height: 1.5; }
-.goal-preview__sequence small { font-size: 13px; color: var(--ink-2); line-height: 1.5; }
-.goal-preview__step-number { font-size: 14px; color: var(--category-training); text-align: center; }
-.goal-preview__phase { font-size: 13px; color: var(--ink-2); }
-.goal-preview__playback { display: flex; gap: 8px; margin-block: 8px; }
-.goal-preview__playback button { display: inline-flex; justify-content: center; align-items: center; gap: 8px; padding: 8px; min-width: 44px; font: inherit; background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: var(--r-action, 12px); }
-.goal-preview__playback button:nth-child(2):not(:last-child) { flex: 1; }
-.goal-preview__replay { font-size: 14px; }
+.goal-preview__session { display: grid; gap: 12px; min-width: 0; }
+.goal-preview__edits { display: flex; flex-wrap: wrap; gap: 0 20px; }
+.goal-preview__facts { display: grid; gap: 4px; margin: 0 0 12px; }
+.goal-preview__facts > div { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 12px; line-height: 1.6; }
+.goal-preview__facts dt { color: var(--ink-2); }
+.goal-preview__facts dd { margin: 0; }
+.app-shell .goal-program__choices .goal-program__experience { display: flex; align-items: center; gap: 12px; }
+.goal-program__method { display: grid; gap: 2px; min-width: 0; }
 .goal-preview__session button:focus-visible, .goal-preview__edit:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
 .goal-preview__session button:disabled { opacity: .5; cursor: default; }
 .goal-program__edit-fields { display: grid; gap: 16px; min-width: 0; }
 .goal-program__edit-fields label { display: grid; gap: 8px; }
-.goal-program__edit-fields select { width: 100%; font: inherit; }
 .goal-program__frequency { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; border: 0; padding: 0; margin: 0; }
 .goal-program__frequency legend { margin-bottom: 8px; }
 .goal-program__frequency label { position: relative; }
@@ -41,9 +24,7 @@
 .goal-program__frequency input:focus-visible + span { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
 .goal-program__start { display: grid; gap: 12px; }
 .goal-program__start-hint { color: var(--ink-2); font-size: 14px; }
-@media (max-width: 359px) { .goal-preview__session { padding: 12px; }.goal-preview__sequence button { grid-template-columns: 20px minmax(0, 1fr); }.goal-preview__phase { grid-column: 2; } }
-@media (prefers-reduced-motion: reduce) { .goal-preview__sequence button { transition: none; } }
-.goal-preview__session[data-reduced-motion=true] button { transition: none; }
+
 
 /* The program owns its heading and spacing; nested schedule margins should not
    postpone the actual workout below another full screen of controls. */
@@ -56,4 +37,6 @@
 .goal-program .plan-date-rail strong { font-size: 16px; min-width: 32px; min-height: 32px; width: 32px; height: 32px; }
 .goal-program .view-switcher__mark { display: none; }
 .goal-program .view-switcher__item[data-state=checked] .view-switcher__label { font-weight: 750; text-decoration: underline; text-underline-offset: 4px; }
-.goal-program .goal-preview__replay { margin-top: 0; }
+.goal-program .goal-program__time { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-block: var(--space-3, 12px); }
+.goal-program__details .goal-program__frequency label { margin: 0; }
+.goal-program__time span { text-align: center; }

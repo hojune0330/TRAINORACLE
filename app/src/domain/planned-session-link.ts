@@ -76,7 +76,10 @@ export type LinkablePlanSession = Pick<PlanSession, "day" | "slot" | "role" | "p
   readonly prescription: unknown
 }
 export type PlannedSessionLinkState<Session extends LinkablePlanSession> = {
-  readonly intake: { readonly startDate?: string }
+  readonly intake: {
+    readonly startDate?: string
+    readonly personalSchedule?: { readonly otherTrainingDates?: readonly string[] | undefined } | undefined
+  }
   readonly generatedAt: string
   readonly activePlan: { readonly candidateId: string; readonly sessions: readonly Session[] }
 }
@@ -110,6 +113,7 @@ export function createPlannedSessionLogDraft<Session extends LinkablePlanSession
     session,
   )
   const plannedDate = isoShift(startDate, session.day - 1)
+  if (state.intake.personalSchedule?.otherTrainingDates?.includes(plannedDate)) return null
   const link: PlannedSessionLink = {
     schemaVersion: 1,
     plannedSessionId: plannedSessionId({

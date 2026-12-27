@@ -1,0 +1,31 @@
+.plan-entry-options {
+  color: var(--ink);
+  margin: var(--space-2) 0 0;
+}
+
+.plan-entry-options > summary,
+.instant-plan__more > summary {
+  cursor: pointer;
+  padding: 14px 0;
+  font: 650 15px/1.5 var(--sans);
+  word-break: keep-all;
+}
+
+.plan-entry-options > summary::marker,
+.instant-plan__more > summary::marker,
+.plan-entry-options > summary > span {
+  color: var(--category-training);
+}
+
+.plan-entry-options > summary > span {
+  margin-inline-start: 8px;
+}
+
+/* Below a running plan the section spans the screen, so its line keeps the shared side gutter. */
+.plan-entry-options--wide > summary {
+  padding-inline: var(--space-5);
+}
+
+.plan-entry-options[open] {
+  padding-bottom: 12px;
+}

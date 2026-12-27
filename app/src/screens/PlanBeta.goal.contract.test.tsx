@@ -23,8 +23,8 @@ describe("plan beta goal choice", () => {
     const choices = within(screen.getByRole("group", { name: "어떤 종목을 준비하세요?" }))
     const buttons = choices.getAllByRole("button")
     const events = [
-      ["800m", 800], ["1500m", 1500], ["3000m", 3000], ["5km", 5000],
-      ["10km", 10000], ["하프 마라톤", 21097], ["마라톤", 42195],
+      ["5km", 5000], ["10km", 10000], ["하프 마라톤", 21097], ["마라톤", 42195],
+      ["800m", 800], ["1500m", 1500], ["3000m", 3000],
     ] as const
     expect(buttons).toHaveLength(events.length)
     buttons.forEach((button, index) => {
@@ -36,7 +36,7 @@ describe("plan beta goal choice", () => {
       await user.click(screen.getByRole("button", { name: label }))
       await user.click(screen.getByRole("button", { name: "기록 없이" }))
       expect(prepare).toHaveBeenLastCalledWith({ kind: "NO_RECORD", eventDistanceM })
-      await user.click(screen.getByRole("button", { name: "종목 다시 선택" }))
+      await user.click(screen.getByRole("button", { name: "이전" }))
     }
     expect(prepare).toHaveBeenCalledTimes(events.length)
   })

@@ -7,6 +7,12 @@ export function trendChartCeiling(metric: DisplayTrendMetric, values: readonly n
   return metric === "MOOD" || metric === "PAIN_MAX" ? 5 : Math.max(1, ...values)
 }
 
+/** Where a pace sits between slow (left) and fast (right). At least one minute wide, so a few seconds stay small. */
+export function pacePosition(value: number, values: readonly number[]): number {
+  const slowest = Math.max(...values), fastest = Math.min(...values)
+  return 50 + ((slowest + fastest) / 2 - value) / Math.max(60, (slowest - fastest) * 1.25) * 100
+}
+
 export type TrendMetricOption = {
   readonly metric: DisplayTrendMetric
   readonly buttonLabel: string

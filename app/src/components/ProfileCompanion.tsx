@@ -15,7 +15,7 @@ function CompanionTip({ mode }: Props) {
   const [open, setOpen] = useState(false)
   const id = useId()
   const { reduced } = useCalendarMotion()
-  const label = mode === "intro" ? "답변 팁 보기" : "결과 안내 보기"
+  const label = mode === "intro" ? "답변 팁" : "결과 안내 보기"
   const Chevron = open ? ChevronUp : ChevronDown
   return <div className="profile-companion" data-reduced-motion={reduced} onKeyDown={event => {
     if (event.key === "Escape" && open) {

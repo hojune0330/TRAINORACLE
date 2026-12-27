@@ -1,0 +1,8 @@
+.record-question { display: grid; gap: var(--space-3); }
+.record-question > p { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; margin: 0; }
+.record-question strong { color: var(--ink); font: 700 20px/1.35 var(--sans); }
+.record-question span { color: var(--ink-2); font: 500 15px/1.5 var(--sans); word-break: keep-all; }
+.record-question > div { display: grid; grid-auto-flow: column; grid-auto-columns: auto; gap: var(--space-2); }
+.record-question button { gap: var(--space-2); padding-inline: var(--space-2); word-break: keep-all; }
+.record-question button svg { flex: none; }
+@media (max-width: 359px) { .record-question button svg { display: none; } }

@@ -14,7 +14,7 @@ vi.mock("../../domain/plan-successor-activation", async importOriginal => ({
   activateAcceptedNextFrameSuccessor: vi.fn(),
 }))
 
-vi.mock("./ActivePlan", () => ({ ActivePlan: ({ state, executionMessage, onActivateNextFrame, onEditPlan, futureTrainingEditor, showCreatedCelebration, onCreatedCelebrationConsumed }: React.ComponentProps<typeof ActivePlan>) => {
+vi.mock("./ActivePlan", () => ({ ActivePlan: ({ state, executionMessage, onActivateNextFrame, onEditPlan, showCreatedCelebration, onCreatedCelebrationConsumed }: React.ComponentProps<typeof ActivePlan>) => {
   const [showCreated, setShowCreated] = React.useState(false)
   React.useEffect(() => {
     if (showCreatedCelebration) {
@@ -27,7 +27,7 @@ vi.mock("./ActivePlan", () => ({ ActivePlan: ({ state, executionMessage, onActiv
   {executionMessage && <div role="status">{executionMessage}</div>}
   <div data-testid="active-candidate">{state.activePlan.candidateId}</div>
   <button type="button" onClick={() => onActivateNextFrame?.("NO_KNOWN_RISK")}>다음 계획 시작</button>
-  <button type="button" onClick={onEditPlan}>계획 수정</button>{futureTrainingEditor}
+  <button type="button" onClick={onEditPlan}>계획 수정</button>
 </> } }))
 vi.mock("./ActivePlanRebuildEditor", () => ({ ActivePlanRebuildEditor: ({ onManageRecords, onCancel }: React.ComponentProps<typeof ActivePlanRebuildEditor>) => <>
   <button type="button" onClick={onManageRecords}>기준 기록 확인하기</button>

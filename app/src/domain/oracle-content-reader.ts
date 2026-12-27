@@ -142,6 +142,7 @@ export interface OracleReaderPlanActual {
   /** Required to compare whole-session time with a prescription's time scope. */
   readonly durationComparison?: "MATCHED_SCOPE"
   readonly plannedRpe?: { readonly min: number; readonly max: number }
+  readonly comparisonBlocked?: boolean
   /** Original targets linked to actual segment IDs; never recomputed from a new PB. */
   readonly segmentTargets?: readonly { readonly segmentId: string; readonly distanceM: number; readonly minSeconds: number; readonly maxSeconds: number }[]
   /** A stored point target is NOT an invented tolerance range. */
@@ -283,6 +284,7 @@ const conditionsSchema = z.object({
 const planSchema = z.object({
   id: opaque, date: dateSchema, sessionId: opaque, originalPlanVersion: opaque,
   completion: z.enum(["COMPLETED", "PARTIAL", "CHANGED", "UNKNOWN"]),
+  comparisonBlocked: z.boolean().optional(),
   plannedDistanceKm: nonnegative.optional(), plannedDurationMinutes: positive.optional(),
   plannedDurationMinutesRange: z.object({ min: positive, max: positive }).refine(r => r.min <= r.max).optional(),
   durationComparison: z.literal("MATCHED_SCOPE").optional(),
@@ -739,9 +741,11 @@ function planReading(r: Reader, training?: OracleReaderTraining | null): void {
       r.fact(`plan:${plan.id}:rpe-min`, "당시 계획 RPE 하한", plan.plannedRpe.min, "RPE", "M15", [original])
       r.fact(`plan:${plan.id}:rpe-max`, "당시 계획 RPE 상한", plan.plannedRpe.max, "RPE", "M15", [original])
       if (actual?.rpe !== undefined) {
-        numericPairs++
         r.fact(`plan:${plan.id}:rpe`, "실제 기록된 RPE", actual.rpe, "RPE", "M19", [r.sessionRef(actual)])
-        r.fact(`plan:${plan.id}:rpe-comparison`, "당시 RPE 범위와 비교", actual.rpe < plan.plannedRpe.min ? "하한보다 낮음" : actual.rpe > plan.plannedRpe.max ? "상한보다 높음" : "범위 안", "category", "M15", [original, r.sessionRef(actual)])
+        if (plan.completion === "COMPLETED" && plan.comparisonBlocked === false) {
+          numericPairs++
+          r.fact(`plan:${plan.id}:rpe-comparison`, "당시 RPE 범위와 비교", actual.rpe < plan.plannedRpe.min ? "하한보다 낮음" : actual.rpe > plan.plannedRpe.max ? "상한보다 높음" : "범위 안", "category", "M15", [original, r.sessionRef(actual)])
+        }
       } else r.need(`plan:${plan.id}:actual-rpe`, false)
     }
     if (plan.plannedDurationMinutesRange) {

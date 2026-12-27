@@ -16,6 +16,9 @@ import {
   type TermId,
 } from "../domain/glossary"
 
+const TermPicture = React.lazy(() => import("./training/TermPicture"))
+const ArticlePicture = React.lazy(() => import("./training/ArticlePictures"))
+
 const CATEGORY_ORDER: readonly TermCategory[] = [
   "SCHEDULE_ROLE",
   "TRAINING_INTENT",
@@ -327,6 +330,7 @@ function TermDetail({
         <h2 tabIndex={-1} id={`training-term-${term}`}>{entry.label}{entry.code !== undefined && <small>{entry.code}</small>}</h2>
         <p>{entry.short}</p>
       </header>
+      <React.Suspense fallback={null}>{term === "training-notation" ? <ArticlePicture topic={term} /> : <TermPicture term={term} />}</React.Suspense>
 
       <div className="training-term__mode app-compact-tabs" aria-label="설명 수준">
         <button className="app-compact-tab" type="button" aria-pressed={mode === "EASY"} onClick={() => onModeChange("EASY")}><span>쉬운 설명</span></button>

@@ -169,3 +169,5 @@
     flex: 1 1 100%;
   }
 }
+
+.instant-plan .goal-program-dates { flex-direction: column; align-items: stretch; }

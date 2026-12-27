@@ -18,6 +18,8 @@ describe("today live context", () => {
   it("suppresses executable instructions when recent journal safety is blocked", () => {
     vi.spyOn(safety, "evaluatePlanSafety").mockReturnValue({ kind: "blocked", code: "RECENT_JOURNAL_REQUIRES_REVIEW" })
     expect(projectCurrentInstantToday(fixture(), now)).toMatchObject({ state: "UNAVAILABLE", unavailableReason: "JOURNAL_REVIEW", sessions: [] })
+    vi.mocked(safety.evaluatePlanSafety).mockReturnValue({ kind: "blocked", code: "CYCLE_EVIDENCE_UNAVAILABLE" })
+    expect(projectCurrentInstantToday(fixture(), now)).toMatchObject({ state: "UNAVAILABLE", unavailableReason: "JOURNAL_UNREADABLE", sessions: [] })
   })
   it("does not call an unreadable journal or an uncertain current check a pain progress record", () => {
     const state = fixture(), original = JSON.stringify(state)

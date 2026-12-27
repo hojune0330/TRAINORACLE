@@ -1,4 +1,6 @@
 import { test, expect, type Page } from "@playwright/test"
+import { chooseTile } from "./workout-tiles"
+import { openFold } from "./fold"
 import { loadCatalogReductionFixture } from "./fixtures/catalog-cycle-reduction-loader"
 import { JOURNAL_STORAGE_KEY } from "../src/domain/journal-storage-keys"
 import { closeActiveDayReader, openActiveDayReader, openSessionRecords } from "./active-plan-flow"
@@ -10,6 +12,22 @@ async function openPlan(page: Page) {
 }
 async function storedPlan(page: Page) {
   return page.evaluate(() => JSON.parse(localStorage.getItem("trainoracle.plan-beta.v1") ?? "null"))
+}
+async function continueAfterGap(page: Page, checkReturn = false) {
+  const next = page.getByRole("button", { name: "다음 계획안 만들기", exact: true })
+  await next.click()
+  const question = page.getByRole("heading", { name: "지난 계획이 끝난 뒤에도 훈련을 이어왔나요?" })
+  await expect(question).toBeFocused()
+  await expect(page.getByRole("button", { name: "10km 한 달 훈련표" })).toHaveCount(0)
+  await expect(page.getByText("다른 훈련표와 파일", { exact: true })).toBeHidden()
+  if (checkReturn) {
+    await page.getByRole("button", { name: "현재 계획으로 돌아가기" }).click()
+    await expect(next).toBeFocused()
+    await next.click()
+    await expect(question).toBeFocused()
+  }
+  await page.getByRole("button", { name: "비슷한 양으로 계속 뛰었어요", exact: true }).click()
+  await page.getByRole("button", { name: /통증은 없고 몸 상태는 평소와 같아요/ }).click()
 }
 async function generate(page: Page, event = "5000", experienced = false) {
   await page.clock.setFixedTime(new Date("2026-10-02T03:00:00Z"))
@@ -40,16 +58,15 @@ for (const outcome of ["PARTIAL", "COMPLETED"] as const) test(`edited MAIN -> ${
   await page.locator("[data-plan-edit-button]").click()
   await page.getByRole("button", { name: "훈련 내용 바꾸기", exact: true }).click()
   const editor = page.getByRole("region", { name: "훈련 내용 바꾸기", exact: true })
-  await editor.getByLabel("수정할 훈련").selectOption(`${main.day}:${main.slot}`)
+  await chooseTile(editor, "바꿀 훈련", `${main.day}:${main.slot}`)
   await editor.getByRole("checkbox", { name: "이 훈련은 아직 시작하지 않았어요." }).check()
-  await editor.getByRole("combobox", { name: "훈련 구성", exact: true }).selectOption("P-RHYTHM-TS")
+  await chooseTile(editor, "훈련", "P-RHYTHM-TS")
   const longer = editor.getByRole("checkbox", { name: /긴 구성임을 확인하고 동의/ })
   if (await longer.count()) await longer.check()
   await editor.getByRole("button", { name: "이 구성으로 바꾸기", exact: true }).click()
-  await editor.getByRole("button", { name: "변경안 미리보기", exact: true }).click()
-  await expect(editor.getByRole("heading", { name: "변경안 미리보기" })).toBeVisible()
+  await expect(editor.getByRole("heading", { name: "이렇게 바뀌어요" })).toBeVisible()
   await editor.getByRole("checkbox", { name: "지금 통증이나 몸 상태 이상이 없어요." }).check()
-  await editor.getByRole("button", { name: "변경안 적용하기", exact: true }).click()
+  await editor.getByRole("button", { name: "이렇게 바꾸기", exact: true }).click()
   await expect(page.getByRole("heading", { name: "9일 훈련 계획", exact: true })).toBeVisible()
   await page.reload()
   await openPlan(page)
@@ -65,7 +82,7 @@ for (const outcome of ["PARTIAL", "COMPLETED"] as const) test(`edited MAIN -> ${
   await expect(journalDay.getByRole("heading", { level: 2 })).toHaveText("2026년 10월 6일 화요일")
   await openSessionRecords(journalSession)
   await journalSession.getByRole("button", { name: "이 훈련 일지 쓰기", exact: true }).click()
-  await page.getByRole("button", { name: outcome === "PARTIAL" ? "일부만 했거나 내용을 바꿨어요" : "계획대로 마쳤어요", exact: true }).click()
+  await page.getByRole("button", { name: outcome === "PARTIAL" ? "일부만 했거나 바꿨어요" : "계획대로 마쳤어요", exact: true }).click()
   await page.getByRole("button", { name: "오전", exact: true }).focus()
   await page.keyboard.press("Enter")
   await page.getByRole("button", { name: /^힘든 정도 7\/10,/ }).click()
@@ -95,7 +112,7 @@ for (const outcome of ["PARTIAL", "COMPLETED"] as const) test(`edited MAIN -> ${
   await closeActiveDayReader(page)
   await page.getByRole("navigation", { name: "주 탭" }).getByRole("button", { name: "홈", exact: true }).click()
   await page.getByRole("button", { name: /2026년 10월 6일 기록 1개 보기/ }).click()
-  await page.getByText("계획한 훈련과 비교하기", { exact: true }).click()
+  await page.getByText("계획과 비교", { exact: true }).click()
   await expect(page.getByRole("heading", { name: "당시 계획한 훈련 방법" })).toBeVisible()
   if (outcome === "PARTIAL") await expect(page.getByText("내가 남긴 변경: 횟수를 줄였어요", { exact: true })).toBeVisible()
   await page.screenshot({ path: info.outputPath("original-journal.png"), fullPage: true, animations: "disabled" })
@@ -104,8 +121,12 @@ for (const outcome of ["PARTIAL", "COMPLETED"] as const) test(`edited MAIN -> ${
   await openPlan(page)
   await page.getByRole("button", { name: "다음 계획안 만들기", exact: true }).click()
   await page.getByRole("button", { name: /통증은 없고 몸 상태는 평소와 같아요/ }).click()
+  if (outcome === "COMPLETED") {
+    await expect(page.locator(".plan-cycle-summary")).toBeHidden()
+    await page.getByText("훈련 자세히", { exact: true }).click()
+  }
   await expect(page.getByRole("region", { name: "이전 수행 반영" })).toContainText(outcome === "PARTIAL"
-    ? "다르게 수행한 기록" : "수행 기록이 한 번뿐이라")
+    ? "다르게 수행한 기록" : "기록이 한 번뿐이라 같은 양이에요.")
   await page.getByRole("button", { name: "이 일정으로 시작", exact: true }).click()
   await expect(page.getByRole("heading", { name: "9일 훈련 계획", exact: true })).toBeVisible()
   const successor = await storedPlan(page)
@@ -118,36 +139,159 @@ for (const outcome of ["PARTIAL", "COMPLETED"] as const) test(`edited MAIN -> ${
   await page.screenshot({ path: info.outputPath("next-cycle.png"), fullPage: true, animations: "disabled" })
   await page.getByRole("navigation", { name: "주 탭" }).getByRole("button", { name: "홈", exact: true }).click()
   await page.getByRole("button", { name: /2026년 10월 6일 기록 1개 보기/ }).click()
-  await page.getByText("계획한 훈련과 비교하기", { exact: true }).click()
-  await expect(page.getByText("그때 보관한 계획의 훈련이에요.", { exact: true })).toBeVisible()
+  await page.getByText("계획과 비교", { exact: true }).click()
+  await expect(page.getByText("그때 보관한 계획", { exact: true })).toBeVisible()
   if (outcome === "PARTIAL") await expect(page.getByText("내가 남긴 변경: 횟수를 줄였어요", { exact: true })).toBeVisible()
   expect(errors).toEqual([])
 })
 
 test("first numeric pace plan routes its primary action to explicit record confirmation", async ({ page }) => {
   await generate(page, "800", true)
-  const firstMain = page.getByRole("region", { name: "선택한 계획 요약", exact: true })
-    .getByRole("region", { name: "첫 주요 훈련", exact: true })
-  await expect(firstMain.getByText("200m를 약 30.4초에 10회.", { exact: true })).toBeVisible()
-  await expect(firstMain.getByText("기준: 800m 2:01.5 · 계획에 저장된 기준 기록 · 경기 평균 페이스", { exact: true })).toBeVisible()
+  const question = page.getByRole("region", { name: "기준 기록 확인", exact: true })
+  await expect(question).toContainText("800m 2분 1.5초")
+  // The picture, the amount and the target come first; the record behind them is one tap away.
+  const brief = page.getByRole("region", { name: "이번 훈련", exact: true })
+  await expect(brief.getByRole("heading", { name: /200m씩 10회$/u })).toBeVisible()
+  await expect(brief.getByText("한 번 30.4초", { exact: true })).toBeVisible()
+  await expect(brief.locator(".workout-board .workout-profile")).toBeVisible()
+  await expect(brief.getByText(/800m 2:01\.5/u)).toBeHidden()
+  await brief.getByText("훈련 자세히", { exact: true }).click()
+  await expect(brief.getByText(/800m 2:01\.5/u)).toBeVisible()
   await expect(page.locator(".plan-prescription-basis__pending")).toContainText("기준 확인이 아직 끝나지 않았어요")
-  await expect(page.getByRole("region", { name: "계획 저장 상태", exact: true })).toContainText("훈련 조절에서 기준 기록이나 변경한 내용을 확인해 주세요.")
   await expect(page.getByRole("button", { name: "이 일정으로 시작", exact: true })).toHaveCount(0)
   await expect.poll(() => storedPlan(page)).toBeNull()
-  await page.getByRole("button", { name: "기준 기록 확인하기", exact: true }).click()
+  // Another record is one tap away, and looking at the list changes nothing.
+  await question.getByRole("button", { name: "다른 기록", exact: true }).click()
   await expect(page.getByRole("region", { name: "개인 페이스 기준 기록" })).toBeVisible()
   await expect.poll(() => storedPlan(page)).toBeNull()
-  await page.getByRole("button", { name: "이 기록으로 개인 페이스 적용", exact: true }).click()
+  await question.getByRole("button", { name: "이 기록이 맞아요", exact: true }).click()
+  await expect(question).toHaveCount(0)
   await expect.poll(() => storedPlan(page)).toBeNull()
   await page.getByRole("button", { name: "이 일정으로 시작", exact: true }).click()
   await expect(page.getByRole("heading", { name: "9일 훈련 계획", exact: true })).toBeVisible()
+  await openFold(page, "더보기")
   await page.getByRole("button", { name: "페이스·훈련 구성", exact: true }).click()
   await expect(page.getByText("내 기록으로 페이스 계산 · 훈련 1회", { exact: true })).toBeVisible()
   const main = (await storedPlan(page)).activePlan.sessions.find((s: { prescription: { kind: string } }) => s.prescription.kind === "PACE_TARGET")
   expect(main.prescription.targetRepSeconds).toBe(30.375)
+  await page.clock.setFixedTime(new Date("2026-10-06T03:00:00Z"))
+  await page.goto("/?app=1")
+  await page.getByRole("navigation", { name: "주 탭" }).getByRole("button", { name: "홈", exact: true }).click()
+  // The board shows the amount and the target at once, with the repeats drawn.
+  const board = page.getByRole("article", { name: "오늘 훈련" }).locator(".workout-board")
+  await expect(board).toContainText("200m")
+  await expect(board).toContainText("10")
+  await expect(board).toContainText("30.4초")
+  await expect(board.locator(".workout-profile")).toBeVisible()
+  expect((await storedPlan(page)).activePlan.sessions).toContainEqual(main)
 })
 
-test("repeated above-range journals explain and apply only the reviewed shorter successor", async ({ page }, info) => {
+async function openPaceExecution(page: Page) {
+  await generate(page, "800", true)
+  for (const name of ["이 기록이 맞아요", "이 일정으로 시작"]) {
+    await page.getByRole("button", { name, exact: true }).click()
+  }
+  await expect(page.locator(".active-plan")).toBeVisible()
+  const saved = await storedPlan(page)
+  const sessions = saved.activePlan.sessions as { day: number; slot: string; role: string; prescription: { kind: string } }[]
+  const pace = sessions.find(s => s.prescription.kind === "PACE_TARGET")!
+  const earlier = sessions.find(s => s.day < pace.day && s.role !== "REST")!
+  const reader = await openActiveDayReader(page, pace.day - 1)
+  const session = reader.locator(`[data-session-slot="${pace.slot}"]`)
+  await openSessionRecords(session)
+  await session.getByText("시작 전 확인", { exact: true }).click()
+  const start = session.getByRole("button", { name: /통증 없고 평소와 같음.*시작 확인/u })
+  await expect(start).toBeVisible()
+  return { saved, pace, earlier, reader, session, start }
+}
+
+test("an unsaved pain check prevents pace clearance until the progress change is resolved", async ({ page }) => {
+  const { saved, pace, earlier, reader, session, start } = await openPaceExecution(page)
+  await start.click()
+  await expect(reader).toContainText("시작할 수 있어요")
+  await page.evaluate(() => new Promise<void>(held => {
+    void navigator.locks.request("trainoracle.plan-beta.mutation.v1", () => new Promise<void>(release => {
+      window.addEventListener("test:release-plan", () => release(), { once: true })
+      held()
+    }))
+  }))
+  const pain = session.getByRole("button", { name: "통증 체크", exact: true })
+  await pain.click()
+  const retry = reader.getByRole("button", { name: "진행 상태 다시 저장하기" })
+  await expect(retry).toBeVisible()
+  expect(await storedPlan(page)).toEqual(saved)
+  await page.evaluate(() => window.dispatchEvent(new Event("test:release-plan")))
+  await closeActiveDayReader(page)
+  await openActiveDayReader(page, earlier.day - 1)
+  await expect(reader).not.toContainText("시작할 수 있어요")
+  const other = reader.locator(`[data-session-slot="${earlier.slot}"]`)
+  await openSessionRecords(other)
+  await expect(other.getByRole("button", { name: "완료", exact: true })).toBeDisabled()
+  await expect(other.getByRole("button", { name: "이 훈련 일지 쓰기" })).toBeEnabled()
+  await closeActiveDayReader(page)
+  await openActiveDayReader(page, pace.day - 1)
+  await openSessionRecords(session)
+  const check = session.getByText("시작 전 확인", { exact: true })
+  if (await check.isVisible() && !await start.isVisible()) await check.click()
+  if (await start.isVisible()) await start.click()
+  await expect(reader).not.toContainText("시작할 수 있어요")
+  await expect(start).toHaveCount(0)
+  await expect(reader.getByRole("alert")).toContainText("통증 체크가 저장되지 않아")
+  await retry.click()
+  await expect.poll(async () => (await storedPlan(page)).progress).toEqual([
+    { sessionDay: pace.day, sessionSlot: pace.slot, state: "PAIN_CHECKIN" },
+  ])
+  await expect(retry).toHaveCount(0)
+  await expect(reader).toContainText("통증 기록이 있어")
+  await expect(start).toHaveCount(0)
+})
+
+
+test("a failed execution read can recover without granting clearance or reusing a stale response", async ({ page }) => {
+  const { saved, earlier, reader, session, start } = await openPaceExecution(page)
+  await page.evaluate(() => localStorage.setItem("trainoracle.plan-beta.v1", "{"))
+  await start.click()
+  await expect(reader).not.toContainText("시작할 수 있어요")
+  await expect(start).toHaveCount(0)
+  const retry = reader.getByRole("button", { name: "저장된 계획 다시 확인" })
+  await expect(retry).toBeVisible()
+  await page.evaluate(value => localStorage.setItem("trainoracle.plan-beta.v1", JSON.stringify(value)), saved)
+  await retry.click()
+  await expect(reader).not.toContainText("시작할 수 있어요")
+  await session.getByText("시작 전 확인", { exact: true }).click()
+  await start.click()
+  await expect(reader).toContainText("시작할 수 있어요")
+  const changed = { ...saved, progress: [{ sessionDay: earlier.day, sessionSlot: earlier.slot, state: "PAIN_CHECKIN" }] }
+  await page.evaluate(value => {
+    localStorage.setItem("trainoracle.plan-beta.v1", JSON.stringify(value))
+    window.dispatchEvent(new Event("focus"))
+  }, changed)
+  await expect(reader).toContainText("통증 기록이 있어")
+  await expect(start).toHaveCount(0)
+  await expect(reader).not.toContainText("시작할 수 있어요")
+  expect(await storedPlan(page)).toEqual(changed)
+})
+
+test("a progress pain check blocks another day's pace start, including a change with the reader open", async ({ page }) => {
+  const { saved, pace, earlier, reader, session, start } = await openPaceExecution(page)
+  const pain = { ...saved, progress: [{ sessionDay: earlier.day, sessionSlot: earlier.slot, state: "PAIN_CHECKIN" }] }
+  await page.evaluate(value => localStorage.setItem("trainoracle.plan-beta.v1", JSON.stringify(value)), pain)
+  await start.click()
+  await expect(reader).not.toContainText("시작할 수 있어요")
+  await expect(reader).toContainText("통증 기록이 있어")
+  await expect(start).toHaveCount(0)
+  await page.reload()
+  await openPlan(page)
+  await expect(page.getByRole("button", { name: "통증 기록 보기" })).toBeVisible()
+  await openActiveDayReader(page, pace.day - 1)
+  await openSessionRecords(session)
+  await expect(reader).toContainText("통증 기록이 있어")
+  await expect(start).toHaveCount(0)
+  await expect(session.getByRole("button", { name: "이 훈련 일지 쓰기" })).toBeVisible()
+  expect(await storedPlan(page)).toEqual(pain)
+})
+
+test("repeated above-range journals explain a slower start and keep the same workouts", async ({ page }, info) => {
   const fixture = await loadCatalogReductionFixture()
   await page.clock.setFixedTime(new Date("2026-10-01T03:00:00Z"))
   await page.goto("/?app=1")
@@ -158,17 +302,20 @@ test("repeated above-range journals explain and apply only the reviewed shorter 
   }, { fixture, key: JOURNAL_STORAGE_KEY })
   await page.reload()
   await openPlan(page)
-  await page.getByRole("button", { name: "다음 계획안 만들기", exact: true }).click()
-  await page.getByRole("button", { name: /통증은 없고 몸 상태는 평소와 같아요/ }).click()
+  await continueAfterGap(page, true)
+  await expect(page.locator(".plan-cycle-summary")).toBeHidden()
+  await page.getByText("훈련 자세히", { exact: true }).click()
   const explanation = page.getByRole("region", { name: "이전 수행 반영" })
-  await expect(explanation).toContainText("계획보다 높은 체감 강도가 2회")
-  await expect(explanation).toContainText("양이 적은 같은 방식")
-  await page.screenshot({ path: info.outputPath("reduction-reason.png"), fullPage: true, animations: "disabled" })
+  await expect(explanation.getByRole("img", { name: "힘든 정도 목표 6~7, 지난 훈련 10, 10" })).toBeVisible()
+  await expect(explanation).toContainText("양은 그대로예요")
+  await expect(explanation).toContainText("천천히 시작")
+  await expect(explanation).not.toContainText("양이 적은 같은 방식")
+  await page.screenshot({ path: info.outputPath("kept-amount-reason.png"), fullPage: true, animations: "disabled" })
   await page.getByRole("button", { name: "이 일정으로 시작", exact: true }).click()
   await expect(page.getByRole("heading", { name: "10일 훈련 계획", exact: true })).toBeVisible()
   const saved = await storedPlan(page)
   const main = saved.activePlan.sessions.filter((s: { role: string }) => s.role === "QUALITY")
-  expect(main.map((s: { prescription: { catalogWorkout: { catalogId: string } } }) => s.prescription.catalogWorkout.catalogId)).toEqual(["P-LT-B-480", "P-LT-B-480"])
+  expect(main.map((s: { prescription: { catalogWorkout: { catalogId: string } } }) => s.prescription.catalogWorkout.catalogId)).toEqual(["P-LT-B", "P-LT-B"])
   expect(saved.activePlan.candidateId).not.toBe(fixture.state.activePlan.candidateId)
   await page.reload()
   expect((await storedPlan(page)).activePlan.candidateId).toBe(saved.activePlan.candidateId)
@@ -189,10 +336,22 @@ for (const reason of ["old-pain", "unconfirmed"] as const) test(`high RPE with $
   }, { state: fixture.state, journals, key: JOURNAL_STORAGE_KEY })
   await page.reload()
   await openPlan(page)
-  await page.getByRole("button", { name: "다음 계획안 만들기", exact: true }).click()
-  await page.getByRole("button", { name: /통증은 없고 몸 상태는 평소와 같아요/ }).click()
-  await expect(page.getByRole("region", { name: "이전 수행 반영" })).toContainText(reason === "old-pain"
-    ? "통증을 남긴 기록이 포함돼" : "모두 확인하지 못해 훈련량을 바꾸지 않았어요")
+  await continueAfterGap(page)
+  if (reason === "old-pain") {
+    const preview = page.getByRole("region", { name: "계획안은 먼저 만들 수 있어요" })
+    await expect(preview).toBeVisible()
+    await expect(preview.getByRole("button", { name: "계획안 만들기" })).toBeDisabled()
+    await preview.getByRole("checkbox").check()
+    await preview.getByRole("button", { name: "계획안 만들기" }).click()
+    await expect(page.getByRole("heading", { name: "계획안을 만들었어요" })).toBeVisible()
+    await expect(page.getByRole("button", { name: "이 일정으로 시작" })).toHaveCount(0)
+    expect(await storedPlan(page)).toEqual(fixture.state)
+    expect(await page.evaluate(key => JSON.parse(localStorage.getItem(key) ?? "[]"), JOURNAL_STORAGE_KEY)).toEqual(journals)
+    return
+  }
+  const review = page.getByRole("region", { name: "이전 수행 반영" })
+  await expect(review.getByRole("status")).toContainText("실제로 한 운동을 확인하지 못했어요")
+  await expect(review).toContainText("모두 확인하지 못해 훈련량을 그대로 뒀어요")
   await page.getByRole("button", { name: "이 일정으로 시작", exact: true }).click()
   await expect(page.getByRole("heading", { name: "10일 훈련 계획", exact: true })).toBeVisible()
   const saved = await storedPlan(page)

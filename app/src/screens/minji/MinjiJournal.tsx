@@ -53,7 +53,6 @@ export function MinjiJournal({ onWriteLog, onOpenDecorations }: { readonly onWri
 
   return (
     <section className="minji-index" aria-labelledby="minji-index-title">
-      <div className="minji-index__eyebrow">가상 기록 · 예시 꾸미기</div>
       <AppHeading id="minji-index-title">민지의 일지</AppHeading>
       <p>짧게 남긴 오늘도, 간직하고 싶은 한 장이 돼요.</p>
       <JournalShareTool card={exampleShareCard(MINJI_JOURNAL_PAGES[0]!)} label="예시 꾸미고 공유해 보기" showPreview

@@ -1,5 +1,7 @@
 import React from "react"
+import { WorkoutTiles } from "../../components/WorkoutTiles"
 import { CatalogWorkoutEditor } from "./CatalogWorkoutPicker"
+import { dayTile } from "./workout-tiles"
 import { catalogProtectedSlots, prepareCatalogReplacement } from "../../domain/catalog-replacement"
 import { prepareCurrentCatalogReplacement, applyCatalogReplacement } from "../../domain/catalog-replacement-store"
 import { replanFingerprint } from "../../domain/execution-replan"
@@ -8,8 +10,6 @@ import { useEligibleAccountPaceRecords } from "../../hooks/useEligibleAccountPac
 import { areCatalogPaceSourcesCurrent } from "../../domain/account/eligible-account-pace-records"
 import { localAccountScopeSnapshot, localAccountScopeIsCurrent } from "../../domain/account/local-account-scope"
 import type { PlanBetaStateV3 } from "../../domain/plan-beta-schema"
-import { sessionWorkoutName } from "../../domain/workout-notation"
-import { isoShift } from "../../domain/dates"
 import { usePlanDraftNavigationGuard } from "./usePlanDraftNavigationGuard"
 
 export function ActiveCatalogWorkoutPicker({ state, onApplied }: { state: PlanBetaStateV3; onApplied: (state: PlanBetaStateV3) => void }) {
@@ -37,13 +37,9 @@ export function ActiveCatalogWorkoutPicker({ state, onApplied }: { state: PlanBe
   }}>
     <summary>앞으로 할 훈련 바꾸기</summary>
     {session ? <>
-      <label>바꿀 일정<select value={`${session.day}:${session.slot}`} disabled={busy || uncertain || pending}
-        onChange={e => { setAddress(e.target.value); setNoRisk(false); setMessage("") }}>
-        {sessions.map(s => <option key={`${s.day}:${s.slot}`} value={`${s.day}:${s.slot}`}>
-          {isoShift(state.intake.startDate!, s.day - 1)} {s.slot === "AM" ? "오전" : "오후"} · {sessionWorkoutName(s)}
-        </option>)}
-      </select></label>
-      <small>날짜와 훈련 목적은 그대로예요. 원래 계획과 작성한 일지는 남겨둬요.</small>
+      <WorkoutTiles days label="바꿀 날" tiles={sessions.map(s => dayTile(s, state.intake.startDate))}
+        value={`${session.day}:${session.slot}`} disabled={busy || uncertain || pending}
+        onChoose={value => { setAddress(value); setNoRisk(false); setMessage("") }} />
       <label><input type="checkbox" checked={noRisk} disabled={busy || uncertain} onChange={e => setNoRisk(e.target.checked)} />지금 통증이나 몸 상태 이상이 없어요</label>
       <CatalogWorkoutEditor key={`${state.activePlan.candidateId}:${session.day}:${session.slot}:${revision}`}
         intake={state.intake} records={records} session={session} drawHistory={history.current}

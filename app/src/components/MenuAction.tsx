@@ -8,6 +8,8 @@ type MenuActionCopy = {
   readonly icon: LucideIcon
   readonly category?: AppCategory
   readonly label: string
+  /** What the tile shows when the full name is longer than it needs to be. The accessible name stays `label`. */
+  readonly short?: string
   readonly detail?: string
   readonly illustration?: ContextualIllustrationName
 }
@@ -18,14 +20,14 @@ type MenuActionProps = MenuActionCopy & (
 )
 
 /** One named destination. Optional artwork never owns its label, action or return focus. */
-export function MenuAction({ icon, category = "home", label, detail, illustration, ...action }: MenuActionProps) {
+export function MenuAction({ icon, category = "home", label, short, detail, illustration, ...action }: MenuActionProps) {
   const descriptionId = useId()
   const external = action.href !== undefined && action.target === "_blank"
   const className = `menu-action${illustration ? " menu-action--illustrated" : ""}`
   const copy = <>
     <CategoryIcon category={category} icon={icon} compact />
     <span className="menu-action__copy">
-      <strong>{label}</strong>
+      <strong>{short ?? label}</strong>
       {detail && <small id={descriptionId}>{detail}</small>}
     </span>
     {illustration && <ContextualIllustration image={illustration} className="menu-action__illustration" />}

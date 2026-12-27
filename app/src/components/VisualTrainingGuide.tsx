@@ -117,7 +117,6 @@ function Guide({ guide, selectedIndex, onSelect, disabled = false, initiallyExpa
           </ol>
         </div>)}
       </div>
-      {guide.layout !== "facts" && <p className="visual-guide__caption">구간 순서를 보여줘요. 그림 길이는 시간·거리 비례가 아니에요.</p>}
       <div className="visual-guide__selection" id={panelId}>
         <div><p><strong>{current.label}</strong>{current.instruction && <> · {current.instruction}</>}</p></div>
         <button type="button" className="visual-guide__explain" ref={opener} disabled={disabled}
@@ -133,7 +132,6 @@ function Guide({ guide, selectedIndex, onSelect, disabled = false, initiallyExpa
         <span aria-live={playing ? "off" : "polite"}>{activeIndex + 1} / {guide.steps.length}</span>
         <button type="button" aria-label="다음 구간" disabled={disabled || activeIndex === guide.steps.length - 1} onClick={() => move(activeIndex + 1)}><ChevronRight size={18} aria-hidden="true" /></button>
       </div>}
-      {guide.layout !== "facts" && <p className="visual-guide__caption">수행 타이머가 아닌 설명용 미리보기예요.</p>}
     </details>
     {explaining && <MariExplanation guide={guide} step={current} index={activeIndex} onClose={() => setExplaining(false)}
       onSelect={move} returnFocus={() => opener.current} />}

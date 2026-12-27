@@ -3,8 +3,9 @@ import { registerBrowserBackLayer } from "../navigation/browserNavigation"
 import { localJournalScopeGeneration } from "../domain/account/local-journal-ownership"
 
 /** One opaque Back entry per active flow, not a second router or stored answer history. */
-export function useTaskFlowBack({ enabled, busy = false, onBack }: {
+export function useTaskFlowBack({ enabled, busy = false, page = false, onBack }: {
   readonly enabled: boolean
+  readonly page?: boolean
   readonly busy?: boolean
   readonly onBack: () => void
 }): () => boolean {
@@ -20,6 +21,7 @@ export function useTaskFlowBack({ enabled, busy = false, onBack }: {
     const scope = localJournalScopeGeneration()
     const layer = registerBrowserBackLayer({
       id: `task-flow-${id}`,
+      page,
       canClose: () => !alive || scope !== localJournalScopeGeneration() || !latest.current.busy,
       onClose: () => {
         if (!alive || scope !== localJournalScopeGeneration() || !latest.current.enabled || latest.current.busy) return
@@ -31,6 +33,6 @@ export function useTaskFlowBack({ enabled, busy = false, onBack }: {
     return () => { alive = false; layerRef.current = null; layer.dispose() }
     // Changing an answer or opening help must NOT push a new sentinel above an
     // existing dialog. Rearm only after this flow actually consumed native Back.
-  }, [enabled, backRevision, id])
+  }, [enabled, backRevision, id, page])
   return React.useCallback(() => layerRef.current?.releaseForNavigation() ?? false, [])
 }

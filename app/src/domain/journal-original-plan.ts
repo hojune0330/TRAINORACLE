@@ -1,4 +1,5 @@
 import type { PostSessionEntry } from "./journal-schema"
+import { linkedAfterActivation } from "./execution-replan-source"
 import { accountPlanService, accountPlansEnabled, readAccountPlanEntry } from "./account/account-plan-service"
 import { materializeAccountPlan } from "./account/account-plan-document-schema"
 import { readAccountPlanHistorical } from "./account/account-plan-historical"
@@ -55,6 +56,7 @@ export function readJournalOriginalPlan(entry: Pick<PostSessionEntry, "id" | "da
     for (const item of document.data.plans) {
       const read = readAccountPlanHistorical(materializeAccountPlan(item))
       if (!read) continue
+      if (read.kind === "v3" && !linkedAfterActivation(read.state, parsed.data.linkedAt)) continue
       const source = item.planId === document.data.currentPlanId ? "ACTIVE" as const : "ARCHIVED" as const
       const session = read.kind === "v2" || read.kind === "v3" ? resolveCurrentPlannedSession(read.state, parsed.data)
         : read.kind === "v4" ? resolveCurrentPlannedSession(read.state.selection, parsed.data)
@@ -98,7 +100,7 @@ export function readJournalOriginalPlan(entry: Pick<PostSessionEntry, "id" | "da
     if (session !== null) return { kind: "matched_adjusted" as const, source: "ACTIVE" as const,
       state: active.state, session, explanation: active.explanation }
   }
-  if (active.kind === "loaded") {
+  if (active.kind === "loaded" && (active.state.version !== 3 || linkedAfterActivation(active.state, parsed.data.linkedAt))) {
     const session = resolveCurrentPlannedSession(active.state, parsed.data)
     if (session !== null) return { kind: "matched" as const, source: "ACTIVE" as const, state: active.state, session }
   }
@@ -121,6 +123,7 @@ export function readJournalOriginalPlan(entry: Pick<PostSessionEntry, "id" | "da
   }
   const archived = readArchivedOriginalPlans()
   if (archived.kind === "loaded") for (const state of archived.plans) {
+    if (state.version === 3 && !linkedAfterActivation(state, parsed.data.linkedAt)) continue
     const session = resolveCurrentPlannedSession(state, parsed.data)
     if (session !== null) return { kind: "matched" as const, source: "ARCHIVED" as const, state, session }
   }

@@ -72,10 +72,7 @@ export const ORACLE_EXAMPLE_PAGES: readonly OracleLearningPage[] = [
     visual: "SAME_REPEATS_DIFFERENT_RECOVERY",
     paragraphs: ["400m 4회 사이에 회복 60초를 둔 구성과, 400m 2회씩 두 세트로 나누고 세트 사이 별도 회복을 둔 구성은 구조가 달라요.",
       "두 예시의 운동 거리는 모두 1600m지만 회복이 같다는 뜻은 아니에요."],
-    limitation: "구조 설명용 합성 예시이며 개인 처방이 아니에요. 전체 시간과 효과는 제시되지 않은 회복 정보만으로 계산하지 않아요.",
-    table: { caption: "두 합성 구성 비교", columns: ["구성", "운동 거리", "회복 정보"], rows: [
-      ["400m × 4회", "1600m", "반복 사이 60초"], ["400m × 2회 × 2세트", "1600m", "세트 사이 별도 회복 · 시간 미제시"],
-    ] } },
+    limitation: "구조 설명용 합성 예시이며 개인 처방이 아니에요. 전체 시간과 효과는 제시되지 않은 회복 정보만으로 계산하지 않아요." },
 ]
 
 export type OracleLearningQuiz = Readonly<{

@@ -1,10 +1,10 @@
 import { expect, test } from "@playwright/test"
 import { undersizedInteractiveTargets } from "./touch-audit"
-import { completeDetailedPlan } from "./plan-flow"
+import { completeDetailedPlan, openPlanChanges } from "./plan-flow"
 
 test.use({ serviceWorkers: "block" })
 
-test("missing-record journey resumes the same choices and explicitly binds a non-divisible record", async ({ page }, testInfo) => {
+test("missing-record journey resumes the same choices and explicitly binds a non-divisible record", async ({ page, context }, testInfo) => {
   const errors: string[] = []
   page.on("pageerror", error => errors.push(error.message))
   await page.clock.setFixedTime(new Date("2026-09-04T03:00:00Z"))
@@ -18,8 +18,8 @@ test("missing-record journey resumes the same choices and explicitly binds a non
   await expect(page.getByRole("button", { name: "계획안 A 일정 접기" })).toBeEnabled()
   await page.getByRole("button", { name: "기준 기록 확인하기", exact: true }).click()
   await page.getByRole("button", { name: "경기 기록 추가·관리" }).click()
-  await page.getByLabel("기록 역할", { exact: true }).selectOption("PERSONAL_BEST")
-  await expect(page.getByLabel("기록 역할", { exact: true })).toHaveValue("PERSONAL_BEST")
+  await page.getByRole("group", { name: "기록 역할", exact: true }).locator('[data-value="PERSONAL_BEST"]').click()
+  await expect(page.getByRole("group", { name: "기록 역할", exact: true }).locator('[data-value="PERSONAL_BEST"]')).toHaveAttribute("aria-pressed", "true")
   await page.getByRole("button", { name: "시간 입력", exact: true }).click()
   await page.getByLabel("기록 분", { exact: true }).fill("18")
   await page.getByLabel("기록 초", { exact: true }).fill("31")
@@ -38,11 +38,25 @@ test("missing-record journey resumes the same choices and explicitly binds a non
   }).toBe(true)
   await expect(evidence.getByRole("button", { name: /개인 최고.*18분 31초/u })).toHaveAttribute("aria-pressed", "false")
   await expect(evidence.getByRole("button", { name: "이 기록으로 개인 페이스 적용" })).toHaveCount(0)
+  const other = await context.newPage()
+  await other.clock.setFixedTime(new Date("2026-09-04T03:00:00Z"))
+  await other.goto("/?app=1")
+  const key = "trainoracle.athlete-records.v1"
+  const stored = await other.evaluate(key => localStorage.getItem(key), key)
+  if (!stored) throw new Error("Missing saved race result")
+  await other.evaluate(key => localStorage.removeItem(key), key)
+  await expect(evidence.getByText(/이 종목의 경기 기록이 없어요/u)).toBeVisible()
+  await other.evaluate(({ key, stored }) => localStorage.setItem(key, stored), { key, stored })
+  await expect(evidence.getByRole("button", { name: /개인 최고.*18분 31초/u })).toHaveAttribute("aria-pressed", "false")
+  await expect(evidence.getByRole("button", { name: "이 기록으로 개인 페이스 적용" })).toHaveCount(0)
+  await expect(page.getByLabel("계획 시작 날짜")).toHaveValue("2026-09-10")
+  await other.close()
   await page.screenshot({ path: testInfo.outputPath("record-return.png") })
   expect(await undersizedInteractiveTargets(evidence)).toEqual([])
   await evidence.getByRole("button", { name: /개인 최고.*18분 31초/u }).click()
   await evidence.getByRole("button", { name: "이 기록으로 개인 페이스 적용" }).click()
   await expect(page.getByRole("heading", { name: "계획이 준비됐어요", exact: true })).toBeFocused()
+  await openPlanChanges(page)
   await page.getByRole("button", { name: "훈련 조절", exact: true }).click()
   await expect(evidence.getByRole("status")).toBeVisible()
   await expect(evidence.getByRole("status")).toHaveText("선택한 기록으로 상세 훈련 수치를 계산했어요.")

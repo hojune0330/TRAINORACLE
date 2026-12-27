@@ -1,6 +1,8 @@
 import { act, cleanup, renderHook } from "@testing-library/react"
 import { afterEach, beforeEach, expect, it, vi } from "vitest"
 import { useCalendarEntries, useCalendarSnapshot } from "./useCalendarEntries"
+import { usePlanEvidenceHistory } from "./usePlanEvidenceHistory"
+import { JOURNAL_STORAGE_PROBE_KEY } from "../domain/journal-local-storage"
 import { deleteEntry, restoreDeletedEntry, saveEntry } from "../domain/journal-store"
 import { updateEntry } from "../domain/journal-update"
 import { setActiveLocalAccount } from "../domain/account/local-journal-ownership"
@@ -16,6 +18,25 @@ const entry: JournalEntry = { id: "synthetic-refresh", kind: "post-session", dat
 
 beforeEach(async () => { localStorage.clear(); setActiveLocalAccount(null); await initializeCanonicalJournalFixture() })
 afterEach(() => { cleanup(); vi.restoreAllMocks(); localStorage.clear(); setActiveLocalAccount(null); resetAccountJournalProjection(null) })
+
+it("ignores cross-tab write probes but still reloads the calendar and training evidence on writes and clears", () => {
+  const calendar = vi.fn(), history = vi.fn()
+  renderHook(() => { useCalendarEntries(); calendar() })
+  renderHook(() => { usePlanEvidenceHistory(true); history() })
+  const send = (key: string | null) => act(() => { window.dispatchEvent(new StorageEvent("storage", { key })) })
+  calendar.mockClear()
+  history.mockClear()
+  send(JOURNAL_STORAGE_PROBE_KEY)
+  expect(calendar).not.toHaveBeenCalled()
+  expect(history).not.toHaveBeenCalled()
+  for (const key of [JOURNAL_STORAGE_KEY, null]) {
+    calendar.mockClear()
+    history.mockClear()
+    send(key)
+    expect(calendar).toHaveBeenCalled()
+    expect(history).toHaveBeenCalled()
+  }
+})
 
 it("refreshes committed local create, edit, delete and undo in the same tab", () => {
   const { result } = renderHook(useCalendarEntries)

@@ -1,6 +1,8 @@
 import { expect, test } from "@playwright/test"
+import { openFold } from "./fold"
 import { openEntry } from "./touch-audit"
 import { completeQuickPlan, openPlanOptions } from "./plan-flow"
+import { openMemo } from "./active-plan-flow"
 
 test("enlarged navigation labels stay inside their buttons and update the reserved height", async ({ page }) => {
   await page.goto("/?app=1&uitest=1")
@@ -15,10 +17,17 @@ test("enlarged navigation labels stay inside their buttons and update the reserv
     const button = label.closest("button")!.getBoundingClientRect()
     return text.left >= button.left - 1 && text.right <= button.right + 1 && label.scrollWidth <= label.clientWidth + 1
   }))).toBe(true)
+  // Every enlarged label also fits its button's height, and no button leaves the menu.
+  expect(await navigation.evaluate(element => [...element.querySelectorAll("button")].every(button => {
+    const box = button.getBoundingClientRect(), text = button.querySelector("span")!.getBoundingClientRect()
+    return text.top >= box.top && text.bottom <= box.bottom + 1 && box.top >= element.getBoundingClientRect().top - 1
+  }))).toBe(true)
   await expect.poll(() => navigation.evaluate(element => {
     const style = getComputedStyle(element)
     const safeArea = parseFloat(style.getPropertyValue("--app-shell-tab-bar-safe-area")) || 0
-    const actual = element.getBoundingClientRect().height + (parseFloat(style.marginTop) || 0) + (parseFloat(style.marginBottom) || 0) - safeArea
+    const beside = matchMedia("(min-width: 900px), (min-width: 600px) and (max-height: 480px)").matches
+    // A menu beside the content takes no height from it, so nothing may be reserved.
+    const actual = beside ? 0 : element.getBoundingClientRect().height + (parseFloat(style.marginTop) || 0) + (parseFloat(style.marginBottom) || 0) - safeArea
     const reserved = parseFloat(getComputedStyle(element.closest(".app-shell")!).getPropertyValue("--app-shell-tab-bar-height"))
     return Math.abs(actual - reserved) < 1
   })).toBe(true)
@@ -32,7 +41,7 @@ test("enlarged navigation labels stay inside their buttons and update the reserv
   await page.screenshot({ path: test.info().outputPath("tabs-text-200.png") })
 })
 
-test("the portalled plan code explanation stays above the measured navigation at normal and enlarged text", async ({ page }) => {
+test("the plan code explanation shows on top of the workout it explains, and closes on its own", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 800 })
   await page.goto("/?app=1&uitest=1")
   const navigation = page.getByRole("navigation", { name: "주 탭", exact: true })
@@ -40,24 +49,31 @@ test("the portalled plan code explanation stays above the measured navigation at
   await completeQuickPlan(page)
   await openPlanOptions(page, true)
   const before = await page.evaluate(() => localStorage.getItem("trainoracle.plan-beta.v1"))
-  const trigger = page.locator('.plan-candidate [data-variant="badge"] button').first()
+  await page.locator('.plan-candidate [data-flow-kind="main"]').first().click()
+  const reader = page.locator(".plan-day-reader[open]")
+  await openMemo(reader)
+  const trigger = reader.locator('[data-variant="badge"] button:visible').first()
   await trigger.click()
-  const explanation = page.locator("body > .plan-flow-code-help__floating-card")
+  const explanation = page.locator(".plan-flow-code-help__floating-card")
   await expect(explanation).toBeVisible()
   await page.screenshot({ path: test.info().outputPath("plan-code-explanation-375.png") })
-  const gap = () => explanation.evaluate(element => {
-    const footer = document.querySelector(".app-shell .app-tab-bar")!
-    return footer.getBoundingClientRect().top - element.getBoundingClientRect().bottom
+  const place = () => explanation.evaluate(element => {
+    const box = element.getBoundingClientRect()
+    const front = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2)
+    return { inFront: element.contains(front), below: innerHeight - box.bottom, above: box.top }
   })
-  await expect.poll(async () => Math.abs(await gap() - 8), { message: "The body portal must clear the entire measured footer by 8px" }).toBeLessThan(1)
-  await navigation.locator("span").evaluateAll(labels => {
-    const sizes = labels.map(label => [label, parseFloat(getComputedStyle(label).fontSize)] as const)
-    for (const [label, size] of sizes) (label as HTMLElement).style.fontSize = `${size * 2}px`
-  })
-  await expect.poll(async () => Math.abs(await gap() - 8), { message: "The open portal must follow navigation height changes" }).toBeLessThan(1)
+  // The dialog covers the navigation, so the card sits 8px above the bottom of the screen.
+  const normal = await place()
+  expect(normal.inFront).toBe(true)
+  expect(Math.abs(normal.below - 8)).toBeLessThan(1)
+  await explanation.evaluate(element => { element.style.fontSize = "200%" })
+  const enlarged = await place()
+  expect(enlarged.inFront).toBe(true)
+  expect(enlarged.above).toBeGreaterThanOrEqual(0)
   await page.screenshot({ path: test.info().outputPath("plan-code-explanation-text200-375.png") })
   await page.keyboard.press("Escape")
   await expect(explanation).toHaveCount(0)
+  await expect(reader).toBeVisible()
   await expect(trigger).toBeFocused()
   expect(await page.evaluate(() => localStorage.getItem("trainoracle.plan-beta.v1"))).toBe(before)
 })
@@ -122,8 +138,9 @@ test("home navigation remains usable when the bundled font cannot load", async (
 
 test("review receipt has one modal-owned copy and a keyboard reachable dismissal", async ({ page }) => {
   await page.clock.install()
-  await openEntry(page, /빠르게 기록.*거리·시간·힘든 정도/u)
+  await openEntry(page, "quick")
   await page.getByRole("button", { name: "오늘은 쉬었어요", exact: true }).click()
+  await openFold(page, "더 적기")
   await page.getByRole("button", { name: "글 추가", exact: true }).click()
   await page.getByRole("textbox", { name: "일지 내용", exact: true }).fill("무릎이 아파")
   await page.getByRole("radio", { name: "훈련 메모" }).click()
@@ -143,7 +160,9 @@ test("review receipt has one modal-owned copy and a keyboard reachable dismissal
     const content = shell.querySelector(".app-scroll-region")!.getBoundingClientRect()
     const tabs = shell.querySelector(".app-tab-bar")!.getBoundingClientRect()
     const notice = element.getBoundingClientRect()
-    return content.bottom <= notice.top + 1 && notice.bottom <= tabs.top + 1 && content.height > 0
+    const beside = tabs.height > tabs.width
+    const clearOfTabs = beside ? notice.left >= tabs.right - 1 && notice.bottom <= innerHeight + 1 : notice.bottom <= tabs.top + 1
+    return content.bottom <= notice.top + 1 && clearOfTabs && content.height > 0
   }), { message: "Persistent review must reserve space between the journal and navigation" }).toBe(true)
   await page.screenshot({ path: test.info().outputPath("review-receipt-journal.png") })
   await page.getByRole("button", { name: "일지 꾸미기 열기", exact: true }).click()

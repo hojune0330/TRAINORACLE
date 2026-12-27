@@ -85,6 +85,8 @@ describe("canceling a plan refinement question", () => {
     await reachCandidates()
     fireEvent.click(screen.getByText("다른 계획 보기", { selector: "summary" }))
     fireEvent.click(screen.getByRole("button", { name: "B안 선택" }))
+    expect(screen.getByRole("region", { name: "B안으로 바꾸면" })).toHaveTextContent("걷는 구간이 빠져요")
+    fireEvent.click(screen.getByRole("button", { name: "확인하고 B안 선택" }))
     expect(screen.getByRole("button", { name: "B안 선택됨" })).toHaveAttribute("aria-pressed", "true")
 
     openScheduleQuestion(/^달력 길이 바꾸기/u)

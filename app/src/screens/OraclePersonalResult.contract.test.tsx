@@ -33,10 +33,11 @@ describe("OraclePersonalResult", () => {
     expect(screen.getByRole("button", { name: /예시로 읽는 방법/ })).toBeVisible()
   })
 
-  it("keeps the missing input requirement visible and closes explanation by default", () => {
+  it("says once what is missing and closes explanation by default", () => {
     render(<OraclePersonalResult result={fixture("missing")} onAction={vi.fn()} onShowExample={vi.fn()} />)
     expect(screen.getByRole("heading", { level: 1 })).toHaveClass("app-heading--screen", "app-heading--accent")
-    expect(screen.getByText("필요한 입력: 거리와 시간이 있는 기록")).toBeVisible()
+    expect(screen.getByText(fixture("missing").summary)).toBeVisible()
+    expect(screen.queryByText(/필요한 입력/u)).toBeNull()
     expect(screen.queryByRole("img")).not.toBeInTheDocument()
     expect(screen.queryByRole("table")).not.toBeInTheDocument()
     expect(screen.getByText("이 결과의 기준과 한계").closest("details")).not.toHaveAttribute("open")

@@ -4,6 +4,7 @@ import { Check, ChevronRight } from "lucide-react"
 export function PlanChoice({
   title,
   detail,
+  sign,
   selected,
   onClick,
   help,
@@ -12,6 +13,8 @@ export function PlanChoice({
 }: {
   readonly title: string
   readonly detail: string
+  /** A small picture of the answer. The words beside it carry the meaning. */
+  readonly sign?: ReactNode
   readonly selected: boolean
   readonly onClick: () => void
   /** 물음표 아이콘 등 — 버튼 바깥에 놓아 선택과 설명 열기를 분리한다. */
@@ -30,6 +33,7 @@ export function PlanChoice({
       data-recommended={recommended ? "true" : undefined}
       onClick={onClick}
     >
+      {sign && <i className="plan-choice__sign" aria-hidden="true">{sign}</i>}
       <span>
         <strong>{title}{recommended && <em className="plan-choice__badge">추천</em>}</strong>
         <small>{detail}</small>

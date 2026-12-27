@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test"
 import type { Page } from "@playwright/test"
-import { completeDetailedPlan } from "./plan-flow"
+import { completeDetailedPlan, openPlanChanges } from "./plan-flow"
 import { closeActiveDayReader, openActiveDayReader, openActivePlanCards, openSessionRecords } from "./active-plan-flow"
 import { mkdir, writeFile } from "node:fs/promises"
 import path from "node:path"
@@ -55,7 +55,7 @@ for (const viewport of [
     await openActivePlanCards(page)
     await assertCurrentBuild(page)
 
-    await expect(page.getByRole("button", { name: "현재 계획을 먼저 기록해 주세요" })).toBeDisabled()
+    await expect(page.getByRole("button", { name: "다음 계획안 만들기" })).toHaveCount(0)
     await expect(page.getByRole("button", { name: "기록 확인·다음 계획 조정" })).toHaveCount(0)
     await expect(page.getByRole("list", { name: "날짜별 계획 미리보기" })).toHaveCount(1)
     await assertNoHorizontalOverflow(page)
@@ -139,7 +139,7 @@ for (const viewport of [
     await page.getByRole("button", { name: "선택한 다음 계획 시작하기" }).click()
     await expect(page.getByRole("group", { name: "다음 계획 시작 전 몸 상태 확인" })).toBeVisible()
     await page.getByRole("group", { name: "다음 계획 시작 전 몸 상태 확인" })
-      .getByRole("button", { name: "통증 없고 몸 상태는 평소와 같아요" })
+      .getByRole("button", { name: "아픈 곳 없고 평소와 같아요" })
       .click()
     await expect(page.getByRole("status").filter({
       hasText: "선택한 다음 계획을 시작했어요",
@@ -220,6 +220,7 @@ async function createBoundActivePlan(page: Page, projectionLength: 7 | 9 | 10): 
     template: /5000m 경기 페이스 상세 훈련 포함/u, time: /아침에 운동해요/u,
     frame: projectionLength === 7 ? /^7일만 먼저 받기/u : new RegExp(`^${projectionLength}일 계획 받기`, "u") })
 
+  await openPlanChanges(page)
   await page.getByRole("group", { name: "계획 확인·변경" })
     .getByRole("button", { name: "훈련 조절", exact: true }).click()
   await expect(page.getByRole("region", { name: "훈련 조절", exact: true })).toBeVisible()

@@ -240,7 +240,7 @@ describe("AppShell oracle exploration navigation", () => {
 
     await user.click(screen.getByRole("button", { name: "기록 저장 완료" }))
     expect(screen.getByRole("heading", { name: "level 개인 결과" })).toBeVisible()
-    expect(screen.getByText("필요한 입력: 필요한 구조화 기록")).toBeVisible()
+    expect(screen.getByRole("button", { name: "결과 행동" })).toBeVisible()
   })
 
   it("does not carry a personal-result mode across account scope changes", async () => {
@@ -258,7 +258,7 @@ describe("AppShell oracle exploration navigation", () => {
     await user.click(screen.getByRole("button", { name: "계획으로" }))
     await waitFor(() => expect(screen.getByRole("heading", { name: "내 훈련 계획" })).toBeVisible())
     expect(screen.queryByRole("heading", { name: "level 개인 결과" })).not.toBeInTheDocument()
-    expect(screen.queryByText("필요한 입력: 필요한 구조화 기록")).not.toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: "결과 행동" })).not.toBeInTheDocument()
   })
 
   it("does not reopen an abandoned topic over another tab after browser Back", async () => {
@@ -271,16 +271,18 @@ describe("AppShell oracle exploration navigation", () => {
     await user.click(mainTabs().getByRole("button", { name: "훈련" }))
     expect(screen.getByRole("heading", { name: "내 훈련 계획" })).toBeVisible()
 
-    const popped = new Promise<void>(resolve => {
-      window.addEventListener("popstate", () => resolve(), { once: true })
-    })
-    await act(async () => {
-      window.history.back()
-      await popped
-    })
-
-    expect(screen.getByRole("heading", { name: "내 훈련 계획" })).toBeVisible()
-    expect(screen.queryByRole("combobox", { name: "살펴볼 주제" })).not.toBeInTheDocument()
+    // Back leaves the plan for Home, and neither this step nor the next one brings the topic back.
+    for (let step = 0; step < 2; step += 1) {
+      const popped = new Promise<void>(resolve => {
+        window.addEventListener("popstate", () => resolve(), { once: true })
+      })
+      await act(async () => {
+        window.history.back()
+        await popped
+      })
+      expect(screen.getByRole("heading", { name: "홈 출발 화면" })).toBeVisible()
+      expect(screen.queryByRole("combobox", { name: "살펴볼 주제" })).not.toBeInTheDocument()
+    }
   })
 
   it.each(["mix", "compare", "change", "focus", "priority"] as const)("keeps the %s example action in read-status mode while journal reading fails", async topicId => {

@@ -1,6 +1,7 @@
 import React from "react"
-import { X } from "lucide-react"
+import { ArrowLeftRight, CalendarPlus, CalendarRange, Timer, type LucideIcon } from "lucide-react"
 import { AppHeading } from "../../components/AppHeading"
+import { CategoryCard, CategoryIcon } from "../../components/CategoryCard"
 import "./ActivePlanEditHub.css"
 
 export type ActivePlanEditIntent = "schedule" | "workout" | "remaining" | "new-plan"
@@ -23,11 +24,11 @@ export interface ActivePlanEditHubProps {
   readonly availability?: Partial<Record<ActivePlanEditIntent, ActivePlanEditAvailability>>
 }
 
-const choices: readonly { readonly intent: ActivePlanEditIntent; readonly label: string }[] = [
-  { intent: "schedule", label: "훈련 날짜 바꾸기" },
-  { intent: "workout", label: "훈련 내용 바꾸기" },
-  { intent: "remaining", label: "남은 일정 다시 짜기" },
-  { intent: "new-plan", label: "새 계획 만들기" },
+const choices: readonly { readonly intent: ActivePlanEditIntent; readonly label: string; readonly icon: LucideIcon }[] = [
+  { intent: "schedule", label: "훈련 날짜 바꾸기", icon: ArrowLeftRight },
+  { intent: "workout", label: "훈련 내용 바꾸기", icon: Timer },
+  { intent: "remaining", label: "남은 일정 다시 짜기", icon: CalendarRange },
+  { intent: "new-plan", label: "새 계획 만들기", icon: CalendarPlus },
 ]
 
 export function ActivePlanEditHub({ onClose, onChoose, availability }: ActivePlanEditHubProps) {
@@ -51,43 +52,25 @@ export function ActivePlanEditHub({ onClose, onChoose, availability }: ActivePla
   return (
     <section className="active-plan-edit-hub" role="region" aria-labelledby={headingId}>
       <header className="active-plan-edit-hub__header">
-        <div>
-          <AppHeading as="h2" variant="screen" id={headingId} ref={headingRef} tabIndex={-1}>계획 수정</AppHeading>
-          <p>바꾸려는 범위를 선택해 주세요.</p>
-        </div>
-        <button
-          className="active-plan-edit-hub__close"
-          type="button"
-          aria-label="계획 수정 닫기"
-          onClick={close}
-        >
-          <X aria-hidden="true" size={16} />
-        </button>
+        <AppHeading as="h2" variant="screen" id={headingId} ref={headingRef} tabIndex={-1}>계획 수정</AppHeading>
+        <button className="plan-text-action" type="button" aria-label="계획 수정 닫기" onClick={close}>닫기</button>
       </header>
 
       <ul className="active-plan-edit-hub__choices">
-        {choices.map(({ intent, label }) => {
+        {choices.map(({ intent, label, icon }) => {
           const status = availability?.[intent]
           if (status?.hidden) return null
           const available = status?.available ?? true
 
           return (
-            <li
-              key={intent}
-              className={intent === "new-plan"
-                ? "active-plan-edit-hub__choice active-plan-edit-hub__choice--secondary"
-                : "active-plan-edit-hub__choice"}
-            >
-              {available ? (
-                <button type="button" onClick={() => onChoose(intent)}>
-                  {label}
-                </button>
-              ) : (
-                <div className="active-plan-edit-hub__unavailable">
-                  <span className="active-plan-edit-hub__choice-label">{label}</span>
+            <li key={intent}>
+              {available ? <CategoryCard category="training" icon={icon} title={label} onClick={() => onChoose(intent)} /> : (
+                <div className="active-plan-edit-hub__unavailable" data-category="training">
+                  <CategoryIcon category="training" icon={icon} />
+                  <strong>{label}</strong>
                   <p>{status?.reason ?? "현재 이 변경 경로를 열 수 없어요."}</p>
                   {status?.alternative && (
-                    <button type="button" onClick={status.alternative.onChoose}>
+                    <button className="app-choice-control" type="button" onClick={status.alternative.onChoose}>
                       {status.alternative.label}
                     </button>
                   )}

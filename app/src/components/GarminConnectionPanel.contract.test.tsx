@@ -90,7 +90,7 @@ describe("Garmin connection and reviewed inbox", () => {
     view.rerender(<GarminConnectionPanel ownerId={null} configured featureEnabled transport={transport} onOpenJournalRecord={open} />)
     expect(current()).toBe(false)
     await act(async () => resolve("UNAVAILABLE"))
-    expect(screen.getByText("계정에서 연결을 관리해요")).toBeVisible()
+    expect(screen.getByText("로그인이 필요해요")).toBeVisible()
     expect(screen.queryByText("저장된 일지를 아직 열지 못했어요")).toBeNull()
   })
   it("keeps an unknown save pending across reload and retries the exact operation", async () => {
@@ -129,7 +129,7 @@ describe("Garmin connection and reviewed inbox", () => {
     fireEvent.click(screen.getByRole("button", { name: "일지에 저장" }))
     view.rerender(<GarminConnectionPanel ownerId={null} configured featureEnabled transport={transport} />)
     resolve(success(receipt))
-    await screen.findByText("계정에서 연결을 관리해요")
+    await screen.findByText("로그인이 필요해요")
     expect(screen.queryByText("달리기")).not.toBeInTheDocument()
     expect(screen.queryByText("계정 저장 확인됨")).not.toBeInTheDocument()
   })

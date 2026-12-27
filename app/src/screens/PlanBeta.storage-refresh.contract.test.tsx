@@ -22,7 +22,7 @@ const showProgress = async () => {
   const user = userEvent.setup()
   await user.click(await screen.findByRole("radio", { name: "하루씩" }))
   const list = screen.getByRole("region", { name: "날짜별 훈련 목록" })
-  await user.click(within(list).getByRole("button", { name: "7월 24일 금요일 전체 처방 보기" }))
+  await user.click(within(list).getByRole("button", { name: /^7월 24일 금요일 오[전후] 훈련 내용 보기$/u }))
   const reader = within(await screen.findByRole("dialog", { name: "2026년 7월 24일 금요일" }))
   await user.click(reader.getByText("일지·진행 기록", { exact: true }))
   return reader
@@ -119,6 +119,7 @@ it("preserves an unfinished next-frame draft when its predecessor is removed in 
   expect(savePlanBetaState(original)).toEqual({ ok: true })
   render(<PlanBeta />)
   await userEvent.setup().click(await screen.findByRole("button", { name: "다음 계획안 만들기" }))
+  await userEvent.setup().click(screen.getByRole("button", { name: "비슷한 양으로 계속 뛰었어요" }))
   const check = screen.getByRole("button", { name: /통증은 없고 몸 상태는 평소와 같아요/u })
   expect(check).toBeVisible()
   localStorage.removeItem(activePlanBetaStorageKey())

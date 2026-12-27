@@ -392,3 +392,5 @@
   .journal-month-calendar__cell--empty,
   .journal-month-calendar__cell--recorded button { padding-inline: 5px; }
 }
+.journal-calendar-browse .month-calendar__grid td button { padding-bottom: var(--space-4); }
+.journal-calendar-browse .calendar-training-mark .workout-sign { height: 16px; }

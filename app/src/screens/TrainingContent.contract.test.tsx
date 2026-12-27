@@ -49,21 +49,23 @@ describe("training content reader", () => {
     expect(container.querySelectorAll(".app-heading--accent")).toHaveLength(1)
     expect(container.querySelector('img[src$="running-shoe-v2.webp"]')).toHaveAttribute("width", "64")
     expect(screen.getByRole("button", { name: /노르웨이식 더블 스레숄드/u })).toHaveTextContent("추가 검토 중인 기사")
-    expect(screen.getByRole("button", { name: /크루즈 인터벌/u })).toHaveTextContent("원문 확인 자료")
+    expect(screen.getByRole("button", { name: /크루즈 인터벌/u })).not.toHaveTextContent("원문 확인 자료")
     expect(screen.queryByText("요즘 해외 훈련법 · 추가 검토 중인 기사")).toBeNull()
     expect(screen.queryByText("훈련 개념 · 원문 확인 자료")).toBeNull()
-    const help = screen.getByText("훈련 자료와 읽기 포인트 안내")
+    const help = screen.getByText("자료 안내")
     expect(help.closest("details")).not.toHaveAttribute("open")
     fireEvent.click(help)
     expect(screen.getByText(/읽거나 저장해도/u)).toBeVisible()
   })
 
-  it("opens an article, saves it locally, and keeps the prescription boundary visible", () => {
+  it("opens an article, saves it locally, and keeps the prescription boundary visible", async () => {
     const { container } = render(<TrainingContent onBack={vi.fn()} />)
     fireEvent.click(screen.getByRole("button", { name: /크루즈 인터벌은 지속주와/u }))
 
     expect(screen.getByText("훈련 개념")).toBeVisible()
-    expect(screen.getByRole("region", { name: "계속 달리기와 나누어 달리기" })).toBeVisible()
+    // Running on and running in parts, each drawn as one example.
+    expect(await screen.findAllByText("예시")).toHaveLength(2)
+    expect(container.querySelectorAll(".method-pictures .workout-profile")).toHaveLength(2)
     expect(screen.getByRole("heading", { level: 1 })).toHaveClass("app-heading--screen", "app-heading--accent")
     expect(container.querySelectorAll(".app-heading--accent")).toHaveLength(1)
     const boundary = screen.getByRole("heading", { level: 2, name: "따라 하기 전에" })

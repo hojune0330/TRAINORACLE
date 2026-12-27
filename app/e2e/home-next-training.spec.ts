@@ -26,6 +26,9 @@ test("shows a saved upcoming training on home and opens its existing plan", asyn
   await entry.click()
   const reader = page.getByRole("dialog", { name: /^2099년 1월 11일/u })
   await expect(reader).toBeVisible()
+  // The picture answers first; the written memo waits behind one line.
+  await expect(reader.locator(".workout-board")).toBeVisible()
+  await reader.getByText("메모로 보기", { exact: true }).click()
   await expect(reader.getByRole("article", { name: "훈련 메모 미리보기" })).toContainText("힘든 정도")
   await expect(reader).not.toContainText("목표 페이스")
   await reader.getByRole("button", { name: /^(?:달력|하루씩)으로 돌아가기$/u, exact: true }).click()

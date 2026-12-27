@@ -145,22 +145,23 @@ const mount = (initial = ready()) => {
 it("shows the guest helper without starting an account read", () => {
   vi.mocked(activeLocalAccount).mockReturnValue(null)
   render(<OracleProfileV2 {...props} />)
-  expect(screen.getByRole("button", { name: "답변 팁 보기" })).toBeVisible()
-  expect(screen.getByText("게스트 · 임시 응답은 새로고침하면 사라져요.")).toBeVisible()
+  expect(screen.getByRole("button", { name: "답변 팁" })).toBeVisible()
+  // Nothing has been answered yet, so there is nothing to lose.
+  expect(screen.queryByText("새로고침하면 답이 사라져요.")).toBeNull()
   expect(createOracleV2Service).not.toHaveBeenCalled()
 })
 
 it("does not normalize a real account loading state into a ready helper", () => {
   mount({ ...ready(), status: "LOADING" })
   expect(screen.getByText("계정에서 불러오는 중")).toBeVisible()
-  expect(screen.queryByRole("button", { name: "답변 팁 보기" })).not.toBeInTheDocument()
+  expect(screen.queryByRole("button", { name: "답변 팁" })).not.toBeInTheDocument()
   expect(screen.getByRole("button", { name: "내 훈련 방식 알아보기 · 질문 3개" })).toBeDisabled()
 })
 
 it("keeps all interest axes directly selectable in the named additional-question destination", () => {
   const fixture = mount(ready(scored()))
-  fireEvent.click(screen.getByRole("button", { name: "다른 취향 알아보기" }))
-  const settings = screen.getByRole("dialog", { name: "다른 취향 알아보기" })
+  fireEvent.click(screen.getByRole("button", { name: "다른 취향" }))
+  const settings = screen.getByRole("dialog", { name: "다른 취향" })
   const axes = within(settings).getByRole("group", { name: "추가 취향" })
   expect(within(axes).getAllByRole("button")).toHaveLength(ORACLE_AXES.length)
 
@@ -172,15 +173,15 @@ it("keeps all interest axes directly selectable in the named additional-question
 })
 const contextButton = () => {
   if (!screen.queryByRole("button", { name: /훈련·대회 정보 추가|작성하던 추가 맥락 이어가기/ })) {
-    fireEvent.click(screen.getByRole("button", { name: "내 응답·정보" }))
+    fireEvent.click(screen.getByRole("button", { name: "내 답" }))
   }
   return screen.getByRole("button", { name: /훈련·대회 정보 추가|작성하던 추가 맥락 이어가기/ })
 }
 const closeDialog = () => fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "닫기" }))
 const resultScore = (container: HTMLElement) => container.querySelector(".preference-radar__axes .preference-radar__value")
 function restartStructureQuestions() {
-  fireEvent.click(screen.getByRole("button", { name: "다른 취향 알아보기" }))
-  const settings = screen.getByRole("dialog", { name: "다른 취향 알아보기" })
+  fireEvent.click(screen.getByRole("button", { name: "다른 취향" }))
+  const settings = screen.getByRole("dialog", { name: "다른 취향" })
   fireEvent.click(within(settings).getByRole("button", { name: "계획 선호" }))
 }
 function contextAnswer() {
@@ -396,8 +397,8 @@ it("resumes question two after a same-value first edit and reload, without clear
   fireEvent.click(contextButton())
   expect(screen.queryByRole("dialog", { name: "추가 응답" })).toBeNull()
   const social = ORACLE_AXES.find(axis => axis.id === "SOCIAL")!
-  fireEvent.click(screen.getByRole("button", { name: "다른 취향 알아보기" }))
-  const settings = screen.getByRole("dialog", { name: "다른 취향 알아보기" })
+  fireEvent.click(screen.getByRole("button", { name: "다른 취향" }))
+  const settings = screen.getByRole("dialog", { name: "다른 취향" })
   const axes = within(settings).getByRole("group", { name: "추가 취향" })
   expect(axes).toBeVisible()
   expect(within(axes).getByRole("button", { name: social.label })).toBeDisabled()
@@ -437,7 +438,7 @@ it("blocks context for a legacy filled draft with identical answers but a newer 
 it("clears results, readings and context on deletion and restarts only through the explicit empty-profile action", async () => {
   const fixture = mount(ready(scored()))
   expect(resultScore(fixture.container)).toHaveTextContent("100")
-  fireEvent.click(screen.getByRole("button", { name: "내 응답·정보" }))
+  fireEvent.click(screen.getByRole("button", { name: "내 답" }))
   fireEvent.click(screen.getByRole("button", { name: "응답 삭제" }))
   fireEvent.click(screen.getByRole("button", { name: "삭제하기" }))
   await waitFor(() => expect(screen.getByRole("button", { name: "빈 프로필로 새로 시작" })).toBeVisible())

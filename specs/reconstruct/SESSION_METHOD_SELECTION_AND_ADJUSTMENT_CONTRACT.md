@@ -525,6 +525,11 @@ availability cannot mutate an accepted plan, promote a preset or increase volume
 intensity or frequency. An explicit request is necessary but does not itself approve
 a new quantity. Do not make up a lower-volume sibling by subtracting repetitions.
 
+For ordinary v3 successor previews only, the specifically enumerated repeat and
+time variants in [cycle contract sections 14.3 and 14.4](PLAN_CYCLE_RESPONSE_AND_ADAPTATION_CONTRACT.md#143)
+are reviewed exceptions. They do not grant arbitrary edits, automatic activation,
+first-draw access or permission to reuse a prior RPE target on an adjusted plan.
+
 New initial-candidate selections must fit the already accepted frame/exposure
 constraints. Next-frame adaptation still needs an existing versioned successor or
 transform with approved values and at most one changed INTENSITY/VOLUME/FREQUENCY

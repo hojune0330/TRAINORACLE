@@ -5,7 +5,7 @@ import { isoShift } from "../dates"
 import { catalogReplacementLocalDate, type CatalogReplacementReceipt } from "../catalog-replacement-policy"
 import { replayExecutionReplan, replanKey, type ExecutionReplanReceipt } from "../execution-replan-policy"
 import { resolveExecutionReplanSource } from "../execution-replan-source"
-import { reviewPlanExecution } from "../plan-execution-review"
+import { reviewPlanExecution } from "../plan-execution-comparison"
 import { materializeAccountPlan, type AccountPlanDocument } from "./account-plan-document-schema"
 
 export function executionReplanSourceContext(document: AccountPlanDocument | null) {

@@ -49,7 +49,7 @@ it.each(["ACTUAL", "GOAL"] as const)("shows verified %s MAIN with work, recovery
   expect(main).toHaveTextContent("힘들면 속도를 낮추거나 중단하세요")
   expect(main).not.toHaveTextContent(kind === "ACTUAL" ? "목표 기록 기준" : "실제 기록 기준")
   expect(screen.getByText(/기준: 10km 45:00/)).toHaveTextContent(kind === "GOAL" ? "목표 기준 (현재 실력 아님)" : "저장된 기록 기준")
-  const total = screen.getByText("전체 구간 합계 52분 20초")
+  const total = screen.getByText("52분 20초")
   expect(total).toBeVisible()
   expect(total.closest("details")).toBeNull()
   fireEvent.click(screen.getByText("준비·정리 방법"))

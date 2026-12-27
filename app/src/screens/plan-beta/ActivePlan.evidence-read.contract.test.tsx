@@ -30,9 +30,10 @@ async function openFirstSessionEvidence() {
   const list = screen.getByRole("list", { name: "날짜별 계획 미리보기" })
   expect(list).toBeVisible()
   const firstDay = within(list).getByRole("group", { name: "7월 24일 금요일 · 훈련 1개" })
-  await user.click(within(firstDay).getByRole("button", { name: /전체 처방 보기$/u }))
+  await user.click(within(firstDay).getByRole("button", { name: /^7월 24일 금요일 오[전후] 훈련 내용 보기$/u }))
   const reader = screen.getByRole("dialog")
-  expect(within(reader).getByText("20–30분 · 힘든 정도 2–4/10")).toBeVisible()
+  expect(within(reader).getByText("20~30분")).toBeVisible()
+  expect(within(reader).getByText("힘든 정도 2~4")).toBeVisible()
   await user.click(within(reader).getByRole("button", { name: "이 훈련을 하는 이유" }))
   await user.click(screen.getByRole("tab", { name: "주기·기록" }))
   return { user, reader }

@@ -8,4 +8,13 @@
 .product-announcement button { min-height:44px; border:0; background:none; font:inherit; cursor:pointer; border-radius:12px; }
 .product-announcement__open { display:inline-flex; align-items:center; gap:6px; padding:8px 0; color:var(--brand); font-weight:700 !important; }
 .product-announcement__dismiss { flex:none; align-self:flex-start; width:44px; color:var(--ink-2); }
+.product-announcement--folded { align-items:flex-start; gap:4px; padding:4px 4px 4px 16px; }
+.product-announcement--folded > details { flex:1; min-width:0; }
+.product-announcement--folded summary { display:flex; align-items:center; flex-wrap:wrap; gap:0 8px; min-height:44px; cursor:pointer; list-style:none; }
+.product-announcement--folded summary::-webkit-details-marker { display:none; }
+.product-announcement--folded .product-announcement__eyebrow { flex-basis:100%; margin:4px 0 0; font-size:14px; }
+.product-announcement--folded strong { flex:1; min-width:0; }
+.product-announcement--folded summary > svg { flex:none; color:var(--ink-2); }
+.product-announcement--folded details[open] > summary > svg { transform:rotate(180deg); }
+.product-announcement--folded summary:focus-visible { outline:3px solid var(--brand); outline-offset:2px; border-radius:12px; }
 .product-announcement button:focus-visible { outline:3px solid var(--brand); outline-offset:2px; }

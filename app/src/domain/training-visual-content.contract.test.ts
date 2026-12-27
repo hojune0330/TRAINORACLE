@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest"
 import { buildOracleContentReading, type OracleContentReading, type OracleReaderSession } from "./oracle-content-reader"
 import { ORACLE_EVIDENCE_PAGES, ORACLE_EXAMPLE_PAGES } from "./oracle-learning-content"
-import { trainingContentById } from "./training-content-catalog"
-import { oracleTrainingVisual, trainingVisualContent, trainingVisualForArticle } from "./training-visual-content"
+import { methodExample } from "./coach-method"
+import { catalogPicture } from "./workout-shape"
+import { oracleTrainingVisual, trainingVisualContent } from "./training-visual-content"
 
 const sessions: OracleReaderSession[] = [
   { id: "first", date: "2026-10-20", provenance: "EXPLICIT", activity: "RUN", purpose: "BASE", distanceKm: 5, durationMinutes: 31 },
@@ -14,21 +15,21 @@ const training = { state: "READY" as const, sourceVersion: "training:1", data: {
 const purposeReading = () => buildOracleContentReading("C02", { today: "2026-10-26", training })
 
 describe("shared training visual content", () => {
-  it("connects the same source-bounded cruise definition in the article and learning page", () => {
-    const article = trainingContentById("CRUISE_INTERVALS")
-    const page = ORACLE_EVIDENCE_PAGES.find(item => item.id === article.id)!
-    const guide = trainingVisualContent(page.visual!)
-    expect(trainingVisualForArticle(article.id)).toBe(guide)
-    expect(guide.summary).toBe(article.summary)
-    expect(guide.sources).toEqual([{ label: article.sourceLabel, url: article.sourceUrl }])
-    expect(guide.notes).toContain(article.useBoundary)
-    expect(guide.steps.every(step => !/\d/.test(step.amount))).toBe(true)
-    expect(trainingVisualForArticle("NORWEGIAN_DOUBLE_THRESHOLD")).toBeNull()
+  it("shows running on against running in parts with two reviewed workouts, not with made-up steps", () => {
+    expect(ORACLE_EVIDENCE_PAGES.filter(item => item.visual).map(item => [item.id, item.visual])).toEqual([["CRUISE_INTERVALS", "CONTINUOUS_AND_CRUISE"]])
+    const work = (["TEMPO", "CRUISE"] as const).map(method => {
+      const picture = catalogPicture(methodExample(method, {})!)!
+      expect(picture.timed).toBe(true)
+      return picture.shape.bars.filter(bar => bar.part === "work").length
+    })
+    expect(work[0]).toBe(1)
+    expect(work[1]).toBeGreaterThan(1)
   })
 
   it("keeps the existing four repeats, set split and unknown recovery without inventing a total time", () => {
     const page = ORACLE_EXAMPLE_PAGES.find(item => item.id === "recovery")!
-    const guide = trainingVisualContent(page.visual!)
+    expect(page.visual).toBe("SAME_REPEATS_DIFFERENT_RECOVERY")
+    const guide = trainingVisualContent("SAME_REPEATS_DIFFERENT_RECOVERY")
     const first = guide.steps.filter(step => step.group === "400m × 4회")
     const second = guide.steps.filter(step => step.group === "400m × 2회 × 2세트")
     expect(first.filter(step => step.kind === "work").map(step => step.amount)).toEqual(["400m", "400m", "400m", "400m"])
@@ -92,8 +93,9 @@ describe("shared training visual content", () => {
   })
 
   it("keeps education labelled and does not imply a generic fallback for unsupported personal topics", () => {
-    expect(oracleTrainingVisual(buildOracleContentReading("D02", { today: "2026-10-26" }))?.contextLabel).toContain("개인 처방 아님")
-    expect(oracleTrainingVisual(buildOracleContentReading("H04", { today: "2026-10-26" }))?.contextLabel).toContain("학습용 합성 예시")
+    expect(oracleTrainingVisual(buildOracleContentReading("H04", { today: "2026-10-26" }))?.contextLabel).toContain("학습용 합성 예시 · 개인 처방 아님")
+    // Drawn from two reviewed workouts instead.
+    expect(oracleTrainingVisual(buildOracleContentReading("D02", { today: "2026-10-26" }))).toBeNull()
     expect(oracleTrainingVisual(buildOracleContentReading("B01", { today: "2026-10-26" }))).toBeNull()
   })
 })

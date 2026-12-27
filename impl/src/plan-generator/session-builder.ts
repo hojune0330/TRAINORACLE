@@ -1,4 +1,5 @@
 import { assertNever } from "../shared/assert-never"
+import { hasTrainingSlot } from "./available-training-slot"
 import type {
   CanonicalPlanGenerationRequest,
   EasyEnergyIntent,
@@ -26,6 +27,7 @@ export type CandidateSessionBuildInput = {
   readonly request: CanonicalPlanGenerationRequest
   readonly kind: PlanCandidateKind
   readonly qualityDays: readonly number[]
+  readonly convertedEasyDay?: number
 }
 
 export function rangesFor(experienceBand: ExperienceBand): ExperienceRanges {
@@ -150,9 +152,10 @@ function formationHasSlot(
   day: number,
   slot: PlanSessionSlot,
 ): boolean {
-  const slotIndex = (day - 1) * 2 + (slot === "PM" ? 1 : 0)
-    - (input.request.formation.startSlot === "PM" ? 1 : 0)
-  return input.request.formation.slots[slotIndex]?.slot === slot
+  const profile = input.request.profile
+  const restriction = profile.availableTrainingSlots?.[profile.availableTrainingDays.indexOf(day)]
+  if (restriction && restriction !== "ANY" && restriction !== slot) return false
+  return hasTrainingSlot(input.request.formation, day, slot)
 }
 
 function qualitySlotFor(input: CandidateSessionBuildInput, day: number): "AM" | "PM" {
@@ -234,9 +237,10 @@ export function makeCandidateSessions(input: CandidateSessionBuildInput): readon
       continue
     }
 
+    const keepQualitySlot = day === input.convertedEasyDay && input.request.profile.secondSessionMode === "SINGLE_SESSION_ONLY"
     sessions.push(easyTrainingSession(
       day,
-      formationHasSlot(input, day, "AM") ? "AM" : "PM",
+      keepQualitySlot ? qualitySlotFor(input, day) : formationHasSlot(input, day, "AM") ? "AM" : "PM",
       durationForCandidate(ranges.easy, input.kind),
       easyIntent(input),
     ))

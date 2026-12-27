@@ -27,21 +27,20 @@ it("keeps the executable effort cue and unknown warnings visible without changin
   const before = JSON.stringify(workout)
   const { container, rerender } = render(<CatalogWorkoutDetail workout={workout} />)
   expect(container.querySelector("code")).toHaveTextContent(/분 · 힘든 정도 3–4\/10 \(제안\)/u)
-  expect(container.querySelector(".session-explanation__execution")).toHaveTextContent("30분 · 대화할 수 있는 강도 · 힘든 정도(RPE) 3–4/10")
-  const instruction = screen.getAllByText(/대화할 수 있는 강도.*힘든 정도\(RPE\) 3–4\/10/u)
-    .find(node => !node.closest("details"))!
-  expect(instruction).toBeVisible()
-  expect(instruction.closest("details")).toBeNull()
-  expect(screen.getByText("원본 구간표").closest("details")).not.toHaveAttribute("open")
+  // The picture carries the time, the ruler the effort, and one line the words for it.
+  expect(container.querySelector(".workout-board")).toHaveTextContent("30분")
+  expect(screen.getByText("대화할 수 있는 강도").closest("details")).toBeNull()
+  expect(screen.getByRole("img", { name: "힘든 정도 목표 3~4" })).toBeVisible()
+  expect(screen.getByText("통증이나 어지럼이 있거나 자세가 무너지면 멈추세요.").closest("details")).toBeNull()
+  expect(screen.getByText("구간 모두 보기").closest("details")).not.toHaveAttribute("open")
   expect(JSON.stringify(workout)).toBe(before)
 
   const withWarning = { ...workout, steps: workout.steps.map(step => step.phase === "main" && step.kind !== "RECOVERY"
     ? { ...step, instruction: `통증이 생기면 중단 · ${step.instruction}` } : step) }
   rerender(<CatalogWorkoutDetail workout={withWarning} />)
-  expect(container.querySelector(".session-explanation__execution")).toBeNull()
-  expect(screen.getByText("원본 구간표").closest("details")).toHaveAttribute("open")
+  expect(screen.getByText("구간 모두 보기").closest("details")).toHaveAttribute("open")
   expect(screen.getAllByText(/통증이 생기면 중단/u).some(element => element.closest("details")?.open)).toBe(true)
-  expect(container.querySelector("dl")).toHaveTextContent(/통증이 생기면 중단/u)
+  expect(container.querySelector("details[open] dl")).toHaveTextContent(/통증이 생기면 중단/u)
 })
 
 it("preserves distance recovery when the athlete supplies its time, without crashing the detail", () => {
@@ -108,6 +107,9 @@ it("separates a bound catalog's main workout and full time, and never calls its 
   expect(screen.queryByRole("list", { name: "훈련 실행 순서" })).toBeNull()
   fireEvent.click(screen.getByRole("button", { name: "9월 30일 수요일 오전 훈련 내용 보기" }))
   const reader = screen.getByRole("dialog", { name: "2026년 9월 30일 수요일" })
+  // The board says it first; the note to copy waits behind one line.
+  expect(within(reader).getByRole("heading", { level: 3, name: /15초/u })).toBeVisible()
+  fireEvent.click(within(reader).getByText("메모로 보기"))
   const totalCard = within(reader).getByRole("article", { name: "훈련 메모 미리보기" })
   expect(totalCard).toBeVisible()
   expect(totalCard).toHaveAttribute("data-view", "core")
@@ -122,4 +124,19 @@ it("separates a bound catalog's main workout and full time, and never calls its 
   const generic = { ...session, prescription: { kind: "RPE_TIME_RANGE" as const, rpe: { minimum: 6, maximum: 7 }, durationMinutes: { minimum: 20, maximum: 30 } } }
   expect(projectInstantToday({ ...state, activePlan: { ...state.activePlan, sessions: [generic] } }, "2026-09-30").sessions[0]!.guidanceNotice)
     .toContain("반복 횟수와 회복 시간은 정해지지 않았어요")
+})
+
+it("writes equal steps in a row once with their count, keeping the time", () => {
+  const workout = calculateCatalogWorkout("P-BASE-C", { ...inputs, eventDistanceM: 5000 })!
+  const interval = ALL_WORKOUT_CATALOG.map(entry => calculateCatalogWorkout(entry.id, { ...inputs, eventDistanceM: 5000 }))
+    .find(candidate => {
+      const warmup = candidate && calculatedWorkoutSequence(candidate)?.warmup
+      return warmup && warmup.filter(node => node.kind === "segment" && node.work.kind === "duration" && node.work.durationSeconds === 20).length === 4
+    }) ?? workout
+  const before = JSON.stringify(interval)
+  const { container } = render(<CatalogWorkoutDetail workout={interval} />)
+  const warmup = within(container.querySelector<HTMLElement>(".prescription-structure--compact")!).getByRole("region", { name: "준비운동" })
+  expect(warmup.textContent!.match(/20초 × 4회/gu)).toHaveLength(1)
+  expect(warmup).toHaveTextContent("반복 사이 · 3번")
+  expect(JSON.stringify(interval)).toBe(before)
 })

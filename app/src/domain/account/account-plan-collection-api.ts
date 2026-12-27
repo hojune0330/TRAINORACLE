@@ -29,6 +29,8 @@ const responseSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("conflict") }).strict(),
 ])
 export interface AccountPlanCollectionClient extends AccountPlanCollectionPort {
+  stage(ownerId: string, part: Parameters<AccountPlanCollectionPort["stage"]>[1], storageConsentRevision?: number,
+    beforeSend?: () => boolean): Promise<void>
   readPart(ownerId: string, kind: Parameters<AccountPlanCollectionPort["readPart"]>[1], id: string, signal?: AbortSignal): Promise<unknown | null>
   readIndex(): Promise<{ revision: number; index: AccountPlanCollectionIndex } | null>
   readLegacy(): Promise<{ documentId: string; revision: number; document: AccountPlanDocument } | null>
@@ -39,18 +41,19 @@ export function createAccountPlanCollectionClient(ownerId: string, isCurrent: ()
 ): AccountPlanCollectionClient {
   const current = () => isCurrent() && dependencies.owner() === ownerId
   const online = () => globalThis.navigator?.onLine !== false
-  const check = (requestedOwner = ownerId) => {
-    if (requestedOwner !== ownerId || !current()) throw new AccountPlanCollectionError("STALE")
+  const allowed = (beforeSend?: () => boolean, signal?: AbortSignal) => {
+    try {
+      return current() && !signal?.aborted && (!beforeSend || beforeSend() === true)
+        && current() && !signal?.aborted
+    } catch { return false }
+  }
+  const check = (requestedOwner = ownerId, beforeSend?: () => boolean, signal?: AbortSignal) => {
+    if (requestedOwner !== ownerId || !allowed(beforeSend, signal)) throw new AccountPlanCollectionError("STALE")
   }
   async function invoke(body: object, signal?: AbortSignal, pinnedStorageRevision?: number, beforeSend?: () => boolean,
     retryRead = false): Promise<z.infer<typeof responseSchema>> {
-    const requestCurrent = () => {
-      try {
-        return current() && !signal?.aborted && (!retryRead || currentStorageConsentRevision(ownerId) === pinnedStorageRevision)
-          && (!beforeSend || beforeSend() === true)
-          && current() && !signal?.aborted
-      } catch { return false }
-    }
+    const requestCurrent = () => allowed(beforeSend, signal)
+      && (!retryRead || currentStorageConsentRevision(ownerId) === pinnedStorageRevision)
     const checkRequest = () => { if (!requestCurrent()) throw new AccountPlanCollectionError("STALE") }
     checkRequest()
     const captured = structuredClone(body)
@@ -68,7 +71,9 @@ export function createAccountPlanCollectionClient(ownerId: string, isCurrent: ()
         throw new AccountPlanCollectionError("AUTH_REQUIRED")
       // Register only after client/auth awaits; release even if the SDK times
       // out while its consent fetch is still waiting for a response.
-      if (beforeSend) sendGuard = registerCollectionSendGuard(requestCurrent)
+      if (beforeSend && (operation.action === "stage" || operation.action === "commit")) {
+        sendGuard = registerCollectionSendGuard(requestCurrent, operation.action)
+      }
       checkRequest()
       const { data, error } = await client.functions.invoke("account-plan-collection", {
         body: captured, headers: { Authorization: `Bearer ${token}`, "x-trainoracle-storage-revision": String(storageRevision),
@@ -107,29 +112,35 @@ export function createAccountPlanCollectionClient(ownerId: string, isCurrent: ()
   return {
     async readIndex() {
       const result = await invoke({ action: "readIndex" })
+      check()
       if (result.kind === "missing") return null
       return result.kind === "index" ? { revision: result.revision, index: result.index } : invalid()
     },
     async readPart(requestedOwner, partKind, partId, signal) {
       check(requestedOwner)
       const result = await invoke({ action: "readPart", partKind, partId }, signal)
+      check(requestedOwner, undefined, signal)
       if (result.kind === "missing") return null
       return result.kind === "part" && result.part.kind === partKind && result.part.id === partId ? result.part : invalid()
     },
     async receipt(requestedOwner, operationId) {
       check(requestedOwner)
       const result = await invoke({ action: "receipt", operationId })
+      check(requestedOwner)
       return result.kind === "missing" ? null : result.kind === "receipt"
         && result.receipt.ownerId === ownerId && result.receipt.operationId === operationId ? result.receipt : invalid()
     },
-    async stage(requestedOwner, part, storageConsentRevision) {
+    async stage(requestedOwner, part, storageConsentRevision, beforeSend) {
       check(requestedOwner)
       if (!validateAccountPlanCollectionPart(part)) invalid()
-      if ((await invoke({ action: "stage", ownerId, part }, undefined, storageConsentRevision)).kind !== "staged") invalid()
+      const result = await invoke({ action: "stage", ownerId, part }, undefined, storageConsentRevision, beforeSend)
+      check(requestedOwner, beforeSend)
+      if (result.kind !== "staged") invalid()
     },
     async commit(request, beforeSend) {
       check(request.ownerId)
       const result = await invoke({ action: "commit", request }, undefined, undefined, beforeSend)
+      check(ownerId, beforeSend)
       return result.kind === "conflict" || result.kind === "committed" ? result : invalid()
     },
     async readLegacy() {

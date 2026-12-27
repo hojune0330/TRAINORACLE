@@ -1,4 +1,5 @@
 import { CompanionMotion } from "./CompanionMotion"
+import { InfoDisclosure } from "./InfoDisclosure"
 import { EXECUTION_STOP_CUE } from "../screens/plan-beta/labels"
 import "../styles/training-instruction-cards.css"
 
@@ -55,12 +56,13 @@ export function TrainingInstructionCards({ steps }: { readonly steps: readonly I
         </div>
       })}
     </dl>
-    {hasStopCue && <aside className="training-instructions__coach" aria-label="운동 중 기억할 점">
-      <div className="training-instructions__coach-heading">
-        <p className="training-instructions__coach-name">운동 중 기억해 주세요</p>
-        <CompanionMotion interactive />
-      </div>
-      <p>{EXECUTION_STOP_CUE}</p>
+    {hasStopCue && <aside aria-label="운동 중 기억할 점">
+      <InfoDisclosure title="운동 중 주의할 점">
+        <div className="training-instructions__coach">
+          <p>{EXECUTION_STOP_CUE}</p>
+          <CompanionMotion interactive />
+        </div>
+      </InfoDisclosure>
     </aside>}
   </div>
 }

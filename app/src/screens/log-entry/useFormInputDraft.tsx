@@ -67,7 +67,7 @@ export function useFormInputDraft(input: FormInput, entryId: string, capture = t
   React.useEffect(() => {
     const unsafe = () => alive.current && activeLocalAccount() === owner.current && volatile.current.dirty
     const unregister = registerUnsavedDraftGuard({ isUnsafe: unsafe, onBlocked: () => {},
-      confirmDiscard: () => window.confirm("아직 저장하지 않은 내용이 있어요. 입력을 버리고 이동할까요?\n계속 작성하려면 취소를 눌러 주세요."),
+      discardQuestion: () => "저장하지 않고 나갈까요?",
       discard: () => { volatile.current.dirty = false },
     })
     const beforeUnload = (event: BeforeUnloadEvent) => {

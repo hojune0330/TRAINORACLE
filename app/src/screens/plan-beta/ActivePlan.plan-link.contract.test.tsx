@@ -39,7 +39,7 @@ async function saveQuickPlanJournal(input: {
   const onSaved = vi.fn()
   const view = render(<QuickSessionForm targetDate={draft.date} plannedSessionLink={draft.link} onSaved={onSaved} />)
   fireEvent.click(screen.getByRole("button", {
-    name: input.outcome === "COMPLETED" ? "계획대로 마쳤어요" : "일부만 했거나 내용을 바꿨어요",
+    name: input.outcome === "COMPLETED" ? "계획대로 마쳤어요" : "일부만 했거나 바꿨어요",
   }))
   fireEvent.click(screen.getByRole("button", { name: matchingSlotLabel(draft.link.sessionSlot) }))
   fireEvent.click(screen.getByRole("button", { name: /힘든 정도 6\/10,/ }))
@@ -83,7 +83,7 @@ describe("active plan journal action", () => {
 
     await user.click(screen.getByRole("radio", { name: "하루씩" }))
     const list = screen.getByRole("region", { name: "날짜별 훈련 목록" })
-    await user.click(within(list).getByRole("button", { name: "7월 24일 금요일 전체 처방 보기" }))
+    await user.click(within(list).getByRole("button", { name: /^7월 24일 금요일 오[전후] 훈련 내용 보기$/u }))
     const reader = within(await screen.findByRole("dialog", { name: "2026년 7월 24일 금요일" }))
     await user.click(reader.getByRole("button", { name: "이 훈련 일지 쓰기" }))
     await waitFor(() => expect(onWriteSessionLog).toHaveBeenCalledWith(state.activePlan.sessions[0]))
@@ -108,6 +108,7 @@ describe("active plan journal action", () => {
 
     const composition = screen.getByRole("button", { name: "페이스·훈련 구성" })
     expect(composition.closest("details")).not.toHaveAttribute("open")
+    await userEvent.setup().click(screen.getByRole("button", { name: "더보기" }))
     await userEvent.setup().click(composition)
     expect(composition.closest("details")).toHaveAttribute("open")
     expect(screen.getByText("24주 훈련 방향")).toBeVisible()

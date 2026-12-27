@@ -10,7 +10,9 @@ afterEach(() => { cleanup(); vi.unstubAllEnvs() })
 it("keeps domain navigation separate from state-specific content without inventing a first-visit result", () => {
   const write = vi.fn()
   const { container } = render(<Trends onWriteLog={write} />)
-  const title = screen.getByRole("heading", { name: "내 훈련", level: 2 })
+  // The invitation is the title: no second heading above it.
+  expect(screen.queryByRole("heading", { name: "내 훈련", level: 2 })).toBeNull()
+  const title = screen.getByRole("heading", { name: "첫 운동을 남겨 보세요", level: 2 })
   const navigation = screen.getByRole("navigation", { name: "오라클 메뉴" })
   expect(title.compareDocumentPosition(navigation) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0)
   expect(container.querySelectorAll(".trends-hub__guide img")).toHaveLength(0)
@@ -29,18 +31,23 @@ it("omits completion checks on navigation and keeps explicit pressed state on vi
   const reading = within(destinations).getByRole("button", { name: "읽을거리" })
   expect(reading).toHaveTextContent("읽을거리")
 
+  fireEvent.click(screen.getByRole("button", { name: "다른 분석 보기" }))
   const analyses = screen.getByRole("group", { name: "훈련 분석 자세히 보기" })
+  expect(analyses).toBeVisible()
   for (const button of within(analyses).getAllByRole("button")) {
     expect(button.querySelector(".lucide-check")).toBeNull()
     expect(button).toHaveAttribute("aria-pressed")
   }
 })
 
-it("offers direct analysis choices and lets the selected result own its title without losing return context", () => {
+it("opens analysis choices and keeps the selected result and return context after leaving the first visit", () => {
   const change = vi.fn()
   const { container } = render(<Trends initialContext={{ section: "summary", savedDate: "2026-10-05", metric: "DISTANCE_KM" }} onContextChange={change} />)
+  fireEvent.click(screen.getByRole("button", { name: "다른 분석 보기" }))
   const choices = screen.getByRole("group", { name: "훈련 분석 자세히 보기" })
+  expect(choices).toBeVisible()
   const distance = within(choices).getByRole("button", { name: "훈련량" })
+  expect(distance).toHaveAttribute("aria-pressed", "false")
   expect(distance).toHaveAccessibleDescription("달린 거리 합계")
   expect(within(choices).getByRole("button", { name: "훈련 구성" })).toHaveAccessibleDescription("직접 고른 훈련 종류")
   expect(within(choices).getByRole("button", { name: "월별 변화" })).toHaveAccessibleDescription("거리·페이스·기분·통증")
@@ -54,7 +61,10 @@ it("offers direct analysis choices and lets the selected result own its title wi
   expect(change).toHaveBeenLastCalledWith(expect.objectContaining({ section: "distance", savedDate: "2026-10-05", metric: "DISTANCE_KM" }))
   expect(container.querySelectorAll(".trends-hub__guide")).toHaveLength(1)
   expect(screen.getByRole("heading", { name: "내 훈련", level: 2 })).toBeVisible()
-  expect(distance).toHaveAttribute("aria-pressed", "true")
+  // The first-visit disclosure is replaced by the result's own controls.
+  const resultChoices = within(screen.getByRole("group", { name: "훈련 분석 자세히 보기" }))
+  expect(resultChoices.getByRole("button", { name: "훈련량", pressed: true })).toBeVisible()
+  expect(resultChoices.getAllByRole("button", { pressed: true })).toHaveLength(1)
 })
 
 it("omits unavailable file analysis while keeping file import direct", () => {
@@ -65,6 +75,7 @@ it("omits unavailable file analysis while keeping file import direct", () => {
   const onImport = vi.fn()
   render(<Trends onOpenImport={onImport} />)
 
+  fireEvent.click(screen.getByRole("button", { name: "다른 분석 보기" }))
   const choices = screen.getByRole("group", { name: "훈련 분석 자세히 보기" })
   expect(within(choices).queryByRole("button", { name: "파일 분석" })).toBeNull()
   expect(within(choices).getByRole("button", { name: "훈련량" })).toBeVisible()

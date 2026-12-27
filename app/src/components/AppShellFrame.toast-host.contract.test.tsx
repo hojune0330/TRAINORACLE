@@ -64,6 +64,27 @@ describe("AppShellFrame decoration editor toast host", () => {
     expect(document.querySelector('[data-toast-priority="review"]')).not.toBeNull()
   })
 
+  it("does not repeat a receipt already read on the result screen, but keeps anything new or unanswered", () => {
+    const read: ShellToastState = { count: 1, phase: "enter", completionAlreadyShown: true, storageStatus: "CONFIRMED",
+      receipt: { kind: "generic", savedDate: "2026-10-08" }, savedJournal: { id: "saved-1", date: "2026-10-08", kind: "post-session" }, rewardMessage: "기록한 날 +4P가 반영됐어요." }
+    function InlineResult() { useInlineJournalSaveResult("2026-10-08"); return <h1>결과</h1> }
+    const frame = (toast: ShellToastState, inline: boolean) => <AppShellFrame scrollRegionRef={React.createRef()} savedToast={toast} tab="home"
+      onDismissToast={vi.fn()} onOpenTrends={vi.fn()} onTab={vi.fn()}>{inline ? <InlineResult /> : <h1>홈</h1>}</AppShellFrame>
+    const toast = () => document.querySelector("[data-toast-priority]")
+    const view = render(frame(read, false))
+    expect(toast()).not.toBeNull()
+    view.rerender(frame(read, true))
+    expect(toast()).toBeNull()
+    view.rerender(frame(read, false))
+    expect(toast()).toBeNull()
+    for (const changed of [{ rewardMessage: "다른 포인트 안내" }, { rewardRetry: true }, { rewardPending: true }, { rewardLoading: true },
+      { reviewMessage: "확인이 필요한 기록" }, { storageMessage: "새 보관 안내" }, { storageStatus: "PENDING" as const },
+      { savedJournal: { id: "saved-2", date: "2026-10-08", kind: "post-session" as const } }]) {
+      view.rerender(frame({ ...read, ...changed }, false))
+      expect(toast(), JSON.stringify(changed)).not.toBeNull()
+    }
+  })
+
   it("uses the wider result role only when a task does not already own the surface", () => {
     const props = { scrollRegionRef: React.createRef<HTMLElement>(), savedToast: null, tab: "home" as const,
       onDismissToast: vi.fn(), onOpenTrends: vi.fn(), onTab: vi.fn() }

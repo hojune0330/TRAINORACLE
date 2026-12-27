@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test"
+import { openMemo } from "./active-plan-flow"
 import { completeQuickPlan, refinePlan } from "./plan-flow"
 import { writeFile } from "node:fs/promises"
 
@@ -20,7 +21,7 @@ test("entry cards keep exact methods and open the selected slot's progress witho
   const before = await page.evaluate(() => localStorage.getItem("trainoracle.plan-beta.v1"))
   const overview = page.locator(".instant-plan--entry-cards")
   await expect(overview).not.toContainText("아직 기록 없음")
-  await expect(page.getByRole("button", { name: "선택한 날짜 처방 보기", exact: true })).toBeVisible()
+  await expect(page.getByRole("button", { name: "이날 훈련 보기", exact: true })).toBeVisible()
   await expect(scheduleView.getByRole("radio", { name: "달력", exact: true })).toHaveAttribute("aria-checked", "true")
   await expect(scheduleView.getByRole("radio", { name: "하루씩", exact: true })).toHaveAttribute("aria-checked", "false")
   await expect(page.getByRole("list", { name: "날짜별 계획 미리보기" })).toHaveCount(0)
@@ -42,8 +43,9 @@ test("entry cards keep exact methods and open the selected slot's progress witho
   await page.setViewportSize({ width: 375, height: 667 })
   await methodButton.click()
   const methodReader = page.getByRole("dialog", { name: "2026년 9월 27일 일요일" })
+  await openMemo(methodReader)
   const afternoonMethod = methodReader.getByRole("group", { name: "9월 27일 일요일 오후 세션" })
-    .getByRole("term").filter({ hasText: /^본운동$/u }).locator("..").getByRole("definition")
+    .getByRole("article", { name: "훈련 메모 미리보기" }).getByRole("term").filter({ hasText: /^본운동$/u }).locator("..").getByRole("definition")
   await expect(afternoonMethod).toContainText("(1분 · 힘든 정도(RPE) 1–2/10 → 2분 · 걷기 · 힘든 정도(RPE) 1–2/10)을 8번")
   const storedMethod = (await afternoonMethod.textContent())!.trim()
   await info.attach("reader-slot-geometry", { body: JSON.stringify(await methodReader.evaluate(dialog => {
@@ -58,7 +60,8 @@ test("entry cards keep exact methods and open the selected slot's progress witho
   await methodButton.click()
   const reader = page.getByRole("dialog", { name: "2026년 9월 27일 일요일" })
   const afternoon = reader.getByRole("group", { name: "9월 27일 일요일 오후 세션" })
-  await expect(afternoon.getByRole("term").filter({ hasText: /^본운동$/u }).locator("..").getByRole("definition")).toHaveText(storedMethod)
+  await openMemo(reader)
+  await expect(afternoon.getByRole("article", { name: "훈련 메모 미리보기" }).getByRole("term").filter({ hasText: /^본운동$/u }).locator("..").getByRole("definition")).toHaveText(storedMethod)
   await afternoon.getByText("일지·진행 기록", { exact: true }).click()
   await expect(afternoon.getByRole("button", { name: "휴식", exact: true })).toBeVisible()
   await expect(reader.getByRole("button", { name: "오후", exact: true })).toHaveAttribute("aria-current", "location")
@@ -77,7 +80,6 @@ test("cycle browsing preserves its range while changing months and can return", 
   await page.goto("/?app=1&uitest=1")
   await page.getByRole("navigation", { name: "주 탭" }).getByRole("button", { name: "일지", exact: true }).click()
   await page.getByRole("radio", { name: "기록 묶음", exact: true }).click()
-  await expect(page.getByRole("button", { name: "월간 달력으로", exact: true })).toBeVisible()
   const range = page.locator(".cycle-calendar__controls strong")
   const originalRange = await range.textContent()
   await page.getByRole("button", { name: "다음 달", exact: true }).click()
@@ -88,7 +90,7 @@ test("cycle browsing preserves its range while changing months and can return", 
   await page.screenshot({ path: info.outputPath("cycle-outside-range.png") })
   await page.getByRole("button", { name: "선택한 주기로 이동", exact: true }).click()
   await expect(page.getByRole("grid", { name: "2026년 9월 달력" })).toBeVisible()
-  await page.getByRole("button", { name: "월간 달력으로", exact: true }).click()
+  await page.getByRole("radio", { name: "월간 달력", exact: true }).click()
   await expect(page.getByRole("radio", { name: "월간 달력", exact: true })).toHaveAttribute("aria-checked", "true")
 })
 

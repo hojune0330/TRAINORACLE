@@ -66,7 +66,7 @@ const TOPICS_BY_ID: Record<OracleTopicId, OracleTopic> = {
   },
   compare: {
     id: "compare",
-    title: "월별 훈련 거리 비교",
+    title: "훈련 한 번 거리 비교",
     question: "최근 두 달, 한 번에 달린 거리는?",
     teaser: "월별 훈련 거리의 중간값 비교",
     example: {
@@ -138,7 +138,7 @@ const TOPICS_BY_ID: Record<OracleTopicId, OracleTopic> = {
         { label: "지난달", value: 7, valueLabel: "7 / 10" },
         { label: "이번 달", value: 5, valueLabel: "5 / 10" },
       ],
-      unit: "체감강도(RPE)",
+      unit: "힘든 정도 (1~10)",
       detail: "설명용 가상 수치입니다. 각 달에 직접 적은 체감강도(RPE)의 중간값을 비교해요. 두 달에 한 운동의 종류나 양은 다를 수 있으므로 이 차이만으로 훈련 효과나 변화의 원인을 확정하지 않아요.",
     },
     nextId: "level",

@@ -1,5 +1,6 @@
 import { z } from "zod"
 import { createAccountPlanCollectionClient, type AccountPlanCollectionClient } from "./account-plan-collection-api"
+import { currentStorageConsentRevision, pinStorageOperationRevision } from "./storage-consent-revision"
 import { createAccountDocumentBuffer, type AccountJournalDraftBuffer, type AccountJournalDraftView } from "./account-journal-draft-buffer"
 import type { DraftTransport } from "./account-journal-sync"
 import { createAccountPlanCollectionBuffer, accountPlanCollectionYield, accountPlanLegacySourceFingerprint,
@@ -224,8 +225,14 @@ export function createAccountPlanCollectionService(input: AccountPlanCollectionS
       change(old?.blocked ? "CONFLICT" : "PENDING"); return old?.blocked ? "CONFLICT" : "PENDING"
     }
     const pending = await local().pending(); check()
+    if (!pending && status === "IDLE" && revision > 0) return "STALE"
     if (!pending) return status === "CONFLICT" ? "CONFLICT" : confirmed ? "ACCOUNT" : "FAILED"
     if (!online()) { change("PENDING"); return "PENDING" }
+    // A retry must use the original operation's revision, never a later grant.
+    // The transport still verifies the grant itself, including rejecting revision zero.
+    const pinned = pinStorageOperationRevision(input.ownerId, pending.operationId, 0)
+    const sameConsent = () => currentStorageConsentRevision(input.ownerId) === pinned
+    const transferCurrent = () => current() && guard() && sameConsent()
     let transportError: unknown = null
     const attempt = async <T>(run: () => Promise<T>): Promise<T> => {
       try { return await run() } catch (error) { transportError = error; throw error }
@@ -233,11 +240,11 @@ export function createAccountPlanCollectionService(input: AccountPlanCollectionS
     const result = await transferAccountPlanCollection({ transfer: pending, port: {
       receipt: (owner, op) => attempt(() => client.receipt(owner, op)),
       readPart: (owner, kind, id) => attempt(() => client.readPart(owner, kind, id)),
-      stage: (owner, part) => attempt(() => client.stage(owner, part)),
+      stage: (owner, part, storageRevision) => attempt(() => client.stage(owner, part, storageRevision, transferCurrent)),
       commit: (request, beforeSend) => attempt(() => client.commit(request,
-        () => guard() && (beforeSend?.() ?? true) && guard())),
+        () => transferCurrent() && (beforeSend?.() ?? true) && transferCurrent())),
     },
-      scope: () => current() && guard() ? { ownerId: input.ownerId, epoch: openingEpoch } : null,
+      scope: () => transferCurrent() ? { ownerId: input.ownerId, epoch: openingEpoch } : null,
       freshSelectionReview: () => {
         if (pending.archiveReviewRequired) return online() && review() === true
         const selected = pending.next.index.currentPlanId
@@ -245,15 +252,26 @@ export function createAccountPlanCollectionService(input: AccountPlanCollectionS
         return online() && !!entry && readAccountPlanEntry(entry, input.readTrusted).kind === "read_only" && review() === true
       } })
     check()
+    if (!sameConsent()) { change("PENDING"); return "PENDING" }
     if (result.kind === "committed") {
       if (revision === result.receipt.revision && index
         && accountPlanFingerprint(index) !== accountPlanFingerprint(pending.next.index)) throw Error("INVALID")
       if (!await local().ack(pending.operationId, result.receipt.revision)) throw Error("CONFLICT")
-      check()
+      const acknowledgedCurrent = () => {
+        if (transferCurrent() && current()) return true
+        // ACK is durable. Keep the revision floor, but require a fresh read rather than a resend.
+        revision = Math.max(revision, result.receipt.revision)
+        confirmed = null; index = null; legacy = null
+        historyLoaded = false; historyStatus = "IDLE"; historyCompleted = 0
+        change("IDLE")
+        return false
+      }
+      if (!acknowledgedCurrent()) return "STALE"
       if (revision > result.receipt.revision) {
         // An old receipt settles that operation, not a newer index already observed by this device.
         if (!index || !confirmed) throw Error("INVALID")
-        await local().observe(index, revision); check()
+        await local().observe(index, revision)
+        if (!acknowledgedCurrent()) return "STALE"
         change(index.plans.length ? "READY" : "EMPTY")
         return "ACCOUNT"
       }

@@ -1,4 +1,5 @@
 import rawCatalog from "./all-workout-catalog.json" with { type: "json" }
+import { lowerDoseEntries } from "./catalog-lower-dose"
 import { canonicalJsonFingerprint } from "../plan-generator/candidate-identity"
 import { parsePrescriptionSequenceV3 } from "./sequence-v3"
 import type { PrescriptionSequenceV3, SequenceNodeV3, RecoveryStepV3 } from "./sequence-v3"
@@ -16,6 +17,20 @@ export type WorkoutCatalogEntry = {
   readonly sourceRefs: readonly string[]
 }
 export const ALL_WORKOUT_CATALOG = rawCatalog.rows as unknown as readonly WorkoutCatalogEntry[]
+// Do not draw adaptation-only doses on first generation or change legacy source identities.
+export const BINDABLE_WORKOUT_CATALOG: readonly WorkoutCatalogEntry[] =
+  [...ALL_WORKOUT_CATALOG, ...ALL_WORKOUT_CATALOG.flatMap(lowerDoseEntries)]
+
+// Historical non-race fingerprints predate the version and review metadata.
+export function catalogSourceMatches(entry: WorkoutCatalogEntry): boolean {
+  const { fingerprint, ...content } = entry
+  const { version, reviewRef, ...original } = content
+  if (version !== "1.0.0" || !reviewRef) return false
+  return fingerprint === (entry.id.startsWith("RP-")
+    ? canonicalJsonFingerprint("trainoracle.same-event-race-pace.v1", content)
+    : canonicalJsonFingerprint("trainoracle.all-workout-catalog.v1", original))
+}
+
 export type WorkoutCalculationInputs = {
   readonly eventDistanceM: number
   readonly experience: "NEW_TO_RUNNING" | "DEVELOPING" | "EXPERIENCED"
@@ -115,8 +130,14 @@ const modes: Record<string, string> = { WALK: "걷기", JOG: "조깅", STAND: "�
 export function calculateCatalogWorkout(id: string, inputs: WorkoutCalculationInputs): CalculatedWorkout | null {
   try {
     if (!validInputs(inputs)) return null
-    const entry = ALL_WORKOUT_CATALOG.find(e => e.id === id)
+    const entry = BINDABLE_WORKOUT_CATALOG.find(e => e.id === id)
     if (!entry || (entry.sequence && parsePrescriptionSequenceV3(entry.sequence).kind !== "parsed")) return null
+    if (id.endsWith("-LOWER")) {
+      // A shared change to both sequences would otherwise pass a relative dose comparison.
+      const parent = ALL_WORKOUT_CATALOG.find(e => e.id + "-LOWER" === id)
+      if (!parent || parent.fingerprint !== entry.sourceFingerprint || !catalogSourceMatches(parent)
+        || !catalogSourceMatches(entry)) return null
+    }
     const knownIds = entry.segments.map(s => s.segmentId)
     if (inputs.segmentPaces.some(p => !knownIds.includes(p.segmentId)) || inputs.segmentSeconds?.some(p => !knownIds.includes(p.segmentId))
       || inputs.paceReferences?.some(p => !knownIds.includes(p.segmentId)
@@ -273,7 +294,7 @@ export function catalogMethodIdentity(entry: WorkoutCatalogEntry): string {
 
 /** Presentation only. Targets and optional recovery times come from this exact calculation. */
 export function calculatedWorkoutSequence(workout: CalculatedWorkout): PrescriptionSequenceV3 | null {
-  const source = ALL_WORKOUT_CATALOG.find(e => e.id === workout.catalogId && e.fingerprint === workout.catalogFingerprint)?.sequence
+  const source = BINDABLE_WORKOUT_CATALOG.find(e => e.id === workout.catalogId && e.fingerprint === workout.catalogFingerprint)?.sequence
   if (!source) return null
   const number = (n: number, decimals: 0 | 1) => `${roundedPaceSeconds(n, decimals) === n ? "" : "≈"}${roundedPaceSeconds(n, decimals)}`
   const nodes = (items: readonly SequenceNodeV3[]): readonly SequenceNodeV3[] => items.map(node => {

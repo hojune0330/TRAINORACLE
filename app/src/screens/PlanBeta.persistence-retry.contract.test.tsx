@@ -16,7 +16,7 @@ let locksDescriptor: PropertyDescriptor | undefined
 async function openFirstProgress(user: ReturnType<typeof userEvent.setup>) {
   await user.click(await screen.findByRole("radio", { name: "하루씩" }))
   const list = screen.getByRole("region", { name: "날짜별 훈련 목록" })
-  await user.click(within(list).getByRole("button", { name: "7월 24일 금요일 전체 처방 보기" }))
+  await user.click(within(list).getByRole("button", { name: /^7월 24일 금요일 오[전후] 훈련 내용 보기$/u }))
   const reader = within(await screen.findByRole("dialog", { name: "2026년 7월 24일 금요일" }))
   await user.click(reader.getByText("일지·진행 기록", { exact: true }))
   return reader
@@ -184,6 +184,7 @@ describe("active plan persistence retry", () => {
 
     const active = localStorage.getItem("trainoracle.plan-beta.v1")
     await user.click(await screen.findByRole("button", { name: "다음 계획안 만들기" }))
+    await user.click(screen.getByRole("button", { name: "비슷한 양으로 계속 뛰었어요" }))
     expect(screen.queryByRole("alert")).toBeNull()
     expect(localStorage.getItem("trainoracle.plan-beta.v1")).toBe(active)
     await user.click(screen.getByRole("button", { name: /통증은 없고 몸 상태는 평소와 같아요/u }))

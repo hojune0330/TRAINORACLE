@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test"
+import { openFold } from "./fold"
 
 // 휴지통 30일 — 실제 브라우저에서 지우기 → 되돌리기 왕복이 되는지 확인한다.
 // 단위 테스트가 통과해도 화면에서 눌러지지 않으면 사용자에게는 없는 기능이다.
@@ -16,7 +17,8 @@ test("지운 일지를 그 자리에서 되돌릴 수 있다", async ({ page }) 
   await page.getByRole("navigation", { name: "주 탭" }).getByRole("button", { name: "기록하기" }).click()
   // 기록 탭은 곧바로 입력폼이 아니라 "무엇을 기록할까요?" 선택 화면이다.
   // 종류를 먼저 골라야 입력폼이 나온다(스냅샷으로 확인).
-  await page.getByRole("button", { name: /자세히 기록.*운동별로 자세히/u }).first().click()
+  await page.getByRole("button", { name: "직접 기록하기", exact: true }).click()
+  await page.getByRole("button", { name: /^자세히 기록$/u }).first().click()
   await page.getByRole("button", { name: "지금 입력 확인", exact: true }).click()
   await page.getByRole("button", { name: "실제로 한 운동 수정", exact: true }).click()
   // 실제 접근성 이름은 "세션 제목"이다(PostSessionForm.tsx). 추측한 이름(/훈련 이름|제목/)은
@@ -108,6 +110,7 @@ test("휴지통 화면에서 나중에도 되돌릴 수 있다", async ({ page }
   await page.reload()
 
   await page.getByRole("button", { name: "더보기", exact: true }).click()
+  await openFold(page, "관리")
   await page.getByRole("button", { name: "백업·복원·휴지통" }).click()
   await page.locator("summary").filter({ hasText: /^휴지통/u }).click()
 
@@ -151,6 +154,7 @@ test("완전히 지우기는 확인을 한 번 더 받는다", async ({ page }) 
   await page.reload()
 
   await page.getByRole("button", { name: "더보기", exact: true }).click()
+  await openFold(page, "관리")
   await page.getByRole("button", { name: "백업·복원·휴지통" }).click()
   await page.locator("summary").filter({ hasText: /^휴지통/u }).click()
   await expect(page.getByTestId("trash-bin")).toBeVisible()
@@ -198,6 +202,7 @@ test("30일이 지난 항목은 앱을 켤 때 사라진다", async ({ page }) =
   await page.reload()
 
   await page.getByRole("button", { name: "더보기", exact: true }).click()
+  await openFold(page, "관리")
   await page.getByRole("button", { name: "백업·복원·휴지통" }).click()
   await page.locator("summary").filter({ hasText: /^휴지통/u }).click()
 
@@ -231,6 +236,7 @@ test("메모만 쓴 일지가 안전 백업에서 빠진다는 안내가 뜬다"
 
   // Then — 빠지는 개수와 포함/전체 개수를 사실대로 알린다
   await page.getByRole("button", { name: "더보기", exact: true }).click()
+  await openFold(page, "관리")
   await page.getByRole("button", { name: "백업·복원·휴지통" }).click()
   const notice = page.getByTestId("safe-export-skipped")
   await expect(notice).toBeVisible()

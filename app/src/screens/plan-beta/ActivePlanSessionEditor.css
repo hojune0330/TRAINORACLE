@@ -1,210 +1,37 @@
-.active-plan-session-editor {
+.active-plan-session-editor, .active-plan-session-editor__form, .active-plan-session-editor__preview {
   display: grid;
-  gap: var(--space-3);
+  align-content: start;
+  gap: 18px;
   min-width: 0;
-  padding: var(--space-4);
-  border: var(--bw-line) solid var(--line);
-  background: var(--surface);
   color: var(--ink);
-  font-family: var(--sans);
+  font: 500 16px/1.5 var(--sans);
+  word-break: keep-all;
   overflow-wrap: anywhere;
 }
+/* The editor is a screen of its own, so it keeps the same page edge as the plan itself. */
+.active-plan-session-editor, .active-plan-session-editor__form, .active-plan-session-editor__preview { grid-template-columns: minmax(0, 1fr); }
+.active-plan-session-editor { box-sizing: border-box; min-height: 100%; padding: var(--space-5); animation: flow-stage-enter var(--dur-base) var(--ease-out-strong) both; }
+.active-plan-session-editor__form[hidden] { display: none; }
+.active-plan-session-editor :is(p, h3, ul) { margin: 0; }
+.active-plan-session-editor__header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.active-plan-session-editor__header .app-heading { font-size: var(--fs-app-title); }
+.active-plan-session-editor__header button { flex: none; white-space: nowrap; }
+.active-plan-session-editor__preview h3 { font: 700 20px/1.4 var(--sans); }
+.active-plan-session-editor :is(h2, h3):focus { outline: none; }
+.active-plan-session-editor__state { display: grid; justify-items: start; gap: 12px; }
+.active-plan-session-editor__message { color: var(--err); }
+.active-plan-session-editor__check { display: flex; align-items: center; gap: 12px; min-height: 48px; }
+.active-plan-session-editor__check input { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--brand); }
+.active-plan-session-editor__mode { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 
-.active-plan-session-editor__header {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--space-3);
-}
-
-.active-plan-session-editor__header > div { min-width: 0; }
-.active-plan-session-editor__header .app-heading {
-  font-size: var(--fs-app-title);
-}
-.active-plan-session-editor__header > .active-plan-session-editor__back {
-  white-space: nowrap;
-  flex-shrink: 0;
-  border-radius: var(--r-action);
-}
-
-.active-plan-session-editor__header h2,
-.active-plan-session-editor__preview h3,
-.active-plan-session-editor__preview h4 {
-  margin: 0;
-  font-size: var(--fs-h3);
-  line-height: 1.45;
-  word-break: keep-all;
-  white-space: normal;
-}
-
-.active-plan-session-editor__header p,
-.active-plan-session-editor__read-state p,
-.active-plan-session-editor__field span,
-.active-plan-session-editor__message {
-  margin: var(--space-1) 0 0;
-  color: var(--ink-2);
-  font-size: var(--fs-body);
-  line-height: 1.5;
-  word-break: keep-all;
-}
-
-.active-plan-session-editor__field {
-  display: grid;
-  gap: var(--space-1);
-  min-width: 0;
-  font-size: var(--fs-body);
-  line-height: 1.5;
-  word-break: keep-all;
-}
-
-.active-plan-session-editor__field select,
-.active-plan-session-editor__field input {
-  width: 100%;
-  min-width: 0;
-  min-height: var(--app-touch-min);
-  box-sizing: border-box;
-  padding: var(--space-2) var(--space-3);
-  border: var(--bw-line) solid var(--line);
-  border-radius: var(--r-md);
-  background: var(--surface);
-  color: var(--ink);
-  font: inherit;
-}
-
-.active-plan-session-editor__check {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-2);
-  min-height: var(--app-touch-min);
-  padding-block: var(--space-2);
-  color: var(--ink);
-  font-size: var(--fs-body);
-  line-height: 1.5;
-  word-break: keep-all;
-}
-
-.active-plan-session-editor__check input {
-  flex: 0 0 18px;
-  width: 18px;
-  height: 18px;
-  margin: 1px 0 0;
-  accent-color: var(--brand);
-}
-
-.active-plan-session-editor__mode,
-.active-plan-session-editor__actions,
-.active-plan-session-editor__read-state {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.active-plan-session-editor__mode button,
-.active-plan-session-editor__actions button,
-.active-plan-session-editor__read-state button,
-.active-plan-session-editor__back,
-.active-plan-session-editor__apply {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: var(--app-touch-min);
-  max-width: 100%;
-  padding: var(--space-2) var(--space-3);
-  border: var(--bw-line) solid var(--line);
-  border-radius: var(--r-md);
-  background: transparent;
-  color: var(--ink);
-  font: inherit;
-  text-align: center;
-  cursor: pointer;
-  word-break: keep-all;
-}
-
-.active-plan-session-editor__mode button[aria-pressed="true"],
-.active-plan-session-editor__apply {
-  border-color: var(--brand);
-  color: var(--brand);
-}
-
-.active-plan-session-editor__mode button:focus-visible,
-.active-plan-session-editor__actions button:focus-visible,
-.active-plan-session-editor__read-state button:focus-visible,
-.active-plan-session-editor__back:focus-visible,
-.active-plan-session-editor__apply:focus-visible,
-.active-plan-session-editor__field select:focus-visible,
-.active-plan-session-editor__field input:focus-visible,
-.active-plan-session-editor__check input:focus-visible {
-  outline: 2px solid var(--brand);
-  outline-offset: 2px;
-}
-
-.active-plan-session-editor__read-state {
-  align-items: flex-start;
-}
-
-.active-plan-session-editor__read-state p {
-  flex: 1 1 18ch;
-}
-
-.active-plan-session-editor__message {
-  color: var(--err);
-}
-
-.active-plan-session-editor__preview {
-  display: grid;
-  gap: var(--space-3);
-  min-width: 0;
-  padding-block: var(--space-3);
-  border-top: var(--bw-line) solid var(--line);
-}
-
-.active-plan-session-editor__comparison {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-3);
-}
-
-.active-plan-session-editor__comparison > div {
-  min-width: 0;
-  padding: var(--space-3);
-  border: var(--bw-line) solid var(--line);
-}
-
-.active-plan-session-editor__comparison h4 {
-  color: var(--ink-2);
-  font-size: var(--fs-body);
-}
-
-.active-plan-session-editor__session-summary {
-  margin: var(--space-2) 0 0;
-  font-size: var(--fs-body-sm);
-  line-height: 1.5;
-  word-break: keep-all;
-}
-
-.active-plan-session-editor__safety-check {
-  border-top: var(--bw-line) solid var(--line);
-  padding-block-start: var(--space-3);
-}
-
-.active-plan-session-editor__apply {
-  justify-self: start;
-}
-
-@media (max-width: 375px) {
-  .active-plan-session-editor__comparison {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .active-plan-session-editor__mode button,
-  .active-plan-session-editor__actions button,
-  .active-plan-session-editor__read-state button,
-  .active-plan-session-editor__back,
-  .active-plan-session-editor__apply {
-    transition: border-color 200ms var(--ease-out-strong, ease-out), color 200ms var(--ease-out-strong, ease-out);
-  }
-}
+/* What is there now, then what comes instead. */
+.plan-change { display: grid; justify-items: center; gap: 10px; min-width: 0; }
+.plan-change > .workout-board { width: 100%; box-sizing: border-box; }
+.plan-change > svg { color: var(--ink-3); }
+.plan-change__before { display: flex; align-items: center; justify-self: stretch; gap: 14px; color: var(--ink-2); }
+.plan-change .workout-sign, .plan-swap .workout-sign { --sign-width: 48px; height: 26px; border-bottom: 2px solid var(--line-2); }
+.plan-swap { display: grid; padding: 0; list-style: none; }
+.plan-swap li { display: grid; gap: 6px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.plan-swap__signs { display: flex; align-items: center; gap: 12px; min-height: 28px; color: var(--ink-3); }
+.plan-swap li > :last-child { color: var(--ink-2); }
+.plan-swap b, .plan-change__before b { color: var(--ink); font-weight: 700; }

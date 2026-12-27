@@ -9,6 +9,8 @@ export type CalendarTrainingMarkData = {
   readonly componentCue?: string
   /** Number of journal entries represented by a display-only group. */
   readonly recordCount?: number
+  /** What the runner wrote down, for the picture only. It never changes the tone or the label. */
+  readonly record?: { readonly effort?: number; readonly amount?: string }
 }
 
 /** Display existing roles only; do not infer training intensity from energy intent. */
@@ -25,6 +27,13 @@ export const CALENDAR_TRAINING_LABELS: Readonly<Record<CalendarTrainingTone, str
   off: "휴식", unknown: "훈련", journal: "컨디션·메모",
 }
 
+/** Distance first, then time, exactly as written. An unanswered effort stays unanswered. */
+function writtenRecord({ distanceKm, durationMin, rpe }: Extract<JournalEntry, { kind: "post-session" }>): Pick<CalendarTrainingMarkData, "record"> {
+  const amount = distanceKm.trim() ? `${distanceKm.trim()}km` : durationMin.trim() ? `${durationMin.trim()}분` : undefined
+  const effort = rpe >= 1 && rpe <= 10 ? rpe : undefined
+  return amount || effort ? { record: { ...(effort && { effort }), ...(amount && { amount }) } } : {}
+}
+
 /** No title, memo, health value, or planned-session link is read by this projection. */
 export function journalCalendarMarks(entry: JournalEntry): readonly CalendarTrainingMarkData[] {
   if (entry.kind === "race") return [{ tone: "race", label: entry.stage === "pre" ? "경기 전" : "경기 결과" }]
@@ -37,20 +46,22 @@ export function journalCalendarMarks(entry: JournalEntry): readonly CalendarTrai
     ...(entry.fieldProvenance?.objectiveComponents?.provenance === "EXPLICIT" ? entry.intensityAssessment?.objectiveComponents ?? [] : []),
   ]
   const hasPlyometric = components.some(component => component.kind === "PLYOMETRIC")
+  const record = writtenRecord(entry)
   const onlyPlyometric = hasPlyometric && components.every(component => component.kind === "PLYOMETRIC")
   const system = entry.fieldProvenance?.system?.provenance === "EXPLICIT" ? journalSystemToEnergySystem(entry.system) : null
   // One journal entry is one visual record, even when it contains several activities.
   if (system !== null) {
     return [{ tone: system === "BASE" ? "base" : system === "RECOVERY" ? "recovery" : "unknown",
       label: system === "BASE" ? "기본" : system === "RECOVERY" ? "회복" : ENERGY_SYSTEM_META[system].code,
-      slot, ...(hasPlyometric ? { componentCue: "플라이오 포함" } : {}) }]
+      slot, ...(hasPlyometric ? { componentCue: "플라이오 포함" } : {}), ...record }]
   }
-  if (onlyPlyometric) return [{ tone: "neural", label: "플라이오", slot }]
-  return [{ tone: "unknown", label: "훈련", slot, ...(hasPlyometric ? { componentCue: "플라이오 포함" } : {}) }]
+  if (onlyPlyometric) return [{ tone: "neural", label: "플라이오", slot, ...record }]
+  return [{ tone: "unknown", label: "훈련", slot, ...(hasPlyometric ? { componentCue: "플라이오 포함" } : {}), ...record }]
 }
 
 export function calendarMarksDescription(marks: readonly CalendarTrainingMarkData[]): string {
-  return marks.map(mark => [mark.slot, mark.label, mark.componentCue,
+  return marks.map(mark => [mark.slot, mark.label, mark.componentCue, mark.record?.amount,
+    mark.record?.effort && `힘든 정도 ${mark.record.effort}`,
     mark.recordCount && mark.recordCount > 1 ? `기록 ${mark.recordCount}개` : undefined].filter(Boolean).join(" ")).join(" · ")
 }
 
@@ -63,7 +74,7 @@ export function groupJournalCalendarMarks(entries: readonly JournalEntry[]): rea
     const entryKeys = new Set<string>()
     for (const source of journalCalendarMarks(entry)) {
       const mark = source
-      const key = JSON.stringify([entry.date, entry.kind, rawSlot, mark.slot, mark.tone, mark.label, mark.componentCue])
+      const key = JSON.stringify([entry.date, entry.kind, rawSlot, mark.slot, mark.tone, mark.label, mark.componentCue, mark.record])
       if (entryKeys.has(key)) continue
       entryKeys.add(key)
       const previous = grouped.get(key)

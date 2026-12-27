@@ -8,6 +8,7 @@ import {
   saveAthleteRecord,
 } from "../../domain/athlete-records"
 import { generatePlanFromDraft } from "../../domain/plan-beta-flow"
+import { nextFrameWindow } from "../../domain/plan-schedule"
 import { generateLegacyDetailedPlanFixture, restoreLegacyDetailedPlanFixture } from "../../domain/legacy-detailed-plan.test-fixture"
 import { DETAILED_PRESCRIPTION_APPROVALS } from "../../domain/detailed-prescription-approvals"
 import {
@@ -29,6 +30,9 @@ import { stateFixture } from "../../domain/plan-beta-store.test-fixture"
 import { planBetaStateV3Schema } from "../../domain/plan-beta-schema"
 import { deriveCandidateId } from "@impl/plan-generator/candidate-identity"
 import { setActiveLocalAccount } from "../../domain/account/local-journal-ownership"
+import * as config from "../../domain/account/config"
+import * as plans from "../../domain/account/account-plan-service"
+import { rememberStorageConsentRevision } from "../../domain/account/storage-consent-revision"
 
 const APPROVAL_5000 = DETAILED_PRESCRIPTION_APPROVALS.find(
   (approval) => approval.targetEventDistanceM === 5000,
@@ -63,6 +67,7 @@ afterEach(() => {
   if (locksDescriptor === undefined) Reflect.deleteProperty(navigator, "locks")
   else Object.defineProperty(navigator, "locks", locksDescriptor)
   cleanup()
+  vi.restoreAllMocks()
   setActiveLocalAccount(null)
   vi.useRealTimers()
 })
@@ -93,12 +98,24 @@ describe("next-frame adaptation flow", () => {
   })
 
   it("reloads pending in the new account even if the current state object stays identical", async () => {
+    vi.spyOn(config, "accountFeatureEnabled").mockReturnValue(true)
+    vi.spyOn(plans, "accountPlansEnabled").mockReturnValue(true)
+    const a = "11111111-1111-4111-8111-111111111111", b = "22222222-2222-4222-8222-222222222222"
+    rememberStorageConsentRevision(a, 1)
+    setActiveLocalAccount(a)
     const state = stateFixture(), user = userEvent.setup()
     let resolve!: (value: null) => void
     const load = vi.fn().mockImplementationOnce(() => new Promise<null>(done => { resolve = done })).mockResolvedValue(null)
     render(<PlanAdaptationFlow state={state} onLoadPending={load} />)
     expect(screen.getByRole("button", { name: "이번 주기 기록 확인" })).toBeDisabled()
-    await act(async () => setActiveLocalAccount("22222222-2222-4222-8222-222222222222"))
+    await waitFor(() => expect(load).toHaveBeenCalledOnce())
+    await act(async () => setActiveLocalAccount(b))
+    expect(load).toHaveBeenCalledOnce()
+    expect(screen.getByRole("button", { name: "이번 주기 기록 확인" })).toBeDisabled()
+    await act(async () => {
+      rememberStorageConsentRevision(b, 1)
+      window.dispatchEvent(new Event(plans.ACCOUNT_PLAN_EVENT))
+    })
     await waitFor(() => expect(load).toHaveBeenCalledTimes(2))
     await waitFor(() => expect(screen.getByRole("button", { name: "이번 주기 기록 확인" })).toBeEnabled())
     await act(async () => resolve(null))
@@ -113,8 +130,13 @@ describe("next-frame adaptation flow", () => {
     })
     savePlanBetaState(state)
     vi.setSystemTime(new Date("2026-08-30T12:00:00.000Z"))
-    const generated = generatePlanFromDraft(state.intake, "NO_KNOWN_RISK", undefined, undefined, undefined, state)
-    if (generated.kind !== "generated") throw Error("Expected ordinary next draft")
+    const { earliest, continuedKey } = nextFrameWindow(state, "2026-08-30")
+    const draft = { ...state.intake, startDate: earliest }
+    expect(continuedKey).toBeTruthy()
+    expect(generatePlanFromDraft(draft, "NO_KNOWN_RISK", undefined, undefined, undefined, state))
+      .toMatchObject({ kind: "rejected", code: "CYCLE_GAP_REVIEW" })
+    const generated = generatePlanFromDraft(draft, "NO_KNOWN_RISK", undefined, undefined, undefined, state, continuedKey)
+    if (generated.kind !== "generated") throw Error("Expected ordinary next draft: " + generated.code)
     const safety = evaluateActivePlanAdaptationSafety(state, "NO_KNOWN_RISK", new Date())
     const result = await prepareNextFrameAdaptation({ state, reason: "EXPLICIT_REQUEST", record: null,
       safety, operationAt: new Date().toISOString() })
@@ -137,6 +159,7 @@ describe("next-frame adaptation flow", () => {
   })
 
   it("keeps archived same-cycle evidence visible in the real read-only flow and recovers after lookup fails", async () => {
+    vi.setSystemTime(new Date("2026-10-10T03:00:00Z"))
     const f = replacedReplanFixture(), user = userEvent.setup()
     const entries = [{ ...f.entries[0]!, activityOutcome: "COMPLETED" as const, planExecutionRelation: "AS_PLANNED" as const,
       rpe: 3, fieldProvenance: { rpe: { provenance: "EXPLICIT" as const } } }]
@@ -146,10 +169,9 @@ describe("next-frame adaptation flow", () => {
     expect(await screen.findByText("이전 계획의 기록 연결을 확인하지 못했어요")).toBeVisible()
     expect(screen.queryByText("현재 계획과 연결해 비교할 일지가 없어요")).toBeNull()
     view.rerender(<PlanAdaptationFlow {...props} onLoadHistory={() => ({ kind: "loaded", plans: f.archivedPlans })} />)
-    expect(screen.getByText("현재 계획에 연결된 훈련 1건")).toBeVisible()
-    await user.click(screen.getByText("훈련별 비교 근거 1건"))
+    expect(within(screen.getByRole("list", { name: /비교$/u })).getAllByRole("listitem")).toHaveLength(1)
     expect(screen.getByText("변경 전 계획의 같은 훈련 기준")).toBeVisible()
-    expect(screen.getByText(/실제 힘든 정도 3\/10 · 직접 입력/u)).toBeVisible()
+    expect(screen.getByRole("img", { name: /^힘든 정도 목표 .+, 이날 3$/u })).toBeVisible()
     expect(screen.queryByRole("button", { name: "이 다음 계획 선택하기" })).toBeNull()
   })
 
@@ -329,22 +351,25 @@ describe("next-frame adaptation flow", () => {
     expect(result.rows[0]).toMatchObject({ actualRpe: 7, plannedRpe: null, comparison: "NO_PLANNED_RPE" })
   })
 
-  it("requires an explicit request and safety confirmation after repeated higher-effort evidence", async () => {
+  it("shows repeated higher-effort evidence without offering less training, and still needs an explicit request", async () => {
     const user = userEvent.setup()
     const { state } = await createBoundActivePlan()
     const sessions = state.activePlan.sessions.filter(item => item.prescription.kind === "RPE_TIME_RANGE").slice(0, 2)
     expect(sessions).toHaveLength(2)
     const entries = sessions.map(session => cycleEntry(state, session, 9))
+    vi.setSystemTime(new Date(entries[1]!.date + "T03:00:00Z"))
     const onPrepare = vi.fn(async () => ({ kind: "unavailable" as const, code: "TEST_ONLY" }))
     const before = JSON.stringify(state)
     render(<PlanAdaptationFlow state={state} onLoadEntries={() => entries} onPrepare={onPrepare} />)
     await openAdaptation(user)
     await user.click(screen.getByRole("button", { name: /이번 주기 수행 기록을 볼래요/u }))
-    expect(screen.getByText("반복 기록의 RPE가 계획보다 높았어요")).toBeVisible()
-    await user.click(screen.getByText("훈련별 비교 근거 2건"))
+    expect(screen.getByText("반복 기록의 힘든 정도가 계획보다 높았어요")).toBeVisible()
     expect(screen.getAllByText("계획보다 높음")).toHaveLength(2)
     expect(onPrepare).not.toHaveBeenCalled()
-    await user.click(screen.getByRole("button", { name: /훈련량을 줄인 계획안 확인/u }))
+    expect(screen.queryByRole("button", { name: /훈련량을 줄인 계획안 확인/u })).toBeNull()
+    expect(screen.getByRole("button", { name: /현재 기준 유지/u })).toBeVisible()
+    await user.click(screen.getByRole("button", { name: "이전 단계" }))
+    await user.click(screen.getByRole("button", { name: /다음 계획을 조정하고 싶어요/u }))
     expect(screen.getByRole("heading", { name: "현재 몸 상태를 확인해 주세요" })).toBeVisible()
     expect(onPrepare).not.toHaveBeenCalled()
     await user.click(screen.getByRole("button", { name: /통증은 없고 몸 상태는 평소와 같아요/u }))
@@ -363,7 +388,7 @@ describe("next-frame adaptation flow", () => {
 
     expect(screen.getByRole("heading", { name: "이번 주기 기록 요약" })).toBeVisible()
     expect(screen.getByText("현재 계획과 연결해 비교할 일지가 없어요")).toBeVisible()
-    expect(screen.getByText(/일지 원문·비밀 메모·통증 문장은 읽지 않/u)).toBeVisible()
+    expect(screen.getByText("비밀 메모는 읽지 않아요. 이 결과만으로 훈련량을 늘리지 않아요.")).toBeVisible()
     expect(screen.getByText(/이 결과만으로 훈련량을 늘리지 않/u)).toBeVisible()
     expect(screen.queryByRole("textbox")).not.toBeInTheDocument()
   })
@@ -429,10 +454,10 @@ describe("next-frame adaptation flow", () => {
     if (changedSection === null) throw new Error("Changed-session section missing")
     const changedSessions = within(changedSection).getAllByRole("listitem")
     expect(changedSessions).toHaveLength(3)
-    expect(within(changedSection).getByText(/DAY 1 오전 · 저강도 달리기/u)).toBeVisible()
-    expect(within(changedSection).getByText(/DAY 5 오전 · 저강도 달리기/u)).toBeVisible()
-    expect(within(changedSection).getByText(/DAY 7 오전 · 저강도 달리기/u)).toBeVisible()
-    expect(within(changedSection).queryByText(/DAY 9 오전 · 강한 유산소 반복 · VO₂ 훈련/u)).not.toBeInTheDocument()
+    expect(within(changedSection).getByText(/1일째 오전 이지런/u)).toBeVisible()
+    expect(within(changedSection).getByText(/5일째 오전 이지런/u)).toBeVisible()
+    expect(within(changedSection).getByText(/7일째 오전 이지런/u)).toBeVisible()
+    expect(within(changedSection).queryByText(/9일째/u)).not.toBeInTheDocument()
     const metadataTokens = [...changedSection.querySelectorAll(".plan-adaptation__metadata-token")]
       .map((token) => token.textContent)
     expect(metadataTokens).toContain("35min")
@@ -441,7 +466,7 @@ describe("next-frame adaptation flow", () => {
     }
     const unchangedSection = screen.getByRole("heading", { name: "그대로인 것" }).parentElement
     if (unchangedSection === null) throw new Error("Unchanged-session section missing")
-    expect(within(unchangedSection).getByText(/훈련 날짜와 세션 역할, 선택한 훈련 의도/u)).toBeVisible()
+    expect(within(unchangedSection).getByText(/훈련 날짜와 종류, 지금 계획과 진행 기록은 그대로/u)).toBeVisible()
     expect(screen.getByRole("heading", { name: "이유와 기록 출처" })).toBeVisible()
     expect(screen.getByRole("heading", { name: "불확실한 점" })).toBeVisible()
     expect(screen.queryByRole("list", { name: "날짜별 계획 미리보기" })).not.toBeInTheDocument()

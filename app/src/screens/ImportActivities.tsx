@@ -346,6 +346,9 @@ export function ImportActivities({ onBack, onOpenLog, onOpenEntry, onOpenAnalysi
       </div>
 
       {method === "automatic" ? <div className="import-method__automatic">
+        {!connectionSubview && stage.step === "review" && <p className="import-method__hint">
+          파일 가져오기에서 운동 {stage.drafts.length}건을 이어서 확인할 수 있어요.
+        </p>}
         <DeviceConnections ownerId={ownerId} onOpenAccount={onOpenAccount} onOpenJournalRecord={onOpenJournalRecord}
           onSubviewChange={setConnectionSubview} showFileEntry={false} onOpenImport={() => selectMethod("file")} />
       </div> : <div

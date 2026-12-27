@@ -1,4 +1,5 @@
 import { z } from "zod"
+import { unprotectedTrainingDate } from "./plan-schedule"
 import { captureAccountPlanWrite } from "./account/account-plan-domain"
 import { accountPlansEnabled } from "./account/account-plan-service"
 import { createExplanationReceipt } from "./training-explanation-receipt"
@@ -69,6 +70,9 @@ const CONTEXT_KEY = "trainoracle.plan-adaptation-context.v1"
 const PREVIOUS_INTAKE_KEY = "trainoracle.plan-beta.previous-intake.v1"
 const PRIVATE_KEY = /(?:memo|note|symptom)/iu
 const terminalProgressStates = new Set(["COMPLETED", "RESTED", "SKIPPED", "PAIN_CHECKIN"])
+export function hasFinalProgress(value: string | undefined) {
+  return value !== undefined && terminalProgressStates.has(value)
+}
 const MAX_ACTIVATION_FUTURE_SKEW_MS = 5 * 60 * 1000
 
 type PlanStorageKeys = {
@@ -249,6 +253,9 @@ async function activateInsideLock(
     input.localDate,
   )
   if (nextState === null) return { kind: "rejected", code: "PENDING_ENVELOPE_MISMATCH" }
+  if (unprotectedTrainingDate(active.intake.personalSchedule, input.localDate, nextState.intake.personalSchedule)) {
+    return { kind: "blocked", code: "INCOMPLETE_FRAME" }
+  }
   const nextStateHash = await canonicalJsonSha256("trainoracle.plan-beta-state.v1", nextState)
   const history = parseHistory(snapshots.history)
   if (history === null) return { kind: "rejected", code: "MALFORMED_INPUT" }
@@ -559,7 +566,7 @@ function frameIsComplete(state: PlanBetaStateV3, localDate: string): boolean {
   const completed = required.every((session) => state.progress.some((progress) => (
     progress.sessionDay === session.day
       && progress.sessionSlot === session.slot
-      && terminalProgressStates.has(progress.state)
+      && hasFinalProgress(progress.state)
   )))
   if (completed) return true
   const finalDay = Math.max(...visible.map((session) => session.day), 0)

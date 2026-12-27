@@ -20,6 +20,7 @@ function deferred<T>() {
   return { promise, resolve }
 }
 function expectGoalEntryAfter(content: HTMLElement) {
+  screen.queryByText(/^(다른 계획|다른 방법)$/u)?.click()
   const entry = screen.getByRole("button", { name: "10km 한 달 훈련표" })
   expect(screen.getAllByRole("button", { name: "10km 한 달 훈련표" })).toHaveLength(1)
   expect(content.compareDocumentPosition(entry) & Node.DOCUMENT_POSITION_FOLLOWING)
@@ -67,10 +68,8 @@ it("preserves and displays a new local plan saved in another tab while the older
   const list = schedule.getByRole("list", { name: "날짜별 계획 미리보기" })
   expect(list).toBeVisible()
   const firstDay = within(list).getByRole("group", { name: "7월 24일 금요일 · 훈련 1개" })
-  const progress = within(firstDay).getByLabelText("현재 진행 상태")
-  expect(progress).toBeVisible()
-  expect(progress).toHaveTextContent("완료")
-  await user.click(within(firstDay).getByRole("button", { name: /전체 처방 보기$/u }))
+  expect(within(firstDay).getByText("완료")).toBeVisible()
+  await user.click(within(firstDay).getByRole("button", { name: /^7월 24일 금요일 오[전후] 훈련 내용 보기$/u }))
   const reader = screen.getByRole("dialog")
   await user.click(within(reader).getByText("일지·진행 기록"))
   expect(within(reader).getByText("완료", { selector: "em" })).toBeVisible()

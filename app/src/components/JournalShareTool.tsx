@@ -84,7 +84,12 @@ function JournalShareEditor({ card, panelId, onClose }: { readonly card: Journal
       <div role="group" aria-label="카드 종이색" className="journal-share-editor__swatches">
         {MEMO_PAPERS.map(paper => <button type="button" key={paper.id} disabled={busy} title={paper.label} aria-label={paper.label} aria-pressed={style.paper === paper.id} style={{ background: `var(${paper.token})` }} onClick={() => setStyle(value => ({ ...value, paper: paper.id }))}>{style.paper === paper.id && <Check size={18} aria-hidden="true" />}</button>)}
       </div>
-      <label>그림<select aria-label="공유 카드 그림" disabled={busy} value={style.stamp?.animal ?? "none"} onChange={event => { const animal = COMPANION_ANIMALS.find(item => item.id === event.target.value); setStyle(value => ({ ...value, stamp: animal ? { animal: animal.id, pose: "run" } : null })) }}><option value="none">그림 없음</option>{COMPANION_ANIMALS.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+      <div role="group" aria-label="공유 카드 그림" className="journal-share-editor__stamps">
+        {[null, ...COMPANION_ANIMALS].map(animal => <button type="button" key={animal?.id ?? "none"} className="app-choice-control" disabled={busy}
+          aria-pressed={(style.stamp?.animal ?? null) === (animal?.id ?? null)}
+          onClick={() => setStyle(value => ({ ...value, stamp: animal ? { animal: animal.id, pose: "run" } : null }))}>
+          {animal ? <img src={companionStampUrl({ animal: animal.id, pose: "run" })} width={40} height={40} alt={animal.name} /> : "그림 없이"}</button>)}
+      </div>
       <label className="journal-share-editor__date"><input type="checkbox" checked={style.showDate} disabled={busy} onChange={event => setStyle(value => ({ ...value, showDate: event.target.checked }))} />날짜 넣기</label>
     </div>
     {ready ? <img className="journal-share-editor__image" src={ready.url} alt={journalShareText(card, style)} /> : <div className="journal-share-editor__pending" role="status">{failed ? "이미지를 만들지 못했어요. 그림 없이 다시 시도할 수 있어요." : "이미지를 만들고 있어요."}{failed && <button type="button" onClick={() => { setStyle(value => ({ ...value, stamp: null })); setRetry(value => value + 1) }}>다시 만들기</button>}</div>}

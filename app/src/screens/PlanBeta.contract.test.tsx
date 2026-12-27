@@ -59,8 +59,17 @@ async function answerMinimumPlanQuestions(
 
 type RefinementGroup = "schedule" | "workout"
 
+async function openPlanBasis() {
+  const user = userEvent.setup()
+  const more = screen.queryByText("일정 보고 바꾸기")
+  if (more?.closest("details")?.open === false) await user.click(more)
+  await user.click(screen.getByRole("button", { name: "추천 근거" }))
+}
+
 async function openRefinementGroup(group: RefinementGroup): Promise<HTMLElement> {
   const user = userEvent.setup()
+  const more = await screen.findByText("일정 보고 바꾸기")
+  if (!more.closest("details")!.open) await user.click(more)
   const trigger = await screen.findByRole("button", {
     name: group === "schedule" ? "일정·운동 시간" : "훈련 조절",
   })
@@ -283,19 +292,19 @@ describe("plan beta user flow", () => {
 
     await user.click(screen.getByRole("button", { name: "날짜 없이 일반 계획 보기" }))
     expectGeneratedCandidates()
-    expect(screen.getByRole("region", { name: "선택한 계획 요약" })).toBeVisible()
+    expect(screen.getByRole("region", { name: "이번 훈련" })).toBeVisible()
     expect(generate.mock.lastCall?.[0].targetRaceDate).toBeUndefined()
     expect(window.localStorage.getItem("trainoracle.plan-beta.v1")).toBeNull()
   })
 
-  it("rechecks recent journal safety when a refinement regenerates the plan", async () => {
-    const user = userEvent.setup()
+  it.each([false, true])("withdraws the first preview immediately when a journal flags pain (refining: %s)", async refining => {
     render(<PlanBeta />)
     await answerQuickPlanQuestions("clear")
     expectGeneratedCandidates()
+    if (refining) await openRefinement("훈련 종류")
 
     const date = todayISO()
-    expect(saveEntry({
+    act(() => { expect(saveEntry({
       id: "risk-added-during-refinement",
       kind: "evening",
       date,
@@ -311,12 +320,11 @@ describe("plan beta user flow", () => {
       fieldProvenance: {
         painParts: { provenance: FIELD_PROVENANCE.explicit },
       },
-    }).ok).toBe(true)
-
-    await openRefinement("훈련 종류")
-    await user.click(screen.getByRole("button", { name: /지속 페이스 훈련/u }))
+    }).ok).toBe(true) })
 
     expect(screen.getByRole("heading", { name: "계획안은 먼저 만들 수 있어요" })).toBeVisible()
+    expect(screen.queryByRole("button", { name: "이 일정으로 시작" })).toBeNull()
+    expect(screen.queryByRole("button", { name: /지속 페이스 훈련/u })).toBeNull()
     expect(screen.queryByRole("heading", { name: "계획이 준비됐어요" }))
       .not.toBeInTheDocument()
     expect(window.localStorage.getItem("trainoracle.plan-beta.v1")).toBeNull()
@@ -465,9 +473,8 @@ describe("plan beta user flow", () => {
       secondSessionMode: "RECOVERY_PM_ALLOWED",
     })
     expect(loadPreviousIntake()).toBeNull()
-    await user.click(await screen.findByRole("button", { name: "다음 계획 준비" }))
-    expect(await screen.findByRole("button", { name: "현재 계획을 먼저 기록해 주세요" }, { timeout: 10_000 }))
-      .toBeDisabled()
+    expect(await screen.findByRole("button", { name: "계획 수정" }, { timeout: 10_000 })).toBeVisible()
+    expect(screen.queryByRole("button", { name: "다음 계획안 만들기" })).not.toBeInTheDocument()
   }, 20_000)
 
   it("explains that a current record is saved only after choosing an event and record basis", async () => {
@@ -484,6 +491,7 @@ describe("plan beta user flow", () => {
     const user = userEvent.setup()
     render(<PlanBeta />)
 
+    await user.click(screen.getByText("다른 방법"))
     await user.click(screen.getByRole("button", { name: "훈련표 표기 읽기" }))
     expect(screen.getByRole("heading", { name: "훈련표 표기 읽기" })).toBeVisible()
     expect(screen.getByText("훈련 표기 읽기", { selector: ".plan-eyebrow" })).toBeVisible()
@@ -507,6 +515,7 @@ describe("plan beta user flow", () => {
     const user = userEvent.setup()
     render(<PlanBeta />)
 
+    await user.click(screen.getByText("다른 방법"))
     await user.click(screen.getByRole("button", { name: "훈련표 표기 읽기" }))
     await user.type(screen.getByRole("textbox", { name: "훈련표 표기" }), "10×400m")
     await user.click(screen.getByRole("button", { name: "표기 풀어보기" }))
@@ -685,7 +694,7 @@ describe("plan beta user flow", () => {
     expect(window.localStorage.getItem("trainoracle.plan-beta.v1")).toBeNull()
   })
 
-  it.skip("does not inspect a private memo while generating candidates", async () => {
+  it("does not inspect a private memo while generating candidates", async () => {
     const date = todayISO()
     expect(saveSessionRecoveryCode(createRecoveryCode())).toBe(true)
     await expect(savePrivateEntry({
@@ -711,7 +720,7 @@ describe("plan beta user flow", () => {
     expect(screen.queryByText("무릎이 계속 아파요")).toBeNull()
   })
 
-  it.skip("labels recent journals as context without using their values", async () => {
+  it("labels recent journals as context without using their values", async () => {
     savePostSession("recent-session-1")
     savePostSession("recent-session-2")
     render(<PlanBeta />)
@@ -719,9 +728,9 @@ describe("plan beta user flow", () => {
     await answerMinimumPlanQuestions("clear")
 
     expectGeneratedCandidates()
-    expect(screen.getByText(
-      "경기 기록 0개 · 최근 일지 2개 연결",
-    )).toBeVisible()
+    await openPlanBasis()
+    expect(screen.getByText(/일지 수치는 이번 계획 계산에 사용하지 않았어요/u)).toBeVisible()
+    expect(screen.getByText(/경기 기록 0개.*최근 일지 2개 연결/u)).toBeVisible()
   })
 
   // 원래 이 테스트는 미래 날짜와 함께 "2026-02-31"(2월 31일)도 심었다.
@@ -745,7 +754,9 @@ describe("plan beta user flow", () => {
     await answerMinimumPlanQuestions("clear")
 
     expectGeneratedCandidates()
-    expect(screen.queryByText("최근 일지 확인 · 계획 수치에는 미반영")).toBeNull()
+    await openPlanBasis()
+    expect(screen.getByText("기준 기록 없이 만든 계획")).toBeVisible()
+    expect(screen.queryByText(/최근 일지 \d+개 연결/u)).toBeNull()
   })
 
   it("stores an active plan only after the athlete selects a candidate", async () => {
@@ -888,9 +899,8 @@ describe("plan beta user flow", () => {
     render(<PlanBeta />)
     await act(async () => { await vi.dynamicImportSettled() })
 
-    fireEvent.click(await screen.findByRole("button", { name: "다음 계획 준비" }))
-    expect(await screen.findByRole("button", { name: "현재 계획을 먼저 기록해 주세요" }))
-      .toBeDisabled()
+    expect(await screen.findByRole("button", { name: "계획 수정" })).toBeVisible()
+    expect(screen.queryByRole("button", { name: "다음 계획안 만들기" })).not.toBeInTheDocument()
     expect(screen.getByRole("heading", { name: /9일 훈련 계획/u })).toBeVisible()
     expect(window.localStorage.getItem("trainoracle.plan-beta.v1")).not.toBeNull()
     expect(window.localStorage.getItem("trainoracle.plan-beta.history.v1")).toBeNull()
@@ -913,7 +923,7 @@ describe("plan beta user flow", () => {
     await user.click(await screen.findByRole("radio", { name: "하루씩" }))
     await user.click(screen.getByRole("button", { name: "7월 24일 금요일 선택" }))
     const list = screen.getByRole("list", { name: "날짜별 계획 미리보기" })
-    await user.click(within(list).getByRole("button", { name: "7월 24일 금요일 전체 처방 보기" }))
+    await user.click(within(list).getByRole("button", { name: /^7월 24일 금요일 오[전후] 훈련 내용 보기$/u }))
     const reader = within(await screen.findByRole("dialog", { name: "2026년 7월 24일 금요일" }))
     await user.click(reader.getByText("일지·진행 기록", { exact: true }))
     const progress = reader.getByLabelText(/DAY 1.*진행 기록/u)

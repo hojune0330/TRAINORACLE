@@ -1,0 +1,27 @@
+/* A closed line looks the same everywhere: the words, then one chevron at the end. */
+:is(.plan-entry-options, .plan-session-records, .journal-original-plan, .instant-plan__disclosure:not(.instant-plan__more), .plan-detailed-options, .precision-intake__outside,
+  .goal-program__details, .catalog-detail > details, .plan-method-picker details, .session-explanation__tab-content > details,
+  .workout-memo-paper__explanation > details:not(.workout-memo-paper__fold)) > summary {
+  display: flex;
+  align-items: center;
+  min-height: var(--app-touch-min);
+  list-style: none;
+}
+:is(.plan-entry-options, .plan-session-records, .journal-original-plan, .instant-plan__disclosure:not(.instant-plan__more), .plan-detailed-options, .precision-intake__outside,
+  .goal-program__details, .catalog-detail > details, .plan-method-picker details, .session-explanation__tab-content > details,
+  .workout-memo-paper__explanation > details:not(.workout-memo-paper__fold)) > summary::-webkit-details-marker { display: none; }
+:is(.plan-entry-options, .plan-session-records, .journal-original-plan, .instant-plan__disclosure:not(.instant-plan__more), .plan-detailed-options, .precision-intake__outside,
+  .goal-program__details, .catalog-detail > details, .plan-method-picker details, .session-explanation__tab-content > details,
+  .workout-memo-paper__explanation > details:not(.workout-memo-paper__fold)) > summary::after {
+  content: "";
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin: -4px 5px 0 auto;
+  border: solid var(--ink-2);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+:is(.plan-entry-options, .plan-session-records, .journal-original-plan, .instant-plan__disclosure:not(.instant-plan__more), .plan-detailed-options, .precision-intake__outside,
+  .goal-program__details, .catalog-detail > details, .plan-method-picker details, .session-explanation__tab-content > details,
+  .workout-memo-paper__explanation > details:not(.workout-memo-paper__fold))[open] > summary::after { margin-top: 4px; transform: rotate(225deg); }

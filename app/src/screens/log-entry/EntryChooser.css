@@ -3,8 +3,6 @@
   gap: var(--space-1);
   margin: var(--space-3) 20px 0;
 }
-.entry-chooser__connection { margin: var(--space-4) 20px var(--space-5); }
-
 button.entry-chooser__option.category-card--row {
   width: 100%;
 }
@@ -12,3 +10,6 @@ button.entry-chooser__option.category-card--row {
 @media (max-width: 350px) {
   .entry-chooser__options { margin-inline: 12px; }
 }
+.entry-chooser__today .category-card__description { display: flex; align-items: center; gap: var(--space-2); }
+.entry-chooser__today .category-card__description > :first-child { flex: 0 0 64px; }
+.entry-chooser__today .category-card__description > :first-child { padding: var(--space-1); border-radius: var(--r-md); background: var(--surface); }

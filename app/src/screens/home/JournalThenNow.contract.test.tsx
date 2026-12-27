@@ -57,7 +57,7 @@ describe("journal then-now comparison", () => {
     render(<JournalThenNow onOpenDay={onOpenDay} />)
 
     expect(screen.getByRole("button", { name: /지난 운동/ })).toBeVisible()
-    expect(screen.getByRole("button", { name: /오늘 운동/ })).toHaveTextContent("RPE 6")
+    expect(screen.getByRole("button", { name: /오늘 운동/ })).toHaveTextContent("힘든 정도 6/10")
     expect(screen.queryByText("비공개 원문")).toBeNull()
     expect(screen.queryByRole("button", { name: "지난 기록 보기" })).toBeNull()
     fireEvent.click(screen.getByRole("button", { name: /지난 운동/ }))

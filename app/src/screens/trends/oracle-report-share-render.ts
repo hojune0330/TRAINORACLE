@@ -43,7 +43,10 @@ export async function renderOracleSharePng(snapshot: OracleShareSnapshot): Promi
       const height = month.km === null ? 0 : (ORACLE_SHARE_LAYOUT.chartBaseline - ORACLE_SHARE_LAYOUT.chartTop) * month.km / max
       ctx.fillStyle = brand
       if (month.km !== null && height > 0) ctx.fillRect(barX, ORACLE_SHARE_LAYOUT.chartBaseline - height, barWidth, height)
-      text(shareKm(month.km), x + 5, ORACLE_SHARE_LAYOUT.chartBaseline - height - 46, 25, 700, slot - 10)
+      // Centred on its bar, so a value cannot be read as the neighbour's.
+      ctx.textAlign = "center"
+      text(shareKm(month.km), x + slot / 2, ORACLE_SHARE_LAYOUT.chartBaseline - height - 46, 25, 700, slot - 10)
+      ctx.textAlign = "left"
       text(`${Number(month.label.slice(5))}월`, x + (slot - 80) / 2, 1090, 27, 600, 100, secondary)
     })
   }

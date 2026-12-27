@@ -1,31 +1,8 @@
 import type { OracleContentReading, OracleReadingFact } from "./oracle-content-reader"
-import { trainingContentById, type TrainingContentId } from "./training-content-catalog"
 import type { VisualTrainingGuideData, VisualTrainingStep } from "./visual-training-guide"
 
+/** CONTINUOUS_AND_CRUISE is drawn from two reviewed workouts (MethodPictures), so it needs no written steps. */
 export type TrainingVisualContentId = "CONTINUOUS_AND_CRUISE" | "SAME_REPEATS_DIFFERENT_RECOVERY"
-
-const cruise = trainingContentById("CRUISE_INTERVALS")
-
-const continuousAndCruise: VisualTrainingGuideData = {
-  id: "continuous-and-cruise",
-  title: "계속 달리기와 나누어 달리기",
-  contextLabel: "훈련 개념도 · 개인 처방 아님",
-  summary: cruise.summary,
-  layout: "comparison",
-  steps: [
-    { id: "continuous-work", group: "지속주", label: "운동", amount: "이어서 달리기", kind: "work",
-      instruction: "지속 페이스 구간을 한 번에 이어서 달리는 구성이에요." },
-    { id: "cruise-work-1", group: "크루즈 인터벌", label: "운동 구간", amount: "나누어 달리기", kind: "work",
-      instruction: "지속 페이스 훈련을 여러 운동 구간으로 나눠요." },
-    { id: "cruise-recovery", group: "크루즈 인터벌", label: "구간 사이", amount: "짧은 회복", kind: "recovery",
-      instruction: "운동 구간 사이에 짧은 회복을 두는 구성이에요.", explanation: "회복 방식과 시간은 실제 처방에서 따로 확인해요." },
-    { id: "cruise-work-2", group: "크루즈 인터벌", label: "다음 운동 구간", amount: "다시 달리기", kind: "work",
-      instruction: "회복 뒤 다음 운동 구간으로 이어져요." },
-  ],
-  notes: ["순서를 설명하는 개념도예요. 칸의 개수와 크기는 반복 수·시간·거리·강도를 뜻하지 않아요.",
-    "두 구성이 같은 자극이나 효과를 낸다는 뜻은 아니에요.", cruise.useBoundary],
-  sources: [{ label: cruise.sourceLabel, url: cruise.sourceUrl }],
-}
 
 function recoverySteps(group: string, splitSets: boolean): VisualTrainingStep[] {
   const result: VisualTrainingStep[] = []
@@ -55,14 +32,9 @@ const sameRepeatsDifferentRecovery: VisualTrainingGuideData = {
     "운동 거리가 같아도 회복·전체 시간·훈련 효과가 같다는 뜻은 아니에요."],
 }
 
-export function trainingVisualContent(id: TrainingVisualContentId): VisualTrainingGuideData {
-  if (id === "CONTINUOUS_AND_CRUISE") return continuousAndCruise
+export function trainingVisualContent(id: Exclude<TrainingVisualContentId, "CONTINUOUS_AND_CRUISE">): VisualTrainingGuideData {
   if (id === "SAME_REPEATS_DIFFERENT_RECOVERY") return sameRepeatsDifferentRecovery
   throw new RangeError("Unknown training visual content")
-}
-
-export function trainingVisualForArticle(id: TrainingContentId): VisualTrainingGuideData | null {
-  return id === "CRUISE_INTERVALS" ? continuousAndCruise : null
 }
 
 const unitLabels: Readonly<Record<string, string>> = { count: "개", days: "일", s: "초", min: "분", m: "m", km: "km", RPE: "RPE", reps: "회", sets: "세트" }
@@ -90,7 +62,6 @@ function displayFingerprint(value: unknown): string {
 /** Reads the existing typed facts only. Display strings are never a numeric source. */
 export function oracleTrainingVisual(reading: OracleContentReading): VisualTrainingGuideData | null {
   if (reading.kind === "EDUCATION") {
-    if (reading.topicId === "D02") return continuousAndCruise
     if (reading.topicId === "D03" || reading.topicId === "H04") return sameRepeatsDifferentRecovery
     return null
   }

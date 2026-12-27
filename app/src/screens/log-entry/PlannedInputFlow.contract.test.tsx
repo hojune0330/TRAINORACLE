@@ -7,7 +7,6 @@ import { PostSessionForm } from "./PostSessionForm"
 import { readJournalOriginalPlan } from "../../domain/journal-original-plan"
 import { repetitionFixture, REPETITION_TEST_NOW } from "../../domain/planned-repetition.test-fixture"
 import { saveEntry } from "../../domain/journal-store"
-import { sessionWorkoutName, sessionWorkoutNotation } from "../../domain/workout-notation"
 vi.mock("../../domain/journal-original-plan", () => ({ readJournalOriginalPlan: vi.fn() }))
 vi.mock("../../domain/journal-store", async importOriginal => ({ ...await importOriginal<object>(), saveEntry: vi.fn(() => ({ ok: true })) }))
 let fixture: ReturnType<typeof repetitionFixture>
@@ -26,11 +25,9 @@ function advancePostSessionToReview() {
 }
 
 describe("linked journal context and invalid actual-input guard", () => {
-  it("shows the exact original title and notation before asking how the workout went", () => {
+  it("shows the original workout, its amount and its target before asking how the workout went", () => {
     render(<QuickSessionForm targetDate={fixture.entry.date} plannedSessionLink={fixture.link} />)
-    expect(screen.getByRole("region", { name: "기록할 훈련의 원래 계획" })).toHaveTextContent(sessionWorkoutName(fixture.session))
-    expect(screen.getByRole("region", { name: "기록할 훈련의 원래 계획" })).toHaveTextContent(sessionWorkoutNotation(fixture.session, "PLAIN"))
-    expect(screen.getByRole("region", { name: "기록할 훈련의 원래 계획" })).toHaveTextContent("5 × 1km · 222.3초/1km · 5K 경기 평균 페이스 · 반복 사이 2분 30초 조깅")
+    expect(screen.getByRole("region", { name: "기록할 훈련의 원래 계획" })).toHaveTextContent(/^1km 반복 달리기 1km씩 5회 한 번 3분 42\.3초$/u)
     expect(saveEntry).not.toHaveBeenCalled()
   })
   it("does not substitute a different current plan when the linked original is missing", () => {

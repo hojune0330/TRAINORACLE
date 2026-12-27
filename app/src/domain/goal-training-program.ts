@@ -1,8 +1,9 @@
 import { z } from "zod"
 import { canonicalJsonFingerprint, rebindCandidatePairIdentity } from "@impl/plan-generator/candidate-identity"
-import { createDeterministicCandidates } from "@impl/plan-generator/candidates"
+import { createDeterministicCandidates, type MainLayout } from "@impl/plan-generator/candidates"
 import { compileExposureLedger } from "@impl/plan-generator/exposure-ledger"
 import { generatePlanCandidates } from "@impl/plan-generator/generator"
+import { MAIN_SPACING_DAYS } from "@impl/plan-generator/quality-days"
 import { createActiveSnapshot } from "@impl/plan-generator/selection"
 import type {
   CanonicalPlanGenerationRequest, ExperienceBand, LocalCivilNinePointFiveFormation,
@@ -194,13 +195,17 @@ function formationFor(window: GoalProgramWindow, cycle: 1 | 2 | 3, inputs: GoalT
   }
 }
 
+/** The race is on day 10 of the third frame. Owner decision: nothing hard later than three days before it. */
+const LAST_MAIN_DAY_BEFORE_RACE = 10 - MAIN_SPACING_DAYS
+
 function requestFor(window: GoalProgramWindow, cycle: 1 | 2 | 3, inputs: GoalTrainingProgramInputs,
-  gate: SafetyGateDecision): CanonicalPlanGenerationRequest {
+  gate: SafetyGateDecision, layout: MainLayout = "CURRENT"): CanonicalPlanGenerationRequest {
   return {
     kind: "PLAN_BETA_GENERATION_REQUEST", safetyGate: gate,
     profile: { eventGroup: "TEN_K", eventDistanceM: 10000, experienceBand: inputs.experienceBand,
       availableTrainingDays: availableDays(inputs, cycle), secondSessionMode: "SINGLE_SESSION_ONLY",
-      trainingTimePreference: inputs.trainingTimePreference },
+      trainingTimePreference: inputs.trainingTimePreference,
+      ...(layout === "CURRENT" && cycle === 3 && window.deadline ? { latestMainDay: LAST_MAIN_DAY_BEFORE_RACE } : {}) },
     formation: formationFor(window, cycle, inputs), requestedFrameLength: 9.5,
     selectedEnergyIntent: inputs.trainingFocus, selectedDetailedTemplateRef: null,
     journalSource: { kind: "NO_USABLE_JOURNAL" }, selectionAuthority: "SELF",
@@ -243,14 +248,17 @@ function hasBoundGoalPaceQuality(sessions: readonly PlanSession[]): boolean {
   })
 }
 
+type ProgramLayout = MainLayout | "BEFORE_RACE_RESERVATION"
+
 function frameCandidates(request: CanonicalPlanGenerationRequest, cycle: 1 | 2 | 3,
-  checkSafety: boolean, settings: Settings): readonly [PlanCandidate, PlanCandidate] | null {
+  checkSafety: boolean, settings: Settings, layout: ProgramLayout = "CURRENT"): readonly [PlanCandidate, PlanCandidate] | null {
   const ledger = compileExposureLedger(request.formation)
   if (ledger.kind !== "valid" || (ledger.mainExposureCount !== 2 && ledger.mainExposureCount !== 3)) return null
   const generated = checkSafety ? generatePlanCandidates(request) : null
   if (checkSafety && generated?.kind !== "generated") return null
   const candidates = generated?.kind === "generated" ? generated.candidates
-    : createDeterministicCandidates(request, { ...ledger, mainExposureCount: ledger.mainExposureCount })
+    : createDeterministicCandidates(request, { ...ledger, mainExposureCount: ledger.mainExposureCount },
+      layout === "BEFORE_RACE_RESERVATION" ? "CURRENT" : layout)
   const bound = candidates.map(candidate => {
     // Explicit goal RP replaces every QUALITY prescription below. Binding an
     // ordinary MAIN first would calculate and discard a different recipe.
@@ -260,6 +268,13 @@ function frameCandidates(request: CanonicalPlanGenerationRequest, cycle: 1 | 2 |
       : bindDefaultCatalogSessions(candidate.sessions, 10000, request.profile.experienceBand, cycle)
     const sessions = ordinary
       .map((session, index) => {
+        // Preserve the spacing calculation and the full calendar. The event
+        // owns this slot; do not schedule an extra run or move it to D-1.
+        if (layout === "CURRENT" && cycle === 3 && settings.dateChoice.kind === "DEADLINE" && session.day === 10) {
+          if (session.role === "QUALITY") return null
+          return { day: session.day, slot: session.slot, role: "REST", plannedEnergyIntent: "RECOVERY_INTENT",
+            prescription: { kind: "REST" } } satisfies PlanSession
+        }
         if (!settings.goalPaceConfirmed || session.role !== "QUALITY") return session
         const options = goalPaceSessionOptions(candidate.sessions[index]!, settings)
         return options.length ? options[(cycle + session.day) % options.length]! : null
@@ -323,12 +338,12 @@ export function projectGoalTrainingProgramFrames(program: Pick<GoalTrainingProgr
 }
 
 function makeProgram(settings: Settings, window: GoalProgramWindow, gate: SafetyGateDecision,
-  checkSafety: boolean): GoalTrainingProgram | null {
+  checkSafety: boolean, layout: ProgramLayout = "CURRENT"): GoalTrainingProgram | null {
   const inputs = settingsInputs(settings)
   const frames: GoalTrainingProgramFrame[] = []
   for (const cycle of [1, 2, 3] as const) {
-    const request = requestFor(window, cycle, inputs, gate)
-    const candidates = frameCandidates(request, cycle, checkSafety, settings)
+    const request = requestFor(window, cycle, inputs, gate, layout === "BEFORE_RACE_RESERVATION" ? "CURRENT" : layout)
+    const candidates = frameCandidates(request, cycle, checkSafety, settings, layout)
     if (!candidates) return null
     const candidate = candidates.find(item => item.kind === inputs.candidateKind)!
     const halfDayOffset = ((cycle - 1) * 19) as 0 | 19 | 38
@@ -417,14 +432,14 @@ const VALIDATION_REPLAY_MAX_ENTRIES = 32
 const VALIDATION_REPLAY_MAX_BYTES = 4 * 1024 * 1024
 let validationReplaySource = "", validationReplayBytes = 0
 
-function validationReplayKey(settings: Settings, window: GoalProgramWindow): string {
+function validationReplayKey(settings: Settings, window: GoalProgramWindow, layout: ProgramLayout): string {
   // Catalog JSON is mutable at the module boundary. A changed sequence or
   // eligibility must invalidate old recipes even when its declared hash is unchanged.
   const source = JSON.stringify({ source: GOAL_TRAINING_PROGRAM_SOURCE, catalog: ALL_WORKOUT_CATALOG })
   if (source !== validationReplaySource) {
     validationReplays.clear(); validationReplayBytes = 0; validationReplaySource = source
   }
-  return JSON.stringify({ settings, window })
+  return JSON.stringify({ settings, window, layout })
 }
 
 function retainValidationReplay(key: string, replay: ValidationReplay): void {
@@ -451,27 +466,38 @@ export function validateGoalTrainingProgram(value: unknown):
     if (!settings || !isValidIsoDate(program.window.startDate)) return { kind: "invalid", code: "INVALID_SETTINGS" }
     const resolved = resolveGoalProgramWindow(settings.dateChoice, program.window.startDate)
     if (resolved.kind !== "ready") return { kind: "invalid", code: "INVALID_WINDOW" }
-    const key = validationReplayKey(settings, resolved.window)
-    const retained = validationReplays.get(key)
-    // Only the immutable expected recipe is reused. Current frame validators and
-    // the entire incoming body comparison still run; approval and activation do not.
-    if (retained && !retained.program.frames.every(frame => planBetaStateV3Schema.safeParse(frame.plan).success)) {
-      return { kind: "invalid", code: "SOURCE_REPLAY_MISMATCH" }
+    let current = validateReplay(program, settings, resolved.window, "CURRENT")
+    if (resolved.window.deadline && current.kind === "invalid" && current.code === "SOURCE_REPLAY_MISMATCH") {
+      current = validateReplay(program, settings, resolved.window, "BEFORE_RACE_RESERVATION")
     }
-    const replay = retained?.program ?? makeProgram(settings, resolved.window, UNCHECKED_PREVIEW_GATE, false)
-    const durationConfirmationRequired = retained?.durationConfirmationRequired
-      ?? (replay !== null && goalTrainingProgramDurationReview(replay).required)
-    if (replay && durationConfirmationRequired && !settings.longerDurationConfirmed) {
-      return { kind: "invalid", code: "SOURCE_DURATION_CONFIRMATION_MISSING" }
-    }
-    const expectedFingerprint = retained?.fingerprint
-      ?? (replay && canonicalJsonFingerprint("trainoracle.goal-program-compare.v1", replay))
-    if (!replay || canonicalJsonFingerprint("trainoracle.goal-program-compare.v1", program)
-      !== expectedFingerprint) return { kind: "invalid", code: "SOURCE_REPLAY_MISMATCH" }
-    if (!retained) retainValidationReplay(key, { program: replay, fingerprint: expectedFingerprint!,
-      durationConfirmationRequired, bytes: new TextEncoder().encode(key + JSON.stringify(replay)).byteLength })
-    return { kind: "valid", program: replay }
+    // A program saved before 2026-12-25 keeps the dates it was accepted with.
+    return current.kind === "invalid" && current.code === "SOURCE_REPLAY_MISMATCH"
+      ? validateReplay(program, settings, resolved.window, "BEFORE_FRAME_SPACING") : current
   } catch { return { kind: "invalid", code: "INVALID_PROGRAM" } }
+}
+
+function validateReplay(program: GoalTrainingProgram, settings: Settings, window: GoalProgramWindow, layout: ProgramLayout):
+  ReturnType<typeof validateGoalTrainingProgram> {
+  const key = validationReplayKey(settings, window, layout)
+  const retained = validationReplays.get(key)
+  // Only the immutable expected recipe is reused. Current frame validators and
+  // the entire incoming body comparison still run; approval and activation do not.
+  if (retained && !retained.program.frames.every(frame => planBetaStateV3Schema.safeParse(frame.plan).success)) {
+    return { kind: "invalid", code: "SOURCE_REPLAY_MISMATCH" }
+  }
+  const replay = retained?.program ?? makeProgram(settings, window, UNCHECKED_PREVIEW_GATE, false, layout)
+  const durationConfirmationRequired = retained?.durationConfirmationRequired
+    ?? (replay !== null && goalTrainingProgramDurationReview(replay).required)
+  if (replay && durationConfirmationRequired && !settings.longerDurationConfirmed) {
+    return { kind: "invalid", code: "SOURCE_DURATION_CONFIRMATION_MISSING" }
+  }
+  const expectedFingerprint = retained?.fingerprint
+    ?? (replay && canonicalJsonFingerprint("trainoracle.goal-program-compare.v1", replay))
+  if (!replay || canonicalJsonFingerprint("trainoracle.goal-program-compare.v1", program)
+    !== expectedFingerprint) return { kind: "invalid", code: "SOURCE_REPLAY_MISMATCH" }
+  if (!retained) retainValidationReplay(key, { program: replay, fingerprint: expectedFingerprint!,
+    durationConfirmationRequired, bytes: new TextEncoder().encode(key + JSON.stringify(replay)).byteLength })
+  return { kind: "valid", program: replay }
 }
 
 /** Current application still needs a fresh real safety decision. */

@@ -165,7 +165,7 @@
 
 /* Each bar has its own three questions. Reading an answer never changes it. */
 .fp-chart-sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; clip-path: inset(50%); overflow: hidden; white-space: nowrap; }
-.fp-result-copy h1.fp-own-answer { padding-inline-start: 0; border: 0; }
+.fp-result-copy h1.fp-own-answer { border: 0; }
 .fp-result-copy h1.fp-own-answer small { font-size: .9rem; }
 .fp-result-top .fp-result-copy h1.fp-own-answer span { font-size: clamp(1.45rem,4.5vw,2.6rem); line-height: 1.35; }
 .fp-facts .fp-fact.fp-personal-reading { grid-column: 1 / -1; display: grid; justify-items: start; gap: .15rem; }

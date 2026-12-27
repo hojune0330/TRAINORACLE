@@ -4,7 +4,13 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest"
 
 const source = vi.hoisted(() => ({ complete: false, planState: null as unknown, planReadKind: "missing" as "missing" | "loaded" | "storage_error" | "invalid" }))
 vi.mock("./hooks/useCalendarEntries", () => ({ useCalendarSnapshot: () => ({ status: "READY", entries: [] }) }))
-vi.mock("./hooks/usePlanEvidenceHistory", () => ({ usePlanEvidenceHistory: () => ({ journalReadComplete: source.complete, history: { kind: "empty" } }) }))
+vi.mock("./hooks/usePlanEvidenceHistory", () => ({
+  usePlanEvidenceHistory: () => ({
+    canRead: true,
+    journalReadComplete: source.complete,
+    history: { kind: "loaded", plans: [] },
+  }),
+}))
 vi.mock("./domain/plan-beta-store", () => ({
   loadPlanBetaState: () => source.planState,
   readPlanBetaStateFromStorage: () => source.planReadKind === "loaded"
@@ -61,6 +67,7 @@ it("leaves the saved plan intact without using checklist counts as a personal Or
   render(<AppShell multiPlanRuntime={{ readMultiAdjustedEvidenceV3: readEvidence }} />)
 
   expect(readEvidence).not.toHaveBeenCalled()
+  expect(screen.getByRole("heading", { name: "오라클" })).toBeVisible()
   expect(document.querySelector('[data-oracle-kind="plan"]')).toBeNull()
   expect(screen.queryByRole("heading", { name: "저장한 훈련 계획" })).toBeNull()
   expect(screen.queryByText("예정 1회 중 완료 표시 0회")).toBeNull()

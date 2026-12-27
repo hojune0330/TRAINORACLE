@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useReducer } from "react"
+import { watchJournalEvents } from "../domain/journal-change-events"
 import { loadAthleteRecords, type AthleteRecord } from "../domain/athlete-records"
 import { readEligibleAccountPaceRecords } from "../domain/account/eligible-account-pace-records"
 import { ACCOUNT_ATHLETE_RECORD_EVENT } from "../domain/account/account-athlete-record-service"
@@ -12,10 +13,10 @@ export function useEligibleAccountPaceRecords(loadDeviceRecords: () => readonly 
   ), [loadDeviceRecords])
   useEffect(() => {
     const events = [ACCOUNT_ATHLETE_RECORD_EVENT, "storage", "focus"]
-    events.forEach(event => window.addEventListener(event, refresh))
+    const offEvents = watchJournalEvents(events, refresh)
     const stop = onLocalJournalScopeChange(refresh)
     refresh()
-    return () => { stop(); events.forEach(event => window.removeEventListener(event, refresh)) }
+    return () => { stop(); offEvents() }
   }, [])
   return { records: readRecords(), readRecords, refresh }
 }

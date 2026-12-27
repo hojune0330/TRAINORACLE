@@ -1,13 +1,14 @@
 import { expect, test } from "@playwright/test"
 import type { Locator, Page } from "@playwright/test"
-import { completeDetailedPlan, completeQuickPlan, openPlanOptions } from "./plan-flow"
-import { expectActivePlanHeading, openActiveSessionDetails } from "./active-plan-flow"
+import { completeDetailedPlan, completeQuickPlan, openPlanOptions, openPlanChanges } from "./plan-flow"
+import { expectActivePlanHeading, openActiveSessionDetails, openMemo } from "./active-plan-flow"
 import { undersizedInteractiveTargets } from "./touch-audit"
 
 test.use({ serviceWorkers: "block" })
 const appPath = process.env.PLAYWRIGHT_APP_PATH ?? "/"
 const fiveKNotation = /5 × 1000m/u
-const fiveKCardNotation = /5 × 1km @ \d+(?:\.\d+)?s\/1km · 5K RP · r150s Jog/u
+// A row says what to run; the workout's own screen has the pace and the recovery.
+const fiveKCardNotation = /1km씩 5회/u
 const fiveKNumericNotation = /5 × 1km(?: · \d+(?:\.\d+)?초| @ \d+(?:\.\d+)?s)\/1km/u
 const currentRecords = [
   {
@@ -59,6 +60,7 @@ async function reachExperiencedFiveKCandidates(
 }
 
 async function openWorkoutOptions(page: Page): Promise<void> {
+  await openPlanChanges(page)
   const entry = page.getByRole("group", { name: "계획 확인·변경" })
     .getByRole("button", { name: "훈련 조절", exact: true })
   if (await entry.getAttribute("aria-expanded") !== "true") await entry.click()
@@ -69,6 +71,7 @@ async function openCandidateDetails(page: Page, candidate: Locator): Promise<Loc
   await candidate.getByRole("button", { name: /훈련 내용 보기$/u }).filter({ hasText: fiveKCardNotation }).click()
   const reader = page.locator(".plan-day-reader[open]")
   await expect(reader).toBeVisible()
+  await openMemo(reader)
   return reader
 }
 
@@ -117,6 +120,7 @@ async function assertTouchTargets(page: Page, root = page.locator("body")): Prom
 }
 
 async function assertEvidenceHelpDoesNotOverlap(page: Page): Promise<void> {
+  await openPlanChanges(page)
   await page.getByRole("group", { name: "계획 확인·변경" })
     .getByRole("button", { name: "추천 근거", exact: true }).click()
   const strip = page.locator(".plan-source-strip")
@@ -274,6 +278,7 @@ test("keeps youth and adult 5K eligibility and dose identical", async ({ browser
     await seedRecords(page, currentRecords)
     await openPlan(page)
     await reachExperiencedFiveKCandidates(page, divisionName)
+    await openPlanChanges(page)
     await page.getByRole("group", { name: "계획 확인·변경" })
       .getByRole("button", { name: "추천 근거", exact: true }).click()
     await expect(page.getByText(new RegExp(`참가 부문: ${divisionName.source}`, "u"))).toBeVisible()

@@ -4,6 +4,7 @@ import type {
 } from "@impl/plan-generator/types"
 import type { MethodHistoryEntry } from "@impl/prescription/method-recommendation"
 import { summarizePlanMethodCoverage } from "./plan-method-coverage"
+import { isReservedDay } from "./plan-schedule"
 import { recordPlanProgress } from "@impl/plan-generator/generator"
 import {
   parsePlanBetaState,
@@ -423,6 +424,9 @@ export async function savePlanProgressWithLock(
         if (current.version !== 3 || current.activePlan.candidateId !== expectedCandidateId) {
           return { kind: "rejected", code: "STALE_BASE" } as const
         }
+        if (isReservedDay(current.intake.personalSchedule, progress.sessionDay)) {
+          return { kind: "rejected", code: "INVALID_PROGRESS" } as const
+        }
         const recorded = recordPlanProgress({
           kind: "PLAN_BETA_PROGRESS_REQUEST",
           activePlan: current.activePlan,
@@ -654,6 +658,12 @@ export function loadPlanMethodHistory(eventDistanceM?: number): readonly MethodH
   return loadPlanMethodHistorySnapshot(eventDistanceM).history
 }
 
+/** A stopped plan reserves no future dates. Keep its end separate from the immutable snapshot. */
+export function readArchivedPlanWindows() {
+  const rows = readPlanHistory()
+  return rows?.flatMap(row => "originalPlan" in row ? [{ plan: row.originalPlan, archivedAt: row.archivedAt }] : []) ?? null
+}
+
 /** Scoped, read-only originals. Legacy summaries cannot reconstruct prescriptions. */
 export function readArchivedOriginalPlans() {
   const rows = readPlanHistory()
@@ -664,6 +674,16 @@ export function readArchivedOriginalPlans() {
     missingOriginals: rows.filter(row => !("originalPlan" in row)).length,
     plans: rows.flatMap(row => "originalPlan" in row ? [row.originalPlan] : []),
   }
+}
+
+/** A replaced snapshot, a legacy summary or an ambiguous last archive isn't a completed plan. */
+export function latestArchivedTrainingPlan() {
+  const rows = readPlanHistory()
+  if (!rows?.length) return null
+  const ordered = [...rows].sort((a, b) => Date.parse(b.archivedAt) - Date.parse(a.archivedAt))
+  const last = ordered[0]!
+  return "originalPlan" in last && last.archiveReason !== "REPLAN"
+    && (!ordered[1] || Date.parse(last.archivedAt) !== Date.parse(ordered[1].archivedAt)) ? last.originalPlan : null
 }
 
 export function loadPlanMethodHistorySnapshot(eventDistanceM?: number,

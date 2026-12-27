@@ -17,3 +17,4 @@
 .journal-exit-dialog button { min-height: 44px; border-radius: var(--r-action); font: inherit; white-space: normal; }
 .journal-exit-dialog__close { width: 44px; flex-shrink: 0; border: 0; background: transparent; color: inherit; }
 .journal-exit-dialog__discard { border: 0; background: transparent; color: var(--ink-2); text-decoration: underline; text-underline-offset: 3px; }
+.journal-exit-dialog__actions--short { margin-top: 20px; }

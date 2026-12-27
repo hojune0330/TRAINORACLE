@@ -3,6 +3,7 @@ import { createElement } from "react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import type { PlanSession } from "@impl/plan-generator/types"
 import { bindDefaultCatalogSessions } from "@impl/prescription/catalog-session-binding"
+import { ROUTINE_WORKOUT_REMINDER } from "../../domain/workout-memo"
 import { PlanSchedulePreview } from "./PlanSchedulePreview"
 import {
   candidateSessionSummary,
@@ -82,7 +83,10 @@ describe("two-a-day plan summary", () => {
     const main = within(screen.getByRole("dialog")).getByRole("article", { name: "훈련 메모 미리보기" })
     expect(main).toHaveTextContent("20분 · 힘든 정도(RPE) 3/10")
     expect(main).toHaveTextContent("15분 · 힘든 정도(RPE) 4/10")
-    expect(main).toHaveTextContent("통증·어지럼·자세 무너짐이 생기면 시간을 채우지 말고 중단하세요.")
+    expect(main).not.toHaveTextContent(ROUTINE_WORKOUT_REMINDER)
+    const dialog = within(screen.getByRole("dialog"))
+    fireEvent.click(dialog.getByRole("button", { name: "자세히" }))
+    expect(dialog.getByRole("article", { name: "훈련 메모 미리보기" })).toHaveTextContent(ROUTINE_WORKOUT_REMINDER)
     expect(screen.queryByText(/본운동 \d+개 구간과/)).not.toBeInTheDocument()
     expect(JSON.stringify(bound)).toBe(before)
   })

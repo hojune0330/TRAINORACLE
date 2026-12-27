@@ -9,6 +9,7 @@ import type { OraclePersonalResult as PersonalResult } from "../domain/oracle-pe
 import type { AnalysisSection } from "../domain/analysis-navigation"
 import { OracleBookmark } from "../components/OracleBookmark"
 import { buildOracleDemoTopicResult } from "../domain/oracle-demo-scenario"
+import { effortPercent, oracleBarPercent } from "./oracle-bar-scale"
 import "./oracle-explore.css"
 
 type OraclePersonalAction = "records" | "journal" | "trends" | "plan" | "log"
@@ -56,7 +57,7 @@ export function OracleExplore({ topicId, onBack, onSelectTopic, onPersonalAction
     if (mode === "personal" && !resultUnavailable && personalResult?.fingerprint) onPersonalResultSeen?.(personalResult.fingerprint)
   }, [mode, topicId, personalResult?.fingerprint, onPersonalResultSeen, resultUnavailable])
   const rows = example.rows
-  const maxValue = Math.max(...rows.map(row => row.value), 0)
+  const barPercent = oracleBarPercent(example.unit, rows.map(row => row.value))
   const chartLabel = `${topic.title} 예시. ${example.source}. 단위 ${example.unit}. ${rows.map(row => `${row.label} ${row.valueLabel}`).join(". ")}. 내 기록 분석이 아닙니다.`
 
   return <div className="oracle-explore">
@@ -116,11 +117,12 @@ export function OracleExplore({ topicId, onBack, onSelectTopic, onPersonalAction
               <span>{example.source}</span><span>단위 · {example.unit}</span>
             </div>
             <div className="oracle-explore__bars" aria-hidden="true">
-              {rows.map(row => <div key={row.label} className="oracle-explore__bar-row">
+              {rows.map(row => <div key={row.label} className="oracle-explore__bar-row" data-plain={barPercent === null || undefined}>
                 <span className="oracle-explore__bar-label">{row.label}</span>
-                <div className="oracle-explore__bar-track">
-                  <span className="oracle-explore__bar" style={{ width: `${maxValue > 0 ? row.value / maxValue * 100 : 0}%` }} />
-                </div>
+                {barPercent && <div className="oracle-explore__bar-track">
+                  <span className="oracle-explore__bar" style={{ width: `${barPercent(row.value)}%` }} />
+                  {row.goal && <span className="oracle-explore__goal" style={{ left: `${effortPercent(row.goal.minimum)}%`, right: `${100 - effortPercent(row.goal.maximum)}%` }} />}
+                </div>}
                 <strong className="oracle-explore__bar-value">{row.valueLabel}</strong>
               </div>)}
             </div>

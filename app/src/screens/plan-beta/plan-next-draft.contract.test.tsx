@@ -44,6 +44,12 @@ beforeEach(async () => {
 })
 afterEach(() => { cleanup(); vi.useRealTimers(); vi.restoreAllMocks(); vi.unstubAllGlobals(); setActiveLocalAccount(null) })
 
+async function confirmContinuation(user: ReturnType<typeof userEvent.setup>) {
+  const confirm = await screen.findByRole("button", { name: "비슷한 양으로 계속 뛰었어요" })
+  expect(screen.queryByRole("button", { name: "이 일정으로 시작" })).toBeNull()
+  await user.click(confirm)
+}
+
 describe("ordinary next-plan draft preservation", () => {
   it.each([true, false])("opens from a changed-cycle summary with original history %s and advances only on acceptance", async retainHistory => {
     vi.setSystemTime(new Date("2026-10-10T03:00:00.000Z"))
@@ -57,8 +63,9 @@ describe("ordinary next-plan draft preservation", () => {
     const active = localStorage.getItem(activePlanBetaStorageKey()), history = localStorage.getItem(HISTORY)
     render(<PlanBeta />)
     const user = userEvent.setup()
-    await user.click(await screen.findByRole("button", { name: "이번 주기 기록 확인" }))
+    await user.click(await screen.findByRole("button", { name: "이번 주기 기록 확인" }, { timeout: 5000 }))
     await user.click(await screen.findByRole("button", { name: /다음 주기 계획 만들기/ }))
+    await confirmContinuation(user)
     await screen.findByRole("button", { name: /통증은 없고 몸 상태는 평소와 같아요/ })
     expect(localStorage.getItem(activePlanBetaStorageKey())).toBe(active)
     expect(localStorage.getItem(HISTORY)).toBe(history)
@@ -67,6 +74,7 @@ describe("ordinary next-plan draft preservation", () => {
     expect(localStorage.getItem(HISTORY)).toBe(history)
     await user.click(await screen.findByRole("button", { name: "이번 주기 기록 확인" }))
     await user.click(await screen.findByRole("button", { name: /다음 주기 계획 만들기/ }))
+    await confirmContinuation(user)
     await user.click(await screen.findByRole("button", { name: /통증은 없고 몸 상태는 평소와 같아요/ }))
     await user.click(await screen.findByRole("button", { name: "이 일정으로 시작" }))
     await waitFor(() => expect(readPlanBetaStateFromStorage()).not.toEqual({ kind: "loaded", state: original }))
@@ -87,6 +95,7 @@ describe("ordinary next-plan draft preservation", () => {
     const view = render(<PlanBeta />)
     const user = userEvent.setup()
     await user.click(screen.getByRole("button", { name: "다음 계획안 만들기" }))
+    await confirmContinuation(user)
     await screen.findByRole("button", { name: /통증은 없고 몸 상태는 평소와 같아요/ })
     expect(localStorage.getItem(activePlanBetaStorageKey())).toBe(active)
     expect(localStorage.getItem(HISTORY)).toBe(history)
@@ -107,6 +116,7 @@ describe("ordinary next-plan draft preservation", () => {
     render(<PlanBeta />)
     const user = userEvent.setup()
     await user.click(screen.getByRole("button", { name: "다음 계획안 만들기" }))
+    await confirmContinuation(user)
     await user.click(await screen.findByRole("button", { name: "현재 계획으로 돌아가기" }))
     expect(readPlanBetaStateFromStorage()).toEqual({ kind: "loaded", state: original })
     expect(localStorage.getItem(HISTORY)).toBeNull()
@@ -118,6 +128,7 @@ describe("ordinary next-plan draft preservation", () => {
     render(<PlanBeta />)
     const user = userEvent.setup()
     await user.click(screen.getByRole("button", { name: "다음 계획안 만들기" }))
+    await confirmContinuation(user)
     await user.click(await screen.findByRole("button", { name: /통증은 없고 몸 상태는 평소와 같아요/ }))
     await user.click(await screen.findByRole("button", { name: "이 일정으로 시작" }))
     await waitFor(() => {

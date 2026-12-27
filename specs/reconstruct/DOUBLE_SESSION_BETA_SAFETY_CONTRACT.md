@@ -131,6 +131,8 @@ The `근거` column records where each rule came from. When a rule must change
 again, read that source first. `v0.1` in the column means the rule is unchanged
 from the original draft.
 
+`DSB-INV-001`과 `DSB-INV-005`를 함께 검토할 때는 [V-3~5 범위 주석](#날짜-경계와-개인-일정)을 참조한다.
+
 | ID | Invariant | Required behavior | 근거 |
 |---|---|---|---|
 | `DSB-INV-001` | Explicit choice | A second session on a beta day is absent unless `RECOVERY_PM_ALLOWED` was selected. A single-session profile never produces two sessions on one day. | v0.1 (unchanged) |
@@ -232,6 +234,27 @@ suite as the rejection vectors.
 Passing a local test does not create runtime evidence for an upstream contract,
 canonical promotion, or issue closure. Full named-vector coverage must be checked
 against actual test output; historical absence statements are not current evidence.
+
+### 날짜 경계와 개인 일정
+
+V-3~5를 함께 읽기 위한 범위 주석이다. 기존 안을 대체하거나 새 처방을 승인하는 근거가 아니다.
+
+- [주기 형성 §6](TRAINING_PLAN_FORMATION_AND_ADAPTATION_SPEC.md#6-95-day-formation-frame-contract): 현지 시각으로 시작부터 9일 12시간을 센다. 끝 경계는 제외한다.
+  시작 칸부터 연속 19칸이다. AM 시작이면 첫날 AM부터 열째 날 AM까지다.
+  PM 시작이면 첫날 PM부터 열째 날 PM까지다.
+- [계획 생성 §29](../active/PLAN_GENERATOR_SPEC.md#29-integrated-minimal-entry-and-honest-schedule-projection-2026-09-20): 표시할 날짜와 주기 안에 있는 칸이 겹치는 범위만 본다.
+  7일과 9일 투영은 각각 첫 7일과 9일을 본다. 9.5일과 10일 투영은 모두 열 날짜를 보여 준다.
+  [현행 앱의 일반 계획 생성기](../../app/src/domain/plan-beta-formation.ts#L7)는 AM부터 시작한다.
+  열째 날에는 오전만 있다. V-5의 상한은 열흘 모두 두 번을 보장하지 않는다.
+- V-3: [8월 12일 결정 §2](../../OWNER_DECISION_FULL_TWO_A_DAY_2026_08_12.md#2-지금-적용할-범위)에 따라 전체 두 번을 직접 고르면 두 칸이 있는 훈련일마다 오전과 오후를 각각 배정한다.
+  반나절만 있는 날은 그 칸만 쓴다. 화면에는 실제 배정한 날짜와 시간대, 횟수를 표시한다.
+- V-4: 개인 일정은 날짜별 선택과 대조한다. 고르지 않은 날에는 운동을 넣지 않는다.
+  오전만, 오후만, 시간 자유 한 번은 각각 한 번이다. 양쪽을 고르고 두 칸이 있어야 두 번이다.
+  `ANY`만으로 시간 자유 한 번과 양쪽 선택을 구별할 수 없으면 다시 묻는다.
+  고른 칸이 없을 때도 다른 시간대로 옮기지 말고 다시 묻는다.
+- [시간 상한 §21.52](SESSION_METHOD_SELECTION_AND_ADJUSTMENT_CONTRACT.md#2152-예상-시간과-명시적-가능-시간의-분리-오너-승인): 직접 입력한 시간대별 상한은 해당 회차에만 적용한다.
+  예상 시간은 상한이 아니다. 미입력은 0분이 아니다. 상한으로 횟수를 추정하지 않는다.
+  초기 배정과 조정 후 검증을 구분한다. 처음 횟수를 맞추려고 조정으로 뺀 운동을 되살리거나 보충하지 않는다.
 
 ## 8. Open Issues
 

@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test"
 import type { Page } from "@playwright/test"
-import { expectActivePlanHeading, openActiveSessionDetails } from "./active-plan-flow"
-import { completeDetailedPlan, openPlanOptions, openPlanRefinement } from "./plan-flow"
+import { expectActivePlanHeading, openActiveSessionDetails, openMemo } from "./active-plan-flow"
+import { completeDetailedPlan, openPlanOptions, openPlanRefinement, openPlanChanges } from "./plan-flow"
 
 test.use({ serviceWorkers: "block" })
 const appPath = process.env.PLAYWRIGHT_APP_PATH ?? "/"
@@ -74,6 +74,7 @@ async function showCandidatePurpose(
   page: Page,
   name: "훈련 조절" | "일정·운동 시간",
 ): Promise<void> {
+  await openPlanChanges(page)
   const entry = page.getByRole("group", { name: "계획 확인·변경" })
     .getByRole("button", { name, exact: true })
   if (await entry.getAttribute("aria-expanded") !== "true") await entry.click()
@@ -152,10 +153,11 @@ for (const fixture of cases) {
     }
     await openPlanOptions(page, true)
     const candidateA = page.getByRole("region", { name: "다른 계획 비교", exact: true }).locator(".plan-candidate").first()
-    const workPattern = new RegExp(`${fixture.expectedPrescription.repetitionsPerSet}\\s*×\\s*${fixture.expectedPrescription.repetitionDistanceM}m`, "u")
+    const workPattern = new RegExp(`${fixture.expectedPrescription.repetitionDistanceM}m씩 ${fixture.expectedPrescription.repetitionsPerSet}회`, "u")
     await candidateA.getByRole("button", { name: /훈련 내용 보기$/u }).filter({ hasText: workPattern }).click()
     const candidateReader = page.locator(".plan-day-reader[open]")
     await expect(candidateReader).toBeVisible()
+    await openMemo(candidateReader)
     await expect(candidateReader.getByText(fixture.notation).first()).toBeVisible()
     await candidateReader.getByRole("button", { name: /^(?:달력|하루씩)으로 돌아가기$/u }).click()
     await expect(candidateReader).toHaveCount(0)
@@ -191,8 +193,8 @@ for (const fixture of cases) {
     await explanation.getByRole("tab", { name: "방법", exact: true }).click()
     await expect(explanation.getByText(fixture.notation).first()).toBeVisible()
     await explanation.getByRole("tab", { name: "이유·근거" }).click()
-    await expect(explanation.getByText("저장된 처방과 설명 버전이 일치해요.")).toBeVisible()
     await explanation.locator("summary").filter({ hasText: /^구성·회복의 이유와 근거$/u }).click()
+    await expect(explanation.getByText("저장된 처방과 설명 버전이 일치해요.")).toBeVisible()
     await expect(explanation.getByRole("heading", { name: "회복을 이렇게 넣은 이유", exact: true })).toBeAttached()
     await expect(explanation.getByText(new RegExp(`계산에 사용한 기준 기록: ${fixture.eventDistanceM}m`, "u"))).toBeAttached()
     if (process.env.CAPTURE_PLAN_QA === "1") {
@@ -244,10 +246,8 @@ for (const fixture of cases) {
       name: /통증 없고 평소와 같음 · (시작|다시 시작) 확인/u,
     })).toHaveCount(0)
     await expect(page.getByRole("status").filter({ hasText: "시작할 수 있어요" })).toHaveCount(0)
-    await expect(activeSession.getByText("통증 기록 후 확인")).toBeVisible()
-    await expect(activeSession.getByRole("button", {
-      name: "통증·이상 또는 잘 모르겠음",
-    })).toBeVisible()
+    // A pain answer stops every training guide on this plan.
+    await expect(page.getByRole("alert").filter({ hasText: "통증 기록이 있어 훈련 안내를 멈췄어요" })).toBeAttached()
     expect(browserErrors).toEqual([])
     if (process.env.CAPTURE_PLAN_QA === "1") {
       await activeSession.getByText(fixture.notation).first().scrollIntoViewIfNeeded()

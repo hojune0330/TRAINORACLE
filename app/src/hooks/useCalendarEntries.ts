@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useReducer } from "react"
 import { loadEntries, loadJournalEntriesSnapshot } from "../domain/journal-store"
 import { activeLocalAccount, localJournalScopeGeneration, onLocalJournalScopeChange } from "../domain/account/local-journal-ownership"
-import { LOCAL_JOURNALS_CHANGED } from "../domain/journal-change-events"
+import { journalStorageListener, LOCAL_JOURNALS_CHANGED } from "../domain/journal-change-events"
 import { accountJournalProjectionStatus } from "../domain/account/account-journal-projection"
 import { accountAuthState, ACCOUNT_AUTH_STATE_EVENT } from "../domain/account/account-auth-state"
 import { accountFeatureEnabled } from "../domain/account/config"
@@ -17,25 +17,28 @@ interface CalendarSnapshot {
 }
 
 /** Read the existing owner-scoped projection, never the raw storage or memo vault. */
-export function useCalendarSnapshot(): CalendarSnapshot {
+export function useCalendarSnapshot(enabled = true): CalendarSnapshot {
   const [revision, refresh] = useReducer(value => value + 1, 0)
   useEffect(() => {
     const unsubscribe = onLocalJournalScopeChange(refresh)
     window.addEventListener(LOCAL_JOURNALS_CHANGED, refresh)
     window.addEventListener("trainoracle:account-journals-changed", refresh)
-    window.addEventListener("storage", refresh)
+    const storage = journalStorageListener(refresh)
+    window.addEventListener("storage", storage)
     window.addEventListener("focus", refresh)
     window.addEventListener(ACCOUNT_AUTH_STATE_EVENT, refresh)
     return () => {
       unsubscribe()
       window.removeEventListener(LOCAL_JOURNALS_CHANGED, refresh)
       window.removeEventListener("trainoracle:account-journals-changed", refresh)
-      window.removeEventListener("storage", refresh)
+      window.removeEventListener("storage", storage)
       window.removeEventListener("focus", refresh)
       window.removeEventListener(ACCOUNT_AUTH_STATE_EVENT, refresh)
     }
   }, [])
   const snapshot = useMemo(() => {
+    if (!enabled) return { entries: [], owner: null, status: "LOADING" as const, revision,
+      generation: localJournalScopeGeneration(), canRetry: false }
     const entries = loadEntries()
     const owner = activeLocalAccount()
     const localComplete = loadJournalEntriesSnapshot().readStatus === "complete"
@@ -43,7 +46,7 @@ export function useCalendarSnapshot(): CalendarSnapshot {
     const status = calendarReadiness({ owner, entryCount: entries.length, accountEnabled: accountFeatureEnabled(),
       auth: accountAuthState(), online: accountJournalProjectionStatus(), localComplete })
     return { entries, owner, status, revision, generation: localJournalScopeGeneration(), canRetry: !localComplete || retryAccount }
-  }, [revision])
+  }, [revision, enabled])
   const retry = useCallback(() => {
     // A stale button cannot start a request for a different account. Network
     // retries use the existing guarded recovery, never reset or clear drafts.

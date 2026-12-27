@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test"
+import { chosenTile } from "./workout-tiles"
 import { completeQuickPlan, openPlanOptions, refinePlan } from "./plan-flow"
 
 for (const [width, zoom] of [[320, 1], [375, 2], [1280, 1]] as const) {
@@ -22,8 +23,8 @@ for (const [width, zoom] of [[320, 1], [375, 2], [1280, 1]] as const) {
     await refinePlan(page, "훈련 종류", /스피드 훈련/u)
     await page.getByRole("button", { name: /공간 확인하고 상세 훈련 보기/u }).click()
     const picker = page.locator(".catalog-workout-picker")
-    const address = await picker.getByRole("combobox", { name: "바꿀 일정" }).inputValue()
-    const id = await picker.getByRole("combobox", { name: "훈련 구성" }).inputValue()
+    const address = (await chosenTile(picker, "바꿀 날").getAttribute("data-value"))!
+    const id = await chosenTile(picker, "훈련").getAttribute("data-value")
     await picker.getByRole("checkbox", { name: "가속하고 속도를 줄일 충분한 공간이 있어요" }).check()
     await picker.getByRole("button", { name: "이 구성으로 바꾸기" }).click()
     const start = page.getByRole("button", { name: "이 일정으로 시작", exact: true })

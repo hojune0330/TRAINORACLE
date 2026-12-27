@@ -171,7 +171,7 @@ export function RestoreBackup({ onBack, onOpenJournal }: {
         )}
         <div style={{ minWidth: 0, flex: "1 1 auto" }}>
           <AppHeading as="h1" variant="screen" accent style={{ margin: 0 }}>
-            내려받은 백업 되돌리기
+            백업 복원
           </AppHeading>
         </div>
         {stage.step === "pick" && !busy && failure === null && <ContextualIllustration image="backup-journal-file" />}
@@ -265,9 +265,9 @@ function PickStage({ busy, failure, onFile }: {
 }) {
   return (
     <div style={{ marginTop: 20, display: "flex", flexDirection: "column", gap: 14 }}>
-      <p style={{ fontFamily: "var(--sans)", fontSize: "var(--fs-body)", lineHeight: 1.65, color: "var(--ink-2)", margin: 0 }}>
-        <b>백업 파일(JSON)</b>을 고르면 {accountJournalRecordsEnabled() ? "현재 로그인한 계정으로" : "이 기기로"} 되돌릴 기록을 확인할 수 있어요.
-      </p>
+      {accountJournalRecordsEnabled() && <p style={{ fontFamily: "var(--sans)", fontSize: "var(--fs-body)", lineHeight: 1.65, color: "var(--ink-2)", margin: 0 }}>
+        현재 로그인한 계정으로 되돌릴 기록을 확인해요.
+      </p>}
 
       <div
         data-testid="restore-privacy-notice"

@@ -21,8 +21,10 @@
 .calendar-journal-detail__exercise p { margin-block: var(--space-1); }
 .calendar-journal-detail > button { display: flex; align-items: center; gap: var(--space-2); min-height: var(--app-touch-min); margin-block: var(--space-3); background: transparent; border: 1px solid var(--line); padding: var(--space-2) var(--space-3); font: inherit; color: var(--brand); cursor: pointer; }
 .cycle-calendar { padding: var(--space-4); }
+.cycle-calendar .month-calendar { margin-inline: 0; }
 .cycle-calendar__controls { display: flex; align-items: center; gap: var(--space-2); justify-content: space-between; padding-block: var(--space-3); }
-.cycle-calendar__controls strong { text-align: center; font-size: var(--fs-body); word-break: keep-all; }
-.cycle-calendar__controls button { flex: 0 0 44px; min-height: 44px; display: grid; place-items: center; border: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; }
+.cycle-calendar__controls strong { display: grid; text-align: center; font: 700 17px/1.4 var(--sans); word-break: keep-all; }
+.cycle-calendar__controls small { color: var(--ink-2); font: 500 14px/1.4 var(--sans); }
+.cycle-calendar__controls button { flex: 0 0 44px; min-height: 44px; display: grid; place-items: center; border: 0; border-radius: var(--r-action); background: var(--surface-2); color: var(--ink); cursor: pointer; }
 .cycle-calendar label { display: grid; gap: var(--space-2); font-size: var(--fs-body); }
 .cycle-calendar input { min-height: 44px; width: 100%; min-width: 0; box-sizing: border-box; font: inherit; background: var(--surface); color: var(--ink); border: 1px solid var(--line); }

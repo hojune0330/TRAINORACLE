@@ -48,7 +48,7 @@ function MockJournal(props: React.ComponentProps<typeof import("./screens/Journa
     if (next === "JOURNAL" || next === "BODY") props.onSectionChange?.(next)
   } })
   return <><h1>{section === "BODY" ? "몸 기록 화면" : "일지 화면"}</h1>
-    <button onClick={navigation.onRecord} aria-label="기록하기">+ 기록</button>
+    <button onClick={navigation.onRecord} aria-label="오라클에서 기록하기">+ 기록</button>
     <output aria-label="일지 방식">{props.mode}</output>
     <button onClick={() => props.onModeChange?.("CYCLE")}>묶음으로</button>
     <button onClick={() => props.onOpenDay("2026-10-20", "saved-entry")}>원문 열기</button>
@@ -88,7 +88,7 @@ describe("single shell navigation slot", () => {
     await userEvent.click(within(globalDock()).getByRole("button", { name: origin }))
     await act(() => new Promise<void>(resolve => window.requestAnimationFrame(() => resolve())))
     region().scrollTop = 135
-    if (origin === "오라클") await userEvent.click(screen.getByRole("button", { name: "기록하기" }))
+    if (origin === "오라클") await userEvent.click(screen.getByRole("button", { name: "오라클에서 기록하기" }))
     else await userEvent.click(within(globalDock()).getByRole("button", { name: "기록하기" }))
     await userEvent.click(screen.getByRole("button", { name: "운동 선택" }))
     await userEvent.click(screen.getByRole("button", { name: save }))
@@ -136,7 +136,7 @@ describe("single shell navigation slot", () => {
     await userEvent.click(within(domainDock("오라클")).getByRole("button", { name: "분석" }))
     expect(replace).not.toHaveBeenCalled()
     region().scrollTop = 120
-    await userEvent.click(screen.getByRole("button", { name: "기록하기" }))
+    await userEvent.click(screen.getByRole("button", { name: "오라클에서 기록하기" }))
     expect(screen.getByRole("heading", { name: "기록 종류" })).toBeVisible()
     expect(screen.queryByRole("navigation")).toBeNull()
     await userEvent.click(screen.getByRole("button", { name: "운동 선택" }))
@@ -145,7 +145,7 @@ describe("single shell navigation slot", () => {
     await userEvent.click(screen.getByRole("button", { name: "기록 취소" }))
     await waitFor(() => expect(domainDock("오라클")).toBeVisible())
     await waitFor(() => expect(region().scrollTop).toBe(120))
-    expect(screen.getByRole("button", { name: "기록하기" })).toHaveFocus()
+    expect(screen.getByRole("button", { name: "오라클에서 기록하기" })).toHaveFocus()
   })
 
   it("restores nested explicit link origins and the original Training destination", async () => {

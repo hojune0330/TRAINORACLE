@@ -9,6 +9,19 @@ import { AppOverlayNavigationProvider } from "../../components/AppOverlayNavigat
 afterEach(cleanup)
 
 describe("plan flow code help", () => {
+  it("opens inside the dialog it belongs to, because an open dialog hides the page behind it", async () => {
+    const user = userEvent.setup()
+    render(<div className="app-shell" style={{ "--app-shell-tab-bar-height": "86px" } as CSSProperties}>
+      <nav className="app-tab-bar" />
+      <dialog open><PlanFlowCodeHelp primary="MAIN" kind="main" /></dialog>
+    </div>)
+    await user.click(screen.getByRole("button", { name: "주요 훈련 MAIN 훈련 설명 보기" }))
+    const explanation = screen.getByRole("note", { name: "주요 훈련 MAIN 훈련 설명" })
+    expect(explanation.parentElement).toBe(screen.getByRole("dialog"))
+    expect(explanation.style.getPropertyValue("--app-shell-tab-bar-height")).toBe("0px")
+  })
+
+
   it("copies and updates the shell footer reservation into its body portal", async () => {
     const user = userEvent.setup()
     const { container } = render(<div className="app-shell" style={{ "--app-shell-tab-bar-height": "86px" } as CSSProperties}>

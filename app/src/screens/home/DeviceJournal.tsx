@@ -136,7 +136,7 @@ export function SafeJournalExport({ onOpenRestore }: {
   return (
     <div className="safe-journal-export" role="group" aria-label="일지 파일 백업과 복원" style={{ display: "grid", gap: "var(--space-3)" }}>
       <MenuAction category="journal" icon={Download} label="일지 백업" onClick={downloadSafeJournalExport}
-        detail="메모 원문·목적을 제외한 JSON · 파일은 이 기기에만 저장되고 어디로도 전송되지 않아요" />
+        detail="메모 원문·목적을 제외한 JSON · 파일은 이 기기에만 저장돼요" />
       {summary.skipped > 0 && (
         <div data-testid="safe-export-skipped" style={{
           marginTop: 8, padding: "8px 10px",
@@ -151,10 +151,10 @@ export function SafeJournalExport({ onOpenRestore }: {
         </div>
       )}
       <MenuAction category="journal" icon={FileDown} label="메모까지 백업"
-        detail="메모 원문·목적을 포함한 JSON · 파일을 만들기 전에 포함 범위를 확인해요" onClick={() => setIsFullExportDialogOpen(true)} />
+        detail="메모 원문·목적을 포함한 JSON" onClick={() => setIsFullExportDialogOpen(true)} />
       {onOpenRestore && (
         <MenuAction category="journal" icon={FolderOpen} label="백업 복원" onClick={onOpenRestore}
-          detail="지금 있는 일지는 그대로 두고 백업에 있는 것만 더해요 · 파일은 이 기기에서만 읽어요" />
+          detail="지금 있는 일지는 그대로 두고 백업에 있는 것만 더해요" />
       )}
       {isFullExportDialogOpen && (
         <FullExportDialog

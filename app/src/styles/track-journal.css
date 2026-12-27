@@ -177,8 +177,6 @@
     }
     .journal-entry-section { margin-top: 0; }
     .journal-entry-section + .journal-entry-section { margin-top: var(--space-3); }
-    .journal-day-end { color: var(--ink-2); }
-    .journal-day-end::before, .journal-day-end::after { border: none; }
   }
 }
 

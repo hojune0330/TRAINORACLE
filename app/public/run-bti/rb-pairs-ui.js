@@ -182,7 +182,7 @@
       frame("home", '<section class="fp-cover"><div class="fp-cover-copy">' +
         '<div class="fp-team" aria-hidden="true">' + previews + '</div>' +
         '<h1>달릴 때 나는 <br>어떤 러너일까?</h1>' +
-        '<p class="lap-intro">나와 잘 맞는 달리기 스타일을 찾아봐요.</p>' +
+        '<p class="lap-intro">내 달리기 스타일 찾기</p>' +
         '<div class="fp-cover-actions">' +
         button(resume ? "resume" : "start", resume ? (page + 1) + "번째 화면부터 이어하기" : "내 러닝 성향 알아보기", true) +
         (resume ? button("restart", "처음부터 다시 하기") : "") + '</div>' +
@@ -236,13 +236,13 @@
       frame("quiz", '<section class="fp-quiz" data-page="' + (page + 1) + '" data-layout="' + layout +
         '"'+(compactSet ? ' data-short-set' : '')+'><div class="fp-quiz-head"><header class="fp-progress">' +
         '<button data-fp="previous" class="fp-text lap-nav-icon" aria-label="이전" title="이전"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg></button><h1 class="fp-sr">러닝 성향 테스트</h1>' +
-        '<label for="lap-page-progress"><span class="fp-sr">검사 진행 </span>' + (page + 1) + '/' + pages.length + '단계</label>' +
+        '<label for="lap-page-progress"><span class="fp-sr">검사 진행 </span>' + (page + 1) + '/' + pages.length + '</label>' +
         soundButton()+'</header>' +
         '<progress id="lap-page-progress" value="' + (page + 1) + '" max="' + pages.length +
         '" aria-valuetext="' + pages.length + '화면 중 ' + (page + 1) + '번째"></progress></div>' +
         '<div class="fp-quiz-stage"><div class="fp-stage-illustration" aria-hidden="true">' +
         (journey?.pageArt?.(page + 1, animate) || '') + '</div><div class="fp-quiz-form">' +
-        (page === 1 ? '<p class="fp-guide">처음이라면 해 보고 싶은 정도로 골라요.</p>' : '') +
+        (page === 1 ? '<p class="fp-guide">처음이면 해 보고 싶은 걸 골라요.</p>' : '') +
         '<div class="fp-question-set'+(isMatrix?' fp-scale-set':'')+'">'+
         items.map(item => question(item, current.answers)).join("") +
         '</div></div></div><div class="fp-quiz-foot">' + (current.finished && page < pages.length - 1 ? button("return-result", "결과로 돌아가기") : '') +

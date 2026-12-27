@@ -19,6 +19,7 @@ function observation(patch: Partial<FileObservationInput> = {}) {
 }
 
 afterEach(() => { cleanup(); vi.restoreAllMocks(); setActiveLocalAccount(null); resetAccountJournalProjection(null) })
+const openSource = () => fireEvent.click(screen.getByText("파일 원본 정보"))
 const openView = (name: string) => fireEvent.click(screen.getByRole("tab", { name }))
 
 describe("stored imported activity detail", () => {
@@ -33,6 +34,7 @@ describe("stored imported activity detail", () => {
     } })
     const before = JSON.stringify(source)
     const view = render(<ImportedActivityDetail observation={source} />)
+    openSource()
     expect(screen.getByText("파일에서 가져옴 · TCX")).toBeVisible()
     expect(screen.getByText("표기된 원천").nextElementSibling).toHaveTextContent("Garmin · COROS")
     expect(screen.getByText("원천은 기록에 저장된 표기이며, 제공자 인증 여부를 뜻하지 않아요.")).toBeVisible()
@@ -48,6 +50,7 @@ describe("stored imported activity detail", () => {
     const before = JSON.stringify(source)
     const write = vi.spyOn(Storage.prototype, "setItem")
     render(<ImportedActivityDetail observation={source} />)
+    openSource()
     const panel = screen.getByRole("region", { name: "파일 기록 상세" })
     const clock = within(panel).getByText("2026-10-30 23:15:30.125 UTC-04:00")
     expect(clock).toHaveAttribute("datetime", source.startedAt)
@@ -87,6 +90,7 @@ describe("stored imported activity detail", () => {
     const source = observation({ format: "csv", sourceProfile: "CSV_COLUMNS_V1", startedAt: null, timeZone: null, laps: [],
       confirmation: { durationMeaning: null, sport: null } })
     render(<ImportedActivityDetail observation={source} />)
+    openSource()
     expect(screen.getByText("정확한 시작 시각 미기록")).toBeVisible()
     expect(screen.getByText("지역 시간대 미확인 · 파일 날짜 유지")).toBeVisible()
     expect(screen.getByText("시간 종류가 미확정이라 시간 비교와 페이스 계산은 보류해요.")).toBeVisible()
@@ -99,6 +103,7 @@ describe("stored imported activity detail", () => {
 
   it("keeps an explicit UTC offset instead of the viewer's timezone", () => {
     render(<ImportedActivityDetail observation={observation({ startedAt: "2026-10-31T00:15:00Z", timeZone: "UTC" })} />)
+    openSource()
     expect(screen.getByText("2026-10-31 00:15:00 UTC+00:00")).toBeVisible()
     expect(screen.getByText("UTC", { exact: true })).toBeVisible()
   })
@@ -140,6 +145,7 @@ describe("stored imported activity detail", () => {
     const before = JSON.stringify(entry)
     const write = vi.spyOn(Storage.prototype, "setItem")
     render(<LogDetail date={source.date} entries={[entry]} readComplete readOnly initialEntryId={entry.id} />)
+    openSource()
     const detail = screen.getByRole("region", { name: "파일 기록 상세" })
     expect(within(detail).getByText("2026-10-30 23:15:30.125 UTC-04:00")).toBeVisible()
     expect(within(detail).queryByText(/12:00/u)).toBeNull()

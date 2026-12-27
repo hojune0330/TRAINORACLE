@@ -1,4 +1,5 @@
-import { evaluatePlanSafety, selectPlanForActivation } from "../../domain/plan-beta-flow"
+import { archivedFocusReview, captureCycleWrite, evaluatePlanSafety, selectPlanForActivation } from "../../domain/plan-beta-flow"
+import { captureCoachScope, coachScopeCurrent } from "../../domain/coach-scope"
 import { captureAccountPlanWrite } from "../../domain/account/account-plan-domain"
 import { contextSchema } from "../../domain/plan-adaptation-context-schema"
 import type { PlanAthleteEvidence } from "../../domain/plan-beta-flow"
@@ -17,7 +18,7 @@ import type {
 import type { PlanGenerationSuccess } from "@impl/plan-generator/types"
 import type { SafetyGateDecision } from "@impl/safety-gate/gate"
 import { canonicalJsonFingerprint } from "@impl/plan-generator/candidate-identity"
-import { hasCanonicalJsonTree } from "../../domain/plan-beta-schema"
+import { hasCanonicalJsonTree, sameStoredContent } from "../../domain/plan-beta-schema"
 import { planBetaStateV3Schema } from "../../domain/plan-beta-schema"
 import { advancePeriodizationContext } from "../../domain/periodization-lineage"
 import { isPlanFrameCompletionEligible } from "../../domain/plan-successor-activation"
@@ -62,6 +63,8 @@ export async function saveSelectedPlanCandidate(
   cycleDraft: CatalogCycleDraftContext | null = null,
 ): Promise<CandidateSaveResult> {
   if (!isCurrentDraft()) return { kind: "rejected", code: "STALE_CANDIDATE_SELECTION" }
+  const coach = predecessor === null ? undefined : captureCoachScope()
+  if (coach === null) return { kind: "rejected", code: "COACH_ACCESS_REQUIRED" }
   if (intake === null || !isValidIsoDate(selection.startDate)) {
     return { kind: "rejected", code: "MINIMUM_PROFILE_INCOMPLETE" }
   }
@@ -107,7 +110,7 @@ export async function saveSelectedPlanCandidate(
             || !mainDraftStillMatches(draftSnapshot, generated, intake, selection.startDate)) {
           return { kind: "rejected", code: "STALE_CANDIDATE_SELECTION" } as const
         }
-        if (!scopeIsCurrent()) {
+        if (!scopeIsCurrent() || (coach && !coachScopeCurrent(coach))) {
           return { kind: "rejected", code: "PLAN_STORAGE_STATE_UNCERTAIN" } as const
         }
         if (typeof window === "undefined") {
@@ -179,7 +182,8 @@ export async function saveSelectedPlanCandidate(
           if (selection.startDate < todayISO()) {
             return { kind: "rejected", code: "PLAN_START_DATE_PAST" } as const
           }
-          if (cycleDraft === null || !catalogCycleDraftSourceStillCurrent(predecessor, cycleDraft)) {
+          const sameRequest = cycleDraft && captureCycleWrite(cycleDraft, generated, intake, selection.startDate)
+          if (!cycleDraft || !sameRequest?.() || !catalogCycleDraftSourceStillCurrent(predecessor, cycleDraft)) {
             return { kind: "rejected", code: "CYCLE_EVIDENCE_CHANGED" } as const
           }
           try {
@@ -189,6 +193,7 @@ export async function saveSelectedPlanCandidate(
             : contextSchema.parse({ version: 1, activeCandidateId: canonicalCandidate.candidateId, candidates: generated.candidates })
           if (accountWrite) {
             const freshReview = () => {
+              if (!sameRequest() || !scopeIsCurrent()) return false
               const current = readPlanBetaStateFromStorage()
               return isCurrentDraft() && scopeIsCurrent()
                 && selection.startDate >= todayISO()
@@ -241,6 +246,8 @@ export async function saveSelectedPlanCandidate(
         if (selection.startDate < todayISO()) {
           return { kind: "rejected", code: "PLAN_START_DATE_PAST" } as const
         }
+        const review = archivedFocusReview(intake)
+        if (review) return { kind: "rejected", code: review } as const
         if (accountWrite) {
           const freshReview = () => {
             if (!isCurrentDraft() || !scopeIsCurrent() || requestFingerprint() !== originalRequest
@@ -291,12 +298,6 @@ export async function saveSelectedPlanCandidate(
   } catch {
     return { kind: "rejected", code: "MUTATION_LOCK_UNAVAILABLE" }
   }
-}
-
-function sameStoredContent(left: unknown, right: unknown): boolean {
-  return hasCanonicalJsonTree(left) && hasCanonicalJsonTree(right)
-    && canonicalJsonFingerprint("plan-selection-replay-v1", left)
-      === canonicalJsonFingerprint("plan-selection-replay-v1", right)
 }
 
 function restoreStorageValue(storage: Storage, key: string, value: string | null): boolean {

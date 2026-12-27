@@ -43,7 +43,7 @@ describe("role based visual emphasis", () => {
     expect(css).toContain("min-height: var(--app-touch-min)")
     const plan = readFileSync("src/screens/PlanBeta.tsx", "utf8")
     const layout = readFileSync("src/styles/plan-beta.css", "utf8")
-    expect(plan).toContain('<div className="plan-instant-entry" hidden={recordsOpen || notationReaderOpen} {...answerActivation}>')
+    expect(plan).toContain('<div className="plan-instant-entry" hidden={recordsOpen || notationReaderOpen}>')
     expect(layout).toMatch(/\.plan-instant-entry\s*\{\s*padding:\s*var\(--space-4\) var\(--space-5\)/u)
   })
 })

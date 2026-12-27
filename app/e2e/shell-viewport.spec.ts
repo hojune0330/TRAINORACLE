@@ -18,17 +18,27 @@ async function expectFrameAligned(page: Page, tabs = true) {
     const marginBottom = parseFloat(style?.marginBottom ?? "0") || 0
     const safeArea = parseFloat(style?.getPropertyValue("--app-shell-tab-bar-safe-area") ?? "0") || 0
     const reserved = parseFloat(getComputedStyle(shell).getPropertyValue("--app-shell-tab-bar-height"))
+    // Wide or lying-down windows stand the dock at the left edge, where it covers no height.
+    const beside = matchMedia("(min-width: 900px), (min-width: 600px) and (max-height: 480px)").matches
+    if (beside && expectTabs) {
+      return nav !== undefined && document.querySelectorAll(".app-tab-bar").length === 1
+        && Math.abs(nav.left) < 1 && Math.abs(nav.top) < 1 && Math.abs(nav.bottom - innerHeight) < 1
+        && bounds.left >= nav.right - 1 && bounds.right <= innerWidth + 1
+        && Math.abs(bounds.top) < 1 && Math.abs(bounds.bottom - innerHeight) < 1
+        && Math.abs(main.getBoundingClientRect().bottom - bounds.bottom) < 1
+        && scrollY === 0 && scrollX === 0 && main.scrollWidth <= main.clientWidth + 1 && reserved === 0
+    }
     return Math.abs(bounds.top) < 1 && Math.abs(bounds.bottom - innerHeight) < 1
       && bounds.left >= 0 && bounds.right <= innerWidth + 1
       && scrollY === 0 && scrollX === 0
       && main.scrollWidth <= main.clientWidth + 1
       && (expectTabs ? (nav !== undefined && document.querySelectorAll(".app-tab-bar").length === 1
-        && Math.abs(marginBottom - 12) < 1
+        && Math.abs(marginBottom) < 1
         && Math.abs(nav.bottom + marginBottom - innerHeight) < 1
         && Math.abs(main.getBoundingClientRect().bottom - nav.top + marginTop) < 1
         && Math.abs(nav.height + marginTop + marginBottom - safeArea - reserved) < 1)
         : (nav === undefined && Math.abs(main.getBoundingClientRect().bottom - bounds.bottom) < 1))
-  }, tabs), { message: "shell and the floating dock outer edge stay aligned without content coverage or horizontal overflow" }).toBe(true)
+  }, tabs), { message: "dock stays flush with the viewport without content coverage or horizontal overflow" }).toBe(true)
 }
 
 test("all five tab entries keep the frame anchored while only their content scrolls", async ({ page }, testInfo) => {
