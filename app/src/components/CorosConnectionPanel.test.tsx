@@ -5,6 +5,9 @@ import { setActiveLocalAccount } from "../domain/account/local-journal-ownership
 import { captureCorosMcpCallback, prepareCorosMcpRedirect, type CorosTransport } from "../domain/account/coros-mcp-integration"
 import { armWearableReturn, openWearableAuthorization, watchWearableReturn } from "../domain/account/wearable-oauth-handoff"
 import { StrictMode } from "react"
+import { saveCorosRows } from "../domain/import/coros-journal"
+
+vi.mock("../domain/import/coros-journal", () => ({ saveCorosRows: vi.fn() }))
 
 vi.mock("../domain/account/config", () => ({
   accountConfig: () => ({ url: "https://example.supabase.co", anonKey: "test-opaque-public-key" }),
@@ -130,6 +133,52 @@ describe("COROS connection UI", () => {
     expect(getState()).toBeNull()
     act(() => receive(state, "wrong-account-code"))
     expect(transport).toHaveBeenCalledTimes(1)
+  })
+
+  it("refreshes only after opt-in, throttles returns and pins the consent revision", async () => {
+    const record = { id: "run", sport: "달리기", distanceM: 3500 } as const
+    transport.mockResolvedValueOnce({ ok: true, data: connected, revision: 4 })
+      .mockResolvedValueOnce({ ok: true, data: { records: [record, record] }, revision: 4 })
+      .mockResolvedValueOnce({ ok: true, data: { records: [] }, revision: 4 })
+    render(<CorosConnectionPanel ownerId={owner} transport={transport} />)
+    fireEvent.click(await screen.findByRole("button", { name: "최근 운동 불러오기" }))
+    const toggle = await screen.findByRole("checkbox", { name: /돌아오면/ })
+    expect(screen.getAllByText("3.5 km")).toHaveLength(1)
+    const now = Date.now()
+    const clock = vi.spyOn(Date, "now").mockReturnValue(now + 70000)
+    vi.spyOn(document, "visibilityState", "get").mockReturnValue("visible")
+    const resume = () => fireEvent(document, new Event("visibilitychange"))
+    resume()
+    expect(transport).toHaveBeenCalledTimes(2)
+    fireEvent.click(toggle)
+    clock.mockReturnValue(now + 2000)
+    resume()
+    expect(transport).toHaveBeenCalledTimes(2)
+    clock.mockReturnValue(now + 70000)
+    resume()
+    resume()
+    expect(await screen.findByText(/운동을 찾지 못했어요/)).toBeVisible()
+    expect(transport).toHaveBeenCalledTimes(3)
+    const guard = transport.mock.calls[2]?.[3]
+    expect(guard?.(4)).toBe(true)
+    expect(guard?.(5)).toBe(false)
+    expect(screen.queryByText("3.5 km")).toBeNull()
+  })
+
+  it("saves only on request and opens the confirmed entry", async () => {
+    const run = { id: "sample", sport: "달리기", startedAt: "2026-12-17T01:00:00Z", distanceM: 3000 } as const
+    transport.mockResolvedValueOnce({ ok: true, data: connected, revision: 4 })
+      .mockResolvedValueOnce({ ok: true, data: { records: [run] }, revision: 4 })
+    const open = vi.fn(async () => "OPENED" as const)
+    vi.mocked(saveCorosRows).mockResolvedValueOnce({ receipts: [{ id: "confirmed", date: "2026-12-17" }], pending: 0, held: 0 })
+    render(<CorosConnectionPanel ownerId={owner} transport={transport} onOpenJournalRecord={open} />)
+    fireEvent.click(await screen.findByRole("button", { name: "최근 운동 불러오기" }))
+    const save = await screen.findByRole("button", { name: "새 운동을 일지에 저장" })
+    expect(saveCorosRows).not.toHaveBeenCalled()
+    fireEvent.click(save)
+    fireEvent.click(await screen.findByRole("button", { name: /일지 열기/ }))
+    expect(saveCorosRows).toHaveBeenCalledWith(owner, 4, [run], expect.any(Function))
+    expect(open).toHaveBeenCalledWith("2026-12-17", "confirmed", expect.any(Function))
   })
 
   it("shows the bounded manual preview without saving to the diary", async () => {
