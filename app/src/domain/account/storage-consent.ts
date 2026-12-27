@@ -2,7 +2,7 @@ import { z } from "zod"
 import { supabase } from "./supabase-client"
 import { verifyReturnedAuthSession } from "./verified-auth-session"
 import { holdStorageTransmission, releaseStorageTransmissionHold, isStorageTransmissionHeld } from "./storage-transmission-hold"
-import { forgetStorageConsentRevision, rememberStorageConsentRevision } from "./storage-consent-revision"
+import { currentStorageConsentRevision, forgetStorageConsentRevision, rememberStorageConsentRevision } from "./storage-consent-revision"
 import { accountDeletionBoundaryState, isAccountDeletionClosed, onAccountDeletionBoundaryChange } from "./account-deletion-boundary"
 
 export const STORAGE_CONSENT_VERSION = "2026-10-05"
@@ -28,9 +28,13 @@ export function isAccountStoragePaused(userId: string | null): boolean {
   return userId !== null && (accountDeletionBoundaryState(userId) !== "OPEN" || pausedAccounts.get(userId) === true || isStorageTransmissionHeld(userId))
 }
 function remember(consent: StorageConsent) {
-  if (isAccountDeletionClosed(consent.userId)) return
-  rememberStorageConsentRevision(consent.userId, consent.revision)
+  if (isAccountDeletionClosed(consent.userId)) return false
+  // An older RPC may settle after a withdrawal or a new grant in another tab.
+  const current = currentStorageConsentRevision(consent.userId)
+  if (current > consent.revision) return false
+  if (current !== consent.revision) rememberStorageConsentRevision(consent.userId, consent.revision)
   pausedAccounts.set(consent.userId, !consent.healthStorage || !consent.journalTextStorage || !consent.operationsReady)
+  return true
 }
 
 export async function loadAccountStorageConsent(userId: string): Promise<StorageConsentResult> {
@@ -46,7 +50,7 @@ export async function loadAccountStorageConsent(userId: string): Promise<Storage
     if (accountDeletionBoundaryState(userId) === "UNKNOWN") throw new Error("local boundary unavailable")
     const parsed = storageConsentSchema.safeParse(data)
     if (error || !parsed.success || parsed.data.userId !== userId) throw new Error("unavailable")
-    remember(parsed.data)
+    if (!remember(parsed.data)) throw new Error("obsolete")
     return { ok: true, consent: parsed.data }
   } catch {
     return { ok: false, message: "온라인 보관 동의를 확인하지 못해 전송을 멈췄어요. 기기 기록은 그대로예요." }
@@ -86,8 +90,8 @@ export async function saveAccountStorageConsent(
       || parsed.data.revision !== previous.revision + 1
       || ((!healthStorage || !journalTextStorage) && parsed.data.liveErasedAt === null)
       || parsed.data.healthStorage !== healthStorage || parsed.data.journalTextStorage !== journalTextStorage) throw new Error("changed")
+    if (!remember(parsed.data)) throw new Error("obsolete")
     releaseStorageTransmissionHold(previous.userId)
-    remember(parsed.data)
     return { ok: true, consent: parsed.data }
   } catch {
     return { ok: false, message: "서버에서 동의 변경과 자료 삭제 결과를 확인하지 못했어요. 기기 전송은 멈춰 있으며, 현재 상태를 확인하고 철회를 다시 요청해 주세요." }
