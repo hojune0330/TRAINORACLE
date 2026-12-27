@@ -140,7 +140,9 @@ export function reviewPlanExecution(entry: PostSessionEntry, original: OriginalP
       : entry.activityOutcome === "SKIPPED" ? "건너뛴 훈련"
         : entry.activityOutcome === "LIGHT_ACTIVITY" ? "가볍게 운동한 날"
           : "계획과 실제 기록"
-  const changedExplanation = row?.durationConflict ? "기록한 총시간이 본운동보다 짧아 강도를 비교하지 않았어요."
+  const changedExplanation = row?.durationConflict ? (row.role === "EASY"
+    ? "기록한 시간이 계획보다 짧아 힘든 정도를 비교하지 않았어요."
+    : "기록한 총시간이 본운동보다 짧아 강도를 비교하지 않았어요.")
     : row?.mainRecoveryConflict ? "회복 운동과 본운동 완료가 함께 있어 강도를 비교하지 않았어요."
     : entry.activityOutcome === "PARTIAL"
     ? "계획과 다르게 운동한 날이라 원래 목표와 비교하지 않았어요."

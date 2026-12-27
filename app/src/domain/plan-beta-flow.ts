@@ -2,7 +2,9 @@ import { evaluateD9ColloquialLayer } from "@impl/d9/evaluator"
 import { unresolvedPlanMains } from "./plan-main-readiness"
 import { nextFrameWindow, scheduleDayNumbers, scheduleProblem, unprotectedTrainingDate } from "./plan-schedule"
 import { aboveReducedLimit } from "./cycle-effort"
-import { retainedLimitBlocked, retainedLimitSource } from "./retained-cycle-limit"
+import { retainedLimitReview, retainedLimitSource } from "./retained-cycle-limit"
+import { explicitPlanRest } from "./plan-journal-evidence"
+import { cycleChange, isVerifiedSameCycleChange, linkedAfterActivation } from "./execution-replan-source"
 import { fitsShorterWeek } from "./retained-main-schedule"
 import { carryLongRun } from "./long-run-plan"
 import { BEFORE_MAIN_DAYS, isLongRun, LONG_RUN_SPACING_DAYS, longRunDays } from "./long-run"
@@ -14,7 +16,8 @@ import { firstQualityOption, qualityChoiceMatches } from "./plan-quality-choice"
 import { respectsWeekLimit } from "./plan-week-limit"
 import { reviewSupportDays } from "./weekly-training-load"
 import { createPlannedSessionLogDraft } from "./planned-session-link"
-import { decideThirdMain, trainingDatesBefore, thirdMainAllowed, type ThirdMainDecision } from "./third-main"
+import { combineTrainingResults, decideThirdMain, trainingDatesBefore, thirdMainAllowed,
+  type CalendarRevision, type ThirdMainDecision, type TrainingResult } from "./third-main"
 import { limitReplacementRun } from "./first-quality-replacement"
 import { recentReviewSignal } from "./recent-pain-review"
 import { assertNever } from "@impl/shared/assert-never"
@@ -180,6 +183,20 @@ function firstDayAfter(start: string, last: string | undefined, gap: number) {
   return day
 }
 
+function calendarRevisions(plans: readonly PlanBetaStateV3[]) {
+  const changes = new Map<PlanBetaStateV3, CalendarRevision>()
+  for (const [index, next] of plans.entries()) {
+    const receipt = cycleChange(next)
+    if (!receipt) continue
+    const prior = plans.slice(0, index).find(p => p.activePlan.candidateId === receipt.baseCandidateId && isVerifiedSameCycleChange(p, next))
+    if (!prior) continue
+    const kept = prior.activePlan.sessions.filter(s => next.activePlan.sessions.some(other =>
+      s.day === other.day && s.slot === other.slot && sameStoredContent(s, other)))
+    changes.set(prior, { next, acceptedAt: receipt.acceptedAt, preserved: new Set(kept.map(s => `${s.day}:${s.slot}`)) })
+  }
+  return changes
+}
+
 /** Use one set of dated sessions for spacing and for the optional third main.
  * Edits retain generatedAt, so the current revision must be last for ties. */
 function loadTrainingCalendar(start: string, previous?: PlanBetaStateV3) {
@@ -192,16 +209,28 @@ function loadTrainingCalendar(start: string, previous?: PlanBetaStateV3) {
   if (current.kind === "loaded" && current.state.version === 3) plans.push(current.state)
   const journal = plans.length ? loadEntriesForPlanSafety() : null
   const today = todayISO()
-  const linked = new Set(journal?.status === "complete" ? journal.entries.flatMap(entry =>
-    entry.kind === "post-session" && entry.date <= start && entry.date <= today &&
-      entry.plannedSessionLink && entry.date === entry.plannedSessionLink.plannedDate &&
-      entry.activityOutcome !== "RESTED" && entry.activityOutcome !== "SKIPPED"
-      ? [entry.plannedSessionLink.plannedSessionId] : []) : [])
-  const { hard, long, disputed } = trainingDatesBefore(plans, start, (plan, session) => {
-    if (!linked.size) return false
+  const linked = new Map<string, { result: TrainingResult; at: string }[]>()
+  for (const entry of journal?.status === "complete" ? journal.entries : []) {
+    if (entry.kind !== "post-session" || entry.date > start || entry.date > today ||
+      !entry.plannedSessionLink || entry.date !== entry.plannedSessionLink.plannedDate) continue
+    const id = entry.plannedSessionLink.plannedSessionId
+    const missed = entry.activityOutcome === "RESTED" || entry.activityOutcome === "SKIPPED"
+    if (missed && !explicitPlanRest(entry)) continue
+    const group = linked.get(id) ?? []
+    group.push({ result: missed ? "MISSED" : "PERFORMED", at: entry.plannedSessionLink.linkedAt })
+    linked.set(id, group)
+  }
+  const { hard, long, disputed } = trainingDatesBefore(plans, start, (plan, session, until) => {
+    if (!linked.size) return
     const id = createPlannedSessionLogDraft(plan, session, plan.generatedAt)?.link.plannedSessionId
-    return !!id && linked.has(id)
-  }, stopped)
+    if (!id) return
+    let result: TrainingResult | undefined
+    for (const row of linked.get(id) ?? []) {
+      if (!linkedAfterActivation(plan, row.at) || (until && Date.parse(row.at) > Date.parse(until))) continue
+      result = combineTrainingResults(result, row.result)
+    }
+    return result
+  }, stopped, calendarRevisions(plans))
   return { plans: complete ? plans : null, hard, disputed, earliestLong: firstDayAfter(start, long.at(-1), LONG_RUN_SPACING_DAYS),
     earliestMain: Math.max(firstDayAfter(start, hard.at(-1), MAIN_SPACING_DAYS), firstDayAfter(start, long.at(-1), BEFORE_MAIN_DAYS)) }
 }
@@ -366,6 +395,7 @@ export function generatePlanFromDraft(
   if (result.kind !== "generated") return result
   if (predecessor?.intake.trainingFocus !== result.intake.trainingFocus) {
     const code = archivedFocusReview(result.intake)
+    if (code === "RECENT_JOURNAL_REQUIRES_REVIEW") return { kind: "blocked", code }
     if (code) return { kind: "rejected", code }
   }
   if (predecessor === undefined) {
@@ -483,9 +513,9 @@ export function archivedFocusReview(intake: PlanBetaIntake) {
   const read = loadEntriesForPlanSafety()
   if (read.status !== "complete") return "CYCLE_EVIDENCE_UNAVAILABLE"
   const today = todayISO()
-  const blocked = retainedLimitBlocked(source, archive.plans, read.entries.filter(e => e.date <= today))
+  const review = retainedLimitReview(source, archive.plans, read.entries.filter(e => e.date <= today))
   if (!coachScopeCurrent(scope)) return "COACH_ACCESS_REQUIRED"
-  return blocked ? "CYCLE_MAIN_REVIEW" : null
+  return review
 }
 
 export function replacementReview(before: Extract<PlanBetaState, { version: 3 }>, intake: PlanBetaIntake) {
@@ -500,6 +530,7 @@ export function replacementReview(before: Extract<PlanBetaState, { version: 3 }>
   if (!before.activePlan.sessions.some(s => s.role === "QUALITY" && s.prescription.kind === "RPE_TIME_RANGE"
     && s.prescription.catalogWorkout?.catalogId.endsWith("-LOWER"))) return null
   if (source.response.rejectedLinkCount) return "CYCLE_EVIDENCE_UNAVAILABLE"
+  if (source.response.rows.some(r => r.role === "QUALITY" && r.executionConflict)) return "CYCLE_EXECUTION_CONFLICT"
   return aboveReducedLimit(before.activePlan.sessions, source.response.rows) ? "CYCLE_MAIN_REVIEW" : null
 }
 

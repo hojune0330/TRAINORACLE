@@ -67,7 +67,9 @@ function EvidenceRow({ row, sessions }: { readonly row: PlanJournalEvidenceRow; 
     </div>
     {row.plannedRpe ? <EffortRuler goal={row.plannedRpe} results={landed} mark="이날" /> : landed.length > 0 && <EffortRuler results={landed} />}
     {row.source === "ARCHIVED" && <small>변경 전 계획의 같은 훈련 기준</small>}
-    {row.durationConflict && <p>기록한 총시간이 본운동보다 짧아 비교하지 않았어요.</p>}
+    {row.durationConflict && <p>{row.role === "EASY"
+      ? "기록한 시간이 계획보다 짧아요. 일지에서 시간을 확인해 주세요."
+      : "기록한 총시간이 본운동보다 짧아 비교하지 않았어요."}</p>}
     {row.executionComparison && <InfoDisclosure title="구간 기록">
       {[...row.executionComparison.facts, ...(row.executionComparison.interpretation ? [row.executionComparison.interpretation] : []),
         ...row.executionComparison.unknowns].map((fact, index) => <p key={index}>{fact}</p>)}
