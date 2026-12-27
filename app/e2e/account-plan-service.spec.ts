@@ -180,6 +180,60 @@ test("partitioned native pending survives reload and reuses its exact operation 
   expect(await page.evaluate(() => window.accountCollectionHarness.service.snapshot().status)).toBe("READY")
 })
 
+test("a reopened plan is readable but cannot submit progress before the account read", { tag: "@account-ui" }, async ({ page }) => {
+  test.setTimeout(60_000)
+  await mountUi(page)
+  await completeDetailedPlan(page, { division: /고등부/u })
+  await page.getByRole("button", { name: "이 일정으로 시작", exact: true }).click()
+  await expect(page.getByText("계정에 저장됨", { exact: true })).toBeVisible()
+  await page.evaluate(() => window.accountPlanUi.home())
+  await expect(page.getByRole("button", { name: /오전 훈련 상세$/u }).first()).toBeVisible()
+  let release!: () => void, held = false, offline = false
+  let delayed = new Promise<void>(resolve => { release = resolve })
+  await page.route("**/__collection_api__", async route => {
+    if (route.request().postDataJSON().request.action !== "readIndex") return route.fallback()
+    if (offline) return route.abort()
+    if (!held) {
+      held = true
+      await delayed
+    }
+    await route.fallback()
+  })
+  const complete = page.getByRole("button", { name: "완료", exact: true }).first()
+  const commits = () => collection.calls.filter(c => c.request.action === "commit").length
+  try {
+    await page.evaluate(() => window.accountPlanUi.plan())
+    await expect.poll(() => held).toBe(true)
+    await expect(page.getByText("계정에 저장됨", { exact: true })).toHaveCount(0)
+    const reader = await openActiveSessionDetails(page)
+    await expect(reader.getByRole("button", { name: /이 훈련.*일지/u }).first()).toBeEnabled()
+    await expect(complete).toBeDisabled()
+    expect(commits()).toBe(1)
+  } finally { release() }
+  await expect(complete).toBeEnabled()
+  expect(commits()).toBe(1)
+  await complete.click()
+  await expect(complete).toHaveAttribute("aria-pressed", "true")
+  await expect.poll(commits).toBe(2)
+
+  offline = true
+  expect(await page.evaluate(() => window.accountPlanUi.service.hydrate())).toBe(false)
+  await expect(complete).toBeDisabled()
+  await expect(complete).toHaveAttribute("aria-pressed", "true")
+  await closeActiveDayReader(page)
+  offline = held = false
+  delayed = new Promise<void>(resolve => { release = resolve })
+  try {
+    await page.getByRole("button", { name: "계획 저장 다시 확인" }).click()
+    await expect.poll(() => held).toBe(true)
+    await openActiveSessionDetails(page)
+    await expect(complete).toBeDisabled()
+  } finally { release() }
+  await expect(complete).toBeEnabled()
+  await expect(complete).toHaveAttribute("aria-pressed", "true")
+  expect(commits()).toBe(2)
+})
+
 test("actual PlanBeta selection, progress, archive and Home/journal projections use the account pointer", { tag: "@account-ui" }, async ({ page }) => {
   test.setTimeout(60_000)
   const errors: string[] = []; page.on("pageerror", e => errors.push(e.message))

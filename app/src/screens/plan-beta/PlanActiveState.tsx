@@ -1,4 +1,5 @@
 import React from "react"
+import { PlanProgressHold } from "./useAccountPlanRuntime"
 import { readMatchingPendingSuccessor } from "../../domain/plan-adaptation-store"
 import { planErrorMessage } from "./plan-feedback"
 import { safetyUnavailableReason } from "./instant-plan-today-context"
@@ -93,6 +94,7 @@ export function PlanActiveState({
   const { records } = useEligibleAccountPaceRecords()
   const [retry, setRetry] = React.useState<PersistenceRetry | null>(null)
   const [writingProgress, setWritingProgress] = React.useState(false)
+  const progressHold = React.useContext(PlanProgressHold)
   const [pendingPain, setPendingPain] = React.useState<StoredPlanProgress | null>(null)
   const [executionMessage, setExecutionMessage] = React.useState<string | null>(null)
   React.useEffect(() => {
@@ -171,7 +173,7 @@ export function PlanActiveState({
   }
 
   const saveProgress = async (progress: StoredPlanProgress) => {
-    if (writingProgress || !localAccountScopeIsCurrent(renderOwner) || renderScopeGeneration !== localJournalScopeGeneration()) return
+    if (progressHold || writingProgress || !localAccountScopeIsCurrent(renderOwner) || renderScopeGeneration !== localJournalScopeGeneration()) return
     if (pendingPain && (pendingPain.sessionDay !== progress.sessionDay || pendingPain.sessionSlot !== progress.sessionSlot)) return
     setExecutionMessage(null)
     if (state.version !== 3) {
@@ -489,12 +491,12 @@ export function PlanActiveState({
         saveNotice={pendingPain ? <div className="plan-inline-error" role={writingProgress ? "status" : "alert"}>
           <p>{writingProgress ? "통증 체크를 확인하고 있어요." : "통증 체크가 저장되지 않아 시작을 보류해요."}</p>
           {retry?.kind === "progress"
-            ? <button className="plan-text-action" type="button" onClick={retryPendingWrite}>진행 상태 다시 저장하기</button>
+            ? <button className="plan-text-action" type="button" disabled={!!progressHold} onClick={retryPendingWrite}>진행 상태 다시 저장하기</button>
             : !writingProgress && error && <p>{error}</p>}
         </div> : loadingHistory ? <p role="status">이전 계획을 확인하고 있어요.</p>
           : error !== null ? <div className="plan-inline-error" role="alert">
           <p>{error}</p>
-          {retry?.kind === "progress" && <button className="plan-text-action" type="button" onClick={retryPendingWrite}>
+          {retry?.kind === "progress" && <button className="plan-text-action" type="button" disabled={!!progressHold} onClick={retryPendingWrite}>
             진행 상태 다시 저장하기
           </button>}
         </div> : undefined}
@@ -507,7 +509,7 @@ export function PlanActiveState({
       )}
       <OraclePlanReviewButton />
       {!pendingPain && retry !== null && (
-        <button className="plan-text-action" type="button" onClick={retryPendingWrite}>
+        <button className="plan-text-action" type="button" disabled={retry.kind === "progress" && !!progressHold} onClick={retryPendingWrite}>
           {retry.kind === "progress"
             ? "진행 상태 다시 저장하기"
             : "선택한 다음 계획 다시 시작하기"}

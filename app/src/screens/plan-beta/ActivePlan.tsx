@@ -1,4 +1,5 @@
 import React from "react"
+import { PlanProgressHold } from "./useAccountPlanRuntime"
 import { useHostedCoachGuest } from "../../hooks/useCoachingRead"
 import {
   AlertTriangle,
@@ -126,6 +127,7 @@ export function ActivePlan({
   readonly onEditSession?: (session: PlanSession) => void
 }) {
   const [hasPendingSuccessor, setHasPendingSuccessor] = React.useState(false)
+  const progressHold = React.useContext(PlanProgressHold)
   const guest = useHostedCoachGuest()
   const [readerRequest, setReaderRequest] = React.useState<PlanReaderRequest>()
   const calendarEntries = useCalendarEntries()
@@ -369,8 +371,9 @@ export function ActivePlan({
         showGuidance={false}
         displayMode="swipe"
         detailsExpanded={false}
-        readerNotice={saveNotice || executionMessage || executionBlocked ? <>
+        readerNotice={saveNotice || executionMessage || executionBlocked || progressHold ? <>
           {saveNotice}
+          {progressHold && !pendingPain && <p role="status">{progressHold}</p>}
           {!pendingPain && (executionMessage || executionBlocked) && <div role="status" className={executionBlocked ? "active-plan__stopped" : undefined}>
             <p>{executionBlocked ? instantPlanUnavailableMessage(todayView.unavailableReason) : executionMessage}</p>
           </div>}
@@ -560,7 +563,7 @@ export function ActivePlan({
                       : undefined}
                     aria-pressed={current === progressState}
                     data-state={progressState}
-                    disabled={writingProgress || !!pendingPain && (pendingPain.sessionDay !== session.day || pendingPain.sessionSlot !== session.slot)}
+                    disabled={!!progressHold || writingProgress || !!pendingPain && (pendingPain.sessionDay !== session.day || pendingPain.sessionSlot !== session.slot)}
                     onClick={() => onProgress({
                       sessionDay: session.day,
                       sessionSlot: session.slot,
