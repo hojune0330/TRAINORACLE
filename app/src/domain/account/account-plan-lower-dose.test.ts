@@ -155,6 +155,17 @@ describe("account lower dose selection", () => {
       expect(retained?.source.generatedAt).toBe(after.generatedAt)
       expect(validateReducedLimitJournalFacts(previous, above, at, retained)).toBe(false)
       expect(validateReducedLimitJournalFacts(previous, above.slice(0, 1), at, retained)).toBe(true)
+      const main = after.activePlan.sessions.find(s => s.role === "QUALITY")!
+      const conflict = planBetaStateV3Schema.parse({ ...after, progress: [
+        { sessionDay: main.day, sessionSlot: main.slot, state: "RESTED" },
+      ] })
+      const changed = joinAccountPlanCollection(collection(current, conflict))
+      expect(validateReducedLimitJournalFacts(changed, above, at, accountRetainedLimit(changed, before))).toBe(false)
+      const pain = planBetaStateV3Schema.parse({ ...after, progress: [
+        { sessionDay: main.day, sessionSlot: main.slot, state: "PAIN_CHECKIN" },
+      ] })
+      const review = joinAccountPlanCollection(collection(current, pain))
+      expect(validateReducedLimitJournalFacts(review, above, at, accountRetainedLimit(review, before))).toBe(false)
     }
   }, 20000)
 

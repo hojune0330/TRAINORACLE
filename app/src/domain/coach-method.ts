@@ -117,6 +117,7 @@ export function runningShape(session: PlanSession) {
 }
 
 export type MethodChange = {
+  readonly sessions: readonly [PlanSession, PlanSession]
   day: number
   slot: PlanSession["slot"]
   from: NonNullable<ReturnType<typeof runningShape>>
@@ -140,13 +141,13 @@ function runningChange(original: PlanSession, updated: PlanSession, from: Method
   const increase = next.minimum > previous.minimum || next.maximum > previous.maximum
   const shorterEasy = shortening && updated.role === "EASY" && to.seconds < from.seconds
   if (dropsWalk || longer || moreRunning || increase || shorterEasy) return {
-    day, slot, from, to, dropsWalk, longer, moreRunning,
+    sessions: [original, updated], day, slot, from, to, dropsWalk, longer, moreRunning,
     ...(shorterEasy && { shorterEasy: true }), ...(increase && { effort: { previous, next } }),
   }
 }
 
 /** A shorter alternative can still ask for a much longer uninterrupted run. */
-export function easyDayChanges(before: readonly PlanSession[], after: readonly PlanSession[]): MethodChange[] {
+export function easyDayChanges(before: readonly PlanSession[], after: readonly PlanSession[], includeShortening = false): MethodChange[] {
   const changes: MethodChange[] = []
   for (const target of after) {
     if (target.role !== "EASY") continue
@@ -154,7 +155,7 @@ export function easyDayChanges(before: readonly PlanSession[], after: readonly P
     if (!current) continue
     const from = runningShape(current), to = runningShape(target)
     if (!from || !to) continue
-    const change = runningChange(current, target, from, to)
+    const change = runningChange(current, target, from, to, includeShortening)
     if (change) changes.push(change)
   }
   return changes
@@ -250,17 +251,22 @@ function prepareMethod(plan: PlanGenerationSuccess, intake: PlanBetaIntake, meth
   const primary = proposal.candidates[short?.candidateIndex ?? 0]
   // Compare the final week, including unchanged defaults, with the week
   // currently on screen. Rebuilding the seed is not permission to drop walks.
-  const keepWalks = displayed?.sessions.some(s => s.role === "EASY" && !!runningShape(s)?.walks) &&
-    displayed.sessions.every(s => s.role === "EASY" || s.role === "REST")
-  const shown = displayed && (displayed.selectedEnergyIntent === intake.trainingFocus || keepWalks)
-    ? displayed : plan.candidates[0]
-  if (!isVerifiedPlanCandidate(shown) || shown.eventDistanceM !== intake.eventDistanceM ||
-    !shown.candidateId.includes(`:${intake.experienceBand.toLowerCase()}:`)) return unavailable
+  const shown = displayed ?? plan.candidates[0]
+  if (!isVerifiedPlanCandidate(shown) || shown.eventGroup !== intake.eventGroup ||
+    shown.eventDistanceM !== intake.eventDistanceM || shown.selectedDetailedTemplateRef ||
+    !shown.candidateId.includes(`:${intake.experienceBand.toLowerCase()}:`) ||
+    shown.frame.projectionLengthDays !== primary.frame.projectionLengthDays ||
+    shown.frame.startSlot !== primary.frame.startSlot) return unavailable
+  // A new focus can turn an easy day into a main or vice versa, but cannot
+  // add or remove a training slot from the week being compared.
+  const changedFocus = shown.selectedEnergyIntent !== intake.trainingFocus
+  const previous = shown.sessions.filter(s => s.role !== "REST")
+  if (previous.length !== primary.sessions.filter(s => s.role !== "REST").length) return unavailable
   for (const updated of primary.sessions) {
     if (updated.role === "REST") continue
     const { day, slot } = updated
-    const original = shown.sessions.find(s => s.day === day && s.slot === slot)
-    if (!original || (original.role !== updated.role && !keepWalks) || !plainSession(original) ||
+    const original = previous.find(s => s.day === day && s.slot === slot)
+    if (!original || (original.role !== updated.role && !changedFocus) || !plainSession(original) ||
         original.prescription.kind !== "RPE_TIME_RANGE" || updated.prescription.kind !== "RPE_TIME_RANGE") return unavailable
     const from = runningShape(original), to = runningShape(updated)
     if (!from || !to) return unavailable
@@ -305,7 +311,7 @@ export function previewCoachMethod(plan: PlanGenerationSuccess, intake: PlanBeta
   if (changes.length) {
     const key = canonicalJsonFingerprint("first-coach-choice-v2", {
       original: plan.pairId, displayed: shown.candidateId, intake, method, proposal: proposal.pairId,
-      selected: primary.candidateId, changes,
+      selected: primary.candidateId, changes: changes.map(({ sessions: _picture, ...change }) => change),
     })
     if (confirmedKey !== key) return { kind: "review", method, key, changes }
   } else if (confirmedKey !== undefined) return { kind: "unavailable", method }

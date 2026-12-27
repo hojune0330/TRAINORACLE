@@ -31,15 +31,29 @@ export const thirdMainAllowed = (intake: Calendar & Pick<Partial<PlanBetaIntake>
 const startOf = (plan: PlanBetaStateV3) => plan.intake.startDate ?? plan.generatedAt.slice(0, 10)
 
 type Done = (plan: PlanBetaStateV3, session: PlanBetaStateV3["activePlan"]["sessions"][number]) => boolean
+export type TrainingResult = "PERFORMED" | "MISSED" | "CONFLICT"
+type ReadResult = (plan: PlanBetaStateV3, session: Parameters<Done>[1], until?: string) => TrainingResult | undefined
+export type CalendarRevision = {
+  next: PlanBetaStateV3
+  acceptedAt: string
+  preserved: ReadonlySet<string>
+}
+
+export function combineTrainingResults(prior: TrainingResult | undefined, next: TrainingResult | undefined): TrainingResult | undefined {
+  if (!prior || !next) return prior ?? next
+  return prior === "PERFORMED" && next === prior ? prior : "CONFLICT"
+}
 
 /** Revisions can share their start and creation time. Input is oldest first
  * for a tie, with the active revision last. Only the latest reserves future
  * dates, but completed work survives an edit, including on the restart day. */
-export function trainingDatesBefore(plans: readonly PlanBetaStateV3[], before: string, done: Done,
-  archivedOn?: ReadonlyMap<PlanBetaStateV3, string>) {
+export function trainingDatesBefore(plans: readonly PlanBetaStateV3[], before: string, readResult: ReadResult,
+  archivedOn?: ReadonlyMap<PlanBetaStateV3, string>,
+  changes?: ReadonlyMap<PlanBetaStateV3, CalendarRevision>) {
   const ordered = [...plans].filter(plan => startOf(plan) <= before)
     .sort((a, b) => startOf(a).localeCompare(startOf(b)) || a.generatedAt.localeCompare(b.generatedAt))
   const hard = new Set<string>(), long = new Set<string>()
+  const inherited = new Map<PlanBetaStateV3, Map<string, TrainingResult>>()
   let disputed = false
   for (const [index, plan] of ordered.entries()) {
     const following = ordered[index + 1]
@@ -51,23 +65,28 @@ export function trainingDatesBefore(plans: readonly PlanBetaStateV3[], before: s
       if (!dates) continue
       const date = isoShift(startOf(plan), session.day - 1)
       if (date > before) continue
-      // A correction supersedes the old tick only along a recorded edit chain
-      // that explicitly preserved this slot. Separate plans can share a date.
-      let revision = plan
-      for (let i = index + 1; i < ordered.length; i++) {
-        const next = ordered[i]!
-        if (next.generatedAt !== plan.generatedAt || startOf(next) !== startOf(plan)) break
-        const edit = next.activePlanEdit
-        if (edit?.baseCandidateId === revision.activePlan.candidateId &&
-          edit.protectedSlots.some(p => p.day === session.day && p.slot === session.slot)) revision = next
+      // Preserve journal facts across verified changes, but read the progress
+      // tick once, at the newest revision. A matching date alone is not enough.
+      const key = `${session.day}:${session.slot}`
+      const change = changes?.get(plan)
+      const result = combineTrainingResults(inherited.get(plan)?.get(key), readResult(plan, session, change?.acceptedAt))
+      if (change?.preserved.has(key)) {
+        if (result) {
+          const bySlot = inherited.get(change.next) ?? new Map<string, TrainingResult>()
+          bySlot.set(key, result)
+          inherited.set(change.next, bySlot)
+        }
+        continue
       }
-      const state = revision.progress.find(p => p.sessionDay === session.day && p.sessionSlot === session.slot)?.state
-      if (state === "SKIPPED" || state === "RESTED") {
-        if (!done(plan, session)) continue
-        // A linked workout cannot be erased by a contradictory tick. Keep its
-        // spacing, and ask for a correction while this plan is still active.
-        if (!archivedOn?.has(revision)) disputed = true
-      } else if (date >= end && state !== "COMPLETED" && !done(plan, session)) continue
+      const state = plan.progress.find(p => p.sessionDay === session.day && p.sessionSlot === session.slot)?.state
+      const markedOff = state === "SKIPPED" || state === "RESTED"
+      const missed = result === "MISSED"
+      if (result === "CONFLICT" || (markedOff && result === "PERFORMED") ||
+        (missed && (state === "COMPLETED" || state === "PAIN_CHECKIN"))) {
+        // Keep spacing in both directions of a conflict. Never infer a missed
+        // session from a missing entry or write the result back as progress.
+        if (!archivedOn?.has(plan)) disputed = true
+      } else if (markedOff || missed || (date >= end && state !== "COMPLETED" && result !== "PERFORMED")) continue
       dates.add(date)
     }
   }
@@ -75,7 +94,7 @@ export function trainingDatesBefore(plans: readonly PlanBetaStateV3[], before: s
 }
 
 export function hardDatesBefore(plans: readonly PlanBetaStateV3[], before: string, done: Done = () => false): string[] {
-  return trainingDatesBefore(plans, before, done).hard
+  return trainingDatesBefore(plans, before, (plan, session) => done(plan, session) ? "PERFORMED" : undefined).hard
 }
 
 const lengthOf = (plan: PlanBetaStateV3) => {

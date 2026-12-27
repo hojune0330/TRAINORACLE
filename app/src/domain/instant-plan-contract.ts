@@ -61,7 +61,7 @@ export type InstantPlanUnavailableReason = "INVALID_DATE" | "NO_SESSION" | "PAIN
 
 export type InstantPlanToday = {
   readonly dateLabel: string
-  readonly state: "BEFORE_START" | "SCHEDULED" | "PARTLY_RECORDED" | "RECORDED" | "REST"
+  readonly state: "BEFORE_START" | "SCHEDULED" | "PARTLY_RECORDED" | "RECORDED" | "REST" | "TEAM_TRAINING"
     | "RETURN_AFTER_GAP" | "COMPLETED" | "UNAVAILABLE"
   readonly title: string
   readonly sourceLabel?: string

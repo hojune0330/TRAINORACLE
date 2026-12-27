@@ -59,8 +59,20 @@ test("shows the plan, its total time and the start action together before anythi
   await page.waitForTimeout(400)
   await expectReachable(page, start)
   const brief = page.getByRole("region", { name: "이번 훈련", exact: true })
-  await expectReachable(page, brief.getByRole("heading", { level: 3 }))
-  await expectReachable(page, brief.getByText(/^총 \d+분(?: \d+초)?$/u))
+  await expectReachable(page, brief.getByRole("heading", { name: "이지런 45분", level: 3 }))
+  const strip = page.getByRole("toolbar", { name: "훈련 날짜 선택" })
+  await expectReachable(page, strip.getByRole("button", { pressed: true }))
+  await page.getByRole("button", { name: "주요 훈련", exact: true }).click()
+  await expectReachable(page, brief.getByRole("heading", { name: /2분 인터벌/, level: 3 }))
+  await expectReachable(page, brief.getByText("사이 1분 조깅", { exact: true }))
+  await expectReachable(page, brief.getByText("총 40분 20초", { exact: true }))
+  await expectReachable(page, start)
+  await expect.poll(() => strip.evaluate(rail => {
+    const { left, right } = rail.getBoundingClientRect()
+    const visible = [...rail.querySelectorAll("small")].map(label => label.getBoundingClientRect())
+      .filter(box => box.left < right && box.right > left)
+    return visible.length === 5 && visible.every(box => box.left >= left && box.right <= right)
+  })).toBe(true)
   await page.screenshot({ path: info.outputPath("plan-preview.png") })
 
   // Enlarged text may use more rows, but the board never spills.
@@ -75,7 +87,7 @@ test("shows the plan, its total time and the start action together before anythi
   expect(await spilled()).toBe(0)
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   await page.screenshot({ path: info.outputPath("plan-preview-double-text.png") })
-  // The other days wait behind one line, each large enough for a thumb.
+  // The full calendar still has its own date controls.
   await openPlanChanges(page)
   const days = page.getByRole("group", { name: "훈련 날짜 선택", exact: true }).getByRole("button")
   await expect(days).toHaveCount(9)

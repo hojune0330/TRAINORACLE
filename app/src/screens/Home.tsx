@@ -3,12 +3,12 @@ import type { ReactNode } from "react"
 import { useAthleteRecordsSnapshot } from "../hooks/useAthleteRecordsSnapshot"
 import { ACCOUNT_PLAN_EVENT, accountPlansEnabled } from "../domain/account/account-plan-service"
 import { TermHelp } from "../components/TermHelp"
-import { buildTrainingHomeViewModel, type HomeSession } from "../domain/home-view-model"
+import { buildTrainingHomeViewModel, homePlanWindow, type HomeSession } from "../domain/home-view-model"
 import { useCalendarSnapshot } from "../hooks/useCalendarEntries"
 import { useLocalToday } from "../hooks/useLocalToday"
 import { readHomePlan } from "../domain/home-plan"
 import { toAnalysisJournalEntry, type AnalysisJournalEntry } from "../domain/safe-export"
-import { compactDate, isoShift, isValidIsoDate } from "../domain/dates"
+import { compactDate, isoShift } from "../domain/dates"
 import { summarizeToDateDistances } from "../domain/cumulative-distance"
 import { projectStructuredJournalObservations } from "../domain/journal-observation"
 import { painLevelsRequireReview } from "../safety/memo-safety"
@@ -129,10 +129,8 @@ export function Home({
     : journalSnapshot.status === "STALE" ? "기록의 최신 상태를 확인하지 못했어요. 지금 보이는 기록은 보관된 내용이에요."
     : null
   const needsPlanReview = accountCurrent?.kind === "evidence_required"
-  const planStart = homePlan?.intake.startDate
-  const planDays = Math.max(0, ...(homePlan?.activePlan.sessions ?? []).map(session => session.day))
-  const planEnded = !needsPlanReview && planDays > 0 && planStart !== undefined
-    && isValidIsoDate(planStart) && isoShift(planStart, planDays - 1) < today
+  const planWindow = homePlanWindow(homePlan)
+  const planEnded = !needsPlanReview && planWindow !== null && planWindow.endDate < today
   const safetyNotice = needsPainCheck || painReviewDates.length > 0 || storageMessage !== null || journalReadMessage !== null || needsPlanReview || athleteRecords.message !== null ? (
     <div className="home-hub__notices">
       {athleteRecords.message && <p role="status">{athleteRecords.message}</p>}

@@ -1,8 +1,8 @@
 import type { PlanCandidate, PlanGenerationSuccess } from "@impl/plan-generator/types"
-import { runningShape } from "./coach-method"
+import { easyDayChanges, previewShorterEasyDays, runningShape } from "./coach-method"
 import type { PlanBetaIntake } from "./plan-beta-schema"
 import { isoShift } from "./dates"
-import { reviewSchedule, sessionUpperSeconds, type ScheduleProblem } from "./plan-schedule"
+import { reviewSchedule, scheduleTimeProblems, sessionUpperSeconds, type ScheduleProblem } from "./plan-schedule"
 import { compactWorkoutName, notationTime, sessionCatalogProfile, sessionWorkoutName } from "./workout-notation"
 
 export function explainScheduleProblem(start: string, problem: ScheduleProblem) {
@@ -44,6 +44,25 @@ export function reviewPlanFit(plan: PlanGenerationSuccess, intake: PlanBetaIntak
   return { options, choice, recommended: manual ? undefined : pick?.candidate,
     reason: manual ? "REVIEW_METHOD" as const : !pick ? "NO_FIT" as const
     : first === pick ? "DEFAULT_FITS" as const : "OTHER_FITS" as const, excluded: first.problem }
+}
+
+// A rebuild can use the same approved easy-day substitutions as the first
+// draft. Keep the proposed pair separate until the runner reviews the changes.
+export function reviewRebuildFit(plan: PlanGenerationSuccess, intake: PlanBetaIntake) {
+  const first = plan.candidates[0]
+  const fit = reviewPlanFit(plan, intake, first)
+  if (fit.reason !== "NO_FIT" || fit.excluded?.kind !== "TIME") return { fit }
+  // The largest shortfall may be a replaceable easy day. Changing it would
+  // still leave the main impossible, so open the main's exact time field.
+  const main = scheduleTimeProblems(intake, first.sessions).find(p => p.kind === "TIME" &&
+    first.sessions.some(s => s.role === "QUALITY" && s.day === p.day && (!p.slot || s.slot === p.slot)))
+  if (main) return { fit: { ...fit, excluded: main } }
+  const shorter = previewShorterEasyDays(plan, intake)
+  if (!shorter?.changes.length) return { fit }
+  const candidate = shorter.plan.candidates[shorter.candidateIndex]
+  const changes = easyDayChanges(first.sessions, candidate.sessions, true)
+  if (!changes.some(change => change.shorterEasy)) return { fit }
+  return { fit, proposal: { plan: shorter.plan, candidateId: candidate.candidateId, changes } }
 }
 
 export function describeProposal(candidate: PlanCandidate, fit: ReturnType<typeof reviewPlanFit>, start: string) {

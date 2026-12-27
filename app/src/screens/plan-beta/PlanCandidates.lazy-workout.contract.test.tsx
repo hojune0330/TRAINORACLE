@@ -1,6 +1,6 @@
 import { initializeCanonicalJournalFixture } from "../../test/canonical-journal-fixture"
 import React from "react"
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react"
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react"
 import { chooseTile, chosenTile, tileValues } from "../../test/workout-tiles"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { PlanCandidates } from "./PlanCandidates"
@@ -40,23 +40,104 @@ function fixture(detailed = false): React.ComponentProps<typeof PlanCandidates> 
 const toggleWorkout = () => fireEvent.click(screen.getByRole("button", { name: "훈련 조절" }))
 
 describe("deferred workout editors on a candidate result", () => {
-  it("puts the dated QUALITY workout and its existing total-time notation ahead of the full calendar", () => {
+  it("previews the selected date in place and shares it with the full schedule without accepting a plan", () => {
+    const props = fixture()
+    const [a, b] = props.generated.candidates
+    const sessions = [
+      { ...a.sessions.find(s => s.role === "REST")!, day: 1 },
+      { ...a.sessions.find(s => s.role === "EASY")!, day: 2, slot: "PM" as const },
+      { ...a.sessions.find(s => s.role === "EASY")!, day: 2, slot: "AM" as const },
+      { ...a.sessions.find(s => s.role === "QUALITY")!, day: 3 },
+    ]
+    const generated = { ...props.generated, candidates: [{ ...a, sessions }, { ...b, sessions }] as const }
+    const input = { ...props, generated, startDateValue: "2026-09-20" }
+    const view = render(<PlanCandidates {...input} />)
+    const board = () => within(screen.getByRole("region", { name: "이번 훈련" }))
+    const calendar = screen.getByRole("region", { name: "이번 일정" })
+    const dates = screen.getByRole("toolbar", { name: "훈련 날짜 선택" })
+    const day = (name: RegExp) => within(dates).getByRole("button", { name })
+    expect(dates).toAppearBefore(screen.getByRole("region", { name: "이번 훈련" }))
+    expect(day(/9월 20일.*휴식/)).toHaveAttribute("aria-pressed", "true")
+    expect(board().getByRole("heading", { name: "휴식" })).toBeVisible()
+    const jump = screen.getByRole("button", { name: "주요 훈련" })
+    expect(screen.getByText("9월 20일 ~ 9월 28일").parentElement).toBe(dates.previousElementSibling)
+    expect(jump.parentElement).toBe(dates.previousElementSibling)
+    fireEvent.click(jump)
+    expect(board().getByText("주요 훈련")).toBeVisible()
+    expect(day(/9월 22일/)).toHaveAttribute("aria-pressed", "true")
+    fireEvent.click(screen.getByRole("button", { name: "첫날" }))
+    expect(dates.nextElementSibling).toBe(screen.getByRole("region", { name: "이번 훈련" }))
+    expect(board().getByRole("heading", { name: "휴식" })).toBeVisible()
+    expect(board().queryByText("훈련 자세히")).toBeNull()
+    fireEvent.keyDown(day(/9월 20일/), { key: "ArrowRight" })
+    expect(day(/9월 21일/)).toHaveAttribute("aria-pressed", "true")
+    expect(dates.nextElementSibling).toBe(screen.getByRole("region", { name: "이번 훈련" }))
+    expect(board().getByText("9월 21일 오전")).toAppearBefore(board().getByText("9월 21일 오후"))
+    expect(calendar).not.toBeVisible()
+    fireEvent.click(screen.getByText("일정 보고 바꾸기"))
+    expect(calendar.querySelector("button[data-date='2026-09-21']")).toHaveAttribute("data-selected", "true")
+    fireEvent.click(within(calendar).getByText("하루씩"))
+    fireEvent.click(within(calendar).getByRole("button", { name: "이전 날짜" }))
+    expect(day(/9월 20일/)).toHaveAttribute("aria-pressed", "true")
+    expect(board().getByRole("heading", { name: "휴식" })).toBeVisible()
+    expect(props.onSelect).not.toHaveBeenCalled()
+    expect(props.onConfirmRecord).not.toHaveBeenCalled()
+
+    const revised = { ...input, generated: { ...generated, pairId: "revised" } }
+    fireEvent.click(day(/9월 22일/))
+    view.rerender(<PlanCandidates {...revised} />)
+    expect(day(/9월 20일/)).toHaveAttribute("aria-pressed", "true")
+    fireEvent.click(day(/9월 22일/))
+    act(() => { setActiveLocalAccount("synthetic-preview"); setActiveLocalAccount(null) })
+    view.rerender(<PlanCandidates {...revised} />)
+    expect(day(/9월 20일/)).toHaveAttribute("aria-pressed", "true")
+    view.rerender(<PlanCandidates {...revised} recordConfirmationPending />)
+    expect(screen.queryByRole("toolbar", { name: "훈련 날짜 선택" })).toBeNull()
+    expect(screen.queryByRole("button", { name: "주요 훈련" })).toBeNull()
+    expect(screen.queryByRole("region", { name: "이번 훈련" })).toBeNull()
+    expect(screen.getByText("훈련 자세히")).toAppearBefore(view.container.querySelector(".plan-strip")!)
+  })
+
+  it("keeps a chosen method in view and omits the shortcut when the first day is the main day", () => {
+    const props = fixture()
+    const [a, b] = props.generated.candidates
+    const main = a.sessions.find(s => s.role === "QUALITY")!
+    const rest = a.sessions.find(s => s.role === "REST")!
+    const sessions = [{ ...rest, day: 1 }, { ...main, day: 2 }]
+    const generated = { ...props.generated, candidates: [{ ...a, sessions }, { ...b, sessions }] as const }
+    const view = render(<PlanCandidates {...props} generated={generated} startDateValue="2026-09-20"
+      coachChoice={{ method: "INTERVAL", onChoose: vi.fn() }} />)
+    const dates = within(screen.getByRole("toolbar", { name: "훈련 날짜 선택" }))
+    expect(dates.getByRole("button", { name: /9월 21일/ })).toHaveAttribute("aria-pressed", "true")
+    expect(screen.getByRole("button", { name: "첫날" })).toBeVisible()
+
+    const first = [{ ...main, day: 1 }, { ...rest, day: 2 }]
+    view.rerender(<PlanCandidates {...props} startDateValue="2026-09-20" generated={{ ...generated,
+      candidates: [{ ...a, sessions: first }, { ...b, sessions: first }] }} />)
+    expect(dates.getByRole("button", { name: /9월 20일/ })).toHaveAttribute("aria-pressed", "true")
+    expect(screen.queryByRole("button", { name: /^(첫날|주요 훈련)$/ })).toBeNull()
+    expect(props.onSelect).not.toHaveBeenCalled()
+  })
+
+  it("starts on the first easy day and opens the dated main workout in one tap", () => {
     const props = fixture()
     const sessions = defaultInstantCandidate(props.generated).sessions
-    const rest = sessions.find(session => session.role === "REST")
+    const easy = sessions.find(session => session.role === "EASY")
     const workout = sessions.find(session => session.role === "QUALITY")
-    if (!rest || !workout) throw Error("Expected a rest and a workout in the generated fixture")
+    if (!easy || !workout) throw Error("Expected an easy and a main workout in the generated fixture")
     // Display-only rearrangement of existing prescriptions; no new training dose.
     const firstWorkout = { ...workout, day: 3, slot: "PM" as const }
     const candidates = props.generated.candidates
     const withDisplayedSessions = (candidate: typeof candidates[number]) => ({
-      ...candidate, sessions: [{ ...rest, day: 1 }, firstWorkout],
+      ...candidate, sessions: [{ ...easy, day: 1, slot: "AM" as const }, firstWorkout],
     })
     const generated = { ...props.generated, candidates: [
       withDisplayedSessions(candidates[0]), withDisplayedSessions(candidates[1]),
     ] as const }
     render(<PlanCandidates {...props} generated={generated} startDateValue="2026-09-20" />)
     const brief = screen.getByRole("region", { name: "이번 훈련" })
+    expect(within(brief).getByText("9월 20일 오전")).toBeVisible()
+    fireEvent.click(screen.getByRole("button", { name: "주요 훈련" }))
     expect(within(brief).getAllByText("9월 22일 오후")).toHaveLength(1)
     expect(within(brief).getByText("9월 22일 오후")).toBeVisible()
     expect(within(brief).getByText(/^총 [0-9]/)).toBeVisible()

@@ -7,7 +7,7 @@ import { aboveReducedLimit, canReviewLowerMain, groupCycleEffort, needsCyclePain
 import { ENERGY_SYSTEM_META } from "../energy-system-taxonomy"
 import type { PostSessionEntry } from "../journal-schema"
 import { parseDurationMin } from "../numeric-input"
-import { retainedLimitBlocked, retainedLimitSource } from "../retained-cycle-limit"
+import { retainedLimitReview, retainedLimitSource } from "../retained-cycle-limit"
 import { advancePeriodizationContext } from "../periodization-lineage"
 import type { PlanBetaStateV3 } from "../plan-beta-schema"
 import { collectPlanJournalEvidence } from "../plan-journal-evidence"
@@ -184,10 +184,11 @@ export function validateReducedLimitJournalFacts(document: AccountPlanDocument |
   retained?: ReturnType<typeof accountRetainedLimit>) {
   if (!document) return false
   const entries = observationsThrough(facts, now)
-  if (retained && retainedLimitBlocked(retained.source, retained.states, entries)) return false
+  if (retained && retainedLimitReview(retained.source, retained.states, entries)) return false
   const source = confirmedCycle(document, entries)
   if (!source) return !!retained
   if (needsCyclePainReview(source.prior.progress, source.evidence.rows)) return false
+  if (!retained && source.evidence.rows.some(r => r.role === "QUALITY" && r.executionConflict)) return false
   return !!retained || !aboveReducedLimit(source.prior.activePlan.sessions, source.evidence.rows)
 }
 

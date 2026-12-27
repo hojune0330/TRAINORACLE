@@ -52,6 +52,7 @@ export function PlanBlockedGuide({
       {preview && <>
         <p className="plan-blocked__review-status" role="status">미리보기예요. 몸 상태를 확인하기 전에는 시작할 수 없어요.</p>
         <PlanSchedulePreview startDate={preview.startDate} frameLengthDays={preview.frameLengthDays}
+          personalSchedule={draft.personalSchedule}
           sessions={preview.sessions} detailsExpanded={false} showRpeGuide={false} allowMemoExport={false}
           readerNotice={<p className="plan-blocked__review-status">미리보기예요. 이 훈련은 아직 시작하지 않아요.</p>} />
       </>}

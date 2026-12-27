@@ -54,7 +54,17 @@ test("lying down, a finished plan can be started without scrolling", async ({ pa
   const choices = await openPlanBasis(page)
   await choices.getByRole("button", { name: "기록 없이" }).click()
   for (const name of [/훈련 계획에 맞춰 달려 본 경험/, /^3일/, /통증은 없고/]) await page.getByRole("button", { name }).first().click()
-  await expect(page.getByRole("button", { name: "이 일정으로 시작", exact: true })).toBeInViewport({ ratio: 1 })
+  const days = page.getByRole("toolbar", { name: "훈련 날짜 선택" }).getByRole("button")
+  await expect(days).toHaveCount(9)
+  await expect(days.last()).toBeInViewport({ ratio: 1 })
+  expect(await days.evaluateAll(nodes => nodes.every(node => node.clientHeight >= 44 && node.clientWidth >= 44))).toBe(true)
+  const start = page.getByRole("button", { name: "이 일정으로 시작", exact: true })
+  await expect(start).toBeInViewport({ ratio: 1 })
+  await page.getByRole("button", { name: "주요 훈련", exact: true }).click()
+  const brief = page.getByRole("region", { name: "이번 훈련", exact: true })
+  await expect(brief.getByText("총 40분 20초", { exact: true })).toBeInViewport({ ratio: 1 })
+  await expect(brief.getByText("사이 1분 조깅", { exact: true })).toBeInViewport({ ratio: 1 })
+  await expect(start).toBeInViewport({ ratio: 1 })
 })
 
 test("arrow keys walk the answers and only Enter picks one", async ({ page }) => {

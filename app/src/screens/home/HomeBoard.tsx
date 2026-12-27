@@ -1,25 +1,29 @@
-import { Check, ChevronRight } from "lucide-react"
+import { Check, ChevronRight, UsersRound } from "lucide-react"
 import { useId, type CSSProperties, type ReactNode } from "react"
 import { AppHeading } from "../../components/AppHeading"
 import { WorkoutProfile, WorkoutSign } from "../../components/WorkoutPicture"
 import { CalendarRoleIcon } from "../../components/CalendarTrainingMark"
-import { CALENDAR_TRAINING_LABELS, type CalendarTrainingTone } from "../../domain/calendar-training-presentation"
+import { CALENDAR_TRAINING_LABELS, TEAM_TRAINING_LABEL, type CalendarTrainingTone } from "../../domain/calendar-training-presentation"
 import { EXAMPLE_CYCLE, EXAMPLE_EASY, EXAMPLE_WORKOUT } from "../../domain/example-cycle"
 import type { HomeCycleDay, HomeWeek } from "../../domain/home-board"
 import type { InstantPlanEntry } from "../../domain/instant-plan-contract"
 import type { WorkoutShape } from "../../domain/workout-shape"
 
 type Bar = { readonly level: string; readonly height?: number; readonly done?: boolean; readonly shape?: WorkoutShape | null }
-type Column = { readonly id: string; readonly label: string; readonly weekday?: string; readonly rest?: boolean; readonly bars: readonly Bar[]; readonly current?: boolean; readonly done?: boolean }
+type Column = { readonly id: string; readonly label: string; readonly weekday?: string; readonly rest?: boolean; readonly teamTraining?: boolean; readonly bars: readonly Bar[]; readonly current?: boolean; readonly done?: boolean }
 
 /** One picture with one sentence for a screen reader; nothing in it is pressable. */
 function Bars({ label, columns }: { readonly label: string; readonly columns: readonly Column[] }) {
+  const showAllWeekdays = columns.some(column => column.teamTraining)
   return <div className="home-bars" role="img" aria-label={label}>
     {columns.map(column => <span key={column.id} className="home-bars__day" data-current={column.current || undefined}>
-      <span className="home-bars__area">{column.rest && <CalendarRoleIcon tone="off" />}{column.bars.map((bar, index) => bar.shape ? <WorkoutSign key={index} shape={bar.shape} /> : <i key={index} data-level={bar.level} data-done={bar.done || undefined}
+      <span className="home-bars__area">
+        {column.teamTraining ? <UsersRound className="calendar-role-icon" size={16} aria-hidden="true" /> : column.rest && <CalendarRoleIcon tone="off" />}
+        {column.bars.map((bar, index) => bar.shape ? <WorkoutSign key={index} shape={bar.shape} /> : <i key={index} data-level={bar.level} data-done={bar.done || undefined}
         style={bar.height === undefined ? undefined : { "--bar": `${bar.height}%` } as CSSProperties} />)}</span>
-      {column.weekday && <span className="home-bars__weekday">{column.weekday}</span>}
+      {column.weekday && <span className="home-bars__weekday">{column.current && !showAllWeekdays ? "오늘" : column.weekday}</span>}
       <span className="home-bars__label">{column.label}</span>
+      {showAllWeekdays && column.current && <small>오늘</small>}
       {column.done && <Check size={14} strokeWidth={3} aria-hidden="true" />}
     </span>)}
   </div>
@@ -32,9 +36,9 @@ export function CycleBars({ days, today, recorded }: {
   readonly days: readonly HomeCycleDay[]; readonly today: string; readonly recorded: (key: string) => boolean
 }) {
   return <Bars label={`훈련 주기 ${days.length}일. ${days.map(day => [dateLabel(day.date), `${weekday(day.date)}요일`, day.date === today && "오늘",
-    day.work.map(work => CALENDAR_TRAINING_LABELS[work.tone] + (recorded(work.key) ? " 기록함" : "")).join(" ") || "휴식"].filter(Boolean).join(" ")).join(", ")}`}
+    day.teamTraining ? TEAM_TRAINING_LABEL : day.work.map(work => CALENDAR_TRAINING_LABELS[work.tone] + (recorded(work.key) ? " 기록함" : "")).join(" ") || "휴식"].filter(Boolean).join(" ")).join(", ")}`}
     columns={days.map(day => ({ id: day.date, label: String(Number(day.date.slice(8))), current: day.date === today,
-      weekday: day.date === today ? "오늘" : weekday(day.date), rest: day.work.length === 0,
+      weekday: weekday(day.date), teamTraining: day.teamTraining, rest: !day.teamTraining && day.work.length === 0,
       done: day.work.length > 0 && day.work.every(work => recorded(work.key)),
       bars: day.work.map(work => ({ level: work.tone, done: recorded(work.key), shape: work.shape })) }))} />
 }

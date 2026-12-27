@@ -31,6 +31,7 @@ describe("InstantPlanRecommendationView", () => {
     const onStart = vi.fn()
     const onMoreToggle = vi.fn()
     const props = { recommendation, onStart, onMoreToggle, showSupportingDetails: false, actionState: { kind: "READY" } as const,
+      choices: <button type="button">하루 훈련 시간 정하기</button>,
       afterStart: <button type="button">다른 계획 보기</button> }
     const { rerender } = render(<InstantPlanRecommendationView {...props} moreOpen={false} />)
     const more = screen.getByText("일정 보고 바꾸기")
@@ -41,6 +42,8 @@ describe("InstantPlanRecommendationView", () => {
     expect(onStart).not.toHaveBeenCalled()
     rerender(<InstantPlanRecommendationView {...props} moreOpen />)
     expect(screen.getByRole("region", { name: "이번 일정" })).toBeVisible()
+    expect(screen.getByRole("region", { name: "이번 일정" })).toAppearBefore(screen.getByText("하루 훈련 시간 정하기"))
+    expect(screen.getByText("하루 훈련 시간 정하기")).toAppearBefore(screen.getByText("다른 계획 보기"))
     expect(screen.getByRole("button", { name: "다른 계획 보기" })).toBeVisible()
   })
 

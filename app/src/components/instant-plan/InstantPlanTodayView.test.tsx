@@ -223,6 +223,7 @@ describe("InstantPlanTodayView", () => {
 
   it.each([
     { state: "REST", message: "휴식일", action: "다음 일정 확인" },
+    { state: "TEAM_TRAINING", message: "팀 일정", action: "다음 일정 확인" },
     { state: "RETURN_AFTER_GAP", message: "기록이 없다고 미수행으로 판단하지 않아요", action: "이어가기 전 확인" },
     { state: "COMPLETED", message: "계획 기간이 끝났어요", action: "다음 단계 확인" },
     { state: "UNAVAILABLE", message: "훈련을 불러올 수 없어요", action: "일정 보기" },

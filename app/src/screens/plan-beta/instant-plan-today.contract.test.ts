@@ -35,6 +35,17 @@ describe("selected plan today projection", () => {
     expect(result.sessions.map(session => session.recorded)).toEqual([true, false])
     expect(state.progress).toEqual([])
   })
+  it("distinguishes a team day from rest without bypassing a pain review", () => {
+    const base = fixture()
+    const personalSchedule = {
+      startDate: "2026-09-20", otherTrainingDates: ["2026-09-21"],
+      days: ["2026-09-20", "2026-09-22", "2026-09-24"].map(date => ({ date, slot: "AM" as const })),
+    }
+    const state = { ...base, intake: { ...base.intake, personalSchedule } }
+    expect(projectInstantToday(state, "2026-09-21")).toMatchObject({ state: "TEAM_TRAINING", sessions: [] })
+    expect(projectInstantToday({ ...state, progress: [{ sessionDay: 1, sessionSlot: "AM", state: "PAIN_CHECKIN" }] }, "2026-09-21"))
+      .toMatchObject({ state: "UNAVAILABLE", unavailableReason: "PAIN_PROGRESS", sessions: [] })
+  })
   it("does not call a missing date REST or shift missed workouts", () => {
     expect(projectInstantToday(fixture(), "2026-09-21")).toMatchObject({ state: "UNAVAILABLE", unavailableReason: "NO_SESSION", sessions: [] })
   })

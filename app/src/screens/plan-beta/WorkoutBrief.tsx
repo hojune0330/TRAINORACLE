@@ -16,11 +16,10 @@ const CODES: Readonly<Record<string, string>> = { HIGH_OUTPUT_CONTROLLED: "짧�
 const EFFORT = /힘든 정도\(RPE\) ([0-9]+(?:–[0-9]+)?)\/10/gu
 
 /** The reviewed wording, minus what the picture and the ruler already show. */
-function mainWording(source: string, complete: boolean) {
+function mainWording(source: string, complete: boolean, keepEffort: boolean) {
   const detail = source.replace(/\b[A-Z]+_[A-Z_]+\b/gu, code => CODES[code] ?? "")
   if (complete) return [...new Set(detail.split(" · ").map(part => part.trim()).filter(part => part && !/[0-9]|걷기|조깅/u.test(part)))].join(", ")
-  const levels = new Set([...detail.matchAll(EFFORT)].map(match => match[1]))
-  return detail.replace(EFFORT, levels.size > 1 ? "힘든 정도 $1" : "").replace(/끝낸 뒤 /gu, "").replace(" 실제 힘든 정도(RPE)는 따로 기록해요.", "")
+  return detail.replace(EFFORT, (_, level: string) => keepEffort ? `힘든 정도 ${level.replace("–", "~")}` : "").replace(/끝낸 뒤 /gu, "").replace(" 실제 힘든 정도(RPE)는 따로 기록해요.", "")
     .split(" · ").map(part => part.trim()).filter(Boolean).join(", ").replace(/, →/gu, " →").replace(/,? \)/gu, ")")
 }
 
@@ -34,8 +33,15 @@ type Frame = {
 function Brief({ picture: { shape, effort }, main, basis, results = [], frame }: Frame & {
   readonly picture: SessionPicture; readonly main: string; readonly basis: string | null | undefined
 }) {
-  const ruler = <EffortRuler {...(effort && { goal: effort })} results={results} />
-  const rows = [["본운동", mainWording(main, shape.complete)], ["준비", shape.warmup], ["정리", shape.cooldown], ["기준", basis?.replace(/ · /gu, ", ")]] as const
+  // A numeric cue for just the jog is not a target for the following accelerations.
+  const levels = new Set([...main.matchAll(EFFORT)].map(match => match[1]))
+  const goal = effort && (effort.minimum === effort.maximum ? String(effort.maximum) : `${effort.minimum}–${effort.maximum}`)
+  const segmentOnly = !shape.complete && levels.size === 1 && (!goal || !levels.has(goal))
+  const ruler = segmentOnly
+    ? results.length > 0 && <p>지난 훈련 힘든 정도 {results.join(", ")}</p>
+    : <EffortRuler {...(effort && { goal: effort })} results={results} />
+  const rows = [["본운동", mainWording(main, shape.complete, segmentOnly || levels.size > 1)], ["준비", shape.warmup],
+    ["정리", shape.cooldown], ["기준", basis?.replace(/ \u00b7 /gu, ", ")]] as const
   return <>
     {frame ? frame(ruler) : ruler}
     {rows.some(row => row[1]) && <dl>{rows.map(([label, text]) => text && <div key={label}><dt>{label}</dt><dd>{text}</dd></div>)}</dl>}

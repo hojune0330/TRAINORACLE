@@ -12,7 +12,7 @@ import { PlanStrip, SessionSign, WorkoutBoard, boardWords, longestSession } from
 import { WorkoutTiles, type WorkoutTile } from "../../components/WorkoutTiles"
 import { CALENDAR_TRAINING_LABELS } from "../../domain/calendar-training-presentation"
 import { sessionSlotLabel } from "./labels"
-import { courseDateLabel, planCourseDays } from "./PlanCourseMap"
+import { planCourseDays, stripDay } from "./PlanCourseMap"
 import { dayLabel, dayTile } from "./workout-tiles"
 import "./ActivePlanSessionEditor.css"
 
@@ -297,15 +297,15 @@ function PlanChange({ proposal, startDate }: { readonly proposal: ActivePlanEdit
     <WorkoutBoard session={after} heading={4} when={when(address)}><Effort session={after} className="workout-board__facts" /></WorkoutBoard>
   </div>)}</>
   const { before, after } = proposal, frame = before.activePlan.frame
-  const days = planCourseDays(after.activePlan.sessions, Math.ceil("projectionLengthDays" in frame ? frame.projectionLengthDays ?? frame.lengthDays : frame.lengthDays), startDate ?? "")
+  const days = planCourseDays(after.activePlan.sessions, Math.ceil("projectionLengthDays" in frame ? frame.projectionLengthDays ?? frame.lengthDays : frame.lengthDays), startDate ?? "",
+    "personalSchedule" in after.intake ? after.intake.personalSchedule : undefined)
   return <>
     <ul className="plan-swap">{changes.map(change => <li key={addressKey(change.address)}>
       <strong>{when(change.address)}</strong>
       <span className="plan-swap__signs"><SessionSign session={change.before} /><ArrowRight size={18} aria-hidden="true" /><SessionSign session={change.after} /></span>
       <span><SessionWords session={change.after} /></span>
     </li>)}</ul>
-    <PlanStrip sessions={after.activePlan.sessions} longest={longestSession(after.activePlan.sessions)} days={days.map(day =>
-      ({ day: day.day, name: courseDateLabel(day), label: String(day.date === null ? day.day : Number(day.date.slice(8))) }))} />
+    <PlanStrip sessions={after.activePlan.sessions} longest={longestSession(after.activePlan.sessions)} days={days.map(stripDay)} />
   </>
 }
 

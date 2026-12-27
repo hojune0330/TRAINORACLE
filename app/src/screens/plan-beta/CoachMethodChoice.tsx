@@ -1,5 +1,6 @@
 import { useLayoutEffect, useMemo, useRef } from "react"
-import { ChevronDown, Shapes } from "lucide-react"
+import { ArrowRight, ChevronDown, Shapes } from "lucide-react"
+import { boardWords, WorkoutProfile } from "../../components/WorkoutPicture"
 import type { PlanGenerationSuccess, PlanSession } from "@impl/plan-generator/types"
 import { WorkoutTiles } from "../../components/WorkoutTiles"
 import { availableCoachMethods, coachMethods, methodExample, planMethod, shortAlternatives, type CoachMethod, type CoachMethodPreview, type MethodChange } from "../../domain/coach-method"
@@ -106,23 +107,46 @@ export function AlternativeReview({ label, changes, startDate, onCancel, onAccep
 
 function ChangeSummary({ rows, startDate }: { rows: readonly MethodChange[]; startDate: string }) {
   const time = (sec: number) => notationTime(sec, "PLAIN")
-  const groups = new Map<string, string[]>()
-  for (const { from, to, dropsWalk, effort, day, slot, shorterEasy } of rows) {
+  const groups = new Map<string, { dates: string[]; change: MethodChange }>()
+  for (const change of rows) {
+    const { day, slot, sessions } = change
+    const key = JSON.stringify(sessions.map(s => s.prescription))
+    const group = groups.get(key) ?? { dates: [], change }
+    const when = isoShift(startDate, day - 1).slice(5).replace("-", "/")
+    group.dates.push(when + (rows.some(row => row.day === day && row.slot !== slot) ? slot === "AM" ? " 오전" : " 오후" : ""))
+    groups.set(key, group)
+  }
+  return <>{[...groups.values()].map(({ dates, change }) => {
+    const { from, to, dropsWalk, effort, sessions } = change
+    const pair = sessions.map(session => boardWords(session))
+    const visual = pair.every(item => item.shape?.complete && item.amount)
+    const longest = Math.max(from.seconds, to.seconds)
     const showLongest = to.longest > from.longest
     const showRunning = to.totalRun > from.totalRun && (!showLongest || to.longest !== to.totalRun || from.longest !== from.totalRun)
     const description = [
       dropsWalk ? to.walks ? `걷기 ${from.walks}회 → ${to.walks}회` : "걷는 구간이 빠져요." : "",
       showLongest ? "한 번에 " + time(from.longest) + " → " + time(to.longest) : "",
-      showRunning ? "달리기 합계 " + time(from.totalRun) + " → " + time(to.totalRun) : "",
+      showRunning ? "회복 빼고 총 " + time(from.totalRun) + " → " + time(to.totalRun) : "",
       effort && `힘든 정도 ${effort.previous.minimum}~${effort.previous.maximum} → ${effort.next.minimum}~${effort.next.maximum}`,
-      from.seconds !== to.seconds && (shorterEasy ? "이지런 " : "전체 ") + time(from.seconds) + " → " + time(to.seconds),
+      !visual && from.seconds !== to.seconds && "전체 " + time(from.seconds) + " → " + time(to.seconds),
     ].filter(Boolean).join("\n")
-    const dates = groups.get(description) ?? []
-    const when = isoShift(startDate, day - 1).slice(5).replace("-", "/")
-    dates.push(when + (rows.some(row => row.day === day && row.slot !== slot) ? slot === "AM" ? " 오전" : " 오후" : ""))
-    groups.set(description, dates)
-  }
-  return <>{[...groups].map(([description, dates]) => <p key={description}>
-    <strong>{dates.join(", ")}</strong> {description}
-  </p>)}</>
+    return <div key={dates.join()} className="coach-delta">
+      <strong>{dates.join(", ")}</strong>
+      {visual && <div className="coach-delta__pair">
+        {pair.map(({ shape, amount, name }, index) => {
+          const total = index ? to.seconds : from.seconds
+          return <div key={index} className="coach-delta__workout">
+            <span>{index ? "변경 후" : "기존"}</span>
+            <div style={{ width: total / longest * 100 + "%" }}><WorkoutProfile shape={shape!} /></div>
+            <b>{amount}</b>
+            <span>{name}</span>
+            {shape!.breaks.map((pause, i) => <span key={i}>{pause}</span>)}
+            {time(total) !== amount && <span>총 {time(total)}</span>}
+          </div>
+        })}
+        <ArrowRight size={18} aria-hidden="true" />
+      </div>}
+      {description && <p>{description}</p>}
+    </div>
+  })}</>
 }

@@ -39,6 +39,7 @@ export type PlanJournalEvidenceRow = {
   readonly reportedKind?: PlanExecutionChange | "LIGHT_ACTIVITY"
   // The athlete selected recovery, but did not say it replaced the main workout.
   readonly mainRecoveryConflict?: true
+  readonly executionConflict?: true
   readonly durationConflict?: true
   readonly adaptationEligibility?: "CONFIRMED" | "PAIN_SIGNAL" | "UNCONFIRMED"
   readonly incompleteDose?: true
@@ -77,15 +78,15 @@ function mainRecoveryConflict(entry: PostSessionEntry): boolean {
 }
 
 function hasDurationConflict(entry: PostSessionEntry, session: PlanSession): boolean {
-  if ((session.role !== "QUALITY" && !isLongRun(session)) || entry.activityOutcome !== "COMPLETED" || !entry.plannedSessionLink
+  if ((session.role !== "QUALITY" && session.role !== "EASY") || entry.activityOutcome !== "COMPLETED" || !entry.plannedSessionLink
     || entry.planExecutionRelation === "MODIFIED" || entry.planExecutionRelation === "NOT_APPLICABLE"
     || entry.fieldProvenance?.durationMin?.provenance !== FIELD_PROVENANCE.explicit) return false
   const minutes = parseDurationMin(entry.durationMin)
   if (minutes === null) return isLongRun(session)
   const workout = linkedCatalogWorkout(entry.plannedSessionLink, session)
   if (!workout) return false
-  // A reported total cannot confirm completion. Count only mandatory timed
-  // steps in the main set, including its recovery, never a predicted pace.
+  // The same minimum applies to a run/walk day and a hard workout. Count
+  // mandatory timed work and recoveries only, never a pace estimate.
   const requiredSeconds = workout.steps.reduce((total, step) =>
     step.phase === "main" && (step.kind === "WORK" || step.kind === "RECOVERY") && step.distanceM === null && step.seconds
       ? total + step.seconds.minimum : total, 0)
@@ -193,6 +194,20 @@ function directChange(entry: PostSessionEntry, session: PlanSession): PlanJourna
     return PLAN_EXECUTION_CHANGES.find(kind => kind === entry.planExecutionChange)
 }
 
+/** Quick rest entries have no exercise measurements or pain questionnaire. */
+export function explicitPlanRest(entry: PostSessionEntry): boolean {
+  return (entry.activityOutcome === "RESTED" || entry.activityOutcome === "SKIPPED") &&
+    entry.fieldProvenance?.activityOutcome?.provenance === FIELD_PROVENANCE.explicit &&
+    entry.fieldProvenance?.plannedSessionLink?.provenance === FIELD_PROVENANCE.explicit &&
+    entry.planExecutionRelation === "MODIFIED" && entry.objectiveDataState === "NONE" &&
+    entry.painCheckStatus === undefined
+}
+
+function outcomeConflict(progress: string | undefined, entry: PostSessionEntry) {
+  return ((progress === "RESTED" || progress === "SKIPPED") && entry.activityOutcome === "COMPLETED") ||
+    (progress === "COMPLETED" && (entry.activityOutcome === "RESTED" || entry.activityOutcome === "SKIPPED"))
+}
+
 // An independent, finished frame can explain a link, never supply current evidence.
 function previousFrames(history: PlanJournalHistory, start: string) {
   if (history.kind !== "loaded") return []
@@ -246,8 +261,8 @@ export function collectPlanJournalEvidence(
       && entry.date < start && entry.date === link.plannedDate && Date.parse(link.linkedAt) < Date.parse(state.generatedAt)
       && !repeatedIds.has(entry.id) && entry.objectiveDataState !== "CONFLICT" && entry.objectiveDataState !== "REVIEW_REQUIRED"
       && entry.fieldProvenance?.plannedSessionLink?.provenance === FIELD_PROVENANCE.explicit
-      && entry.fieldProvenance?.painCheckStatus?.provenance === FIELD_PROVENANCE.explicit
-      && entry.painCheckStatus === "NO_SIGNAL_REPORTED" && !journalHasPainSignal(entry)
+      && (explicitPlanRest(entry) || (entry.fieldProvenance?.painCheckStatus?.provenance === FIELD_PROVENANCE.explicit
+        && entry.painCheckStatus === "NO_SIGNAL_REPORTED")) && !journalHasPainSignal(entry)
       && !postSessions.some(other => other !== entry && other.plannedSessionLink?.plannedDate === entry.date
         && other.plannedSessionLink.sessionSlot === link.sessionSlot)) {
       previous ??= previousFrames(history, start)
@@ -255,8 +270,7 @@ export function collectPlanJournalEvidence(
         && resolveCurrentPlannedSession(plan, link))
       const prior = matches[0]
       if (matches.length === 1 && prior && !prior.progress.some(p => p.state === "PAIN_CHECKIN"
-        || (p.sessionDay === link.sessionDay && p.sessionSlot === link.sessionSlot
-          && (p.state === "RESTED" || p.state === "SKIPPED") && entry.activityOutcome === "COMPLETED"))) continue
+        || (p.sessionDay === link.sessionDay && p.sessionSlot === link.sessionSlot && outcomeConflict(p.state, entry)))) continue
     }
     const resolved = state.version === 3
       ? resolveExecutionReplanSource(state, entry.plannedSessionLink, originals) : null
@@ -278,11 +292,11 @@ export function collectPlanJournalEvidence(
     if (first === undefined) continue
     const { entry, session } = first
     const progress = state.progress.find(p => p.sessionDay === session.day && p.sessionSlot === session.slot)?.state
-    const progressConflict = (progress === "RESTED" || progress === "SKIPPED")
-      && group.some(item => item.entry.activityOutcome === "COMPLETED")
+    const executionConflict = group.some(item => outcomeConflict(progress, item.entry)) ||
+      (group.some(item => explicitPlanRest(item.entry)) && group.some(item => item.entry.activityOutcome === "COMPLETED"))
     const durationConflict = hasDurationConflict(entry, session)
     const ambiguousResult = new Set(group.map(item => item.entry.id)).size > 1
-      || progressConflict
+      || executionConflict
       || group.some(item => (signaturesById.get(item.entry.id)?.size ?? 0) > 1)
       || group.some(item => item !== first && hasDurationConflict(item.entry, item.session) !== durationConflict)
     // A pending source blocks comparison, but does not erase an unambiguous self-report.
@@ -309,6 +323,7 @@ export function collectPlanJournalEvidence(
       day: session.day,
       slot: session.slot,
       role: session.role,
+      ...(executionConflict ? { executionConflict: true } : {}),
       actualRpe: ambiguousResult || reported === "NOT_PERFORMED" ? null : explicitRpe(entry),
       plannedRpe: session.prescription.kind === "RPE_TIME_RANGE"
         ? { ...session.prescription.rpe } : null,

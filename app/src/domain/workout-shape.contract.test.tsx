@@ -99,6 +99,11 @@ describe("every catalog workout, also the ones that still need an answer", () =>
       const count = (part: string) => picture.shape.bars.filter(bar => bar.part === part).length
       expect(count("work"), id).toBe(main.filter(step => step.kind === "WORK").length)
       expect(count("rise"), id).toBe(main.filter(step => step.kind === "BUILDUP").length)
+      if (main.at(-1)?.kind === "RECOVERY") {
+        expect(picture.shape.breaks.some(text => /^(매번 끝나면|마지막 뒤)/u.test(text)), id).toBe(true)
+      } else {
+        expect(picture.shape.breaks.join(), id).not.toMatch(/매번 끝나면|마지막 뒤/u)
+      }
       const repeats = /씩 (\d+)회$/u.exec(picture.shape.amount ?? "")
       if (repeats) expect(count("work"), id).toBe(Number(repeats[1]))
     }
@@ -116,6 +121,38 @@ describe("every catalog workout, also the ones that still need an answer", () =>
 })
 
 describe("the drawn workout", () => {
+  it("keeps the jogging effort separate from short high-output efforts", () => {
+    const session = bindCatalogSession({ day: 3, slot: "AM", role: "QUALITY", plannedEnergyIntent: "MIXED_INTENT",
+      prescription: { kind: "RPE_TIME_RANGE", rpe: { minimum: 3, maximum: 9 }, durationMinutes: { minimum: 10, maximum: 50 } } } as PlanSession,
+      "X-MIX-06", { eventDistanceM: 5000, experience: "EXPERIENCED", availableSeconds: null,
+        confirmedRequirements: ["ACCELERATION_AND_DECELERATION_SPACE"], fiveK: null, segmentPaces: [] }, true)!
+    render(<CoachSessionBrief brief={firstBriefSession([session])!} startDate="2026-10-01" />)
+    expect(screen.getByText("첫 20분 힘든 정도 3~4")).toBeVisible()
+    expect(screen.getByRole("img", { name: /^훈련 구성.*첫 20분 힘든 정도 3~4/u })).toBeVisible()
+    screen.getByText("훈련 자세히").click()
+    expect(screen.getByText(/20분, 힘든 정도 3~4 → 10초씩 6번/u)).toBeVisible()
+    expect(screen.getByText(/속도가 떨어지면 중단/u)).toBeVisible()
+    expect(screen.queryByRole("img", { name: /힘든 정도 목표 3~9/u })).toBeNull()
+  })
+
+  it("includes both the walks between strides and the walk before the first interval", () => {
+    render(<CoachSessionBrief brief={firstBriefSession([bound.get("P-LT-B")!])!} startDate="2026-10-01" />)
+    screen.getByText("훈련 자세히").click()
+    const walks = "가속 사이 40초 걷기, 마지막 가속 후 1분 걷기"
+    expect(screen.getByText("준비", { selector: "dt" }).nextElementSibling).toHaveTextContent(walks)
+    expect(screen.getByRole("img", { name: /^훈련 구성/u })).toHaveAccessibleName(expect.stringContaining(walks))
+    expect(screen.getByText("총 50분 20초")).toBeVisible()
+    expect(screen.getByRole("img", { name: "힘든 정도 목표 6~7" })).toBeVisible()
+  })
+
+  it("gives the alternating jogs in order before opening the brief", () => {
+    render(<CoachSessionBrief brief={firstBriefSession([bound.get("X-VO2-12")!])!} startDate="2026-10-01" />)
+    const order = "사이 30초, 2분 순으로 번갈아 조깅"
+    expect(screen.getByRole("heading", { level: 3 })).toHaveTextContent("1분씩 12회")
+    expect(screen.getByText(order)).toBeVisible()
+    expect(screen.getByRole("img", { name: /^훈련 구성/u })).toHaveAccessibleName(expect.stringContaining(order))
+  })
+
   it("covers the catalog and never loses or adds time", () => {
     expect(bound.size).toBeGreaterThan(40)
     for (const [id, session] of bound) {
@@ -145,8 +182,8 @@ describe("the drawn workout", () => {
   })
 
   it.each([["P-LT-B", "10분씩 2회", ["사이 1분 조깅"]], ["P-LT-C", "20분", []], ["X-VO2-09", "2, 3, 4, 3, 2분", ["사이 2분 조깅"]],
-    ["X-LT-07", "4분씩 6회", ["3회씩 2세트", "사이 45초 조깅", "세트 사이 3분 걷거나 서서 쉬기"]], ["X-VO2-12", "1분씩 12회", ["사이 30초~2분 조깅"]],
-    ["P-RHYTHM-TS", "1분씩 9회", ["3회씩 3세트", "사이 1분 조깅", "세트 사이 4분 조깅"]], ["X-LT-10", null, []]] as const)("%s leads with %s", (id, amount, breaks) => {
+    ["X-LT-07", "4분씩 6회", ["3회씩 2세트", "사이 45초 조깅", "세트 사이 3분 걷거나 서서 쉬기"]],
+    ["P-RHYTHM-TS", "1분씩 9회", ["3회씩 3세트", "사이 1분 조깅", "세트 사이 4분 조깅", "마지막 뒤 1분 조깅"]], ["X-LT-10", null, []]] as const)("%s leads with %s", (id, amount, breaks) => {
     expect(workoutShape(stepsOf(bound.get(id)!).steps, 7)).toMatchObject({ amount, breaks })
   })
 })

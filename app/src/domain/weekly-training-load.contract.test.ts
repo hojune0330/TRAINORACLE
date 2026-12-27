@@ -90,7 +90,7 @@ it("uses confirmed minutes once, rechecks corrections and carries the accepted l
   const first = await save(draft({ trainingFocus: "BASE_INTENT", availableDayCount: 3 }))
   const at = "2027-01-10T12:00:00Z"
   vi.setSystemTime(new Date("2027-01-11T03:00:00Z"))
-  const rows = linkedEvidence(first, 3, at, "EASY").map(row => ({ ...row, durationMin: "40",
+  const rows = linkedEvidence(first, 3, at, "EASY").map(row => ({ ...row, durationMin: "50",
     fieldProvenance: { ...row.fieldProvenance, durationMin: { provenance: FIELD_PROVENANCE.explicit } } }))
   const record = (e: unknown) => localStorage.setItem(JOURNAL_STORAGE_KEY, JSON.stringify(e))
   record(rows.slice(1))
@@ -99,20 +99,23 @@ it("uses confirmed minutes once, rechecks corrections and carries the accepted l
   expect(readCatalogCycleDraftSource(first)?.weekMinutes).toBeUndefined()
   record(rows)
   const initial = readCatalogCycleDraftSource(first)!
-  expect(initial.weekMinutes).toBe(120)
-  for (const values of [["30.4", "38.8", "44.8"], ["44.8", "38.8", "30.4"]]) {
+  expect(initial.weekMinutes).toBe(150)
+  for (const values of [["47.4", "48.8", "53.8"], ["53.8", "48.8", "47.4"]]) {
     record(rows.map((r, i) => ({ ...r, durationMin: values[i] })))
-    expect(readCatalogCycleDraftSource(first)?.weekMinutes).toBe(114)
+    expect(readCatalogCycleDraftSource(first)?.weekMinutes).toBe(150)
   }
   record(rows.map(r => ({ ...r, durationMin: "2400" })))
   expect(readCatalogCycleDraftSource(first)?.weekMinutes).toBeUndefined()
-  record(rows.map((r, i) => i ? r : { ...r, durationMin: "35" }))
+  record(rows.map((r, i) => i ? r : { ...r, durationMin: "40" }))
+  expect(readCatalogCycleDraftSource(first)?.weekMinutes).toBeUndefined()
+  record(rows.map((r, i) => i ? r : { ...r, durationMin: "47" }))
   const corrected = readCatalogCycleDraftSource(first)!
-  expect(corrected.weekMinutes).toBe(115)
+  expect(corrected.weekMinutes).toBe(147)
   expect(corrected.context).not.toEqual(initial.context)
   const next = draft({ trainingFocus: "BASE_INTENT", availableDayCount: 3, startDate: "2027-01-11" }, first)
-  expect(next.cycleSummary?.weekMinutes).toBe(115)
-  const proposal = fitWeeklyMinutes(next.generated, next.intake, next.cycleSummary!.weekMinutes!)
+  expect(next.cycleSummary?.weekMinutes).toBe(147)
+  expect(fitWeeklyMinutes(next.generated, next.intake, next.cycleSummary!.weekMinutes!)).toBeNull()
+  const proposal = fitWeeklyMinutes(next.generated, next.intake, 115)
   expect(proposal).toBeTruthy()
   expect(weekLimit(proposal!.plan)).toBe(115)
   expect(longRunOptions(next.generated, next.intake).length).toBeGreaterThan(0)
@@ -121,12 +124,45 @@ it("uses confirmed minutes once, rechecks corrections and carries the accepted l
   expect(busiestWeek(saved.activePlan.sessions, 7)).toBeLessThanOrEqual(115 * 60)
 })
 
+it("rechecks a corrected easy run before carrying its minutes or counting a second hard outing", async () => {
+  const input = { trainingFocus: "BASE_INTENT", availableDayCount: 3 } as const
+  const first = await save(draft(input))
+  vi.setSystemTime(new Date("2027-01-11T03:00:00Z"))
+  const rows = linkedEvidence(first, 7, "2027-01-10T12:00:00Z", "EASY")
+  const minutes = runningShape(first.activePlan.sessions.find(s => s.role === "EASY")!)!.seconds / 60
+  const review = (corrected?: number) => {
+    localStorage.setItem(JOURNAL_STORAGE_KEY, JSON.stringify(rows.map((entry, i) => {
+      const duration = i === 0 ? corrected : minutes
+      return { ...entry, rpe: i === 2 ? 3 : 7, ...(duration !== undefined && { durationMin: String(duration),
+        fieldProvenance: { ...entry.fieldProvenance, durationMin: { provenance: FIELD_PROVENANCE.explicit } } }) }
+    })))
+    return draft({ ...input, startDate: todayISO() }, first).cycleSummary!
+  }
+  const complete = review(minutes)
+  expect(complete.weekMinutes).toBe(3 * minutes)
+  expect(complete.supportOffer?.count).toBe(2)
+  const short = review(1)
+  expect(short.weekMinutes).toBeUndefined()
+  expect(short.supportOffer).toBeUndefined()
+  expect(short.responseStatus).toBe("INCOMPLETE_RESPONSE")
+  expect(short.decision).toMatchObject({ action: "CHECK", reason: "DURATION_CONFLICT", observedOn: rows[0]!.date })
+  expect(short.decision?.observation).not.toContain("롱런")
+  expect(readCatalogCycleDraftSource(first)?.response.rows.find(r => r.date === rows[0]!.date))
+    .toMatchObject({ durationConflict: true, comparison: "CHANGED_SESSION" })
+  const missing = review()
+  expect(missing.weekMinutes).toBeUndefined()
+  expect(missing.supportOffer?.count).toBe(2)
+  const restored = review(minutes)
+  expect(restored.supportOffer).toEqual(complete.supportOffer)
+  expect(restored.decision?.reason).toBe("SUPPORT_ABOVE")
+})
+
 it.each([9, 10] as const)("uses the busiest fully recorded seven days of a %s-day plan without inflating a week", async length => {
   const choices = { trainingFocus: "BASE_INTENT", availableDayCount: 5, requestedFrameLength: length } as const
   const first = await save(draft(choices))
   vi.setSystemTime(new Date("2027-01-" + (4 + length) + "T03:00:00Z"))
   const rows = linkedEvidence(first, 3, "2027-01-" + (3 + length) + "T12:00:00Z", "EASY")
-    .map((r, i) => ({ ...r, durationMin: String(i === 0 ? 20 : 37),
+    .map((r, i) => ({ ...r, durationMin: String(i === 0 ? 47 : 50),
       fieldProvenance: { ...r.fieldProvenance, durationMin: { provenance: FIELD_PROVENANCE.explicit } } }))
   const peaks = Array.from({ length: length - 6 }, (_, offset) => rows
     .filter(r => Number(r.date.slice(-2)) >= 4 + offset && Number(r.date.slice(-2)) <= 10 + offset)
@@ -137,6 +173,11 @@ it.each([9, 10] as const)("uses the busiest fully recorded seven days of a %s-da
   const next = draft({ ...choices, startDate: todayISO() }, first)
   expect(next.cycleSummary?.weekMinutes).toEqual(limit)
   expect(weekLimit(next.generated)).toBeUndefined()
+  const week = draft({ ...choices, requestedFrameLength: 7, startDate: todayISO() }, first)
+  expect(week.cycleSummary?.weekMinutes).toBe(limit)
+  const proposal = fitWeeklyMinutes(week.generated, week.intake, week.cycleSummary!.weekMinutes!)
+  expect(proposal!.before).toBeGreaterThan(limit * 60)
+  expect(proposal!.after).toBeLessThanOrEqual(limit * 60)
   localStorage.setItem(JOURNAL_STORAGE_KEY, JSON.stringify(rows.slice(1)))
   expect(readCatalogCycleDraftSource(first)?.weekMinutes).toBeUndefined()
 })

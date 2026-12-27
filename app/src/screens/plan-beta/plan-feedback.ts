@@ -31,7 +31,7 @@ export function planErrorMessage(errorCode: string): string {
     case "CYCLE_EVIDENCE_CHANGED":
       return "일지가 바뀌어 다음 계획을 다시 계산해야 해요. 현재 계획은 그대로예요."
     case "CYCLE_EXECUTION_CONFLICT":
-      return "일지에는 운동한 기록이 있지만 계획에는 쉰 날로 표시돼 있어요. 실제로 한 쪽에 맞춰 고쳐 주세요."
+      return "같은 훈련에 운동과 휴식이 함께 표시돼 있어요. 일지와 계획에서 실제로 한 내용을 확인해 주세요."
     case "CYCLE_EVIDENCE_UNAVAILABLE":
       return "수행 기록을 아직 확인하지 못했어요. 현재 계획은 그대로 두고, 기록을 불러온 뒤 다시 시도해 주세요."
     case "INCOMPLETE_FRAME":

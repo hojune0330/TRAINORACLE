@@ -5,13 +5,33 @@ import type { VersionedStoredPlanSession } from "./plan-session-schema"
 import type { AdjustedCandidateSession } from "./adjusted-plan-candidate"
 import type { SelectedMultiAdjustedPlanV3 } from "./selected-multi-adjusted-plan-content-v3"
 import { isoShift, isValidIsoDate } from "./dates"
+import { activePlanDateWindow } from "./cumulative-distance"
+import { isOtherTrainingDate, isReservedDay, type PersonalSchedule } from "./plan-schedule"
 import { bodyPartLabel } from "../components/body-parts"
 
 export type HomeSession = VersionedStoredPlanSession | AdjustedCandidateSession | SelectedMultiAdjustedPlanV3["activePlan"]["sessions"][number]
 export type HomePlan = {
-  readonly intake: { readonly startDate?: string; readonly eventGroup?: string }
-  readonly activePlan: { readonly sessions: readonly HomeSession[] }
+  readonly intake: { readonly startDate?: string; readonly eventGroup?: string; readonly personalSchedule?: PersonalSchedule }
+  readonly activePlan: {
+    readonly frame?: { readonly lengthDays: number; readonly projectionLengthDays?: number }
+    readonly sessions: readonly HomeSession[]
+  }
   readonly progress?: readonly { readonly sessionDay: number; readonly sessionSlot: "AM" | "PM"; readonly state: string }[]
+}
+
+/** A short projection can still store the rest of the canonical 9.5-day frame. */
+export function homePlanWindow(plan: HomePlan | null) {
+  if (!plan) return null
+  const { frame, sessions } = plan.activePlan
+  const length = frame?.projectionLengthDays ?? frame?.lengthDays ?? Math.max(0, ...sessions.map(s => s.day))
+  const range = activePlanDateWindow(plan.intake.startDate, length)
+  if (!range) return null
+  return { ...range, dayCount: Math.ceil(length) }
+}
+
+function visibleSessions(plan: HomePlan, dayCount: number) {
+  return plan.activePlan.sessions.filter(session => session.day >= 1 && session.day <= dayCount
+    && !isReservedDay(plan.intake.personalSchedule, session.day))
 }
 export type NextTraining = {
   readonly date: string
@@ -48,6 +68,8 @@ export function buildTrainingHomeViewModel(
   const week = thisWeekStats([...visibleAnalysis], today)
   const briefing = buildBriefing(visibleAnalysis, today)
   const nextTraining = nextTrainingFor(plan, today)
+  const planDays = homePlanWindow(plan)?.dayCount
+  const sessionCount = plan && planDays ? visibleSessions(plan, planDays).length : plan?.activePlan.sessions.length
   const homeMode = entries.length === 0 && plan === null
     ? "WELCOME"
     : plan !== null && nextTraining !== null
@@ -68,7 +90,7 @@ export function buildTrainingHomeViewModel(
     flowSummary: "9.5일 주기로 일지 묶어 보기 · 시작일 직접 선택",
     planSummary: plan === null
       ? "저장된 계획 없음 · 계획안 만들기"
-      : `저장된 계획 · ${plan.activePlan.sessions.length}개 일정`,
+      : `저장된 계획 · ${sessionCount}개 일정`,
     analysisSummary: week.sessions === 0
       ? visibleEntries.length === 0
         ? "기록이 쌓이면 변화를 볼 수 있어요"
@@ -88,29 +110,31 @@ export function buildTrainingHomeViewModel(
 
 export type HomeTrainingDay = {
   readonly date: string
+  readonly teamTraining?: boolean
   readonly sessions: readonly { readonly session: HomeSession; readonly progress: string | null }[]
 }
 
 /** A dated reading projection, including rest and every recorded slot. Progress
  * must never remove a planned session from today's or tomorrow's overview. */
 export function trainingDayFor(plan: HomePlan | null, date: string): HomeTrainingDay {
-  const start = plan?.intake.startDate
-  if (!plan || !start || !isValidIsoDate(start)) return { date, sessions: [] }
-  return { date, sessions: plan.activePlan.sessions
-    .filter(session => isoShift(start, session.day - 1) === date)
+  const range = homePlanWindow(plan)
+  if (!plan || !range || date < range.startDate || date > range.endDate) return { date, sessions: [] }
+  if (isOtherTrainingDate(plan.intake.personalSchedule, date)) return { date, teamTraining: true, sessions: [] }
+  return { date, sessions: visibleSessions(plan, range.dayCount)
+    .filter(session => isoShift(range.startDate, session.day - 1) === date)
     .sort((a, b) => a.slot.localeCompare(b.slot))
     .map(session => ({ session, progress: plan.progress?.find(item => item.sessionDay === session.day && item.sessionSlot === session.slot)?.state ?? null })) }
 }
 
 function nextTrainingFor(plan: HomePlan | null, today: string): NextTraining | null {
-  const startDate = plan?.intake.startDate
-  if (plan === null || startDate === undefined || !isValidIsoDate(startDate)) return null
+  const range = homePlanWindow(plan)
+  if (!plan || !range || today > range.endDate) return null
 
-  const planned = plan.activePlan.sessions
+  const planned = visibleSessions(plan, range.dayCount)
     .filter(session => !plan.progress?.some(item => item.sessionDay === session.day && item.sessionSlot === session.slot))
     .flatMap((session) => session.role === "REST"
       ? []
-      : [{ date: isoShift(startDate, session.day - 1), session }])
+      : [{ date: isoShift(range.startDate, session.day - 1), session }])
     .filter((entry) => entry.date >= today)
     .sort((left, right) => {
       const dateOrder = left.date.localeCompare(right.date)

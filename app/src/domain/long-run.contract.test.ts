@@ -7,8 +7,8 @@ import { isoShift } from "./dates"
 import { FIELD_PROVENANCE } from "./field-provenance"
 import { isLongRun, longRunDays } from "./long-run"
 import { addLongRun, earliestLongRunDay, steadyDayOptions, withoutLongRun } from "./long-run-plan"
-import { generatePlanFromDraft, selectPlanForActivation } from "./plan-beta-flow"
-import { linkedEvidence } from "./coach-observation.test-fixture"
+import { firstLongRunDayForDraft, generatePlanFromDraft, selectPlanForActivation } from "./plan-beta-flow"
+import { linkedEvidence, linkedRest } from "./coach-observation.test-fixture"
 import { JOURNAL_STORAGE_KEY } from "./journal-storage-keys"
 import { archiveAndClearActivePlan } from "./plan-beta-store"
 import { planBetaStateV3Schema, type PlanBetaIntake, type PlanBetaStateV3 } from "./plan-beta-schema"
@@ -82,6 +82,33 @@ describe("the long run", () => {
     expect(draft(next, state).generated.candidates.every(c => !c.sessions.some(isLongRun))).toBe(true)
     minutes("60")
     expect(draft(next, state).generated.candidates.every(c => c.sessions.some(isLongRun))).toBe(true)
+  })
+
+  it.each(["SKIPPED", "RESTED"] as const)("uses the linked Sunday %s only if the day is unambiguous", async outcome => {
+    const state = await finishWithLongRun()
+    const start = "2027-01-11"
+    const entries = linkedEvidence(state, 3, "2027-01-10T09:00:00Z", "EASY")
+    const done = entries.find(e => e.date === "2027-01-10")!
+    const skipped = linkedRest(done, outcome)
+    const write = (...last: unknown[]) => localStorage.setItem(JOURNAL_STORAGE_KEY,
+      JSON.stringify([...entries.filter(e => e !== done), ...last]))
+    const earliest = () => firstLongRunDayForDraft(start, state)
+    expect(earliest()).toBe(6)
+    write()
+    expect(earliest()).toBe(6)
+    write(skipped)
+    expect(earliest()).toBe(1)
+    const next = draft(intake(start, 7), state)
+    expect(next.generated.candidates[0].sessions.some(isLongRun)).toBe(false)
+    expect(firstLongRunDayForDraft(start, { ...state, progress: [
+      { sessionDay: 7, sessionSlot: "AM", state: "COMPLETED" },
+    ] })).toBe(Infinity)
+    write(skipped, { ...done, id: "another" })
+    expect(earliest()).toBeGreaterThanOrEqual(6)
+    write({ ...skipped, date: "2027-01-09" })
+    expect(earliest()).toBe(6)
+    write(done)
+    expect(earliest()).toBe(6)
   })
 
   it("falls back to Saturday when Sunday's actual time budget is too short", async () => {

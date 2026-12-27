@@ -75,14 +75,14 @@ const byWorkout = (a: Pick<PlanSession, "day" | "slot">, b: Pick<PlanSession, "d
 
 function clarify(row: PlanJournalEvidenceRow): CoachDecision | undefined {
   const check = (reason: string, observation: string, nextQuestion: string): CoachDecision =>
-    ({ scope: "MAIN_RESPONSE_V1", action: "CHECK", reason, observation: at(row) + " " + observation,
+    ({ scope: row.role === "EASY" ? "EASY_RESPONSE_V1" : "MAIN_RESPONSE_V1", action: "CHECK", reason, observation: at(row) + " " + observation,
       observedOn: row.date, observedSlot: row.slot, next: "이 기록은 훈련량을 정할 때 뺐어요.", nextQuestion })
   if (row.mainRecoveryConflict) return check("RECOVERY_OR_MAIN", "기록에 본운동 완료와 회복 운동이 함께 있어요.",
     "본운동도 했나요, 회복 운동만 했나요?")
   if (row.comparison === "CONFLICTING_RESULT") return check("CONFLICT", "기록이 서로 달라요.", "어느 기록이 실제로 한 운동인가요?")
   if (row.comparison === "NOT_PERFORMED") return
   if (row.durationConflict) return check("DURATION_CONFLICT", row.role === "EASY"
-    ? "기록한 시간으로는 롱런을 마쳤는지 알기 어려워요." : "기록한 시간이 계획한 본운동보다 짧아요.",
+    ? "완료로 표시했지만 기록한 시간이 계획보다 짧아요." : "기록한 시간이 계획한 본운동보다 짧아요.",
     "시간을 뺀 구간이 있나요, 운동을 일찍 마쳤나요?")
   const recovery = row.executionComparison?.changedRecovery
   if (recovery && row.comparison === "CHANGED_SESSION" && !row.reportedChange) {
@@ -226,6 +226,8 @@ function assessEasyResponse(state: PlanBetaStateV3, response: PlanCycleResponse,
   const rows = response.rows.filter(r => r.role === "EASY").sort(byWorkout)
   const last = rows.at(-1)
   if (!last) return
+  const short = rows.filter(r => r.source === "ACTIVE" && r.durationConflict).at(-1)
+  if (short) return clarify(short)
   const report = easyObservation(last, sessions, entries)
   if (!report) return
   const support = checkSupport(state, rows.filter(r => confirmedEffort(r) && directReport(r, entries)))
@@ -366,6 +368,9 @@ function differentDoses(state: PlanBetaStateV3, summary: CatalogCycleSuccessorSu
 export function proposeNextWork(assessment: CoachDecision | undefined, state: PlanBetaStateV3,
   summary: CatalogCycleSuccessorSummary, proposed: readonly PlanSession[], start?: string): CoachDecision | undefined {
   if (!assessment || summary.painReview || summary.status === "INCOMPATIBLE") return
+  if (assessment.scope === "EASY_RESPONSE_V1" && assessment.reason === "DURATION_CONFLICT" &&
+    summary.status === "NOT_APPLICABLE" && (summary.responseStatus === "INCOMPLETE_RESPONSE" ||
+      summary.responseStatus === "NO_COMPARABLE_RESULTS")) return assessment
   if (assessment.scope === "EASY_RESPONSE_V1" && summary.status === "NOT_APPLICABLE"
     && (summary.responseStatus === "COMPLETE_RESPONSE" || summary.responseStatus === "SINGLE_SIGNAL")) {
     if (assessment.action === "CHECK") return assessment
