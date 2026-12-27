@@ -52,6 +52,8 @@ function ConnectedPanel({ ownerId, transport, navigate, onOpenStorageSettings, o
   const id = useId()
   const [status, setStatus] = useState<CorosStatus | null>(null)
   const [records, setRecords] = useState<CorosRecord[] | null>(null)
+  const [lastRead, setLastRead] = useState<{ at: number; revision: number } | null>(null)
+  const [autoRefresh, setAutoRefresh] = useState(false)
   const [busy, setBusy] = useState(false)
   const [confirmed, setConfirmed] = useState(false)
   const [region, setRegion] = useState<CorosRegion | "">("")
@@ -71,12 +73,18 @@ function ConnectedPanel({ ownerId, transport, navigate, onOpenStorageSettings, o
     setBusy(true)
     setNotice("")
     setProblem(null)
-    if (request.action === "disconnect" || request.action === "connect" || request.action === "sync") setRecords(null)
+    if (request.action !== "sync") {
+      setAutoRefresh(false)
+      setLastRead(null)
+    }
+    setRecords(null)
     try {
       const result = await transport(ownerId, request, controller.signal,
         expectedRevision === undefined ? undefined : actualRevision => actualRevision === expectedRevision)
       if (!isCurrent()) return
       if (!result.ok) {
+        setAutoRefresh(false)
+        setLastRead(null)
         setProblem(result.error)
         if (["AUTH_REQUIRED", "ACCESS_DENIED", "STORAGE_CONSENT_REQUIRED", "CONSENT_CHANGED", "DISABLED", "STALE", "REAUTH_REQUIRED"].includes(result.error)) {
           setStatus(null)
@@ -86,7 +94,8 @@ function ConnectedPanel({ ownerId, transport, navigate, onOpenStorageSettings, o
         return
       }
       if ("records" in result.data) {
-        setRecords(result.data.records)
+        setRecords([...new Map(result.data.records.map(row => [row.id, row])).values()])
+        setLastRead({ at: Date.now(), revision: result.revision })
         return
       }
       setStatus(result.data)
@@ -106,7 +115,11 @@ function ConnectedPanel({ ownerId, transport, navigate, onOpenStorageSettings, o
         setNotice("트레인오라클에서 코로스 연결을 끊었어요. 코로스에서도 권한을 지우려면 코로스 설정을 확인해 주세요.")
       }
     } catch {
-      if (isCurrent()) setProblem("UNAVAILABLE")
+      if (isCurrent()) {
+        setAutoRefresh(false)
+        setLastRead(null)
+        setProblem("UNAVAILABLE")
+      }
     } finally {
       if (operation.current === controller) {
         operation.current = null
@@ -118,6 +131,8 @@ function ConnectedPanel({ ownerId, transport, navigate, onOpenStorageSettings, o
   useEffect(() => {
     let active = true
     const invalidate = () => {
+      setLastRead(null)
+      setAutoRefresh(false)
       operation.current?.abort()
       operation.current = null
       setBusy(false)
@@ -157,6 +172,16 @@ function ConnectedPanel({ ownerId, transport, navigate, onOpenStorageSettings, o
     }
   }, [ownerId, ownsScope, send])
 
+  useEffect(() => {
+    if (!autoRefresh || !lastRead || !status?.connected || busy || disconnectReview || problem) return
+    const resume = () => {
+      if (document.visibilityState !== "visible" || Date.now() - lastRead.at < 60000 || !ownsScope()) return
+      void send({ action: "sync" }, lastRead.revision)
+    }
+    document.addEventListener("visibilitychange", resume)
+    return () => document.removeEventListener("visibilitychange", resume)
+  }, [autoRefresh, lastRead, status, busy, disconnectReview, problem, ownsScope, send])
+
   return <section aria-labelledby={id} className="coros-panel" aria-busy={busy}>
     <h3 id={id}>코로스</h3>
     {notice && <p role="status">{notice}</p>}
@@ -166,7 +191,10 @@ function ConnectedPanel({ ownerId, transport, navigate, onOpenStorageSettings, o
         : <RecordAction priority="secondary" disabled={busy} onClick={() => void send({ action: "status" })}>연결 상태 다시 확인</RecordAction>}
     </RecordNotice>}
     {status?.connected ? <>
-      <p>계정이 연결됐어요. 버튼을 누르면 최근 7일 운동을 이 화면에서 확인할 수 있어요. 일지에 저장되지는 않아요.</p>
+      <p>최근 7일 운동을 확인할 수 있어요. 일지에 저장되지는 않아요.</p>
+      {lastRead && records && <p role="status">{timeFormat.format(lastRead.at)} 확인, 운동 {records.length}건</p>}
+      {lastRead && <label><input type="checkbox" checked={autoRefresh} disabled={busy || disconnectReview}
+        onChange={event => setAutoRefresh(event.target.checked)} />이 화면에 돌아오면 새로고침</label>}
       <div className="coros-panel__actions">
         <RecordAction disabled={busy || disconnectReview} onClick={() => void send({ action: "sync" })}>{busy && records === null ? "확인 중…" : "최근 운동 불러오기"}</RecordAction>
         <RecordAction priority="secondary" disabled={busy || disconnectReview} onClick={() => setDisconnectReview(true)}>연결 끊기</RecordAction>

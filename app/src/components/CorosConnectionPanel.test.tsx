@@ -132,6 +132,36 @@ describe("COROS connection UI", () => {
     expect(transport).toHaveBeenCalledTimes(1)
   })
 
+  it("refreshes only after opt-in, throttles returns and pins the consent revision", async () => {
+    const record = { id: "run", sport: "달리기", distanceM: 3500 }
+    transport.mockResolvedValueOnce({ ok: true, data: connected, revision: 4 })
+      .mockResolvedValueOnce({ ok: true, data: { records: [record, record] }, revision: 4 })
+      .mockResolvedValueOnce({ ok: true, data: { records: [] }, revision: 4 })
+    render(<CorosConnectionPanel ownerId={owner} transport={transport} />)
+    fireEvent.click(await screen.findByRole("button", { name: "최근 운동 불러오기" }))
+    const toggle = await screen.findByRole("checkbox", { name: /돌아오면/ })
+    expect(screen.getAllByText("3.5 km")).toHaveLength(1)
+    const now = Date.now()
+    const clock = vi.spyOn(Date, "now").mockReturnValue(now + 70000)
+    vi.spyOn(document, "visibilityState", "get").mockReturnValue("visible")
+    const resume = () => fireEvent(document, new Event("visibilitychange"))
+    resume()
+    expect(transport).toHaveBeenCalledTimes(2)
+    fireEvent.click(toggle)
+    clock.mockReturnValue(now + 2000)
+    resume()
+    expect(transport).toHaveBeenCalledTimes(2)
+    clock.mockReturnValue(now + 70000)
+    resume()
+    resume()
+    expect(await screen.findByText(/운동을 찾지 못했어요/)).toBeVisible()
+    expect(transport).toHaveBeenCalledTimes(3)
+    const guard = transport.mock.calls[2][3]
+    expect(guard?.(4)).toBe(true)
+    expect(guard?.(5)).toBe(false)
+    expect(screen.queryByText("3.5 km")).toBeNull()
+  })
+
   it("shows the bounded manual preview without saving to the diary", async () => {
     transport.mockResolvedValueOnce({ ok: true, data: connected, revision: 4 })
       .mockResolvedValueOnce({ ok: true, data: { records: [{ id: "unique", sport: "달리기", distanceM: 3500 }] }, revision: 4 })
