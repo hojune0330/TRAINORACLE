@@ -79,7 +79,7 @@ export function catalogDeliveryProfile(entry: WorkoutCatalogEntry): CatalogDeliv
     version: CATALOG_DELIVERY_VERSION,
     name: isLongRun ? "롱런" : names[entry.methodGroup] ?? entry.name.split(" · ")[0]!,
     purpose: entry.segments.some(segment => segment.intent === "RACE_PACE")
-      ? "선택한 경기 기록의 평균 속도를 구간별로 맞추는 연습이에요."
+      ? "구간마다 정해진 페이스에 맞춰 달리는 연습이에요."
       : purposes[entry.family] ?? entry.explanation.purpose,
     tier: entry.requirements.length || entry.hold ? "CONFIRM_FIRST" : !complexity && standardFirst.has(entry.methodGroup) ? "STANDARD" : "STRUCTURED",
     complexity,

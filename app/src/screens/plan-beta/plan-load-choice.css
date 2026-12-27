@@ -38,6 +38,14 @@
 .plan-candidates .instant-plan__more .plan-day-deck__header > .plan-day-deck__today { margin-inline: 0 auto; }
 .plan-candidates .instant-plan__more .plan-date-rail { padding-inline: 0; }
 .plan-candidates .plan-load__ask .plan-text-action { justify-self: center; margin: -6px 0; }
+.plan-load__duration strong { display: inline-block; font-variant-numeric: tabular-nums; }
+@media (max-height: 670px) and (max-width: 599px) {
+  .plan-load[data-pace-preview] { gap: 8px; }
+  .plan-load[data-pace-preview] .workout-board { padding: 12px 14px; gap: 3px; }
+  .plan-load[data-pace-preview] .workout-profile { margin-top: 2px; gap: 3px; }
+  .plan-load[data-pace-preview] .workout-profile__bars { height: calc(var(--top, 10) * 4px); }
+  .plan-load[data-pace-preview] .workout-profile__bars i { height: calc(var(--effort) * 4px); }
+}
 /* Four chips still fit beside the label on the narrowest phones. */
 @media (max-width: 359px) {
   .plan-load__row .app-choice-group { gap: 6px; }

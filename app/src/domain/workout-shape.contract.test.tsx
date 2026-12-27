@@ -1,5 +1,6 @@
 import { cleanup, render, screen, within } from "@testing-library/react"
-import { afterEach, beforeEach, describe, expect, it } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import * as binding from "@impl/prescription/catalog-session-binding"
 import { initializeCanonicalJournalFixture } from "../test/canonical-journal-fixture"
 import type { ExperienceBand, PlanSession } from "@impl/plan-generator/types"
 import { ALL_WORKOUT_CATALOG, calculateCatalogWorkout } from "@impl/prescription/all-workout-calculator"
@@ -64,6 +65,71 @@ describe("a workout set from the runner's own record", () => {
     const { totals, sequence } = paced().prescription as Paced
     expect(sessionPicture(paced({ repetitionRecoverySeconds: null, totals: { ...totals, uncomputableReasonCodes: ["WORK_DURATION_UNAVAILABLE", "REPETITION_RECOVERY_UNAVAILABLE"] } }))).toBeNull()
     expect(sessionPicture(paced({ repetitionsPerSet: 9, sequence: sequence! }))).toBeNull()
+  })
+})
+
+describe("saved catalog race pace on the workout board", () => {
+  const slot = { day: 3, slot: "AM", role: "QUALITY", plannedEnergyIntent: "MIXED_INTENT",
+    prescription: { kind: "RPE_TIME_RANGE", rpe: { minimum: 3, maximum: 9 }, durationMinutes: { minimum: 10, maximum: 30 } } } satisfies PlanSession
+  function saved(id: string, eventDistanceM: number, performanceSeconds: number, kind: "ACTUAL" | "GOAL" | "DIRECT") {
+    const segmentId = ALL_WORKOUT_CATALOG.find(entry => entry.id === id)!.segments[0]!.segmentId
+    const session = bindCatalogSession(id === "P-LT-S" ? { ...slot, plannedEnergyIntent: "LT_INTENT" } : slot, id, {
+      eventDistanceM, experience: id.endsWith("INTRO") ? "NEW_TO_RUNNING" : "EXPERIENCED",
+      availableSeconds: null, confirmedRequirements: [], fiveK: null,
+      segmentPaces: kind === "DIRECT" ? [{ segmentId, secondsPerKm: 240 }] : [],
+      paceReferences: kind === "DIRECT" ? [] : [{ segmentId, kind, eventDistanceM, performanceSeconds, confirmed: true,
+        recordId: "race-source", recordVersion: "2026-10-02T00:00:00.000Z", evaluatedOn: "2026-10-02",
+        achievedOn: kind === "GOAL" ? null : "2026-10-01", model: id === "P-LT-S" ? "FIVE_K_THRESHOLD_V1" : "RACE_AVERAGE_V1" }],
+    }, true)
+    if (!session) throw Error(id)
+    return JSON.parse(JSON.stringify(session)) as PlanSession
+  }
+
+  it.each([
+    ["RP-10000-INTRO", 10000, 2400, "1km당 4분", "4분씩 2회"],
+    ["RP-HALF-TIMED", 21097.5, 5400, "1km당 4분 16초", "7분씩 3회"],
+    ["RP-42195-DISTANCE", 42195, 10800, "1km당 4분 16초", "1km씩 5회"],
+  ] as const)("%s keeps the amount and distinguishes equal actual and goal paces", (id, distance, seconds, pace, amount) => {
+    for (const kind of ["ACTUAL", "GOAL"] as const) {
+      const session = saved(id, distance, seconds, kind)
+      const board = render(<WorkoutBoard session={session} />)
+      expect(screen.getByText(amount)).toBeVisible()
+      expect(screen.getByText(`${pace}, ${kind === "GOAL" ? "목표" : "실제"} 기록 기준`)).toBeVisible()
+      expect(screen.getByText("사이 1분 조깅")).toBeVisible()
+      board.unmount()
+    }
+  })
+
+  it("never promotes MIX, manual pace or a 5K threshold range to a race target", () => {
+    expect(sessionPicture(slot)).toBeNull()
+    for (const session of [...bound.values(), saved("RP-10000-TIMED", 10000, 2400, "DIRECT"), saved("P-LT-S", 5000, 1200, "ACTUAL")]) {
+      expect(sessionPicture(session)).not.toBeNull()
+      expect(sessionPicture(session)!.target).toBeUndefined()
+    }
+  })
+
+  it("does not collapse different work paces that round to the same second", () => {
+    const session = saved("RP-10000-TIMED", 10000, 2400, "ACTUAL")
+    const workout = stepsOf(session)
+    const last = workout.steps.filter(step => step.phase === "main" && step.kind === "WORK").at(-1)!
+    const other = last.paceSecondsPerKm!.minimum + 0.1
+    const resolver = vi.spyOn(binding, "resolveCatalogBinding").mockReturnValueOnce({ ...workout,
+      steps: workout.steps.map(step => step === last ? { ...step, paceSecondsPerKm: { minimum: other, maximum: other } } : step) })
+    try {
+      expect(sessionPicture(session)!.target).toBeUndefined()
+    } finally {
+      resolver.mockRestore()
+    }
+  })
+
+  it("does not show the pace of a modified snapshot", () => {
+    const session = saved("RP-10000-TIMED", 10000, 2400, "GOAL")
+    if (session.prescription.kind !== "RPE_TIME_RANGE") throw Error("Expected a catalog workout")
+    Object.assign(session.prescription.catalogWorkout!.inputs.paceReferences![0]!, { kind: "ACTUAL" })
+    expect(sessionPicture(session)).toBeNull()
+    render(<WorkoutBoard session={session} />)
+    expect(screen.getByText("훈련 내용 확인 필요")).toBeVisible()
+    expect(screen.queryByText(/1km당/u)).toBeNull()
   })
 })
 

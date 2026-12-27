@@ -77,6 +77,7 @@ function snapshot(record: PaceRecordInput): PaceRecordSourceSnapshot {
 function best(records: readonly PaceRecordSourceSnapshot[]): readonly PaceRecordSourceSnapshot[] {
   const fastest = records.reduce((time, record) => Math.min(time, record.performanceSeconds), Infinity)
   return records.filter((record) => record.performanceSeconds === fastest)
+    .sort((a, b) => (b.achievedOn ?? "").localeCompare(a.achievedOn ?? ""))
 }
 
 /**

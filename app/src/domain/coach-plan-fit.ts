@@ -2,6 +2,7 @@ import type { PlanCandidate, PlanGenerationSuccess } from "@impl/plan-generator/
 import { runningShape } from "./coach-method"
 import type { PlanBetaIntake } from "./plan-beta-schema"
 import { isoShift } from "./dates"
+import { planPrescriptionBasis } from "./plan-prescription-basis"
 import { reviewSchedule, sessionUpperSeconds, type ScheduleProblem } from "./plan-schedule"
 import { compactWorkoutName, notationTime, sessionCatalogProfile, sessionWorkoutName } from "./workout-notation"
 
@@ -66,6 +67,9 @@ export function describeProposal(candidate: PlanCandidate, fit: ReturnType<typeo
     : " 시간이 가장 빠듯한 " + when + "도 " + notationTime(budget.limitSeconds, "PLAIN")
       + " 안에 끝나요. 최대 " + notationTime(budget.requiredSeconds, "PLAIN") + " 걸려요."
   const purpose = profile ? profile.purpose + " " : ""
+  const basis = planPrescriptionBasis([main])
+  const pace = basis.usesGoal ? "선택한 목표기록으로 페이스를 계산했어요. "
+    : basis.usesRecord ? "선택한 실제 기록으로 페이스를 계산했어요. " : ""
   return why + (main.role === "EASY" ? "첫 운동은 " : "첫 본운동은 ") + day + " " + title + "입니다. "
-    + purpose + "준비부터 정리까지 최대 " + notationTime(Math.ceil(total / 60) * 60, "PLAIN") + " 걸려요." + limit
+    + purpose + pace + "준비부터 정리까지 최대 " + notationTime(Math.ceil(total), "PLAIN") + " 걸려요." + limit
 }

@@ -60,6 +60,8 @@ export function planPrescriptionBasis(sessions: readonly PlanSession[], confirma
   ].filter((notice): notice is string => Boolean(notice))
 
   return {
+    usesRecord: counts.actual + counts.goal > 0,
+    usesGoal: counts.goal > 0,
     label: labels.length > 0 ? labels.join(" · ") : "시간·힘든 정도로 훈련",
     detail,
     importantNotice: importantNotices.length > 0 ? importantNotices.join(" ") : undefined,
