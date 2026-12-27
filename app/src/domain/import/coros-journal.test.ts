@@ -1,7 +1,7 @@
 import { beforeEach, expect, it, vi } from "vitest"
 import { accountJournalRecordSchema } from "../account/account-journal-record-schema"
 import type { PostSessionEntry } from "../journal-schema"
-import { corosEntry, saveCorosRows } from "./coros-journal"
+import { corosEntry, saveCorosRows, saveDeviceRows } from "./coros-journal"
 
 const state = vi.hoisted(() => ({
   saved: [] as PostSessionEntry[], deleted: false, pending: false, confirmed: true, writes: 0, generation: 1,
@@ -33,6 +33,17 @@ vi.mock("../account/account-journal-record-service", () => ({
 }))
 const run = { id: "source-only", sport: "달리기", startedAt: "2026-12-17T01:30:00Z", durationS: 1800, distanceM: 5000 } as const
 const save = () => saveCorosRows("A", 4, [run], () => true)
+it.each(["HEALTHKIT", "HEALTH_CONNECT"] as const)("confirms one %s summary after reload without leaking its source id", async source => {
+  const row = source === "HEALTHKIT" ? run : { ...run, distanceM: undefined }
+  const submit = () => saveDeviceRows(source, "A", 4, [row], () => true)
+  const first = await submit()
+  expect(first?.receipts).toHaveLength(1)
+  expect(await submit()).toEqual(first)
+  expect(state.writes).toBe(1)
+  expect(state.saved[0]).toMatchObject({ durationMin: "30", distanceKm: source === "HEALTHKIT" ? "5" : "",
+    fieldProvenance: { durationMin: { derivationRuleId: "import:" + source + ":provider-v1" } } })
+  expect(JSON.stringify(state.saved)).not.toContain(run.id)
+})
 beforeEach(() => {
   state.saved = []
   Object.assign(state, { deleted: false, pending: false, confirmed: true, writes: 0, generation: 1 })

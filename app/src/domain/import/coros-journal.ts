@@ -8,24 +8,31 @@ import { isAccountImportDeleted } from "./account-import"
 import type { PostSessionEntry } from "../journal-schema"
 
 export type CorosReceipt = { id: string; date: string }
-const metric = (value: string) => value
-  ? { provenance: "DERIVED" as const, derivedFrom: ["import:provider-activity"], derivationRuleId: "import:COROS:provider-v1" }
-  : { provenance: "MISSING" as const }
+const labels = { COROS: "코로스", HEALTHKIT: "Apple 건강", HEALTH_CONNECT: "Health Connect" }
+type Source = keyof typeof labels
+export type DeviceRow = Omit<CorosRecord, "sport"> & { sport: CorosRecord["sport"] | "트레드밀" | "운동" }
 
-export function corosEntry(row: CorosRecord, id: string): PostSessionEntry | null {
+export function corosEntry(row: DeviceRow, id: string, source: Source = "COROS"): PostSessionEntry | null {
+  const metric = (value: string) => value
+    ? { provenance: "DERIVED" as const, derivedFrom: ["import:provider-activity"], derivationRuleId: "import:" + source + ":provider-v1" }
+    : { provenance: "MISSING" as const }
   if (!row.startedAt || !Number.isFinite(Date.parse(row.startedAt))) return null
   const start = new Date(row.startedAt)
   const date = [start.getFullYear(), String(start.getMonth()+1).padStart(2,"0"), String(start.getDate()).padStart(2,"0")].join("-")
   const distanceKm = row.distanceM && row.distanceM > 0 ? String(row.distanceM / 1000) : ""
   const durationMin = row.durationS && row.durationS > 0 ? String(Number((row.durationS / 60).toFixed(2))) : ""
   if (!distanceKm && !durationMin) return null
-  return { id, date, kind: "post-session", title: "코로스 " + row.sport, system: "",
+  return { id, date, kind: "post-session", title: labels[source] + " " + row.sport, system: "",
     savedAt: new Date().toISOString(), syncState: "local", distanceKm, durationMin, avgPace: "", rpe: 0, memo: "",
     fieldProvenance: { system: metric(""), distanceKm: metric(distanceKm), durationMin: metric(durationMin),
       avgPace: metric(""), rpe: metric("") } }
 }
 
 export async function saveCorosRows(owner: string, revision: number, rows: readonly CorosRecord[], live: () => boolean) {
+  return saveDeviceRows("COROS", owner, revision, rows, live)
+}
+
+export async function saveDeviceRows(source: Source, owner: string, revision: number, rows: readonly DeviceRow[], live: () => boolean) {
   const generation = localJournalScopeGeneration()
   const sameOwner = () => live() && activeLocalAccount() === owner && generation === localJournalScopeGeneration()
     && accountJournalRecordsEnabled()
@@ -42,9 +49,9 @@ export async function saveCorosRows(owner: string, revision: number, rows: reado
   for (const row of rows) {
     if (seen.has(row.id)) continue
     seen.add(row.id)
-    const id = await accountJournalDocumentId(owner, "coros:v1:" + row.id)
+    const id = await accountJournalDocumentId(owner, source.toLowerCase() + ":v1:" + row.id)
     if (!current()) return null
-    const entry = corosEntry(row, id)
+    const entry = corosEntry(row, id, source)
     if (!entry || await isAccountImportDeleted(owner, id)) continue
     if (!current()) return null
     const existing = known.find(item => item.id === id)
