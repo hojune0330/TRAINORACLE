@@ -122,11 +122,16 @@ function ChangeSummary({ rows, startDate }: { rows: readonly MethodChange[]; sta
     const visual = pair.every(item => item.shape?.complete && item.amount)
     const longest = Math.max(from.seconds, to.seconds)
     const showLongest = to.longest > from.longest
-    const showRunning = to.totalRun > from.totalRun && (!showLongest || to.longest !== to.totalRun || from.longest !== from.totalRun)
+    // Say what disappears between the runs. Jogging recovery is running too, so "at once" alone is unclear.
+    const breaks = pair[0]!.shape?.breaks.join() ?? ""
+    const without = from.walks || breaks.includes("걷기") ? "걷지 않고 " : breaks.includes("조깅") ? "조깅 없이 " : breaks ? "쉬지 않고 " : ""
+    // Hard and easy minutes are not added up against each other.
+    const kind = sessions[0].role !== sessions[1].role ? null : sessions[1].role === "QUALITY" ? "빠른 구간 합계 " : "뛰는 시간 합계 "
+    const showRunning = (kind || !visual) && to.totalRun > from.totalRun && (!showLongest || to.longest !== to.totalRun || from.longest !== from.totalRun)
     const description = [
-      dropsWalk ? to.walks ? `걷기 ${from.walks}회 → ${to.walks}회` : "걷는 구간이 빠져요." : "",
-      showLongest ? "한 번에 " + time(from.longest) + " → " + time(to.longest) : "",
-      showRunning ? "회복 빼고 총 " + time(from.totalRun) + " → " + time(to.totalRun) : "",
+      dropsWalk && !(showLongest && without === "걷지 않고 " && !to.walks) ? to.walks ? `걷기 ${from.walks}회 → ${to.walks}회` : "걷는 구간이 빠져요." : "",
+      showLongest ? from.longest ? without + "이어서 " + time(from.longest) + " → " + time(to.longest) : "이어서 달리기 " + time(to.longest) : "",
+      showRunning ? (kind ?? "뛰는 시간 합계 ") + time(from.totalRun) + " → " + time(to.totalRun) : "",
       effort && `힘든 정도 ${effort.previous.minimum}~${effort.previous.maximum} → ${effort.next.minimum}~${effort.next.maximum}`,
       !visual && from.seconds !== to.seconds && "전체 " + time(from.seconds) + " → " + time(to.seconds),
     ].filter(Boolean).join("\n")

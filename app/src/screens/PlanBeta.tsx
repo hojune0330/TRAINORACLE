@@ -87,6 +87,7 @@ import {
   withQuickDefaults,
 } from "./plan-beta/plan-intake-navigation"
 import { PlanBlockedGuide } from "./plan-beta/PlanBlockedGuide"
+import { ArchivedPainQuestion } from "./plan-beta/ArchivedPainQuestion"
 import {
   backupActivePlanToServer,
   loadLatestPlanFromServer,
@@ -99,7 +100,8 @@ import { useTaskFlowBack } from "../hooks/useTaskFlowBack"
 import { useOrderedStepMotion } from "../hooks/useOrderedStepMotion"
 import { useAutoAdvanceActivation } from "../hooks/useAutoAdvanceActivation"
 import { resolvePlanMethodChange } from "../domain/plan-method-selection"
-import { todayISO } from "../domain/journal-store"
+import { loadEntries, plannedSessionAlreadyLogged, todayISO } from "../domain/journal-store"
+import { createPlannedSessionLogDraft } from "../domain/planned-session-link"
 import { localJournalScopeGeneration, onLocalJournalScopeChange } from "../domain/account/local-journal-ownership"
 import { localAccountScopeIsCurrent, localAccountScopeSnapshot } from "../domain/account/local-account-scope"
 import type { PlanExecutionFeedback } from "./plan-beta/PlanActiveState"
@@ -613,6 +615,7 @@ function LegacyPlanBeta({
     || JSON.stringify(draft) !== JSON.stringify(previousIntake ?? {})
   ))
   const [blocked, setBlocked] = React.useState(false)
+  const [askPain, setAskPain] = React.useState(false)
   const [bodyRecheckRequested, setBodyRecheckRequested] = React.useState(false)
   const [currentCheck, setCurrentCheck] = React.useState<PlanCurrentCheck | null>(null)
   const [errorCode, setErrorCode] = React.useState<string | null>(null)
@@ -914,6 +917,7 @@ function LegacyPlanBeta({
       case "blocked":
         setErrorCode(null)
         setCurrentCheck(null)
+        setAskPain(result.code === "ARCHIVED_PAIN_UNANSWERED")
         setBlocked(true)
         return result
       case "rejected":
@@ -1067,7 +1071,9 @@ function LegacyPlanBeta({
         if (result.code === "ACCOUNT_PLAN_PENDING" && nextPredecessor !== null) {
           pendingNextReceipt.current = nextPredecessor
         }
-        if (result.code === "RECENT_JOURNAL_REQUIRES_REVIEW" || result.code === "CURRENT_CHECK_REQUIRES_REVIEW") {
+        if (result.code === "RECENT_JOURNAL_REQUIRES_REVIEW" || result.code === "CURRENT_CHECK_REQUIRES_REVIEW"
+          || result.code === "ARCHIVED_PAIN_UNANSWERED") {
+          setAskPain(result.code === "ARCHIVED_PAIN_UNANSWERED")
           setGenerated(null)
           setGate(null)
           setCurrentCheck(null)
@@ -1284,7 +1290,11 @@ function LegacyPlanBeta({
   if (blocked) {
     return (
       <>{nextDraftHeader}
-      <PlanBlockedGuide
+      {askPain ? <ArchivedPainQuestion onStill={() => setAskPain(false)} onCleared={() => {
+        // The runner already answered that today is normal; only the old mark was open.
+        setAskPain(false); setBlocked(false); setCurrentCheck("NO_KNOWN_RISK")
+        generateCandidates(draft, selectedRecordId, targetRaceDate || undefined, undefined, undefined, "NO_KNOWN_RISK")
+      }} /> : <PlanBlockedGuide
         draft={withQuickDefaults(draft)}
         recheckAttempted={bodyRecheckRequested}
         onWriteLog={() => onWriteLog?.("evening")}
@@ -1294,7 +1304,7 @@ function LegacyPlanBeta({
           setRefining(false)
           setStep("safety")
         }}
-      />
+      />}
       </>
     )
   }
@@ -1427,7 +1437,7 @@ function LegacyPlanBeta({
       if (result.kind === "blocked" || result.kind === "rejected") {
         setMethodRequest(null); setRetrySelection(null); setGenerated(null); setGate(null)
         setCurrentCheck(null); setStep("safety")
-        if (result.kind === "blocked") setBlocked(true)
+        if (result.kind === "blocked") { setAskPain(result.code === "ARCHIVED_PAIN_UNANSWERED"); setBlocked(true) }
         else setErrorCode(result.code)
         return
       }
@@ -1483,11 +1493,19 @@ function LegacyPlanBeta({
           generateCandidates(next, null, targetRaceDate || undefined)
         },
       } : undefined
+    const missingMains = nextPredecessor && cycleSummary?.reviewCount && onWritePlannedSessionLog
+      ? nextPredecessor.activePlan.sessions.flatMap(session => {
+        if (session.role !== "QUALITY" || nextPredecessor.progress.some(p => p.sessionDay === session.day && p.sessionSlot === session.slot)) return []
+        const log = createPlannedSessionLogDraft(nextPredecessor, session, new Date().toISOString())
+        return !log || log.date > todayISO() || plannedSessionAlreadyLogged(loadEntries(), log.link) ? []
+          : [{ date: log.date, onWrite: () => onWritePlannedSessionLog(log) }]
+      }) : undefined
     return (
       <>
         <PlanCandidates
           generated={generated}
           daySelection={daySelection}
+          missingMains={missingMains}
           onCloseDraft={nextPredecessor ? closeNextDraft : undefined}
           onReviewSchedule={reviewSchedule}
           coachChoice={allowMethod ? {

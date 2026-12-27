@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test"
 import { chooseTile, chosenTile } from "./workout-tiles"
 import type { PlanBetaStateV3 } from "../src/domain/plan-beta-schema"
+import { planHistorySnapshotContent } from "../src/domain/plan-history-snapshot-content"
 import { enterPlanWithoutRecord, openPlanChanges, refinePlan } from "./plan-flow"
 import { openActiveDayReader, openActivePlanCards, openSessionRecords } from "./active-plan-flow"
 
@@ -164,8 +165,8 @@ test("a runner can cancel a longer continuous effort or explicitly choose it, sa
   const review = page.getByRole("region", { name: /회복 달리기, 이렇게/ })
   await expect(review).toContainText("사이 1분 조깅")
   await expect(review).not.toContainText("걷는 구간이 빠져요")
-  await expect(review).toContainText("한 번에 2분 → 15분")
-  await expect(review).toContainText("회복 빼고 총 8분 → 15분")
+  await expect(review).toContainText("조깅 없이 이어서 2분 → 15분")
+  await expect(review).not.toContainText("합계")
   await expect(start).toHaveCount(0)
   await review.getByRole("button", { name: "원래 계획으로 돌아가기" }).click()
   await expect(strip.getByRole("button", { pressed: true })).toHaveAccessibleName(/^1월 6일 /)
@@ -212,8 +213,8 @@ test("a beginner compares the actual repetitions and can return to the same day 
   const review = page.getByRole("region", { name: /템포런, 이렇게/ })
   await expect(review).toContainText("1분씩 4회")
   await expect(review).toContainText("매번 끝나면 1분 조깅")
-  await expect(review).toContainText("한 번에 1분 → 8분")
-  await expect(review).toContainText("회복 빼고 총 4분 → 8분")
+  await expect(review).toContainText("조깅 없이 이어서 1분 → 8분")
+  await expect(review).toContainText("빠른 구간 합계 4분 → 8분")
   await expect(review.getByText("총 20분 40초", { exact: true })).toHaveCount(2)
   await review.getByRole("button", { name: "원래 계획으로 돌아가기" }).click()
   await expect(brief).toContainText("1월 8일 오전")
@@ -221,7 +222,7 @@ test("a beginner compares the actual repetitions and can return to the same day 
   const walks = page.getByRole("region", { name: /이지런, 이렇게/ })
   await expect(walks).toContainText("01/04, 01/12")
   await expect(walks).toContainText("사이 1분 걷기")
-  await expect(walks).toContainText("걷는 구간이 빠져요")
+  await expect(walks).toContainText("걷지 않고 이어서 10분")
   await walks.getByRole("button", { name: "원래 계획으로 돌아가기" }).click()
   await expect(brief).toContainText("1분씩 4회")
   expect(await read(page)).toBeNull()
@@ -630,4 +631,33 @@ test("a shorter run opens the actual availability editor instead of reducing the
   const next = await read(page)
   expect(next.intake.personalSchedule?.days.map(d => d.maxMinutes)).toEqual([45, 45, 45, 45, 45])
   expect(workouts(next)).toEqual(workouts(first))
+})
+
+test("an ended plan's pain mark is asked once in plain words before a new plan, and still hurting stops it", async ({ page }) => {
+  await openTraining(page, 1)
+  await chooseRunningPlan(page)
+  await page.getByRole("button", { name: "이 일정으로 시작", exact: true }).click()
+  await expect(page.locator(".active-plan")).toBeVisible()
+  const plan = await read(page), main = mains(plan)[0]!
+  const history = JSON.stringify([planHistorySnapshotContent({ ...plan,
+    progress: [{ sessionDay: main.day, sessionSlot: main.slot, state: "PAIN_CHECKIN" }] }, "2027-01-13T00:00:00.000Z", "MANUAL")])
+  await page.evaluate(value => {
+    localStorage.setItem("trainoracle.plan-beta.history.v1", value)
+    localStorage.removeItem("trainoracle.plan-beta.v1")
+  }, history)
+  const again = async () => { await openTraining(page, 40); await chooseRunningPlan(page) }
+  await again()
+  const question = page.getByRole("heading", { name: /^1월 \d+일에 통증을 표시했어요$/u })
+  await expect(question).toBeFocused()
+  for (const name of ["지금은 괜찮아요", "잘못 눌렀어요", "아직 아파요"]) {
+    expect((await page.getByRole("button", { name }).boundingBox())!.height).toBeGreaterThanOrEqual(44)
+  }
+  await page.getByRole("button", { name: "아직 아파요" }).click()
+  await expect(question).toHaveCount(0)
+  await expect(page.getByRole("button", { name: "이 일정으로 시작", exact: true })).toHaveCount(0)
+  await again()
+  await page.getByRole("button", { name: "지금은 괜찮아요" }).click()
+  await page.getByRole("button", { name: "이 일정으로 시작", exact: true }).click()
+  await expect(page.locator(".active-plan")).toBeVisible()
+  expect(await page.evaluate(() => localStorage.getItem("trainoracle.plan-beta.history.v1"))).toBe(history)
 })

@@ -23,6 +23,7 @@ import { planBetaStateV3Schema } from "../../domain/plan-beta-schema"
 import { advancePeriodizationContext } from "../../domain/periodization-lineage"
 import { isPlanFrameCompletionEligible } from "../../domain/plan-successor-activation"
 import { todayISO } from "../../domain/journal-store"
+import { unansweredArchivedPain } from "../../domain/archived-pain-review"
 import { planAnchorsStillCurrent } from "../../domain/plan-anchor-reconfirmation"
 import { catalogCycleDraftSourceStillCurrent, type CatalogCycleDraftContext } from "../../domain/catalog-cycle-draft"
 import { isValidIsoDate } from "../../domain/dates"
@@ -130,6 +131,7 @@ export async function saveSelectedPlanCandidate(
         // The preview gate and template authority may be stale after waiting for a lock.
         const safety = evaluatePlanSafety(gate.kind === "passed" ? "NO_KNOWN_RISK" : "REVIEW_REQUIRED")
         if (safety.kind === "blocked") return { kind: "rejected", code: safety.code } as const
+        if (unansweredArchivedPain().length) return { kind: "rejected", code: "ARCHIVED_PAIN_UNANSWERED" } as const
         if (!planAnchorsStillCurrent(canonicalCandidate, new Date())) {
           return { kind: "rejected", code: "PACE_ANCHOR_RECONFIRMATION_REQUIRED" } as const
         }

@@ -522,7 +522,7 @@ export function resolveCatalogCycleSuccessor(input: {
     else if (missing.length) {
       const when = missing.map(s => `${s.day}일 차 ${s.slot === "AM" ? "오전" : "오후"}`).join(", ")
       row("REVIEW_REQUIRED", purposeStatus,
-        `${when} 본운동에 연결된 일지가 없어요. 이전 구성은 남겨 뒀지만 같은 양을 권하는 건 아니에요. 그날의 기록을 확인해 주세요.`, chosen)
+        `${when} 본운동에 연결된 일지가 없어요. 지금은 같은 양을 권하지 않아요. 기록을 남기면 다시 살펴볼게요.`, chosen)
     }
     else if (gap) row("REVIEW_REQUIRED", "ADAPTATION_UNCONFIRMED", gap, chosen)
     else if (mayReduce && !reduced) row("REVIEW_REQUIRED", "NO_REVIEWED_LOWER_CONFIGURATION",

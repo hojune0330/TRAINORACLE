@@ -459,7 +459,8 @@ export function ActivePlan({
         renderSessionAction={(session, leave) => {
           const guidance = checkedToday.sessions.find(item => item.id === instantSessionId(session))?.guidanceNotice
           const hasLinkedJournal = !recorded.has(`${session.day}:${session.slot}`) && linkedResults.has(`${session.day}:${session.slot}`)
-          const canWrite = onWriteSessionLog !== undefined && session.role !== "REST"
+          // One session holds one entry. The saved one opens below.
+          const canWrite = onWriteSessionLog !== undefined && session.role !== "REST" && !linkedResults.has(`${session.day}:${session.slot}`)
           if (!guidance && !hasLinkedJournal && !canWrite) return undefined
           return <>
             {guidance && <IncompleteWorkoutNotice detail={guidance} />}

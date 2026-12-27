@@ -155,6 +155,7 @@ describe("eraseAllLocalData", () => {
     const result = eraseAllLocalData()
     expect(result.ok).toBe(true)
     expect(erasableKeys()).toContain(PLAN_ADAPTATION)
+    expect(erasableKeys()).toContain("trainoracle.archived-pain-answers.v1")
     expect(erasableKeys()).toContain(PLAN_ADAPTATION_CONTEXT)
     expect(window.localStorage.getItem(PLAN_ADAPTATION)).toBeNull()
     expect(window.localStorage.getItem(PLAN_ADAPTATION_CONTEXT)).toBeNull()

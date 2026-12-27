@@ -156,15 +156,15 @@
 .plan-strip--choose > button[aria-pressed="true"] small { background: var(--category-training); color: white; font-weight: 800; }
 .plan-strip--choose > button:focus-visible { outline: 2px solid var(--track-focus); outline-offset: -2px; }
 
-/* Centre the selected day between whole dates, not two clipped numbers. */
+/* Half a date at the edge shows that the row goes on. */
 @media screen and (max-width: 451px) {
   .instant-plan .plan-strip--choose {
-    --days-in-view: 7;
+    --days-in-view: 7.5;
     grid-auto-columns: minmax(max(44px, 2.75rem, (100% + 2px) / var(--days-in-view) - 2px), 1fr);
   }
 }
 @media screen and (max-width: 359px) {
-  .instant-plan .plan-strip--choose { --days-in-view: 5; }
+  .instant-plan .plan-strip--choose { --days-in-view: 5.5; }
 }
 
 /* Leave room for both the recovery and the start action on short screens. */

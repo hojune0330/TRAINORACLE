@@ -3,7 +3,7 @@ import { unresolvedPlanMains } from "../../domain/plan-main-readiness"
 import { formatPaceSeconds } from "@impl/prescription/record-pace"
 import { resolveCatalogBinding } from "@impl/prescription/catalog-session-binding"
 import { InitialRecordPaceOffer } from "./InitialRecordPaceOffer"
-import { ArrowLeft, ArrowRight, CalendarDays, BookOpen, Check, Gauge, SlidersHorizontal, ShieldCheck, Target, X } from "lucide-react"
+import { ArrowLeft, ArrowRight, CalendarDays, BookOpen, Check, Gauge, Pencil, SlidersHorizontal, ShieldCheck, Target, X } from "lucide-react"
 import type {
   PlanGenerationSuccess,
 } from "@impl/plan-generator/types"
@@ -87,6 +87,7 @@ export type PlanPreviewDay = { key: string; plan: PlanGenerationSuccess; date: s
 
 export function PlanCandidates({
   daySelection,
+  missingMains,
   generated,
   intake,
   athleteEvidence,
@@ -136,6 +137,8 @@ export function PlanCandidates({
   onSelectedCandidateKindChange,
 }: {
   readonly daySelection?: readonly [PlanPreviewDay | undefined, (day: PlanPreviewDay | undefined) => void]
+  /** Main days of the last plan without a journal. The entry form asks whether it was done or rested. */
+  readonly missingMains?: readonly { readonly date: string; readonly onWrite: () => void }[] | undefined
   readonly generated: PlanGenerationSuccess
   readonly intake: PlanBetaIntake
   readonly athleteEvidence: PlanAthleteEvidence
@@ -393,14 +396,16 @@ export function PlanCandidates({
     if (preview && !currentPreview) setPreview(undefined)
   }, [preview, currentPreview, setPreview])
   const representativeDate = days.find(day => day.day === brief?.session.day)?.date
+  // A rest day gives nothing to choose by. Open the first training day; the plan still starts on its own date.
+  const openDate = days.find(day => day.team || day.sessions.some(s => s.role !== "REST"))?.date ?? startDate
   // A chosen prescription or a cycle comparison must open on the workout it explains.
   const reviewWorkout = cycleSummary || intake.selectedDetailedTemplateRef || intake.firstQualityOnly
     || coachChoice?.method || initialConfirmed.length || detailedSessionTarget || candidateSessionTargets[selectedCandidate.kind]
     || prescriptionBinding.kind === "bound"
-  const selectedDate = canPreview ? currentPreview?.date ?? (reviewWorkout ? representativeDate : startDate) : undefined
+  const selectedDate = canPreview ? currentPreview?.date ?? (reviewWorkout ? representativeDate : openDate) : undefined
   const selectedDay = selectedDate ? days.find(day => day.date === selectedDate) : undefined
-  const atStart = selectedDate === startDate
-  const jumpDate = atStart ? representativeDate : startDate
+  const atStart = selectedDate === startDate || selectedDate === openDate
+  const jumpDate = atStart ? representativeDate : openDate
   const previewDate = (date: string) => {
     if (canPreview && previewGeneration === localJournalScopeGeneration() && localAccountScopeIsCurrent(accountScope)) {
       setPreview({ key: previewKey, plan: generated, date })
@@ -638,6 +643,9 @@ export function PlanCandidates({
       </div>
       {cycleSummary && (cycleSummary.painReview || !!cycleSummary.reviewCount || !recommendation && !scheduleMessage) &&
         <CatalogCycleSummary summary={cycleSummary} startDate={startDate} />}
+      {!!missingMains?.length && <div className="plan-missing-records">{missingMains.map(({ date, onWrite }) =>
+        <button key={date} type="button" className="plan-text-action" disabled={saving} onClick={onWrite}>
+          <Pencil size={16} aria-hidden="true" />{Number(date.slice(5, 7))}월 {Number(date.slice(8))}일 기록하기</button>)}</div>}
       {!scheduleMessage && fit.choice?.candidate === selectedCandidate &&
         <p className="instant-plan__hint">{fit.choice.message.replace("다른 안은", "이 안은")}</p>}
       {!recommendation && scheduleMessage && <p role="alert">{scheduleMessage}</p>}
@@ -674,7 +682,7 @@ export function PlanCandidates({
             <span>{recommendation.periodLabel}</span>
             {jumpDate && jumpDate !== selectedDate && <button type="button" onClick={() => previewDate(jumpDate)}>
               {atStart ? <>{brief.session.role === "QUALITY" ? "주요 훈련" : isLongRun(brief.session) ? "롱런" : "첫 훈련"}
-                <ArrowRight size={16} aria-hidden="true" /></> : <><ArrowLeft size={16} aria-hidden="true" />첫날</>}
+                <ArrowRight size={16} aria-hidden="true" /></> : <><ArrowLeft size={16} aria-hidden="true" />{openDate === startDate ? "첫날" : "첫 훈련"}</>}
             </button>}
           </div>}
           {selectedDate && strip}

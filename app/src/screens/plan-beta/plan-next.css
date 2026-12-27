@@ -34,3 +34,9 @@
 .plan-cycle__head em[data-comparison="WITHIN_RANGE"] { color: var(--brand); }
 .plan-cycle__head em[data-comparison="ABOVE_RANGE"] { color: var(--warn); }
 .plan-cycle__head .workout-sign { --sign-width: 48px; height: 26px; border-bottom: 2px solid var(--line-2); }
+
+.plan-pain-question { word-break: keep-all; overflow-wrap: anywhere; }
+.plan-pain-question > .plan-copy { margin-block: 8px 14px; }
+.plan-pain-question .plan-choice small:empty { display: none; }
+.plan-missing-records { display: flex; flex-wrap: wrap; gap: 8px; }
+.plan-missing-records .plan-text-action { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin: 0; }
