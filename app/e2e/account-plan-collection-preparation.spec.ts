@@ -48,6 +48,32 @@ for (const phase of ["encryption", "transaction"] as const) {
   })
 }
 
+test("closing at native completion keeps the committed plan recoverable in a fresh scope", async ({ page }) => {
+  const result = await page.evaluate(async () => {
+    const h = window.accountPreparationHarness, prep = h.createPreparation(), input = h.fixture()
+    const transaction = IDBDatabase.prototype.transaction
+    let intercepted = false, closeError: string | null = null
+    IDBDatabase.prototype.transaction = function (...args: Parameters<typeof transaction>) {
+      const tx = transaction.apply(this, args)
+      if (!intercepted && this.name === h.databaseName && tx.mode === "readwrite") {
+        intercepted = true
+        tx.addEventListener("complete", () => {
+          try { prep.close() } catch (error) { closeError = String(error) }
+        }, { once: true })
+      }
+      return tx
+    }
+    let stale
+    try { stale = await h.rejected(() => prep.save(input, () => true)) }
+    finally { IDBDatabase.prototype.transaction = transaction }
+    const next = h.createPreparation()
+    const other = await next.read(h.other, () => true), retained = await next.read(h.owner, () => true)
+    next.close()
+    return { intercepted, closeError, stale, other, recovered: retained?.transfer.operationId === input.transfer.operationId }
+  })
+  expect(result).toEqual({ intercepted: true, closeError: null, stale: "STALE", other: null, recovered: true })
+})
+
 test("native committed intent survives review withdrawal before the save promise resumes", async ({ page }) => {
   const result = await page.evaluate(async () => {
     const h = window.accountPreparationHarness, prep = h.createPreparation(), input = h.fixture()

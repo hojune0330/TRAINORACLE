@@ -1,7 +1,9 @@
-import { useCallback, useEffect, useId, useRef, useState } from "react"
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react"
 import { RecordAction, RecordNotice } from "./RecordUI"
 import type { OpenGarminJournalRecord } from "./GarminConnectionPanel"
-import type { CorosReceipt } from "../domain/import/coros-journal"
+import type { CorosReceipt, DeviceSimilarity } from "../domain/import/coros-journal"
+import { SimilarWorkoutNotice } from "./SimilarWorkoutNotice"
+import { currentStorageConsentRevision } from "../domain/account/storage-consent-revision"
 import { accountDeletionBoundaryState, onAccountDeletionBoundaryChange } from "../domain/account/account-deletion-boundary"
 import { activeLocalAccount, localJournalScopeGeneration, onLocalJournalScopeChange } from "../domain/account/local-journal-ownership"
 import { isStorageTransmissionHeld } from "../domain/account/storage-transmission-hold"
@@ -59,6 +61,10 @@ function ConnectedPanel({ ownerId, transport, navigate, onOpenStorageSettings, o
   const [lastRead, setLastRead] = useState<{ at: number; revision: number } | null>(null)
   const [autoRefresh, setAutoRefresh] = useState(false)
   const [receipts, setReceipts] = useState<CorosReceipt[]>([])
+  const [reviews, setReviews] = useState<readonly DeviceSimilarity[]>([])
+  const [recheck, setRecheck] = useState<{ rows: CorosRecord[]; individual: boolean } | null>(null)
+  const [submitted, setSubmitted] = useState(false)
+  const revision = useRef<number | null>(null)
   const [busy, setBusy] = useState(false)
   const [confirmed, setConfirmed] = useState(false)
   const [region, setRegion] = useState<CorosRegion | "">("")
@@ -66,43 +72,128 @@ function ConnectedPanel({ ownerId, transport, navigate, onOpenStorageSettings, o
   const [notice, setNotice] = useState("")
   const [disconnectReview, setDisconnectReview] = useState(false)
   const operation = useRef<AbortController | null>(null)
+  const deferredOpen = useRef<AbortController | null>(null)
+  const acceptsReturn = useRef(true)
+  const handlers = useRef({ transport, navigate })
+  useLayoutEffect(() => { handlers.current = { transport, navigate } }, [transport, navigate])
   const ownsScope = useCallback(() => activeLocalAccount() === ownerId && accountDeletionBoundaryState(ownerId) === "OPEN"
     && !isStorageTransmissionHeld(ownerId), [ownerId])
 
-  async function saveToJournal() {
-    if (!records?.length || !lastRead || !ownsScope() || operation.current || disconnectReview) return
+  const clearJournal = useCallback(() => {
+    setReceipts([])
+    setReviews([])
+    setRecheck(null)
+    setSubmitted(false)
+  }, [])
+
+  const invalidate = useCallback(() => {
+    forgetCorosMcpAttempt(ownerId)
+    acceptsReturn.current = false
+    deferredOpen.current = null
+    operation.current?.abort()
+    operation.current = null
+    revision.current = null
+    clearJournal()
+    setLastRead(null)
+    setAutoRefresh(false)
+    setBusy(false)
+    setStatus(null)
+    setRecords(null)
+    setProblem("STALE")
+    setNotice("")
+    setConfirmed(false)
+    setRegion("")
+    setDisconnectReview(false)
+  }, [clearJournal, ownerId])
+
+  async function withJournal(run: (current: () => boolean, defer: () => void) => Promise<void>) {
+    if (!lastRead || operation.current || disconnectReview) return
     const controller = new AbortController()
     const scope = localJournalScopeGeneration()
-    const current = () => operation.current === controller && ownsScope() && scope === localJournalScopeGeneration()
     operation.current = controller
+    deferredOpen.current = null
+    const current = () => (operation.current === controller || deferredOpen.current === controller)
+      && !controller.signal.aborted && ownsScope()
+      && scope === localJournalScopeGeneration() && revision.current === lastRead.revision
+      && currentStorageConsentRevision(ownerId) === lastRead.revision
+    if (!current()) { invalidate(); return }
     setBusy(true)
-    setNotice("일지를 확인하고 있어요.")
-    setReceipts([])
     try {
-      const { saveCorosRows } = await import("../domain/import/coros-journal")
-      const result = await saveCorosRows(ownerId, lastRead.revision, records, current)
-      if (!current()) return
-      if (!result) { setNotice("저장을 확인하지 못했어요. 계정의 기록 보관 설정과 일지를 확인해 주세요."); return }
-      setReceipts(result.receipts)
-      setNotice(["일지에서 확인한 운동 " + result.receipts.length + "건",
-        result.pending ? "동기화 대기 " + result.pending + "건" : "",
-        result.held ? "중복 가능성이나 정보 부족 등으로 확인이 필요한 운동 " + result.held + "건" : "",
-      ].filter(Boolean).join(", "))
-    } catch {
-      if (current()) setNotice("저장 결과를 확인하지 못했어요. 일지를 먼저 확인해 주세요.")
+      await run(current, () => { deferredOpen.current = controller })
     } finally {
-      if (operation.current === controller) { operation.current = null; setBusy(false) }
+      if (current()) { operation.current = null; setBusy(false) }
+      else if (operation.current === controller) invalidate()
     }
   }
 
-  const send = useCallback(async (request: CorosRequest, expectedRevision?: number) => {
+  async function saveToJournal(review?: DeviceSimilarity) {
+    if (!records?.length || !lastRead || (review ? recheck || !reviews.includes(review) : submitted && !recheck)) return
+    const rows = recheck?.rows ?? (review ? records.filter(row => row.id === review.rowId) : records)
+    const individual = recheck?.individual ?? !!review
+    if (review && rows.length !== 1) return
+    await withJournal(async current => {
+      setNotice("일지를 확인하고 있어요.")
+      const uncertain = () => {
+        setSubmitted(true)
+        setRecheck({ rows, individual })
+        setNotice("저장 결과를 확인하지 못했어요. 저장 상태를 다시 확인해 주세요.")
+      }
+      try {
+        const { saveCorosRows, checkDeviceRows } = await import("../domain/import/coros-journal")
+        if (!current()) return
+        const result = recheck ? await checkDeviceRows("COROS", ownerId, lastRead.revision, rows, current)
+          : review ? await saveCorosRows(ownerId, lastRead.revision, rows, current, review)
+          : await saveCorosRows(ownerId, lastRead.revision, rows, current)
+        if (!current()) return
+        if (!result) { uncertain(); return }
+        if (result.notStarted) {
+          setNotice(recheck ? "저장 상태를 확인하지 못했어요. 다시 확인해 주세요."
+            : "일지를 읽지 못해 저장을 시작하지 않았어요. 다시 시도해 주세요.")
+          return
+        }
+        const { reasons } = result
+        setSubmitted(true)
+        const waiting = !!result.pending || !!reasons.unconfirmed
+        // Never poll rejected or unsent workouts. The indexes refer only to this batch.
+        const toCheck = rows.filter((row, index) => result.awaitingIndexes?.includes(index)
+          ?? !result.reviews?.some(item => item.rowId === row.id))
+        setRecheck(waiting ? { rows: toCheck, individual } : null)
+        const combined = new Map(receipts.map(receipt => [receipt.id, receipt]))
+        for (const receipt of result.receipts) combined.set(receipt.id, receipt)
+        setReceipts([...combined.values()])
+        const remaining = reviews.filter(item => !rows.some(row => row.id === item.rowId))
+        const next = waiting && individual ? reviews : [...remaining, ...(result.reviews ?? []).filter(item =>
+          item.matches.length && rows.some(row => row.id === item.rowId))]
+        setReviews(next)
+        setNotice(["일지에서 확인한 운동 " + combined.size + "건",
+          result.pending ? "동기화 대기 " + result.pending + "건" : "",
+          reasons.deleted && "이전에 삭제한 운동 " + reasons.deleted + "건",
+          (next.length || reasons.similar) && "비슷한 운동 " + (next.length || reasons.similar) + "건",
+          reasons.incomplete && "정보 부족 " + reasons.incomplete + "건",
+          reasons.conflict && "기존 기록과 충돌 " + reasons.conflict + "건",
+          reasons.failed && "저장 실패 " + reasons.failed + "건",
+          reasons.unconfirmed && "아직 확인되지 않은 운동 " + reasons.unconfirmed + "건",
+        ].filter(Boolean).join(", "))
+      } catch {
+        if (current()) uncertain()
+      }
+    })
+  }
+
+  const send = useCallback(async (request: CorosRequest, expectedRevision = request.action === "status" ? null : revision.current) => {
     if (operation.current || !ownsScope()) return
+    if (request.action !== "status" && (!expectedRevision || currentStorageConsentRevision(ownerId) !== expectedRevision)) {
+      invalidate()
+      return
+    }
+    acceptsReturn.current = request.action === "status" || request.action === "connect"
+    deferredOpen.current = null
     const controller = new AbortController(), scope = localJournalScopeGeneration()
     operation.current = controller
     const isCurrent = () => operation.current === controller && !controller.signal.aborted && ownsScope()
       && scope === localJournalScopeGeneration()
     setBusy(true)
-    setReceipts([])
+    clearJournal()
     setNotice("")
     setProblem(null)
     if (request.action !== "sync") {
@@ -111,8 +202,11 @@ function ConnectedPanel({ ownerId, transport, navigate, onOpenStorageSettings, o
     }
     setRecords(null)
     try {
+      const { transport, navigate } = handlers.current
       const result = await transport(ownerId, request, controller.signal,
-        expectedRevision === undefined ? undefined : actualRevision => actualRevision === expectedRevision)
+        expectedRevision === null ? undefined : actualRevision => actualRevision === expectedRevision
+          && currentStorageConsentRevision(ownerId) === expectedRevision && ownsScope()
+          && scope === localJournalScopeGeneration() && !controller.signal.aborted)
       if (!isCurrent()) return
       if (!result.ok) {
         setAutoRefresh(false)
@@ -125,19 +219,27 @@ function ConnectedPanel({ ownerId, transport, navigate, onOpenStorageSettings, o
         }
         return
       }
+      if (!Number.isSafeInteger(result.revision) || result.revision <= 0
+        || (expectedRevision !== null && result.revision !== expectedRevision)
+        || currentStorageConsentRevision(ownerId) !== result.revision) {
+        invalidate()
+        return
+      }
+      revision.current = result.revision
       if ("records" in result.data) {
         setRecords([...new Map(result.data.records.map(row => [row.id, row])).values()])
         setLastRead({ at: Date.now(), revision: result.revision })
         return
       }
       setStatus(result.data)
+      acceptsReturn.current = !result.data.connected && request.action !== "disconnect"
       if (!result.data.connected) setRecords(null)
       if (request.action === "connect" && "authorizationUrl" in result.data) {
         const safe = prepareCorosMcpRedirect({ authorizationUrl: result.data.authorizationUrl, region: request.region,
           revision: result.revision, owner: ownerId })
         if (!safe) { setProblem("CALLBACK_INVALID"); return }
         if (navigate) navigate(safe)
-        else await openCorosMcpAuthorization(safe, ownerId, isCurrent)
+        else await openCorosMcpAuthorization(safe, ownerId, () => isCurrent() && currentStorageConsentRevision(ownerId) === result.revision)
       } else if (request.action === "complete") {
         setNotice(result.data.connected ? "코로스 계정을 연결했어요. 이제 운동을 불러올 수 있어요." : "코로스 연결을 완료하지 않았어요.")
       } else if (request.action === "disconnect") {
@@ -154,37 +256,29 @@ function ConnectedPanel({ ownerId, transport, navigate, onOpenStorageSettings, o
       }
     } finally {
       if (operation.current === controller) {
-        operation.current = null
-        setBusy(false)
+        if (!isCurrent() || (expectedRevision !== null && currentStorageConsentRevision(ownerId) !== expectedRevision)) invalidate()
+        else { operation.current = null; setBusy(false) }
       }
     }
-  }, [ownerId, ownsScope, transport, navigate])
+  }, [ownerId, ownsScope, clearJournal, invalidate])
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     let active = true
-    const invalidate = () => {
-      setReceipts([])
-      setLastRead(null)
-      setAutoRefresh(false)
-      operation.current?.abort()
-      operation.current = null
-      setBusy(false)
-      setStatus(null)
-      setRecords(null)
-      setProblem("STALE")
-      setNotice("")
-      setConfirmed(false)
-      setDisconnectReview(false)
-    }
+    acceptsReturn.current = true
     const stopScope = onLocalJournalScopeChange(invalidate)
     const stopDeletion = onAccountDeletionBoundaryChange(owner => { if (owner === ownerId) invalidate() })
-    const stopReturn = watchCorosMcpCallback(ownerId, () => active && ownsScope(), (request, revision) => {
+    const stopReturn = watchCorosMcpCallback(ownerId, () => active && ownsScope() && acceptsReturn.current, (request, revision) => {
+      if (!active || !acceptsReturn.current || !ownsScope()) return
       operation.current?.abort()
       operation.current = null
       void send(request, revision)
     })
-    const onStorage = () => { if (!ownsScope()) invalidate() }
+    const onStorage = () => {
+      if (!ownsScope() || (revision.current !== null && currentStorageConsentRevision(ownerId) !== revision.current)) invalidate()
+    }
     window.addEventListener("storage", onStorage)
+    window.addEventListener("focus", onStorage)
+    document.addEventListener("visibilitychange", onStorage)
     queueMicrotask(() => {
       if (!active || !ownsScope()) return
       if (operation.current) return
@@ -196,24 +290,27 @@ function ConnectedPanel({ ownerId, transport, navigate, onOpenStorageSettings, o
     })
     return () => {
       active = false
+      deferredOpen.current = null
       operation.current?.abort()
       operation.current = null
       stopScope()
       stopDeletion()
       stopReturn()
       window.removeEventListener("storage", onStorage)
+      window.removeEventListener("focus", onStorage)
+      document.removeEventListener("visibilitychange", onStorage)
     }
-  }, [ownerId, ownsScope, send])
+  }, [ownerId, ownsScope, send, invalidate])
 
   useEffect(() => {
-    if (!autoRefresh || !lastRead || !status?.connected || busy || disconnectReview || problem) return
+    if (!autoRefresh || !lastRead || !status?.connected || busy || disconnectReview || problem || recheck || reviews.length) return
     const resume = () => {
       if (document.visibilityState !== "visible" || Date.now() - lastRead.at < 60000 || !ownsScope()) return
       void send({ action: "sync" }, lastRead.revision)
     }
     document.addEventListener("visibilitychange", resume)
     return () => document.removeEventListener("visibilitychange", resume)
-  }, [autoRefresh, lastRead, status, busy, disconnectReview, problem, ownsScope, send])
+  }, [autoRefresh, lastRead, status, busy, disconnectReview, problem, recheck, reviews, ownsScope, send])
 
   return <section aria-labelledby={id} className="coros-panel" aria-busy={busy}>
     <h3 id={id}>코로스</h3>
@@ -226,16 +323,22 @@ function ConnectedPanel({ ownerId, transport, navigate, onOpenStorageSettings, o
     {status?.connected ? <>
       <p>최근 7일 운동을 불러옵니다. 새로고침만으로는 일지에 저장되지 않아요.</p>
       {lastRead && records && <p role="status">{timeFormat.format(lastRead.at)} 확인, 운동 {records.length}건</p>}
-      {lastRead && <label><input type="checkbox" checked={autoRefresh} disabled={busy || disconnectReview}
+      {lastRead && <label><input type="checkbox" checked={autoRefresh} disabled={busy || disconnectReview || !!recheck}
         onChange={event => setAutoRefresh(event.target.checked)} />이 화면에 돌아오면 새로고침</label>}
       <div className="coros-panel__actions">
-        <RecordAction disabled={busy || disconnectReview} onClick={() => void send({ action: "sync" })}>{busy && records === null ? "확인 중…" : "최근 운동 불러오기"}</RecordAction>
-        <RecordAction priority="secondary" disabled={busy || disconnectReview} onClick={() => setDisconnectReview(true)}>연결 끊기</RecordAction>
+        <RecordAction disabled={busy || disconnectReview || !!recheck || !!reviews.length} onClick={() => void send({ action: "sync" })}>{busy && records === null ? "확인 중…" : "최근 운동 불러오기"}</RecordAction>
+        <RecordAction priority="secondary" disabled={busy || disconnectReview} onClick={() => {
+          deferredOpen.current = null
+          setDisconnectReview(true)
+        }}>연결 끊기</RecordAction>
       </div>
     </> : status?.pending ? <>
       <p>코로스 로그인이 끝나지 않았어요.</p>
       <div className="coros-panel__actions">
-        <RecordAction disabled={busy || disconnectReview} priority="secondary" onClick={() => setDisconnectReview(true)}>연결 요청 취소</RecordAction>
+        <RecordAction disabled={busy || disconnectReview} priority="secondary" onClick={() => {
+          acceptsReturn.current = false
+          setDisconnectReview(true)
+        }}>연결 요청 취소</RecordAction>
         <RecordAction disabled={busy || disconnectReview} priority="secondary" onClick={() => void send({ action: "status" })}>현재 상태 확인</RecordAction>
       </div>
     </> : status ? <>
@@ -263,19 +366,51 @@ function ConnectedPanel({ ownerId, transport, navigate, onOpenStorageSettings, o
       <p>{status?.connected ? "트레인오라클에서 코로스 연결을 끊을까요?" : "진행 중인 연결 요청을 취소할까요?"}</p>
       <div className="coros-panel__actions">
         <RecordAction disabled={busy} onClick={() => void send({ action: "disconnect" })}>{status?.connected ? "연결 끊기 확인" : "연결 요청 취소 확인"}</RecordAction>
-        <RecordAction priority="secondary" disabled={busy} onClick={() => setDisconnectReview(false)}>돌아가기</RecordAction>
+        <RecordAction priority="secondary" disabled={busy} onClick={() => {
+          acceptsReturn.current = !!status?.pending
+          setDisconnectReview(false)
+        }}>돌아가기</RecordAction>
       </div>
     </div>}
     {records?.some(row => row.startedAt && (row.durationS || row.distanceM)) && !disconnectReview && <>
-      <p>저장하면 운동 날짜, 종류, 거리와 시간이 내 계정 일지에 남아요. 비슷한 기록은 건너뜁니다.</p>
-      <RecordAction disabled={busy} onClick={() => void saveToJournal()}>새 운동을 일지에 저장</RecordAction>
+      {!submitted && <>
+        <p>저장하면 운동 날짜, 종류, 거리와 시간이 내 계정 일지에 남아요. 비슷한 운동은 먼저 비교해 주세요.</p>
+        <RecordAction disabled={busy} onClick={() => void saveToJournal()}>새 운동을 일지에 저장</RecordAction>
+      </>}
+      {recheck && <div className="coros-panel__actions">
+        <RecordAction disabled={busy} onClick={() => void saveToJournal()}>저장 상태 확인</RecordAction>
+        <RecordAction priority="secondary" disabled={busy} onClick={() => {
+          setReviews(previous => previous.filter(item => !recheck.rows.some(row => row.id === item.rowId)))
+          setRecheck(null)
+          setNotice("확인을 닫았어요. 나중에 일지에서 저장 여부를 확인해 주세요.")
+        }}>확인 닫기</RecordAction>
+      </div>}
+      {reviews.map(review => {
+        const row = records.find(item => item.id === review.rowId)
+        return row && <div key={review.rowId}>
+          <SimilarWorkoutNotice review={review} row={row} />
+          <div className="coros-panel__actions">
+            {!recheck && <RecordAction disabled={busy} onClick={() => void saveToJournal(review)}>다른 운동이에요, 저장</RecordAction>}
+            <RecordAction priority="secondary" disabled={busy} onClick={() => {
+              setReviews(previous => previous.filter(item => item !== review))
+              if (!recheck) setNotice("이 운동은 저장하지 않았어요.")
+            }}>닫기</RecordAction>
+          </div>
+        </div>
+      })}
       {onOpenJournalRecord && receipts.map(({ id: entryId, date }, index) =>
-        <RecordAction key={entryId} priority="secondary" disabled={busy} onClick={async () => {
-          const scope = localJournalScopeGeneration()
-          const current = () => ownsScope() && scope === localJournalScopeGeneration()
-          const result = await onOpenJournalRecord(date, entryId, current)
-          if (current() && result === "UNAVAILABLE") setNotice("일지를 다시 열지 못했어요. 일지에서 날짜를 확인해 주세요.")
-        }}>{date} 일지 열기{receipts.length > 1 ? " " + (index + 1) : ""}</RecordAction>)}
+        <RecordAction key={entryId} priority="secondary" disabled={busy || !!recheck} onClick={() => void withJournal(async (current, defer) => {
+          try {
+            const result = await onOpenJournalRecord(date, entryId, current)
+            if (!current() || result === "OPENED") return
+            if (result === "DRAFT_REVIEW") {
+              defer()
+              setNotice("작성 중인 내용을 먼저 확인해 주세요. 운동을 다시 저장할 필요는 없어요.")
+              return
+            }
+          } catch { /* Show the same recovery message for a failed navigation. */ }
+          if (current()) setNotice("일지를 다시 열지 못했어요. 일지에서 날짜를 확인해 주세요.")
+        })}>{date} 일지 열기{receipts.length > 1 ? " " + (index + 1) : ""}</RecordAction>)}
     </>}
     {records !== null && (records.length === 0
       ? <p role="status">코로스에서 최근 7일 운동을 찾지 못했어요.</p>
