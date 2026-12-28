@@ -4,7 +4,7 @@ import { BookOpen, ChevronDown, ChevronRight, FileUp, Flag, FolderOpen, SlidersH
 import { ErrorBoundary } from "../components/ErrorBoundary"
 import { ACCOUNT_PLAN_EVENT, accountPlanService, accountPlansEnabled } from "../domain/account/account-plan-service"
 import { ensureAccountPlanHistory } from "../domain/account/account-plan-domain"
-import { useAccountPlanRuntime } from "./plan-beta/useAccountPlanRuntime"
+import { PlanProgressHold, progressHoldMessage, useAccountPlanRuntime } from "./plan-beta/useAccountPlanRuntime"
 import { AccountPlanHistoryControls, AccountPlanStorageControls, PlanReadNotice } from "./plan-beta/AccountPlanStorageControls"
 import { AccountPlanHistoricalView } from "./plan-beta/AccountPlanHistoricalView"
 import { AccountPlanLegacyRecovery } from "./plan-beta/AccountPlanLegacyRecovery"
@@ -282,7 +282,10 @@ export function PlanBeta(props: Omit<React.ComponentProps<typeof PlanBetaContent
     </section>}
     {collection?.legacyPending ? collection.currentPlan?.packet && <AccountPlanHistoricalView packet={collection.currentPlan.packet} verificationPending /> : needsHistoryForNewPlan ? <section className="account-plan-storage" aria-label="이전 계획 확인">
       {!historyOpen && historyControls}
-    </section> : historical ? <AccountPlanHistoricalView packet={historical} /> : <PlanBetaContent {...props} accountOwnsRead={initialRead} goalProgramEntry={goalProgramEntry} />}
+    </section> : historical ? <AccountPlanHistoricalView packet={historical} /> :
+      <PlanProgressHold.Provider value={progressHoldMessage(view)}>
+        <PlanBetaContent {...props} accountOwnsRead={initialRead} goalProgramEntry={goalProgramEntry} />
+      </PlanProgressHold.Provider>}
     {historyCount > (view?.currentPlan ? 1 : 0) && <details className="account-plan-history" open={historyOpen} onToggle={event => {
       const open = event.currentTarget.open
       setHistoryPanel({ service, open, paused: historyPaused })

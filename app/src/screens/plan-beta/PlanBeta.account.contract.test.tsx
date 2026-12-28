@@ -6,6 +6,8 @@ import { cleanup, render, screen, fireEvent, waitFor, act } from "@testing-libra
 import { ACCOUNT_PLAN_EVENT, type AccountPlanTrust } from "../../domain/account/account-plan-service"
 import { createAccountPlanCollectionService } from "../../domain/account/account-plan-collection-service"
 import { collectionServer, collectionMemoryBuffers, COLLECTION_OWNER } from "../../domain/account/account-plan-collection.test-support"
+import { accountPlanEntry, emptyAccountPlanDocument } from "../../domain/account/account-plan-document-schema"
+import { accountPlanPacketFixture } from "../../domain/account/account-plan.test-fixtures"
 import { resetAccountJournalProjection, setAccountJournalProjectionStatus } from "../../domain/account/account-journal-projection"
 import { adjustedPlanSelectionFixture } from "../../domain/adjusted-plan-selection.test-fixtures"
 import { adjustedPlanSelectionV3Fixture } from "../../domain/adjusted-plan-selection-v3.test-fixtures"
@@ -75,6 +77,39 @@ it("shows one account read action, never a false empty count or a device error, 
   expect(remote.commits).toHaveLength(0)
 })
 
+it("keeps a confirmed legacy plan read-only until its owner moves it to the current store", async () => {
+  recordsConfirmed = true
+  const original = emptyAccountPlanDocument()
+  const packet = accountPlanPacketFixture(6)
+  if (!packet.evidence || !("slots" in packet.evidence)) throw Error("Expected retained multi-plan evidence")
+  const entry = accountPlanEntry(packet)
+  original.data.plans.push(entry)
+  original.data.currentPlanId = entry.planId
+  remote.setLegacy(original, 7)
+  const retained = [packet.evidence]
+  trusted = retained
+  const plan = render(<PlanBeta readMultiAdjustedEvidenceV3={() => retained} />)
+  await act(() => runtime.service!.hydrate())
+  expect(runtime.service!.snapshot()).toMatchObject({ status: "READY", migrationRequired: true })
+  fireEvent.click(screen.getByRole("button", { name: /크게 보기/u }))
+  expect(screen.getAllByRole("button", { name: "완료" })[0]!).toBeDisabled()
+  expect(remote.commits).toHaveLength(0)
+  plan.unmount()
+  render(<PlanBeta readMultiAdjustedEvidenceV3={() => retained} />)
+  await act(() => runtime.service!.hydrate())
+  const migrate = vi.spyOn(runtime.service!, "migrateLegacy")
+  await act(async () => {
+    fireEvent.click(screen.getByRole("button", { name: "원본 유지하고 저장 방식 이전" }))
+    expect(migrate).toHaveBeenCalledOnce()
+    expect(await migrate.mock.results[0]!.value).toBe("ACCOUNT")
+  })
+  expect(runtime.service!.snapshot().migrationRequired).toBe(false)
+  expect(remote.commits).toHaveLength(1)
+  expect(runtime.service!.snapshot().confirmedDocument).toEqual(original)
+  fireEvent.click(screen.getByRole("button", { name: /크게 보기/u }))
+  expect(screen.getAllByRole("button", { name: "완료" })[0]!).toBeEnabled()
+}, 30_000)
+
 it.each([4, 5, 6] as const)("V%s actual apply, schedule progress, account archive and unverified new-device original display", async version => {
   const onSaved = vi.fn(), key = activePlanBetaStorageKey()
   localStorage.setItem(key, "DEVICE_ORIGINAL")
@@ -108,12 +143,35 @@ it.each([4, 5, 6] as const)("V%s actual apply, schedule progress, account archiv
   expect(remote.commits[0]?.paceRecordGuard).toBeUndefined()
   expect(localStorage.getItem(key)).toBe("DEVICE_ORIGINAL")
   ui.unmount()
-  const plan = render(<PlanBeta readAdjustedEvidence={() => retained4} readAdjustedEvidenceV3={() => retained5} readMultiAdjustedEvidenceV3={() => retained6} />)
-  // Mount starts a fresh server read; the previous save receipt alone is not readiness.
+  const readIndex = remote.client.readIndex.bind(remote.client)
+  let release!: () => void
+  const delayed = new Promise<void>(resolve => { release = resolve })
+  const read = vi.spyOn(remote.client, "readIndex").mockImplementationOnce(async (...args) => {
+    await delayed
+    return readIndex(...args)
+  })
+  const plan = render(<PlanBeta onWritePlannedSessionLog={vi.fn()} readAdjustedEvidence={() => retained4}
+    readAdjustedEvidenceV3={() => retained5} readMultiAdjustedEvidenceV3={() => retained6} />)
+  const mutate = vi.spyOn(runtime.service!, "mutate")
+  // A previous save receipt must not unlock progress while this mount checks the account.
+  try {
+    await waitFor(() => expect(read).toHaveBeenCalledOnce())
+    expect(runtime.service!.snapshot().status).toBe("LOADING")
+    fireEvent.click(screen.getByRole("button", { name: /크게 보기/u }))
+    const complete = screen.getAllByRole("button", { name: "완료" })[0]!
+    expect(screen.getAllByRole("button", { name: "이 훈련 일지 쓰기" })[0]!).toBeEnabled()
+    expect(complete).toBeDisabled()
+    fireEvent.click(complete)
+    expect(mutate).not.toHaveBeenCalled()
+    expect(remote.revision()).toBe(1)
+    expect(screen.queryByRole("alert")).toBeNull()
+  } finally {
+    await act(async () => { release(); await runtime.service!.hydrate() })
+  }
   await waitFor(() => expect(runtime.service!.snapshot().status).toBe("READY"), { timeout: 10_000 })
   await waitFor(() => expect(screen.getByText("계정에 저장됨", { exact: true })).toBeVisible())
-  fireEvent.click(screen.getByRole("button", { name: /크게 보기/u }))
-  const mutate = vi.spyOn(runtime.service!, "mutate")
+  expect(mutate).not.toHaveBeenCalled()
+  expect(screen.getAllByRole("button", { name: "완료" })[0]!).toBeEnabled()
   await act(async () => {
     fireEvent.click(screen.getAllByRole("button", { name: "완료" })[0]!)
     expect(mutate).toHaveBeenCalledOnce()
