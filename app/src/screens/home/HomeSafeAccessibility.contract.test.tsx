@@ -4,6 +4,8 @@ import { todayISO, type JournalEntry } from "../../domain/journal-store"
 import { compactDate, isoShift } from "../../domain/dates"
 import type { TrainingHomeViewModel } from "../../domain/home-view-model"
 import { JOURNAL_STORAGE_KEY } from "../../domain/journal-storage-keys"
+import { activePlanBetaStorageKey, savePlanBetaState } from "../../domain/plan-beta-store"
+import { stateFixture } from "../../domain/plan-beta-store.test-fixture"
 import { initializeCanonicalJournalFixture } from "../../test/canonical-journal-fixture"
 import { Home } from "../Home"
 import { TrainingHome } from "./TrainingHome"
@@ -198,6 +200,26 @@ describe("home hub destinations and information", () => {
     expect(notice).toHaveTextContent(compactDate(date))
     expect(notice).toHaveTextContent("통증 4 이상")
   })
+
+  it.each(["PAIN_CHECKIN", "RESTED", "COMPLETED", "SKIPPED"] as const)(
+    "shows the ordinary plan's previous-day %s reminder only for a pain check", state => {
+      const yesterday = isoShift(todayISO(), -1)
+      const plan = { ...stateFixture(), generatedAt: yesterday + "T00:00:00.000Z",
+        progress: [{ sessionDay: 1, sessionSlot: "AM", state }] }
+      expect(savePlanBetaState(plan).ok).toBe(true)
+      const original = localStorage.getItem(activePlanBetaStorageKey())
+      render(<Home />)
+      const notice = screen.queryByText(/계획에 통증 확인 기록이 있어요/u)
+      if (state === "PAIN_CHECKIN") {
+        expect(notice).toBeVisible()
+        expect(notice).toHaveAttribute("role", "alert")
+        expect(notice?.closest("details")).toBeNull()
+        expect(notice!.compareDocumentPosition(screen.getByRole("heading", { name: "훈련과 기록" })) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0)
+      } else expect(notice).toBeNull()
+      expect(screen.queryByTestId("home-pain-review")).toBeNull()
+      expect(localStorage.getItem(activePlanBetaStorageKey())).toBe(original)
+    },
+  )
 
   it.each(["PENDING", "FAILED", "REJECTED", "CONFLICT"])("exposes %s storage state with a direct account action", status => {
     projection.status = status

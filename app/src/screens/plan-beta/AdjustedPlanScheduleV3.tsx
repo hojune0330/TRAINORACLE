@@ -1,4 +1,5 @@
 import React from "react"
+import { PlanProgressHold } from "./useAccountPlanRuntime"
 import { ensureAccountPlanHistory } from "../../domain/account/account-plan-domain"
 import { localAccountScopeSnapshot } from "../../domain/account/local-account-scope"
 import { onLocalJournalScopeChange } from "../../domain/account/local-journal-ownership"
@@ -27,6 +28,7 @@ export function AdjustedPlanScheduleV3({ loaded, readEvidence, onStoredChange, o
   readonly onImportPlan?: () => void;
   readonly onPrepareNext?: () => void;
 }) {
+  const progressHold = React.useContext(PlanProgressHold)
   const plan = loaded.state.selection, start = plan.intake.startDate ?? plan.generatedAt.slice(0, 10)
   const days = [...new Set(plan.activePlan.sessions.map(s => s.day))].sort((a, b) => a - b)
   const [day, setDay] = React.useState(() => resolveCurrentPlannedSession(plan, returnToSession)?.day
@@ -44,7 +46,7 @@ export function AdjustedPlanScheduleV3({ loaded, readEvidence, onStoredChange, o
   const date = isoShift(start, day - 1), explanation = loaded.explanation
   return <section className="plan-active adjusted-plan-schedule" aria-labelledby="adjusted-v3-title">
     <h1 id="adjusted-v3-title">내 훈련 일정</h1><p>{start} ~ {isoShift(start, days.at(-1)! - 1)}</p>
-    <DatedPlanPanel identity={plan.activePlan.candidateId} start={start} sessions={plan.activePlan.sessions} day={day} onDayChange={setDay} notice={error ? <p role="alert">{error}</p> : undefined}>
+    <DatedPlanPanel identity={plan.activePlan.candidateId} start={start} sessions={plan.activePlan.sessions} day={day} onDayChange={setDay} notice={error ? <p role="alert">{error}</p> : progressHold ? <p role="status">{progressHold}</p> : undefined}>
     {plan.activePlan.sessions.filter(s => s.day === day).sort((a, b) => a.slot.localeCompare(b.slot)).map(session => {
       const time = session.slot === "AM" ? "오전" : "오후"
       const recorded = loaded.state.progress.find(r => r.sessionDay === day && r.sessionSlot === session.slot)
@@ -66,7 +68,7 @@ export function AdjustedPlanScheduleV3({ loaded, readEvidence, onStoredChange, o
         <div role="group" aria-label={`${time} 진행 기록`}>{([
           ["COMPLETED", Check], ["RESTED", CircleMinus], ["SKIPPED", RefreshCw], ["PAIN_CHECKIN", HeartPulse],
         ] as const).filter(([state]) => session.role !== "REST" || state !== "COMPLETED").map(([state, Icon]) => <button type="button" key={state}
-          disabled={saving} aria-pressed={recorded?.state === state} onClick={async () => {
+          disabled={saving || !!progressHold} aria-pressed={recorded?.state === state} onClick={async () => {
             setSaving(true); setError(null)
             try {
               const result = await saveAdjustedPlanProgressV3({ expectedFingerprint: loaded.state.contentFingerprint,

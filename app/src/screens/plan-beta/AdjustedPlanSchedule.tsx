@@ -1,4 +1,5 @@
 import React from "react"
+import { PlanProgressHold } from "./useAccountPlanRuntime"
 import { ensureAccountPlanHistory } from "../../domain/account/account-plan-domain"
 import { localAccountScopeSnapshot } from "../../domain/account/local-account-scope"
 import { onLocalJournalScopeChange } from "../../domain/account/local-journal-ownership"
@@ -30,6 +31,7 @@ export function AdjustedPlanSchedule({ loaded, onWritePlannedSessionLog, returnT
   readonly onImportPlan?: () => void
   readonly readEvidence?: () => readonly RetainedAdjustedPlanEvidence[]
 }) {
+  const progressHold = React.useContext(PlanProgressHold)
   const plan = loaded.state.selection
   const start = plan.intake.startDate ?? plan.generatedAt.slice(0, 10)
   const days = [...new Set(plan.activePlan.sessions.map(session => session.day))].sort((a, b) => a - b)
@@ -52,7 +54,7 @@ export function AdjustedPlanSchedule({ loaded, onWritePlannedSessionLog, returnT
   return <section className="plan-active adjusted-plan-schedule" aria-labelledby="adjusted-plan-title">
     <h1 id="adjusted-plan-title">내 훈련 일정</h1>
     <p>{start} ~ {isoShift(start, days.at(-1)! - 1)}</p>
-    <DatedPlanPanel identity={plan.activePlan.candidateId} start={start} sessions={plan.activePlan.sessions} day={day} onDayChange={setDay} notice={error ? <p role="alert">{error}</p> : undefined}>
+    <DatedPlanPanel identity={plan.activePlan.candidateId} start={start} sessions={plan.activePlan.sessions} day={day} onDayChange={setDay} notice={error ? <p role="alert">{error}</p> : progressHold ? <p role="status">{progressHold}</p> : undefined}>
     <h2>{date} ({new Intl.DateTimeFormat("ko-KR", { weekday: "short" }).format(new Date(`${date}T12:00:00`))})</h2>
     {plan.activePlan.sessions.filter(session => session.day === day)
       .sort((a, b) => a.slot.localeCompare(b.slot)).map(session => {
@@ -73,7 +75,7 @@ export function AdjustedPlanSchedule({ loaded, onWritePlannedSessionLog, returnT
           {([{ state: "COMPLETED", Icon: Check }, { state: "RESTED", Icon: CircleMinus },
             { state: "SKIPPED", Icon: RefreshCw }, { state: "PAIN_CHECKIN", Icon: HeartPulse }] as const)
             .filter(item => session.role !== "REST" || item.state !== "COMPLETED").map(({ state, Icon }) =>
-              <button type="button" key={state} disabled={saving} aria-pressed={recorded?.state === state}
+              <button type="button" key={state} disabled={saving || !!progressHold} aria-pressed={recorded?.state === state}
                 onClick={async () => {
                   setSaving(true); setError(null)
                   const result = await saveAdjustedPlanProgress({ expectedFingerprint: loaded.state.contentFingerprint,
