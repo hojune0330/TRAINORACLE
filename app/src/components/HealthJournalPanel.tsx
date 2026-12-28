@@ -14,7 +14,7 @@ function picker() {
   if (typeof window === "undefined") return null
   const api = (window as Window & { trainOracleWorkoutPicker?: Picker }).trainOracleWorkoutPicker
   const { protocol, hostname, port } = window.location
-  return window === window.top && hostname === "localhost" && !port && api &&
+  return window === window.top && hostname === "localhost" && !port && api && typeof api.present === "function" &&
     ((protocol === "capacitor:" && api.platform === "ios") || (protocol === "https:" && api.platform === "android")) ? api : null
 }
 const summary = z.object({
@@ -31,7 +31,7 @@ export function parseHealthSelection(value: unknown, platform: Picker["platform"
 }
 
 type Props = { ownerId: string | null; onOpenAccount?: () => void; onOpenJournalRecord?: OpenGarminJournalRecord }
-export function HealthJournalPanel(props: Props) {
+export function useHealthWorkoutPicker() {
   const [api, setApi] = useState(picker)
   useEffect(() => {
     const update = () => setApi(picker())
@@ -39,6 +39,10 @@ export function HealthJournalPanel(props: Props) {
     update()
     return () => window.removeEventListener("trainoracle:workout-ready", update)
   }, [])
+  return api
+}
+
+export function HealthJournalPanel({ api, ...props }: Props & { api: Picker | null }) {
   return <div data-native-workout-slot="true" hidden={!api}>
     {api && <PickerPanel key={props.ownerId ?? "guest"} {...props} api={api} />}
   </div>

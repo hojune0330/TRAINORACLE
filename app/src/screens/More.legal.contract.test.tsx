@@ -27,7 +27,7 @@ describe("more public documents", () => {
     expect(screen.getByRole("heading", { name: "기기 연동 상태", level: 1 })).toBeVisible()
     expect(screen.getByText("로그인이 필요해요")).toBeVisible()
     fireEvent.click(screen.getByRole("button", { name: "COROS, 애플, 삼성" }))
-    expect(screen.getByLabelText("다른 기기 연결 제공 여부")).toHaveTextContent("COROS자동 연결 준비 중Apple 건강iOS 앱 연결 준비 중삼성 헬스 · Health ConnectAndroid 앱 연결 준비 중")
+    expect(screen.getByLabelText("다른 기기 연결 제공 여부")).toHaveTextContent("COROS자동 연결 준비 중Apple 건강iOS 앱 연결 준비 중삼성 헬스와 Health ConnectAndroid 앱 연결 준비 중")
     expect(screen.queryByRole("button", { name: "Garmin 연결" })).toBeNull()
     expect(screen.queryByText("연결됨", { exact: true })).toBeNull()
     expect(screen.queryByRole("link", { name: /^기기 연동 상태/u })).toBeNull()

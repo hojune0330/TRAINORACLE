@@ -26,7 +26,46 @@ beforeEach(() => {
     ...syntheticGarminStatus, connection: { state: "DISCONNECTED", epoch: null, lastSyncAt: null }, pendingCount: 0,
   } })
 })
-afterEach(() => { cleanup(); vi.unstubAllEnvs() })
+afterEach(() => { cleanup(); vi.unstubAllEnvs(); vi.unstubAllGlobals() })
+
+describe("manual workout availability", () => {
+  it.each([
+    ["android", "https:", "이 기기의 운동 보기", "삼성 헬스", "Apple 건강"],
+    ["ios", "capacitor:", "이 기기의 달리기 보기", "Apple 건강", "삼성 헬스"],
+  ])("updates both the button and the provider status when %s becomes available", (platform, protocol, label, local, other) => {
+    vi.stubGlobal("location", new URL(protocol + "//localhost/"))
+    const present = vi.fn()
+    render(<DeviceConnections />)
+    fireEvent.click(screen.getByRole("button", { name: /애플, 삼성/ }))
+    const providers = screen.getByLabelText("다른 기기 연결 제공 여부")
+    expect(screen.queryByRole("button", { name: label })).toBeNull()
+    expect(providers).toHaveTextContent("앱 연결 준비 중")
+
+    vi.stubGlobal("trainOracleWorkoutPicker", { platform })
+    fireEvent(window, new Event("trainoracle:workout-ready"))
+    expect(screen.queryByRole("button", { name: label })).toBeNull()
+    expect(providers).not.toHaveTextContent("이 기기에서 확인 가능")
+
+    vi.stubGlobal("trainOracleWorkoutPicker", { platform, present })
+    fireEvent(window, new Event("trainoracle:workout-ready"))
+    expect(screen.getByRole("button", { name: label })).toBeEnabled()
+    const rows = Array.from(providers.querySelectorAll("li"))
+    expect(rows.find(li => li.textContent.includes(local))).toHaveTextContent("이 기기에서 확인 가능")
+    expect(rows.find(li => li.textContent.includes(other))).toHaveTextContent("다른 기기 필요")
+    expect(screen.getByText(/선택한 운동만 일지에 저장/)).toBeVisible()
+    expect(present).not.toHaveBeenCalled()
+    expect(saveAccountStorageConsent).not.toHaveBeenCalled()
+  })
+
+  it("does not advertise a device picker on a regular web origin", () => {
+    vi.stubGlobal("location", new URL("https://example.invalid/"))
+    vi.stubGlobal("trainOracleWorkoutPicker", { platform: "android", present: vi.fn() })
+    render(<DeviceConnections />)
+    fireEvent.click(screen.getByRole("button", { name: /애플, 삼성/ }))
+    expect(screen.queryByRole("button", { name: "이 기기의 운동 보기" })).toBeNull()
+    expect(screen.getByLabelText("다른 기기 연결 제공 여부")).toHaveTextContent("Android 앱 연결 준비 중")
+  })
+})
 
 describe("watch connection outside account settings", () => {
   it("offers the consent form before the account is eligible to transmit", async () => {
