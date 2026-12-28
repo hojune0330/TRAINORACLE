@@ -1,0 +1,1 @@
+import{j as r}from"./vendor-react-cnlGvdjV.js";import{dl as e,eu as s,dh as m}from"./index-C6FGZNLe.js";import"./vendor-validation-CCqsw5w9.js";import"./vendor-icons-B2Ps91MJ.js";function c({methods:a}){return r.jsx("div",{className:"method-pictures",children:a.map(t=>{const o=e(t,{});return o&&r.jsx(s,{workout:o,name:m[t].label,when:"예시"},t)})})}export{c as default};
