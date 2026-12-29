@@ -408,6 +408,7 @@ quick_log_contract:
         - rpeBand
         - objectiveDataState
         - planExecutionRelation
+        - planChangeReason
         - painCheckStatus
         - painParts
         - plannedSessionLink

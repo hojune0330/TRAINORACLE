@@ -70,6 +70,31 @@ describe("linked result corrections in the detailed journal", () => {
     expect(screen.getByRole("button", { name: "시간을 줄였어요" })).toHaveAttribute("aria-pressed", "true")
   })
 
+  it("keeps why it was cut short, lets it be corrected, and never carries it to a finished result", async () => {
+    const { state, click, save, view } = edit()
+    await click("시간이 없었어요")
+    const saved = await save()
+    expect(saved).toMatchObject({ planExecutionChange: "FEWER_REPETITIONS", planChangeReason: "TIME_SHORT",
+      fieldProvenance: { planChangeReason: { provenance: "EXPLICIT" } } })
+    const read = (entry: PostSessionEntry) => collectPlanJournalEvidence([entry], state, { kind: "loaded", plans: [] }).rows[0]
+    expect(read(saved)?.statedReason).toBe("TIME_SHORT")
+    view.unmount()
+    const onDone = vi.fn()
+    render(<PostSessionForm initialEntry={saved} onDone={onDone} />)
+    expect(screen.getByRole("button", { name: "시간이 없었어요" })).toHaveAttribute("aria-pressed", "true")
+    await click("다른 운동을 했어요")
+    expect(screen.queryByRole("button", { name: "너무 벅찼어요" })).toBeNull()
+    await click("횟수를 줄였어요")
+    await click("운동 결과 수정")
+    await click(/^(계획대로|전체|모두)?\s*완료$/)
+    expect(screen.queryByRole("button", { name: "시간이 없었어요" })).toBeNull()
+    await click(/^수정 저장/)
+    await waitFor(() => expect(onDone).toHaveBeenCalledOnce())
+    const fixed = loadEntries()[0] as PostSessionEntry
+    expect(fixed.planChangeReason).toBeUndefined()
+    expect(fixed.fieldProvenance?.planChangeReason).toBeUndefined()
+  })
+
   it("accepts an explicit change after correcting completion to partial", async () => {
     const { entry, click, save } = edit("completed", "계획대로 완료")
     expect(screen.queryByRole("button", { name: "다른 운동을 했어요" })).toBeNull()

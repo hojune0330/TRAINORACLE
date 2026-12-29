@@ -48,6 +48,7 @@ import { describeProposal, explainScheduleProblem, reviewPlanFit } from "../../d
 import type { ScheduleProblem } from "../../domain/plan-schedule"
 import { CatalogScheduleReview } from "./CatalogScheduleReview"
 import { CatalogCycleSummary } from "./CatalogCycleSummary"
+import { RecoveryQuestion } from "./RecoveryQuestion"
 import { AlternativeReview, CoachMethodChoice, type CoachChoice } from "./CoachMethodChoice"
 import { PlanLoadChoice, type MainCountChoice } from "./PlanLoadChoice"
 import { WeeklyLoadChoice } from "./WeeklyLoadChoice"
@@ -66,6 +67,7 @@ import { PlanCandidateOverview } from "./PlanCandidateOverview"
 import { reviewInitialMainConditions } from "../../domain/initial-main-conditions"
 import { recheckStoredDetailedPrescriptionAuthority } from "../../domain/plan-session-schema"
 import type { SafetyGateDecision } from "@impl/safety-gate/gate"
+import type { PendingRecovery } from "../../domain/catalog-cycle-draft"
 import type { CatalogCycleSuccessorSummary } from "../../domain/catalog-cycle-successor"
 import { InitialMainConditions } from "./InitialMainConditions"
 import type { InitialMainConditionsProps } from "./InitialMainConditions"
@@ -119,6 +121,7 @@ export function PlanCandidates({
   onRetrySave,
   onCatalogChange,
   cycleSummary = null,
+  recovery: currentRecovery,
   onRebuildCycle,
   coachChoice,
   loadChoice,
@@ -170,6 +173,8 @@ export function PlanCandidates({
   readonly onRetrySave?: () => void
   readonly onCatalogChange?: (next: PlanGenerationSuccess) => void
   readonly cycleSummary?: CatalogCycleSuccessorSummary | null
+  /** Outlives the summary, which goes away once the workouts are changed. */
+  readonly recovery?: PendingRecovery | undefined
   readonly onRebuildCycle?: () => void
   readonly coachChoice?: CoachChoice | undefined
   readonly onWeekChange?: ((next: PlanGenerationSuccess) => void) | undefined
@@ -310,7 +315,14 @@ export function PlanCandidates({
   const unresolvedMains = unresolvedPlanMains(selectedCandidate.sessions)
   const canReviewConfiguration = hasValidStartDate && !recordConfirmationPending && !detailedEvidencePending && !targetDraftPending && !methodDraftPending && !catalogDraftPending
     && !initialMainPending && !initialApplying && !selectionUnavailable && unreviewedConditions.length === 0 && saveCode !== "CYCLE_EVIDENCE_CHANGED"
-  const canSelect = !scheduleMessage && unresolvedMains.length === 0 && canReviewConfiguration
+  const planReady = !scheduleMessage && unresolvedMains.length === 0 && canReviewConfiguration
+  // The last hard workout was missed because it was too much. Only the athlete knows whether the body is ready.
+  const askedRecovery = selectedCandidate.sessions.some(s => s.role === "QUALITY") ? currentRecovery ?? cycleSummary?.recovery : undefined
+  const [recoveryAnswer, setRecoveryAnswer] = React.useState<{ key: string; ready: boolean } | null>(null)
+  const answeredRecovery = askedRecovery && recoveryAnswer?.key === askedRecovery.key ? recoveryAnswer : null
+  const awaitingRecovery = !!askedRecovery && !answeredRecovery?.ready
+  const select = (candidateId: string) => onSelect({ candidateId, startDate, ...(answeredRecovery?.ready ? { recoveryConfirmed: answeredRecovery.key } : {}) })
+  const canSelect = planReady && !awaitingRecovery
   const [switchReview, setSwitchReview] = React.useState<{
     readonly pair: PlanGenerationSuccess; readonly scope: string; readonly from: string
   } | null>(null)
@@ -374,7 +386,11 @@ export function PlanCandidates({
     : goalRecord && onChangeMethod && onUseRecord ? <RecordQuestion record={goalRecord} answers={[
       { label: "힘든 정도로 연습", icon: Gauge, onClick: () => settleRecord(() => onChangeMethod(null)) },
       { label: "목표 속도로 연습", icon: Target, onClick: () => settleRecord(() => onUseRecord(goalRecord.id)) }]} /> : undefined
-  const brief = (canSelect || awaitingRecord) && !saveError ? firstBriefSession(visibleDefaultSessions) : undefined
+  const recoveryQuestion = !saveError && planReady && awaitingRecovery && askedRecovery
+    ? <RecoveryQuestion missed={askedRecovery} notReady={answeredRecovery?.ready === false}
+        onAnswer={ready => setRecoveryAnswer({ key: askedRecovery.key, ready })}
+        onReviewSchedule={canRevise ? editSchedule : undefined} /> : undefined
+  const brief = (planReady || awaitingRecord) && !saveError ? firstBriefSession(visibleDefaultSessions) : undefined
   const overview = recommendation && <PlanCandidateOverview compact recommendation={recommendation}
     candidate={selectedCandidate} startDate={startDate} />
   const instantAdjustment = recommendation === null ? undefined : adjustmentActions[recommendation.id]
@@ -384,7 +400,7 @@ export function PlanCandidates({
     days={planCourseDays(visibleDefaultSessions, frameDays, startDate)
       .map(day => ({ day: day.day, name: courseDateLabel(day), label: String(day.date === null ? day.day : Number(day.date.slice(8))) }))} />
   const conditionContext = JSON.stringify([intake, startDate, accountScope])
-  const canAdjustLoad = !instantAdjustment && !saveError && canSelect && canRevise && !dateMismatch
+  const canAdjustLoad = !instantAdjustment && !saveError && planReady && canRevise && !dateMismatch
   const reviewId = paceReview?.pair === generated && paceReview.scope === scheduleReviewScope ? paceReview.id : null
   const quickPace = canAdjustLoad && !cycleSummary && !targetRaceDate && !recordQuestion &&
     onCatalogChange && intake.selectedDetailedTemplateRef === null &&
@@ -549,7 +565,9 @@ export function PlanCandidates({
             </span>
             <TermHelp term="plan-beta-basis" />
           </strong>
-          <small>{cycleSummary?.decision?.action === "REDUCE"
+          <small>{cycleSummary?.rows.some(row => row.reason === "SHORTER_FOR_TIME")
+            ? "시간이 모자랐던 기록과 새로 정한 시간에 맞춰 짧은 구성을 골랐어요. " + (cycleSummary.paceCue ?? "속도는 그대로예요.")
+            : cycleSummary?.decision?.action === "REDUCE"
             ? "지난 계획과 연결된 본운동 기록으로 양을 줄였어요. 강도는 바꾸지 않았어요."
             : cycleSummary?.decision?.scope === "EASY_RESPONSE_V1"
             ? "가벼운 운동을 마친 뒤 남긴 점수와 그날의 목표를 비교했어요."
@@ -596,7 +614,7 @@ export function PlanCandidates({
         recommended={candidate === fit.recommended} expanded={expandedCandidateKind === candidate.kind}
         onToggleSchedule={() => setExpandedCandidateKind(current => current === candidate.kind ? null : candidate.kind)}
         onSelect={() => { if (canSelect && !fit.options.find(o => o.candidate === candidate)?.problem
-          && localAccountScopeIsCurrent(accountScope)) onSelect({ candidateId: candidate.candidateId, startDate }) }}
+          && localAccountScopeIsCurrent(accountScope)) select(candidate.candidateId) }}
         onChoose={() => chooseCandidateKind(candidate.kind)} selectedCandidate={candidate.kind === selectedCandidateKind}
         onAdjust={adjustmentActions[candidate.candidateId] === undefined || (candidate === other && changes.length) ? undefined : () => {
           if (canSelect && localAccountScopeIsCurrent(accountScope)) adjustmentActions[candidate.candidateId]?.()
@@ -660,7 +678,7 @@ export function PlanCandidates({
         />}
         executionSummary={reviewingPace ? <></> : <>{brief ? <CoachSessionBrief brief={brief} startDate={startDate}
           cycleSummary={cycleSummary?.painReview || cycleSummary?.reviewCount ? null : cycleSummary} /> : <details className="instant-plan__disclosure" key={recommendation.id + startDate}>
-          <summary>{canSelect && !saveError ? workoutSummary ?? recommendation.title : "훈련 자세히"}</summary>
+          <summary>{planReady && !saveError ? workoutSummary ?? recommendation.title : "훈련 자세히"}</summary>
           <p>{recommendation.periodLabel}, {recommendation.sessionCount}회</p>
           {overview}
           {!scheduleMessage && cycleSummary && !cycleSummary.painReview && !cycleSummary.reviewCount &&
@@ -747,13 +765,13 @@ export function PlanCandidates({
             ? isRealStartDate ? "시작 날짜가 지났어요. 일정·운동 시간에서 오늘 또는 이후 날짜를 다시 골라 주세요."
               : "일정·운동 시간에서 시작 날짜를 골라 주세요."
             : "훈련 조절에서 기준 기록이나 변경한 내용을 확인해 주세요." } : { kind: "READY" }}
-        question={reviewingPace ? paceOffer : recordQuestion}
+        question={reviewingPace ? paceOffer : recordQuestion ?? recoveryQuestion}
         startLabel={instantAdjustment ? "처방 훈련 확인" : differentPaces ? "날짜별 기준을 유지하고 시작" : "이 일정으로 시작"}
         onStart={() => {
           if (reviewingPace || !canSelect || !localAccountScopeIsCurrent(accountScope)) return
           const adjust = adjustmentActions[selectedCandidate.candidateId]
           if (adjust) adjust()
-          else onSelect({ candidateId: selectedCandidate.candidateId, startDate })
+          else select(selectedCandidate.candidateId)
         }}
         onRetry={saveCode === "PLAN_STORAGE_WRITE_FAILED" && canSelect ? onRetrySave : undefined}
         scheduleReview={unreviewedConditions.length > 0 && <CatalogScheduleReview
@@ -784,11 +802,12 @@ export function PlanCandidates({
       {!recommendation && <>
         {planControls}
         {planSelection}
+        {recoveryQuestion}
         <p className="instant-plan__hint">아직 저장 전이에요.</p>
         <button className="instant-plan__button" type="button" disabled={!canSelect}
           onClick={() => {
             if (!canSelect || !localAccountScopeIsCurrent(accountScope)) return
-            onSelect({ candidateId: selectedCandidate.candidateId, startDate })
+            select(selectedCandidate.candidateId)
           }}>이 일정으로 시작</button>
       </>}
       {otherPlans}

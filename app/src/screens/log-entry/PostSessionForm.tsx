@@ -16,7 +16,8 @@ import { IndexCard } from "../../components/JournalPrimitives"
 import { compactDate, nowClock, weekdayName } from "../../domain/dates"
 import { derivedProvenance, explicitOrMissing, isImportedField } from "../../domain/field-provenance"
 import { IMPORTED_OBJECTIVE_FIELDS } from "../../domain/journal-edit-policy"
-import { PLAN_EXECUTION_CHANGES, PLAN_EXECUTION_CHANGE_LABELS } from "../../domain/journal-schema"
+import { PlanChangeReasonField } from "./PlanChangeReasonField"
+import { canGivePlanChangeReason, PLAN_EXECUTION_CHANGES, PLAN_EXECUTION_CHANGE_LABELS } from "../../domain/journal-schema"
 import {
   newEntryId,
   nextJournalSavedAt,
@@ -110,6 +111,9 @@ function PostSessionFormEditor({ onBack, onExit, onDone, targetDate, initialEntr
   const [activityOutcome, setActivityOutcome] = React.useState(() => input ? input.activityOutcome ?? undefined : initial?.activityOutcome)
   const canDescribeChange = !!initial?.plannedSessionLink && activityOutcome === "PARTIAL"
   const [planExecutionChange, setPlanExecutionChange] = React.useState(() => canDescribeChange ? initial?.planExecutionChange : undefined)
+  const [planChangeReason, setPlanChangeReason] = React.useState(initial?.planChangeReason ?? null)
+  const canGiveReason = canGivePlanChangeReason(activityOutcome, !!initial?.plannedSessionLink && initial.plannedSessionLink.plannedRole !== "REST")
+    && planExecutionChange !== "DIFFERENT_WORKOUT"
   const [activitySlot, setActivitySlot] = React.useState<"UNSPECIFIED" | "AM" | "PM" | undefined>(() => {
     if (input) return input.activitySlot ?? undefined
     if (initial?.activitySlot === "AM" || initial?.activitySlot === "PM") return initial.activitySlot
@@ -151,7 +155,8 @@ function PostSessionFormEditor({ onBack, onExit, onDone, targetDate, initialEntr
     avgPace, plannedRpe: intensity.plannedRpe, objectiveComponents: [...intensity.objectiveComponents],
     objectiveEditor, exerciseLog, exerciseEditor, plannedInputs: plannedInputs.values, memo: memo.text, purpose: memo.purpose ?? null },
     // Detailed drafts do not carry this optional answer. Guard it until the journal is saved.
-    entryId, true, lastSavedAt.current, canDescribeChange && planExecutionChange !== initial?.planExecutionChange)
+    entryId, true, lastSavedAt.current, canDescribeChange && planExecutionChange !== initial?.planExecutionChange
+      || canGiveReason && planChangeReason !== (initial?.planChangeReason ?? null))
   const didNotPerform = isNonPerformedOutcome(activityOutcome)
   const recordsPerformance = !didNotPerform
   const importedObjective = IMPORTED_OBJECTIVE_FIELDS.some((field) => isImportedField(field, initial?.fieldProvenance))
@@ -163,6 +168,7 @@ function PostSessionFormEditor({ onBack, onExit, onDone, targetDate, initialEntr
   const chooseOutcome = (value: DetailedOutcome) => {
     setActivityOutcome(value)
     if (value !== "PARTIAL") setPlanExecutionChange(undefined)
+    if (value !== activityOutcome) setPlanChangeReason(null)
     if (automaticTitle && value !== activityOutcome) setTitle(OUTCOME_TITLES[value])
     setSaveError(false)
     if (returnsToReview) returnToReview()
@@ -323,6 +329,7 @@ function PostSessionFormEditor({ onBack, onExit, onDone, targetDate, initialEntr
       captureDepth: "DETAILED",
       ...(activityOutcome === undefined ? {} : { activityOutcome }),
       ...(canDescribeChange && planExecutionChange ? { planExecutionChange } : {}),
+      ...(canGiveReason && planChangeReason ? { planChangeReason } : {}),
       ...(didPerform && activitySlot !== undefined ? { activitySlot } : {}),
       ...(recordsPerformance && persistedRpe === 0 && initial?.rpeBand !== undefined
         ? { rpeBand: initial.rpeBand }
@@ -349,6 +356,7 @@ function PostSessionFormEditor({ onBack, onExit, onDone, targetDate, initialEntr
       fieldProvenance: {
         ...(activityOutcome === undefined ? {} : { activityOutcome: explicitOrMissing(true) }),
         ...(canDescribeChange && planExecutionChange ? { planExecutionChange: explicitOrMissing(true) } : {}),
+        ...(canGiveReason && planChangeReason ? { planChangeReason: explicitOrMissing(true) } : {}),
         ...(didPerform && activitySlot !== undefined ? { activitySlot: explicitOrMissing(true) } : {}),
         plannedSessionLink: explicitOrMissing(planLink !== undefined),
         ...(planExecutionRelation === undefined ? {} : {
@@ -494,6 +502,7 @@ function PostSessionFormEditor({ onBack, onExit, onDone, targetDate, initialEntr
               onClick={() => setPlanExecutionChange(undefined)}>간단히만 남길게요</button>
           </div>
         </fieldset>}
+        {canGiveReason && <PlanChangeReasonField missed={didNotPerform} value={planChangeReason} onChange={setPlanChangeReason} />}
         {addableReviewItems.length > 0 && <section className="post-session-review__additions" aria-labelledby="post-session-review-additions-title">
           <h3 id="post-session-review-additions-title">추가할 항목</h3>
           <div className="post-session-review__additions-grid" role="group" aria-label="추가할 항목">

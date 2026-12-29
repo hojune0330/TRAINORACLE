@@ -181,6 +181,7 @@ export function PlanSchedulePreview({
   dayAnnotations,
   explanationContext,
   loadEvidence,
+  sessionCue,
   focusSession,
   detailsExpanded = true,
   detailsId,
@@ -215,6 +216,8 @@ export function PlanSchedulePreview({
   readonly dayAnnotations?: Readonly<Record<string, string>>
   readonly explanationContext?: SessionExplanationContext
   readonly loadEvidence?: (session: PlanSession) => SessionExplanationEvidence | null
+  /** What the last workout of this kind means for this one. */
+  readonly sessionCue?: (session: PlanSession) => string | undefined
   readonly focusSession?: Pick<PlanSession, "day" | "slot">
   readonly detailsExpanded?: boolean
   readonly detailsId?: string
@@ -508,7 +511,7 @@ export function PlanSchedulePreview({
         {leave => <>
         {readerDay?.sessions.map(session => <PlanSessionPreview key={`${reader.date}-${session.slot}`}
           date={reader.date} session={session} compact={false} expanded
-          explanationContext={explanationContext} loadEvidence={loadEvidence}
+          explanationContext={explanationContext} loadEvidence={loadEvidence} cue={sessionCue?.(session)}
           footer={renderSessionFooter?.(session)}
           action={renderSessionAction?.(session, leave)}
           restDay={session.role === "REST" && readerDay.sessions.length === 1}
@@ -759,6 +762,7 @@ function PlanSessionPreview({
   action,
   explanationContext,
   loadEvidence,
+  cue,
   restDay = false,
   nextTraining,
   returnedFromJournal = false,
@@ -778,6 +782,7 @@ function PlanSessionPreview({
   readonly action?: ReactNode
   readonly explanationContext?: SessionExplanationContext
   readonly loadEvidence?: (session: PlanSession) => SessionExplanationEvidence | null
+  readonly cue?: string | undefined
   /** The whole day is free, so a time of day would say nothing. */
   readonly restDay?: boolean
   readonly nextTraining?: { readonly when: string; readonly session: PlanSession } | undefined
@@ -897,6 +902,7 @@ function PlanSessionPreview({
         {expanded && !memoReader && basis && <p className="plan-session-help">기준: {basis}</p>}
         {picture ? <>
           {action && <div className="plan-session-record-action">{action}</div>}
+          {cue && <p className="plan-session-cue"><strong>지난 훈련을 보고</strong> {cue}</p>}
           <div className="coach-brief__detail"><WorkoutBrief session={session} /></div>
           <details className="plan-day-card__details">
             <summary>메모로 보기</summary>

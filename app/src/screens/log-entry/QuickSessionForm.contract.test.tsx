@@ -304,6 +304,32 @@ describe("quick session journal contract", () => {
     expect(loadEntries()[0]).not.toHaveProperty("planExecutionChange")
   })
 
+  it("asks once why a planned workout was missed and drops the answer when the result changes", () => {
+    const state = stateFixture()
+    const draft = createPlannedSessionLogDraft(state, state.activePlan.sessions[0]!, new Date().toISOString())!
+    render(<QuickSessionForm plannedSessionLink={draft.link} targetDate={draft.date} />)
+    fireEvent.click(screen.getByRole("button", { name: "건너뛰었어요" }))
+    expect(screen.getByText("왜 못 했나요? (선택)")).toBeInTheDocument()
+    fireEvent.click(screen.getByRole("button", { name: "너무 벅찼어요" }))
+    fireEvent.click(screen.getByRole("button", { name: "이대로 저장" }))
+    expect(loadEntries()[0]).toMatchObject({ activityOutcome: "SKIPPED", planChangeReason: "TOO_HARD",
+      fieldProvenance: { planChangeReason: { provenance: "EXPLICIT" } } })
+    fireEvent.click(screen.getByText("내용 추가·수정"))
+    fireEvent.click(screen.getByRole("button", { name: "방금 기록 수정" }))
+    fireEvent.click(screen.getByRole("button", { name: "쉬었어요" }))
+    expect(screen.getByRole("button", { name: "너무 벅찼어요" })).toHaveAttribute("aria-pressed", "false")
+    fireEvent.click(screen.getByRole("button", { name: "이대로 저장" }))
+    expect(loadEntries()).toHaveLength(1)
+    expect(loadEntries()[0]).not.toHaveProperty("planChangeReason")
+    expect(loadEntries()[0]?.fieldProvenance).not.toHaveProperty("planChangeReason")
+  })
+
+  it("does not ask for a reason without a linked plan", () => {
+    render(<QuickSessionForm />)
+    fireEvent.click(screen.getByRole("button", { name: "건너뛰었어요" }))
+    expect(screen.queryByText("왜 못 했나요? (선택)")).toBeNull()
+  })
+
   it("protects unsaved guest input without writing it and leaves freely after save", () => {
     const confirm = vi.spyOn(window, "confirm").mockReturnValue(false)
     const navigate = vi.fn()

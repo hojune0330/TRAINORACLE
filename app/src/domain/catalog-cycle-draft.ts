@@ -5,9 +5,10 @@ import { loadEntriesForPlanSafety, todayISO } from "./journal-store"
 import { confirmedEffort } from "./cycle-effort"
 import { FIELD_PROVENANCE } from "./field-provenance"
 import type { JournalEntry } from "./journal-schema"
+import { recoveryCheck } from "./next-work-adjustment"
 import { parseDurationMin } from "./numeric-input"
 import { busiest, validWeekMinutes, type DayTime } from "./plan-week-limit"
-import { readArchivedOriginalPlans } from "./plan-beta-store"
+import { earlierOriginalPlans, readArchivedOriginalPlans } from "./plan-beta-store"
 import { localAccountScopeSnapshot } from "./account/local-account-scope"
 import { currentConfirmedAccountJournalVersions } from "./account/account-journal-projection"
 import { readAdjustedCyclePredecessor, adjustedCycleStructuredSource,
@@ -115,6 +116,54 @@ export function readCatalogCycleDraftSource(predecessor: PlanBetaStateV3 | Adjus
     historyReadIncomplete: response.historyReadIncomplete,
     ...(source ? { adjustedDetails: source.details } : {}),
   }) } }
+}
+
+/** The unanswered question whether the body is ready again after a hard workout missed for being too much. */
+export type PendingRecovery = {
+  /** Ties an answer to this account, previous plan, journal and start date. */
+  readonly key: string
+  readonly observedOn: string
+  readonly slot: "AM" | "PM"
+}
+
+const hasHardWork = (plan: PlanBetaStateV3) => plan.activePlan.sessions.some(session => session.role === "QUALITY")
+
+/** The last plan with hard work decides. Saving an easy plan shows nothing about the body, so it is
+ * looked past, however many there are. Null when the earlier plans or their journal cannot be read. */
+function recoverySource(predecessor: PlanBetaStateV3, source: ReturnType<typeof readCatalogCycleDraftSource>) {
+  if (!source) return null
+  if (hasHardWork(predecessor)) return { plan: predecessor, rows: source.response.rows, evidence: [source.context.sourceFingerprint] }
+  const earlier = earlierOriginalPlans()
+  if (!earlier) return null
+  const plan = earlier.find(hasHardWork)
+  if (!plan) return { plan: predecessor, rows: [], evidence: [] }
+  const before = readCatalogCycleDraftSource(plan)
+  return before && { plan, rows: before.response.rows, evidence: [source.context.sourceFingerprint, before.context.sourceFingerprint] }
+}
+
+function askRecovery(read: NonNullable<ReturnType<typeof recoverySource>>, startDate: string): PendingRecovery | undefined {
+  const missed = read.plan.activePlan.selectionActor === "SELF" ? recoveryCheck(read.rows) : undefined
+  return missed && { observedOn: missed.date, slot: missed.slot, key: canonicalJsonFingerprint("cycle-recovery-v1", {
+    source: read.evidence, startDate, missed: missed.plannedSessionId,
+  }) }
+}
+
+/** Read from the earlier plans and their journal, never from what a screen happens to show.
+ * Changing the next workouts does not change whether the body has recovered. */
+export function pendingRecovery(predecessor: PlanBetaStateV3, startDate: string,
+  source = readCatalogCycleDraftSource(predecessor)): PendingRecovery | undefined {
+  const read = recoverySource(predecessor, source)
+  return read ? askRecovery(read, startDate) : undefined
+}
+
+/** Every way to start a plan asks this right before it is saved. Null means the plan may start. */
+export function recoveryProblem(predecessor: PlanBetaStateV3, next: PlanBetaStateV3["activePlan"]["sessions"], startDate: string | undefined,
+  confirmed: string | undefined): "RECOVERY_CONFIRMATION_REQUIRED" | "CYCLE_EVIDENCE_UNAVAILABLE" | null {
+  if (!next.some(session => session.role === "QUALITY")) return null
+  const read = recoverySource(predecessor, readCatalogCycleDraftSource(predecessor))
+  if (!read || !startDate) return "CYCLE_EVIDENCE_UNAVAILABLE"
+  const asked = askRecovery(read, startDate)
+  return !asked || asked.key === confirmed ? null : "RECOVERY_CONFIRMATION_REQUIRED"
 }
 
 export function catalogCycleDraftSourceStillCurrent(predecessor: PlanBetaStateV3 | AdjustedCyclePredecessor,

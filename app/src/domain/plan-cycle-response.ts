@@ -62,6 +62,7 @@ function splitMainFeedback(state: PlanBetaState, rows: readonly PlanJournalEvide
     p.sessionDay === missed.day && p.sessionSlot === missed.slot && p.state === "COMPLETED")) return
   // Quick rest and skip logs have no actual time of day. The verified plan
   // link identifies the missed slot; a contrary actual slot is ambiguous.
+  // A stated cause was already answered in assessMainResponse and never gets this question.
   const report = directReport(missed, entries)
   if (!directReport(done, entries) || report?.fieldProvenance?.activityOutcome?.provenance !== "EXPLICIT"
     || report.plannedSessionLink?.sessionSlot !== missed.slot

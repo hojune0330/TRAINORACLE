@@ -54,7 +54,7 @@ import { loadVersionedPlanBetaState } from "../../domain/plan-beta-store"
 
 type PersistenceRetry =
   | { readonly kind: "progress"; readonly progress: StoredPlanProgress }
-  | { readonly kind: "activate"; readonly currentCheck: PlanCurrentCheck }
+  | { readonly kind: "activate"; readonly currentCheck: PlanCurrentCheck; readonly recoveryConfirmed?: string | undefined }
 
 export type PlanExecutionFeedback = {
   readonly candidateId: string
@@ -297,7 +297,7 @@ export function PlanActiveState({
     else onPrepareNextFrame(current.state)
   }
 
-  const activateNextFrame = async (nextCurrentCheck: PlanCurrentCheck) => {
+  const activateNextFrame = async (nextCurrentCheck: PlanCurrentCheck, recoveryConfirmed?: string) => {
     if (pendingPain) return
     const openingOwner = localAccountScopeSnapshot()
     const openingScopeGeneration = localJournalScopeGeneration()
@@ -307,6 +307,7 @@ export function PlanActiveState({
       currentCheck: nextCurrentCheck,
       activatedAt: now.toISOString(),
       localDate: todayISO(now),
+      ...(recoveryConfirmed ? { recoveryConfirmed } : {}),
     })
     if (!localAccountScopeIsCurrent(openingOwner) || openingScopeGeneration !== localJournalScopeGeneration()) return
     if (result.kind === "activated" || result.kind === "already_consumed") {
@@ -324,6 +325,9 @@ export function PlanActiveState({
       setRetry(null)
       setError(result.code === "INCOMPLETE_FRAME"
         ? "현재 화면에 보이는 훈련을 먼저 기록해 주세요. 다음 계획은 시작하지 않았어요."
+        : result.code === "RECOVERY_CONFIRMATION_REQUIRED"
+        ? "몸이 회복됐는지 아직 확인하지 못했어요. 다음 계획은 시작하지 않았어요."
+        : result.code === "CYCLE_EVIDENCE_UNAVAILABLE" ? planErrorMessage(result.code)
         : "지금 몸 상태나 통증 기록을 먼저 확인해야 해요. 다음 계획은 시작하지 않았어요.")
       return
     }
@@ -331,7 +335,7 @@ export function PlanActiveState({
       setError(result.rollbackComplete
         ? "다음 계획을 저장하지 못했지만 이전 계획과 선택 내용은 그대로예요. 다시 시도할 수 있어요."
         : "다음 계획 저장 상태를 확인하지 못했어요. 이 화면에서 계획을 다시 확인해 주세요.")
-      setRetry(result.rollbackComplete ? { kind: "activate", currentCheck: nextCurrentCheck } : null)
+      setRetry(result.rollbackComplete ? { kind: "activate", currentCheck: nextCurrentCheck, recoveryConfirmed } : null)
       return
     }
     setRetry(null)
@@ -345,7 +349,7 @@ export function PlanActiveState({
         void saveProgress(retry.progress)
         return
       case "activate":
-        void activateNextFrame(retry.currentCheck)
+        void activateNextFrame(retry.currentCheck, retry.recoveryConfirmed)
         return
     }
   }
@@ -480,7 +484,7 @@ export function PlanActiveState({
         writingProgress={writingProgress}
         pendingPain={pendingPain}
         onNextFrame={() => void startNextFrame()}
-        onActivateNextFrame={(nextCurrentCheck) => void activateNextFrame(nextCurrentCheck)}
+        onActivateNextFrame={(nextCurrentCheck, recoveryConfirmed) => void activateNextFrame(nextCurrentCheck, recoveryConfirmed)}
         onCheckDetailedExecution={checkDetailedExecution}
         onWriteSessionLog={onWritePlannedSessionLog === undefined ? undefined : writePlannedSessionLog}
         returnToSession={returnToSession}

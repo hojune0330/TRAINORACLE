@@ -30,3 +30,5 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.quick-log__review fieldset + fieldset { margin-top: 16px; }

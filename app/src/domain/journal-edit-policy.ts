@@ -38,6 +38,7 @@ function provenanceValues(entry: JournalEntry): Readonly<Record<string, unknown>
     activitySlot: entry.activitySlot,
     planExecutionRelation: entry.planExecutionRelation,
     planExecutionChange: entry.planExecutionChange,
+    planChangeReason: entry.planChangeReason,
     painCheckStatus: entry.painCheckStatus,
     painParts: entry.painParts === undefined && entry.bodyPartMetadata === undefined ? undefined : journalPainPartsForSafety(entry),
     plannedSessionLink: entry.plannedSessionLink,

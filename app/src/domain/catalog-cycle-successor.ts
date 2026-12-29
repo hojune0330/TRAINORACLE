@@ -4,12 +4,13 @@ import { isInitialCandidatePair } from "@impl/plan-generator/support-only-candid
 import type { PlanCandidate, PlanGenerationSuccess, PlanSession } from "@impl/plan-generator/types"
 import { BINDABLE_WORKOUT_CATALOG, copyWorkoutCalculationInputs } from "@impl/prescription/all-workout-calculator"
 import { bindCatalogSession, resolveCatalogBinding } from "@impl/prescription/catalog-session-binding"
-import { bounded, reviewedLowerSession } from "./catalog-dose-options"
+import { bounded, reviewedLowerSession, shorterSessionWithin } from "./catalog-dose-options"
 import type { CoachDecision } from "./coach-decision"
 import { isCatalogEnvironmentRequirement } from "./catalog-schedule-conditions"
 import { todayISO } from "./journal-store"
 import { isLongRun } from "./long-run"
-import { PLAN_EXECUTION_CHANGES } from "./journal-schema"
+import { PLAN_CHANGE_REASONS, PLAN_EXECUTION_CHANGES } from "./journal-schema"
+import { answeredReason, cycleAdjustments, nextWorkAdjustment, recoveryCheck, settledLater, type NextWorkAdjustment } from "./next-work-adjustment"
 import { planBetaStateV3Schema, type PlanBetaIntake, type PlanBetaStateV3 } from "./plan-beta-schema"
 import { retainedMainSchedule, type RetainedSchedule } from "./retained-main-schedule"
 import { PLAN_CYCLE_RESPONSE_VERSION, planComparisonScope, type PlanCycleResponse } from "./plan-cycle-response"
@@ -20,7 +21,7 @@ import { canReviewLowerMain, comparableEffort, confirmedEffort, groupCycleEffort
 import { createPlannedSessionLogDraft } from "./planned-session-link"
 import { LOWER_AFTER_REPEATED_ABOVE } from "./repeated-above-policy"
 import { notationDistance, notationTime, sessionWorkoutNotation } from "./workout-notation"
-import { personalScheduleSchema, scheduleDayNumbers, sessionUpperSeconds, type PersonalSchedule } from "./plan-schedule"
+import { daySlotLimitMinutes, personalScheduleSchema, scheduleDayNumbers, sessionUpperSeconds, type PersonalSchedule } from "./plan-schedule"
 import type { EditedTimeLimit } from "./catalog-cycle-draft"
 import { sessionBlocks, type WorkoutBlock } from "./visual-training-guide"
 
@@ -114,9 +115,18 @@ export type CatalogCycleSuccessorRow = {
   readonly repeatedAboveCount: number
   readonly environmentRequirements: readonly string[]
   readonly applied: boolean
+  /** Only after the athlete said the time was short. ASK means no limit is known yet. */
+  readonly timeFit?: "ASK" | "FITS" | "SHORTENED" | "TOO_LONG"
 }
 export type CatalogCycleSuccessorSummary = {
   readonly weekMinutes?: number
+  readonly adjustments?: readonly NextWorkAdjustment[]
+  /** The speed sentence the saved workout will show. */
+  readonly paceCue?: string
+  /** Missed because it was too hard. The plan starts only after the athlete says the body is ready. */
+  readonly recovery?: import("./catalog-cycle-draft").PendingRecovery
+  /** Each hard day by date, once any of them is shortened. */
+  readonly dayChanges?: readonly { readonly day: number; readonly slot: "AM" | "PM"; readonly when: string; readonly changed: boolean; readonly text: string }[]
   readonly supportOffer?: import("./weekly-training-load").SupportOffer
   readonly decision?: CoachDecision
   readonly status: "MAINTAINED" | "APPLIED" | "REVIEW_REQUIRED" | "INCOMPATIBLE" | "NOT_APPLICABLE"
@@ -208,6 +218,16 @@ export function keepEditedTimeLimit(next: CatalogCycleSuccessorResult, predecess
   })
   return { generated: { ...next.generated, candidates: pair, pairId: pair[0].pairId },
     summary: { ...next.summary, rows, timeLimits: [...(next.summary.timeLimits ?? []), limit] } }
+}
+
+function answeredExplanation(rows: readonly PlanJournalEvidenceRow[], adjustment: NextWorkAdjustment | undefined): string {
+  if (recoveryCheck(rows)) return "벅차서 못 한 본운동이 있어요. 몸이 회복된 뒤에 시작해요."
+  if (adjustment?.pace?.because === "TOO_HARD" && adjustment.time) return "지난 본운동은 벅찬 날도, 시간이 모자란 날도 있었어요. 속도를 늦추고 가능한 시간에 맞춰요."
+  if (adjustment?.pace?.because === "TOO_HARD") return "지난 본운동이 벅찼어요. 양은 그대로 두고 속도부터 늦춰요."
+  if (adjustment?.time) return "지난 본운동은 시간이 모자랐어요. 속도는 그대로 두고 가능한 시간에 맞춰요."
+  return rows.some(r => r.comparison === "NOT_PERFORMED") ? "못 한 훈련은 다른 날에 몰아서 하지 않아요. 이전 구성을 이어 가요."
+    : rows.some(r => answeredReason(r) && !settledLater(r, rows)) ? "다른 이유로 바꾼 훈련이라 이전 구성을 이어 가요."
+    : "그 뒤의 본운동은 잘 마쳐서 이전 구성을 이어 가요."
 }
 
 function maintenanceExplanation(status: CatalogCycleEvidenceStatus, rows: readonly PlanJournalEvidenceRow[]): string {
@@ -374,6 +394,11 @@ function evidenceFor(response: PlanCycleResponse | null | undefined, predecessor
         && progress !== "PAIN_CHECKIN" && progress !== "RESTED" && progress !== "SKIPPED"
         && (reportedKind === "LIGHT_ACTIVITY" || PLAN_EXECUTION_CHANGES.some(kind => kind === reportedKind))
         ? { reportedKind } : {}),
+      ...(PLAN_CHANGE_REASONS.some(reason => reason === row.statedReason) && predecessor.activePlan.selectionActor === "SELF"
+        && progress !== "PAIN_CHECKIN" && row.adaptationEligibility === "UNCONFIRMED"
+        && (row.comparison === "NOT_PERFORMED" ? progress !== "COMPLETED"
+          : row.comparison === "CHANGED_SESSION" && row.reportedChange === true && progress !== "RESTED" && progress !== "SKIPPED")
+        ? { statedReason: row.statedReason } : {}),
       ...displayEvidence(row),
       adaptationEligibility: row.adaptationEligibility === "CONFIRMED" || row.adaptationEligibility === "PAIN_SIGNAL"
         ? row.adaptationEligibility : "UNCONFIRMED" })
@@ -410,6 +435,7 @@ export function resolveCatalogCycleSuccessor(input: {
   const { generated, predecessor, evaluatedAt } = input
   let efforts: ReturnType<typeof groupCycleEffort> = []
   let painReview = false
+  let adjustments: readonly NextWorkAdjustment[] = []
   let retained: RetainedSchedule | null = null
   const finish = (next: PlanGenerationSuccess, rows: readonly CatalogCycleSuccessorRow[], responseStatus: CatalogCycleEvidenceStatus,
     reason = "DETAILED_MAIN_SUCCESSOR", incompatible = false): CatalogCycleSuccessorResult => {
@@ -423,6 +449,7 @@ export function resolveCatalogCycleSuccessor(input: {
       : reducedCount ? "APPLIED" : "MAINTAINED", reason: noMain ? "NO_MAIN_SESSIONS" : reason, responseStatus,
       efforts: efforts.map(g => g.effort), painReview,
       ...retained,
+      ...(adjustments.length && !painReview ? { adjustments } : {}),
       headline: painReview ? "통증을 남긴 기록이 있어요. 다음 훈련 전에 몸 상태를 먼저 확인해 주세요."
         : incompatible ? "이전 계획과 새 계획의 조건이 달라 상세 훈련을 이어오지 않았어요."
         : noMain ? "이번 계획은 가벼운 운동으로 구성했어요. 운동 후 힘든 정도를 남겨 주세요."
@@ -430,6 +457,7 @@ export function resolveCatalogCycleSuccessor(input: {
         : reviewCount ? maintainedCount + reducedCount === 0 ? "이전 상세 훈련을 이어오지 못했어요. 다음 계획안을 다시 확인해 주세요."
           : reducedCount > 0 ? "반복된 RPE를 반영해 훈련량이 적은 구성을 제안해요. 일부 훈련은 다시 확인해 주세요."
             : "확인된 이전 상세 훈련은 유지했어요. 일부 훈련은 다시 확인해 주세요."
+          : rows.some(r => r.timeFit === "SHORTENED") ? "정한 시간에 맞춰 더 짧은 구성을 제안해요."
           : reducedCount ? "반복된 RPE를 반영해 훈련량이 적은 구성을 제안해요."
             : "이전 상세 훈련을 유지했어요. 실제 기록만으로 훈련을 늘리지 않아요.",
       appliedCount: maintainedCount + reducedCount, maintainedCount, reducedCount, reviewCount,
@@ -467,6 +495,9 @@ export function resolveCatalogCycleSuccessor(input: {
   efforts = groupCycleEffort(predecessor.activePlan.sessions,
     evidence.rows.filter(r => r.role !== "QUALITY" || isDetailed(r)))
   painReview = evidence.linkedPain === true || needsCyclePainReview(predecessor.progress, evidence.rows)
+  const reliable = !painReview && !!input.response && !input.response.historyReadIncomplete && !input.response.rejectedLinkCount
+    && !input.response.conflictCount && evidence.status !== "RESPONSE_MISMATCH"
+  adjustments = cycleAdjustments(predecessor.activePlan.sessions, evidence.rows, reliable)
   const rows: CatalogCycleSuccessorRow[] = [], replacements = new Map<string, PlanSession>()
   const previous = orderedMain(predecessor.activePlan.sessions), ordinals = new Map<string, number>()
   for (const target of orderedMain(generated.candidates[0].sessions)) {
@@ -487,7 +518,8 @@ export function resolveCatalogCycleSuccessor(input: {
           : group && group.effort.confirmed !== comparisons.length ? "INCOMPLETE_RESPONSE"
             : comparisons.length === 0 ? "NO_LINKED_RESULTS" : comparisons.length === 1 ? "SINGLE_SIGNAL"
               : group && comparisons.length < group.effort.planned ? "INCOMPLETE_RESPONSE" : "COMPLETE_RESPONSE"
-    const row = (status: CatalogCycleSuccessorRow["status"], reason: string, explanation: string, replacement?: PlanSession) => {
+    const row = (status: CatalogCycleSuccessorRow["status"], reason: string, explanation: string, replacement?: PlanSession,
+      timeFit?: CatalogCycleSuccessorRow["timeFit"]) => {
       rows.push({ status, reason, explanation, purpose, ordinal,
         ...(status === "REDUCED" && source && replacement
           ? { timeline: { before: sessionBlocks(source), after: sessionBlocks(replacement) } } : {}),
@@ -499,7 +531,7 @@ export function resolveCatalogCycleSuccessor(input: {
         sourceActualRpe: direct?.actualRpe ?? null, sourceComparison: direct?.comparison ?? "NO_LINKED_RESULT",
         comparisons, repeatedAboveCount: above,
         environmentRequirements: bindingOf(replacement ?? target)?.inputs.confirmedRequirements.filter(isCatalogEnvironmentRequirement) ?? [],
-        applied: replacement !== undefined })
+        applied: replacement !== undefined, ...(timeFit ? { timeFit } : {}) })
     }
     if (!source || !binding) {
       row("REVIEW_REQUIRED", "SOURCE_NOT_DETAILED", "이전 상세 훈련을 확인하지 못해 다음 계획안에 이어오지 않았어요.")
@@ -540,13 +572,25 @@ export function resolveCatalogCycleSuccessor(input: {
     const gap = (purposeStatus === "INCOMPLETE_RESPONSE" || purposeStatus === "NO_COMPARABLE_RESULTS")
       && !input.response?.historyReadIncomplete && !input.response?.rejectedLinkCount
       ? mainConfirmationGap(comparisons) : null
-    const missing = purposeStatus === "SINGLE_SIGNAL" || purposeStatus === "NO_LINKED_RESULTS"
+    const explained = reliable && comparisons.some(answeredReason) && comparisons.every(r => confirmedEffort(r) || answeredReason(r))
+    const missing = explained || purposeStatus === "SINGLE_SIGNAL" || purposeStatus === "NO_LINKED_RESULTS"
       ? samePurpose.filter(s => bindingOf(s) && !comparisons.some(r => r.day === s.day && r.slot === s.slot))
       : []
     const mayReduce = LOWER_AFTER_REPEATED_ABOVE && !painReview && purposeStatus === "COMPLETE_RESPONSE" && group && canReviewLowerMain(group.effort)
     if (mayReduce) {
       const lower = reviewedLowerSession(base, current, prior)
       if (lower) { chosen = lower.session; reduced = true }
+    }
+    // Every report is either finished work or a cause the athlete named, so there is nothing left to ask.
+    const answered = explained && comparisons.length === group?.effort.planned
+    const adjustment = answered ? nextWorkAdjustment(purpose, comparisons, true) : undefined
+    let timeFit: CatalogCycleSuccessorRow["timeFit"]
+    if (adjustment?.time && !reduced) {
+      const minutes = schedule?.success ? daySlotLimitMinutes(schedule.data, target.day, target.slot) : undefined
+      const shorter = minutes !== undefined && current.totals.seconds!.maximum > minutes * 60
+        ? shorterSessionWithin(base, current, prior, minutes * 60) : undefined
+      timeFit = minutes === undefined ? "ASK" : current.totals.seconds!.maximum <= minutes * 60 ? "FITS" : shorter ? "SHORTENED" : "TOO_LONG"
+      if (shorter) chosen = shorter.session
     }
     replacements.set(`${target.day}:${target.slot}`, chosen)
     if (painReview) row("REVIEW_REQUIRED", "ADAPTATION_PAIN_SIGNAL",
@@ -557,6 +601,8 @@ export function resolveCatalogCycleSuccessor(input: {
         `${when} 본운동에 연결된 일지가 없어요. 이전 구성은 남겨 뒀지만 같은 양을 권하는 건 아니에요. 그날의 기록을 확인해 주세요.`, chosen)
     }
     else if (gap) row("REVIEW_REQUIRED", "ADAPTATION_UNCONFIRMED", gap, chosen)
+    else if (answered) row(timeFit === "SHORTENED" ? "REDUCED" : "MAINTAINED", timeFit === "SHORTENED" ? "SHORTER_FOR_TIME" : "REASON_ANSWERED",
+      answeredExplanation(comparisons, adjustment), chosen, timeFit)
     else if (mayReduce && !reduced) row("REVIEW_REQUIRED", "NO_REVIEWED_LOWER_CONFIGURATION",
       lowerReviewExplanation(binding.catalogId), chosen)
     else if (["CONFLICTING_RESPONSE", "INCOMPLETE_RESPONSE", "RESPONSE_MISMATCH", "NO_COMPARABLE_RESULTS"].includes(purposeStatus))

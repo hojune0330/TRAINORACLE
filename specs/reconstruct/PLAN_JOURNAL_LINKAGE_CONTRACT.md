@@ -85,6 +85,9 @@ entire draft or new dosing.
 - The quick form offers these choices at review without an obligatory extra page.
   Returning to a non-partial outcome clears the saved change field; detailed editing
   preserves it only while the linked partial outcome remains.
+- Optional `planChangeReason` is the athlete's own answer on a linked journal that was cut
+  short or missed: `TIME_SHORT`, `TOO_HARD`, or `OTHER`. It requires EXPLICIT provenance,
+  is never inferred, and is cleared when the outcome changes. Omission means unspecified.
 - Prescription basis describes inputs used in calculated workout segments, not merely
   records present in storage. Pending record confirmation is a draft, not an applied
   personal prescription. Other segments retain their displayed time/RPE basis.

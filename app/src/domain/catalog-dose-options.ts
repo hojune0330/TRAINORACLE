@@ -114,6 +114,25 @@ export function reviewedLowerOption<T extends { calculation: CalculatedWorkout }
       || a.calculation.catalogId.localeCompare(b.calculation.catalogId))[0]
 }
 
+/** The first reviewed workout of the same method and the same paces that fits the athlete's own time.
+ * The one-step reductions are kept for work that was too hard, so they are never used here. */
+export function shorterSessionWithin(base: PlanSession, current: CalculatedWorkout, prior: CalculatedWorkout, maximumSeconds: number) {
+  const binding = base.prescription.kind === "RPE_TIME_RANGE" && base.prescription.catalogWorkout
+  if (!binding || base.role !== "QUALITY" || binding.catalogId !== current.catalogId) return
+  let from = current
+  for (let step = 0; step < BINDABLE_WORKOUT_CATALOG.length; step++) {
+    const next = reviewedLowerOption(from, id => {
+      if (id.endsWith("-LOWER")) return null
+      const session = bindCatalogSession(base, id, current.inputs, binding.acceptedDurationSeconds !== undefined)
+      const bound = session?.prescription.kind === "RPE_TIME_RANGE" && session.prescription.catalogWorkout
+      const calculation = bound && resolveCatalogBinding(bound)
+      return session && calculation && bounded(calculation, prior) ? { session, calculation } : null
+    })
+    if (!next || next.calculation.totals.seconds!.maximum <= maximumSeconds) return next
+    from = next.calculation
+  }
+}
+
 // The proposed workout and the explanation of a saved workout must select
 // the same nearest reviewed dose. Never infer a reduction from elapsed time.
 export function reviewedLowerSession(base: PlanSession, current: CalculatedWorkout, prior = current) {

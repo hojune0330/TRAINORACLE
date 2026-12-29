@@ -48,7 +48,7 @@ import type { InitialMainCandidateReview } from "./plan-beta/PlanCandidates"
 import { applyInitialMainConditions, applyInitialMainManual, reviewInitialMainConditions } from "../domain/initial-main-conditions"
 import type { InitialMainInput } from "../domain/initial-main-conditions"
 import { getPlanMutationLockManager, PLAN_BETA_MUTATION_LOCK_NAME } from "../domain/plan-mutation-lock"
-import type { CatalogCycleDraftContext } from "../domain/catalog-cycle-draft"
+import { pendingRecovery, type CatalogCycleDraftContext } from "../domain/catalog-cycle-draft"
 import type { CatalogCycleSuccessorSummary } from "../domain/catalog-cycle-successor"
 import { usePlanDraftNavigationGuard } from "./plan-beta/usePlanDraftNavigationGuard"
 import { PlanIntake } from "./plan-beta/PlanIntake"
@@ -695,6 +695,12 @@ function LegacyPlanBeta({
   useCoachPreview({ predecessor: nextPredecessor, context: cycleDraft, intake: generatedIntake,
     plan: generated ?? refinementReturn.current?.generated ?? null, racePreview: racePreview !== null,
     writing: selectionSaving, invalidate: discardCycle })
+  // Kept apart from the summary: an edited plan has no summary, but the body still needs an answer.
+  const recovery = React.useMemo(() => {
+    if (!nextPredecessor || !generated) return
+    // An unreadable journal shows nothing here. Saving rejects it on its own.
+    try { return pendingRecovery(nextPredecessor, candidateStartDate) } catch { return }
+  }, [nextPredecessor, generated, cycleDraft, candidateStartDate])
   const [, refreshInitialRevision] = React.useState(0)
   const [initialApplying, setInitialApplying] = React.useState(false)
   const [initialConfirmed, setInitialConfirmed] = React.useState<InitialMainCandidateReview["confirmed"]>(null)
@@ -1054,7 +1060,7 @@ function LegacyPlanBeta({
           discardCycle("STALE_BASE")
           return
         }
-        if (nextPredecessor && (result.code === "CYCLE_EVIDENCE_CHANGED" || result.code === "COACH_ACCESS_REQUIRED")) {
+        if (nextPredecessor && ["CYCLE_EVIDENCE_CHANGED", "COACH_ACCESS_REQUIRED", "RECOVERY_CONFIRMATION_REQUIRED"].includes(result.code)) {
           discardCycle(result.code)
           return
         }
@@ -1498,6 +1504,7 @@ function LegacyPlanBeta({
           safetyGate={gate}
           initialMain={initialMain}
           cycleSummary={cycleSummary}
+          recovery={recovery}
           onRebuildCycle={() => generateCandidates(generatedIntake)}
           onCatalogChange={next => changePlan(next, false)}
           onWeekChange={allowWeek ? next => changePlan(next, false, true) : undefined}
