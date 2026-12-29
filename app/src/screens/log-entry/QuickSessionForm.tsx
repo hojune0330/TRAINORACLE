@@ -26,7 +26,8 @@ import {
   type PostSessionEntry,
 } from "../../domain/journal-store"
 import type { PlannedSessionLink } from "../../domain/planned-session-link"
-import { PLAN_EXECUTION_CHANGE_LABELS, type PlanExecutionChange } from "../../domain/journal-schema"
+import { PlanChangeReasonField } from "./PlanChangeReasonField"
+import { canGivePlanChangeReason, PLAN_EXECUTION_CHANGE_LABELS, type PlanChangeReason, type PlanExecutionChange } from "../../domain/journal-schema"
 import { derivePlanExecutionRelation } from "../../domain/plan-execution-relation"
 import { useOrderedStepMotion } from "../../hooks/useOrderedStepMotion"
 import { useAutoAdvanceActivation } from "../../hooks/useAutoAdvanceActivation"
@@ -203,6 +204,8 @@ function QuickSessionFormEditor({
   const [outcome, setOutcome] = React.useState<Outcome | null>(() => input ? input.outcome : initial?.activityOutcome ?? null)
   const [planExecutionChange, setPlanExecutionChange] = React.useState<PlanExecutionChange | null>(() => input
     ? input.planExecutionChange ?? null : initial?.planExecutionChange ?? null)
+  const [planChangeReason, setPlanChangeReason] = React.useState<PlanChangeReason | null>(() => input
+    ? input.planChangeReason ?? null : initial?.planChangeReason ?? null)
   const [slot, setSlot] = React.useState<Slot | null>(() => input ? input.slot : slotFromEntry(initial))
   const [rpe, setRpe] = React.useState(() => input?.rpe ?? initial?.rpe ?? 0)
   const [effortAnswered, setEffortAnswered] = React.useState(() => input?.effortAnswered ?? (initial?.rpe ?? 0) > 0)
@@ -252,7 +255,7 @@ function QuickSessionFormEditor({
   const draftQuestion: QuickActiveQuestion | undefined = step === "activity" ? activityQuestion
     : step === "effort" ? effortQuestion : undefined
   const draft = useFormInputDraft({ kind: "quick", step: step === "saved" ? "activity" : step,
-    outcome, slot, rpe, effortAnswered, painStatus, painParts, ...(bodyPartMetadata ? { bodyPartMetadata } : {}), exerciseLog, exerciseEditor, plannedInputs: plannedInputs.values, planExecutionChange,
+    outcome, slot, rpe, effortAnswered, painStatus, painParts, ...(bodyPartMetadata ? { bodyPartMetadata } : {}), exerciseLog, exerciseEditor, plannedInputs: plannedInputs.values, planExecutionChange, planChangeReason,
     ...(draftQuestion === undefined ? {} : { activeQuestion: draftQuestion }),
     memo: inheritedMemo.text, purpose: inheritedMemo.purpose ?? null }, entryId, step !== "saved", lastSavedAt.current)
   const activeQuestion = step === "activity" ? activityQuestion : step === "effort" ? effortQuestion : step
@@ -302,12 +305,14 @@ function QuickSessionFormEditor({
       : "NONE"
     // An existing journal can be corrected without rereading its prescription.
     const storedLink = base?.plannedSessionLink ?? planLink
+    const reason = canGivePlanChangeReason(next.outcome, storedLink !== undefined) && planExecutionChange !== "DIFFERENT_WORKOUT" && planChangeReason || undefined
     const relation = derivePlanExecutionRelation(next.outcome, next.slot ?? undefined, storedLink)
     const {
       rpeBand: _legacyRpeBand,
       activitySlot: _previousSlot,
       planExecutionRelation: _previousRelation,
       planExecutionChange: _previousChange,
+      planChangeReason: _previousReason,
       plannedSessionLink: _previousPlanLink,
       painCheckStatus: _previousPainStatus,
       painParts: _previousPainParts,
@@ -324,6 +329,7 @@ function QuickSessionFormEditor({
       captureDepth: "QUICK",
       activityOutcome: next.outcome,
       ...(next.outcome === "PARTIAL" && storedLink && planExecutionChange ? { planExecutionChange } : {}),
+      ...(reason ? { planChangeReason: reason } : {}),
       ...(didPerform && next.slot !== null ? { activitySlot: next.slot } : {}),
       objectiveDataState,
       planExecutionRelation: relation,
@@ -349,6 +355,7 @@ function QuickSessionFormEditor({
         ...previousProvenance,
         activityOutcome: explicitOrMissing(true),
         ...(next.outcome === "PARTIAL" && storedLink && planExecutionChange ? { planExecutionChange: explicitOrMissing(true) } : {}),
+        ...(reason ? { planChangeReason: explicitOrMissing(true) } : {}),
         ...(didPerform ? { activitySlot: explicitOrMissing(next.slot !== null) } : {}),
         plannedSessionLink: explicitOrMissing(storedLink !== undefined),
         planExecutionRelation: derivedProvenance(
@@ -445,6 +452,7 @@ function QuickSessionFormEditor({
     setTaps(nextTapCount)
     setOutcome(value)
     if (value !== "PARTIAL") setPlanExecutionChange(null)
+    if (value !== outcome) setPlanChangeReason(null)
     setSaveError(null)
     if (!performed(value)) {
       reviewingEdit.current = false
@@ -630,6 +638,7 @@ function QuickSessionFormEditor({
     setExerciseLog(rest)
     plannedInputs.clear()
     setPlanExecutionChange(null)
+    setPlanChangeReason(null)
     setRequestedProgress(null)
     setLinkMode("separate")
   }
@@ -763,6 +772,8 @@ function QuickSessionFormEditor({
               <button className="app-choice-control" type="button" aria-pressed={planExecutionChange === null} onClick={() => setPlanExecutionChange(null)}>간단히만 남길게요</button>
             </div>
           </fieldset>}
+          {canGivePlanChangeReason(outcome, planLink !== undefined && planLink.plannedRole !== "REST") && planExecutionChange !== "DIFFERENT_WORKOUT"
+            && <PlanChangeReasonField missed={!performed(outcome)} value={planChangeReason} onChange={setPlanChangeReason} />}
           {exerciseEditor && <p role="status">작성 중인 운동이 있어요. 반영 여부를 확인해 주세요.</p>}
           {proposedProgress !== null && <label className="quick-log__plan-confirm">
             <input type="checkbox" checked={includeProgress} onChange={event => setRequestedProgress(event.target.checked ? progressIdentity : null)} />

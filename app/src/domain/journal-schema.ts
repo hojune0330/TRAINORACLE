@@ -38,6 +38,14 @@ export type PlanExecutionChange = typeof PLAN_EXECUTION_CHANGES[number]
 export const PLAN_EXECUTION_CHANGE_LABELS: Record<PlanExecutionChange, string> = {
   FEWER_REPETITIONS: "횟수를 줄였어요", SHORTER_DURATION: "시간을 줄였어요", DIFFERENT_WORKOUT: "다른 운동을 했어요",
 }
+/** Why a planned workout was cut short or missed, in the athlete's own answer. Absent means not asked or not answered. */
+export const PLAN_CHANGE_REASONS = ["TIME_SHORT", "TOO_HARD", "OTHER"] as const
+export type PlanChangeReason = typeof PLAN_CHANGE_REASONS[number]
+export const PLAN_CHANGE_REASON_LABELS: Record<PlanChangeReason, string> = {
+  TIME_SHORT: "시간이 없었어요", TOO_HARD: "너무 벅찼어요", OTHER: "다른 이유예요",
+}
+export const canGivePlanChangeReason = (outcome: ActivityOutcome | null | undefined, linked: boolean) =>
+  linked && (outcome === "PARTIAL" || outcome === "SKIPPED" || outcome === "RESTED")
 export type ActivitySlot = "UNSPECIFIED" | "AM" | "PM" | "SINGLE"
 export type RpeBand = "RPE_1_2" | "RPE_3_4" | "RPE_5_6" | "RPE_7_8" | "RPE_9_10" | "UNKNOWN"
 export type ObjectiveDataState = "NONE" | "WAITING" | "REVIEW_REQUIRED" | "CONFIRMED" | "CONFLICT"
@@ -63,6 +71,7 @@ export type PostSessionEntry = JournalEntryBase & PurposeScopedMemo & {
   readonly captureDepth?: JournalCaptureDepth
   readonly activityOutcome?: ActivityOutcome
   readonly planExecutionChange?: PlanExecutionChange
+  readonly planChangeReason?: PlanChangeReason
   readonly activitySlot?: ActivitySlot
   readonly rpeBand?: RpeBand
   readonly objectiveDataState?: ObjectiveDataState
@@ -164,6 +173,7 @@ const postSessionSchema: z.ZodType<PostSessionEntry> = z.object({
   captureDepth: z.enum(["QUICK", "DETAILED"]).optional(),
   activityOutcome: z.enum(["COMPLETED", "PARTIAL", "LIGHT_ACTIVITY", "RESTED", "SKIPPED"]).optional(),
   planExecutionChange: z.enum(PLAN_EXECUTION_CHANGES).optional(),
+  planChangeReason: z.enum(PLAN_CHANGE_REASONS).optional(),
   activitySlot: z.enum(["UNSPECIFIED", "AM", "PM", "SINGLE"]).optional(),
   rpeBand: z.enum(["RPE_1_2", "RPE_3_4", "RPE_5_6", "RPE_7_8", "RPE_9_10", "UNKNOWN"]).optional(),
   objectiveDataState: z.enum(["NONE", "WAITING", "REVIEW_REQUIRED", "CONFIRMED", "CONFLICT"]).optional(),
@@ -235,6 +245,11 @@ const journalEntryWriteSchema = journalEntrySchema.superRefine((entry, context) 
     && (entry.activityOutcome !== "PARTIAL" || !entry.plannedSessionLink
       || entry.fieldProvenance?.planExecutionChange?.provenance !== "EXPLICIT")) {
     context.addIssue({ code: "custom", path: ["planExecutionChange"], message: "A change description requires an explicit linked partial result." })
+  }
+  if (entry.kind === "post-session" && entry.planChangeReason !== undefined
+    && (!canGivePlanChangeReason(entry.activityOutcome, entry.plannedSessionLink !== undefined)
+      || entry.fieldProvenance?.planChangeReason?.provenance !== "EXPLICIT")) {
+    context.addIssue({ code: "custom", path: ["planChangeReason"], message: "A reason requires an explicit linked result that was cut short or missed." })
   }
   if (entry.syncState !== "local") {
     context.addIssue({

@@ -24,7 +24,7 @@ import { advancePeriodizationContext } from "../../domain/periodization-lineage"
 import { isPlanFrameCompletionEligible } from "../../domain/plan-successor-activation"
 import { todayISO } from "../../domain/journal-store"
 import { planAnchorsStillCurrent } from "../../domain/plan-anchor-reconfirmation"
-import { catalogCycleDraftSourceStillCurrent, type CatalogCycleDraftContext } from "../../domain/catalog-cycle-draft"
+import { catalogCycleDraftSourceStillCurrent, recoveryProblem, type CatalogCycleDraftContext } from "../../domain/catalog-cycle-draft"
 import { isValidIsoDate } from "../../domain/dates"
 import { mainDraftStillMatches, snapshotPlanMainDraft } from "../../domain/plan-main-draft"
 import { loadPlanAdaptationContext } from "../../domain/plan-adaptation-ui-context"
@@ -46,6 +46,8 @@ import { localJournalScopeGeneration } from "../../domain/account/local-journal-
 export type CandidateSelection = {
   readonly candidateId: string
   readonly startDate: string
+  /** Key of the recovery question the athlete answered with "recovered". Never stored with the plan. */
+  readonly recoveryConfirmed?: string
 }
 
 export type CandidateSaveResult =
@@ -186,6 +188,10 @@ export async function saveSelectedPlanCandidate(
           if (!cycleDraft || !sameRequest?.() || !catalogCycleDraftSourceStillCurrent(predecessor, cycleDraft)) {
             return { kind: "rejected", code: "CYCLE_EVIDENCE_CHANGED" } as const
           }
+          // Asked again here, so no screen or edit can start hard work before the body is ready.
+          const recovery = () => recoveryProblem(predecessor, canonicalCandidate.sessions, selection.startDate, selection.recoveryConfirmed)
+          const problem = recovery()
+          if (problem) return { kind: "rejected", code: problem } as const
           try {
             if (readMatchingPendingSuccessor(predecessor) !== null) return { kind: "rejected", code: "PENDING_SUCCESSOR_EXISTS" } as const
           } catch { return { kind: "rejected", code: "PLAN_STORAGE_STATE_UNCERTAIN" } as const }
@@ -201,6 +207,7 @@ export async function saveSelectedPlanCandidate(
                 && requestFingerprint() === originalRequest
                 && mainDraftStillMatches(draftSnapshot, generated, intake, selection.startDate)
                 && catalogCycleDraftSourceStillCurrent(predecessor, cycleDraft)
+                && recovery() === null
                 && planAnchorsStillCurrent(canonicalCandidate, new Date())
                 && evaluatePlanSafety("NO_KNOWN_RISK").kind === "passed"
                 && selectPlanForActivation(selection.candidateId, generated, gate,

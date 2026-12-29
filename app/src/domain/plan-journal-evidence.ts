@@ -1,7 +1,7 @@
 import type { PlanSession } from "@impl/plan-generator/types"
 import { canonicalJsonFingerprint } from "@impl/plan-generator/candidate-identity"
 import { FIELD_PROVENANCE, fieldProvenanceWriteSchema, hasImportedField, isValidEntryFieldProvenance } from "./field-provenance"
-import { PLAN_EXECUTION_CHANGES, type JournalEntry, type PlanExecutionChange, type PostSessionEntry } from "./journal-schema"
+import { PLAN_EXECUTION_CHANGES, type JournalEntry, type PlanChangeReason, type PlanExecutionChange, type PostSessionEntry } from "./journal-schema"
 import { planBetaStateV3Schema, type PlanBetaState } from "./plan-beta-schema"
 import { isoShift } from "./dates"
 import { parseDurationMin } from "./numeric-input"
@@ -37,6 +37,8 @@ export type PlanJournalEvidenceRow = {
   // Display only. A slot mismatch alone is not a runner's report of changed work.
   readonly reportedChange?: true
   readonly reportedKind?: PlanExecutionChange | "LIGHT_ACTIVITY"
+  // The athlete's own answer to why the workout was cut short or missed.
+  readonly statedReason?: PlanChangeReason
   // The athlete selected recovery, but did not say it replaced the main workout.
   readonly mainRecoveryConflict?: true
   readonly durationConflict?: true
@@ -105,6 +107,8 @@ function resultSignature(entry: PostSessionEntry): string {
     outcome: entry.activityOutcome ?? null,
     change: entry.planExecutionChange ?? null,
     changeSource: entry.fieldProvenance?.planExecutionChange?.provenance ?? null,
+    reason: entry.planChangeReason ?? null,
+    reasonSource: entry.fieldProvenance?.planChangeReason?.provenance ?? null,
     mainRecoveryConflict: mainRecoveryConflict(entry),
     relation: entry.planExecutionRelation ?? null,
     slot: entry.activitySlot ?? null,
@@ -176,7 +180,8 @@ function adaptationEligibility(entry: PostSessionEntry, session: PlanSession, du
     && entry.fieldProvenance?.painCheckStatus?.provenance === "EXPLICIT" ? "CONFIRMED" : "UNCONFIRMED"
 }
 
-function directChange(entry: PostSessionEntry, session: PlanSession): PlanJournalEvidenceRow["reportedKind"] {
+// A change or its reason counts only when the athlete typed the whole report.
+function directFields(entry: PostSessionEntry, session: PlanSession) {
   if (entry.activitySlot !== session.slot || entry.planExecutionRelation !== "MODIFIED"
     || entry.painCheckStatus !== "NO_SIGNAL_REPORTED" || journalHasPainSignal(entry)
     || entry.fileObservation !== undefined || (entry.exerciseLog && entry.exerciseLog.source !== "SELF_REPORTED")) return
@@ -188,9 +193,26 @@ function directChange(entry: PostSessionEntry, session: PlanSession): PlanJourna
   if (![...inputs, "painCheckStatus"].every(key => fields[key]?.provenance === FIELD_PROVENANCE.explicit)
     || relation?.provenance !== FIELD_PROVENANCE.derived || relation.derivationRuleId !== "QUICK_PLAN_EXECUTION_RELATION_V2"
     || relation.derivedFrom.length !== inputs.length || !inputs.every(key => relation.derivedFrom.includes(key))) return
+  return fields
+}
+
+function directChange(entry: PostSessionEntry, session: PlanSession): PlanJournalEvidenceRow["reportedKind"] {
+  const fields = directFields(entry, session)
+  if (!fields) return
   if (entry.activityOutcome === "LIGHT_ACTIVITY" && entry.planExecutionChange === undefined) return "LIGHT_ACTIVITY"
   if (entry.activityOutcome === "PARTIAL" && fields.planExecutionChange?.provenance === FIELD_PROVENANCE.explicit)
     return PLAN_EXECUTION_CHANGES.find(kind => kind === entry.planExecutionChange)
+}
+
+function directReason(entry: PostSessionEntry, session: PlanSession): PlanChangeReason | undefined {
+  if (entry.planChangeReason === undefined || entry.fieldProvenance?.planChangeReason?.provenance !== FIELD_PROVENANCE.explicit) return
+  if (entry.activityOutcome === "PARTIAL") return directFields(entry, session) && entry.planChangeReason
+  // A missed workout has no time of day, effort or body answer to check.
+  return (entry.activityOutcome === "SKIPPED" || entry.activityOutcome === "RESTED") && entry.plannedSessionLink?.sessionSlot === session.slot
+    && entry.planExecutionRelation === "MODIFIED" && !journalHasPainSignal(entry) && entry.fileObservation === undefined
+    && !hasImportedField(entry.fieldProvenance)
+    && entry.fieldProvenance.activityOutcome?.provenance === FIELD_PROVENANCE.explicit
+    && entry.fieldProvenance.plannedSessionLink?.provenance === FIELD_PROVENANCE.explicit ? entry.planChangeReason : undefined
 }
 
 // An independent, finished frame can explain a link, never supply current evidence.
@@ -297,10 +319,13 @@ export function collectPlanJournalEvidence(
     if (!currentLink) { rejectedLinkCount += group.length; continue }
     const reportedChange = comparison === "CHANGED_SESSION" && entry.fieldProvenance?.activityOutcome?.provenance === FIELD_PROVENANCE.explicit
       && (entry.activityOutcome === "PARTIAL" || entry.activityOutcome === "LIGHT_ACTIVITY")
-    const reportedKind = reportedChange && state.activePlan.selectionActor === "SELF"
-      && group.length === 1 && !repeatedIds.has(entry.id) && !historyReadIncomplete
-      && progress !== "PAIN_CHECKIN" && progress !== "RESTED" && progress !== "SKIPPED"
-      && execution?.kind !== "unavailable" ? directChange(entry, session) : undefined
+    const single = state.activePlan.selectionActor === "SELF"
+      && group.length === 1 && !repeatedIds.has(entry.id) && !historyReadIncomplete && progress !== "PAIN_CHECKIN"
+    const performedReport = reportedChange && single && progress !== "RESTED" && progress !== "SKIPPED"
+      && execution?.kind !== "unavailable"
+    const reportedKind = performedReport ? directChange(entry, session) : undefined
+    const statedReason = performedReport || single && comparison === "NOT_PERFORMED" && progress !== "COMPLETED"
+      ? directReason(entry, session) : undefined
     rows.push({
       plannedSessionId: entry.plannedSessionLink!.plannedSessionId,
       currentPlannedSessionId: currentLink.link.plannedSessionId,
@@ -317,6 +342,7 @@ export function collectPlanJournalEvidence(
       ...(comparison === "CHANGED_SESSION" && durationConflict ? { durationConflict: true } : {}),
       ...(reportedChange ? { reportedChange: true } : {}),
       ...(reportedKind ? { reportedKind } : {}),
+      ...(statedReason ? { statedReason } : {}),
       ...(execution?.incompleteDose ? { incompleteDose: true } : {}),
       adaptationEligibility: progress === "PAIN_CHECKIN" ? "PAIN_SIGNAL" : conflict
         ? (group.some(item => adaptationEligibility(item.entry, item.session) === "PAIN_SIGNAL") ? "PAIN_SIGNAL" : "UNCONFIRMED")

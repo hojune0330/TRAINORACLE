@@ -35,12 +35,15 @@ import {
   PROGRESS_LABELS,
   sessionSlotLabel,
 } from "./labels"
+import { carriedAdjustment, carriedCue } from "../../domain/carried-adjustment"
 import { PlanRpeGuide, PlanSchedulePreview, type PlanReaderRequest } from "./PlanSchedulePreview"
 import { DIVISION_LABELS } from "./plan-intake-meta"
 import { eventDistanceLabel } from "./plan-intake-navigation"
 import type { PlanCurrentCheck } from "../../domain/plan-beta-flow"
 import type { StoredPaceTargetPrescription } from "../../domain/plan-session-schema"
 import { PlanAdaptationFlow } from "./PlanAdaptationFlow"
+import { RecoveryQuestion } from "./RecoveryQuestion"
+import { pendingRecovery } from "../../domain/catalog-cycle-draft"
 import "./ActivePlan.css"
 import "./plan-next.css"
 import { loadEntries, loadEntriesForPlanSafety, type PostSessionEntry } from "../../domain/journal-store"
@@ -107,7 +110,7 @@ export function ActivePlan({
   readonly writingProgress?: boolean
   readonly pendingPain?: StoredPlanProgress | null
   readonly onNextFrame: () => void
-  readonly onActivateNextFrame: (currentCheck: PlanCurrentCheck) => void
+  readonly onActivateNextFrame: (currentCheck: PlanCurrentCheck, recoveryConfirmed?: string) => void
   readonly onCheckDetailedExecution: (
     prescription: StoredPaceTargetPrescription,
     operation: "START" | "RESTART",
@@ -133,6 +136,13 @@ export function ActivePlan({
   const calendarEntries = useCalendarEntries()
   const today = useLocalToday()
   const [showActivationCheck, setShowActivationCheck] = React.useState(false)
+  // Read when the athlete is about to start, so a corrected journal asks again.
+  const recovery = React.useMemo(() => {
+    if (!showActivationCheck || state.version !== 3) return
+    try { return pendingRecovery(state, today) } catch { return }
+  }, [showActivationCheck, state, today, calendarEntries])
+  const [recoveryAnswer, setRecoveryAnswer] = React.useState<{ key: string; ready: boolean } | null>(null)
+  const answeredRecovery = recovery && recoveryAnswer?.key === recovery.key ? recoveryAnswer : null
   const [showCreated, setShowCreated] = React.useState(false)
   const createdCelebrationConsumed = React.useRef(false)
   const scheduleAnchor = React.useRef<HTMLDivElement>(null)
@@ -165,6 +175,12 @@ export function ActivePlan({
     if (!captureCoachScope()) return null
     const journal = loadEntriesForPlanSafety()
     return journal.status === "complete" ? collectSessionExplanationEvidence(journal.entries, state, session, readArchivedOriginalPlans(), today) : null
+  }
+  const sessionCue = (session: PlanSession) => {
+    if (state.version !== 3 || executionBlocked || session.role !== "QUALITY" || !captureCoachScope()) return
+    const journal = loadEntriesForPlanSafety()
+    return journal.status === "complete"
+      ? carriedCue(carriedAdjustment(state, session, journal.entries, readArchivedOriginalPlans()), session) : undefined
   }
   const recorded = new Map(
     state.progress.map((progress) => [
@@ -255,10 +271,13 @@ export function ActivePlan({
   const showNextPlan = frameComplete && !pendingPain
   const nextPlan = <section className="next-plan" aria-labelledby={nextPlanId}>
     <h2 id={nextPlanId}>{periodEnded ? "계획 기간이 끝났어요" : "모든 훈련을 기록했어요"}</h2>
-    {hasPendingSuccessor && showActivationCheck ? <div className="active-plan__start-check">
+    {hasPendingSuccessor && showActivationCheck && recovery && !answeredRecovery?.ready
+      ? <RecoveryQuestion missed={recovery} notReady={answeredRecovery?.ready === false}
+          onAnswer={ready => setRecoveryAnswer({ key: recovery.key, ready })} />
+      : hasPendingSuccessor && showActivationCheck ? <div className="active-plan__start-check">
       <div role="group" aria-label="다음 계획 시작 전 몸 상태 확인">
         <p>지금 몸은 어때요?</p>
-        <button type="button" onClick={() => onActivateNextFrame("NO_KNOWN_RISK")}>
+        <button type="button" onClick={() => onActivateNextFrame("NO_KNOWN_RISK", ...(answeredRecovery ? [answeredRecovery.key] : []))}>
           <Smile size={20} aria-hidden="true" />아픈 곳 없고 평소와 같아요
         </button>
         <button type="button" onClick={() => onActivateNextFrame("REVIEW_REQUIRED")}>
@@ -366,6 +385,7 @@ export function ActivePlan({
         sessions={activePlan.sessions}
         explanationContext={explanationContext}
         loadEvidence={loadSessionEvidence}
+        sessionCue={sessionCue}
         focusSession={returnedSession ?? undefined}
         showRpeGuide={false}
         showGuidance={false}

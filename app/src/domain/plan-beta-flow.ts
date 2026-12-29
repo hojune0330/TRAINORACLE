@@ -6,7 +6,7 @@ import { retainedLimitBlocked, retainedLimitSource } from "./retained-cycle-limi
 import { fitsShorterWeek } from "./retained-main-schedule"
 import { carryLongRun } from "./long-run-plan"
 import { BEFORE_MAIN_DAYS, isLongRun, LONG_RUN_SPACING_DAYS, longRunDays } from "./long-run"
-import { proposeNextWork } from "./coach-decision"
+import { mainDayChanges, nextPaceCue, proposeNextWork } from "./coach-decision"
 import { previewCoachMethod, retainEasyChoice, type CoachMethod, type CoachMethodPreview } from "./coach-method"
 import { captureCoachScope, coachScopeCurrent, coachWriteGuard, type CoachScope } from "./coach-scope"
 import { spreadTrainingDays } from "./plan-training-days"
@@ -22,8 +22,9 @@ import { bindDefaultCatalogSessions } from "@impl/prescription/catalog-session-b
 import { MAIN_SPACING_DAYS } from "@impl/plan-generator/quality-days"
 import { canonicalJsonFingerprint, firstQualityOnlyId, rebindCandidatePairIdentity, reservedDatesMatch, withReservedDates } from "@impl/plan-generator/candidate-identity"
 import { createExplanationReceipt } from "./training-explanation-receipt"
-import { readCatalogCycleDraftSource, type CatalogCycleDraftContext } from "./catalog-cycle-draft"
+import { pendingRecovery, readCatalogCycleDraftSource, type CatalogCycleDraftContext } from "./catalog-cycle-draft"
 import { isCatalogEditOf, trackCyclePreview } from "./catalog-plan-binding"
+import { cycleAdjustments } from "./next-work-adjustment"
 import { keepEditedTimeLimit, keepsEasyDays, resolveCatalogCycleSuccessor, type CatalogCycleSuccessorSummary } from "./catalog-cycle-successor"
 import { prepareAdjustedCycleSuccessor } from "./adjusted-cycle-successor"
 import {
@@ -460,11 +461,24 @@ export function generatePlanFromDraft(
   }
   const supportOffer = !calendar?.continuedKey && !changedEasy && summary.status !== "INCOMPATIBLE" &&
     !source.timeLimits.length && !summary.reviewCount && reviewSupportDays(predecessor, source.response, next.generated, result.intake)
+  // A record-based workout is calculated again, not carried over. What the last one showed still applies to it,
+  // but only for the same event and level: the saved plan reads its advice under the same condition.
+  const { response } = source
+  const adjustments = summary.adjustments ?? (result.intake.trainingFocus === predecessor.intake.trainingFocus
+    && result.intake.eventDistanceM === predecessor.activePlan.eventDistanceM
+    && result.intake.experienceBand === predecessor.intake.experienceBand
+    ? cycleAdjustments(predecessor.activePlan.sessions, response.rows, !response.historyReadIncomplete && !response.rejectedLinkCount && !response.conflictCount)
+      .filter(a => next.generated.candidates[0].sessions.some(s => s.role === "QUALITY" && s.plannedEnergyIntent === a.purpose)) : [])
+  const upcoming = next.generated.candidates[0].sessions
+  const cue = nextPaceCue(adjustments, upcoming), dayChanges = mainDayChanges(predecessor, summary, upcoming, startDate)
+  const recovery = upcoming.some(s => s.role === "QUALITY") ? pendingRecovery(predecessor, startDate, source) : undefined
   return { ...result, generated: next.generated, cycleDraft: issuePreview(source.context, {
       plan: next.generated, scope, startDate, intake: intakeKey(result.intake), day: todayISO(evaluatedAt),
       ...(changedEasy ? { shorterThan: predecessor } : {}),
     }),
-    cycleSummary: { ...summary, ...(decision ? { decision } : {}),
+    cycleSummary: { ...summary, ...(decision ? { decision } : {}), ...(adjustments.length ? { adjustments } : {}),
+      ...(cue ? { paceCue: cue } : {}), ...(dayChanges ? { dayChanges } : {}),
+      ...(recovery ? { recovery } : {}),
       ...(supportOffer && { supportOffer }),
       ...(source.weekMinutes && predecessor.intake.eventDistanceM === result.intake.eventDistanceM &&
         predecessor.intake.trainingFocus === result.intake.trainingFocus &&
@@ -850,12 +864,15 @@ function isCurrentCheck(value: unknown): value is PlanCurrentCheck {
 export function evaluatePlanSafety(
   currentCheck: PlanCurrentCheck,
   evaluatedAt: Date = new Date(),
+  /** Told when this very read failed. Reading again to find out why could give a different answer. */
+  onJournalUnread?: () => void,
 ): PlanSafetyEvaluation {
   if (!isCurrentCheck(currentCheck)) {
     return { kind: "blocked", code: "CURRENT_CHECK_REQUIRES_REVIEW" }
   }
   const journal = loadEntriesForPlanSafety()
   const review = journal.status === "complete" ? recentJournalReview(journal.entries, evaluatedAt) : null
+  if (journal.status === "uncertain") onJournalUnread?.()
   if (review?.kind === "uncertain") return { kind: "blocked", code: "CYCLE_EVIDENCE_UNAVAILABLE" }
   if (journal.status === "uncertain" || review !== null) {
     return { kind: "blocked", code: "RECENT_JOURNAL_REQUIRES_REVIEW" }

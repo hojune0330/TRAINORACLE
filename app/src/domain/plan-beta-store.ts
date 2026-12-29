@@ -676,6 +676,13 @@ export function readArchivedOriginalPlans() {
   }
 }
 
+/** Earlier plans, the most recently put away first. Null when the history cannot be read. */
+export function earlierOriginalPlans() {
+  const rows = readPlanHistory()
+  return rows && [...rows].sort((a, b) => Date.parse(b.archivedAt) - Date.parse(a.archivedAt))
+    .flatMap(row => "originalPlan" in row ? [row.originalPlan] : [])
+}
+
 /** A replaced snapshot, a legacy summary or an ambiguous last archive isn't a completed plan. */
 export function latestArchivedTrainingPlan() {
   const rows = readPlanHistory()

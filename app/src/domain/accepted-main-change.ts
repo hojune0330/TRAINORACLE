@@ -45,7 +45,7 @@ export function directReport(row: PlanJournalEvidenceRow, entries: readonly Jour
     entry.plannedSessionLink?.plannedSessionId !== row.plannedSessionId ||
     entries.some(other => other !== entry && other.id === entry.id) || !toAnalysisJournalEntry(entry) ||
     (acceptedAt && !(Date.parse(entry.savedAt) <= Date.parse(acceptedAt))) || entry.fileObservation ||
-    entry.planExecutionChange || entry.comparisonRelations?.length || hasImportedField(entry.fieldProvenance) ||
+    entry.planExecutionChange || entry.planChangeReason || entry.comparisonRelations?.length || hasImportedField(entry.fieldProvenance) ||
     entry.fieldProvenance?.plannedSessionLink?.provenance !== "EXPLICIT" ||
     (entry.exerciseLog && entry.exerciseLog.source !== "SELF_REPORTED") ||
     (entry.objectiveDataState && entry.objectiveDataState !== "NONE" && entry.objectiveDataState !== "WAITING")) return

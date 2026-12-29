@@ -63,6 +63,7 @@ export const formInputSchema = z.discriminatedUnion("kind", [
     activeQuestion: quickActiveQuestion.optional(),
     outcome: outcome.nullable(), slot: slot.nullable(), rpe, effortAnswered: z.boolean(),
     planExecutionChange: z.enum(["FEWER_REPETITIONS", "SHORTER_DURATION", "DIFFERENT_WORKOUT"]).nullable().optional(),
+    planChangeReason: z.enum(["TIME_SHORT", "TOO_HARD", "OTHER"]).nullable().optional(),
     painStatus, painParts: pain, bodyPartMetadata: bodyPartMetadataSchema.optional(), ...exerciseFields,
     memo: z.string().max(50_000).optional(), purpose: purpose.optional() }).strict(),
 ])

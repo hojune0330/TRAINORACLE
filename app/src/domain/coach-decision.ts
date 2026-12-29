@@ -9,6 +9,7 @@ import { projectedPlanSessions } from "./plan-schedule"
 import type { CatalogCycleSuccessorSummary } from "./catalog-cycle-successor"
 import { aboveReducedLimit, confirmedEffort, effortLabel, groupCycleEffort } from "./cycle-effort"
 import type { JournalEntry, PostSessionEntry } from "./journal-schema"
+import { answeredReason, nextWorkAdjustment, paceCue, recoveryCheck, settledLater, startedTooFast, type NextWorkAdjustment } from "./next-work-adjustment"
 import { parsePlanBetaState, type PlanBetaState, type PlanBetaStateV3 } from "./plan-beta-schema"
 import { LOWER_AFTER_REPEATED_ABOVE } from "./repeated-above-policy"
 import type { PlanCycleResponse } from "./plan-cycle-response"
@@ -35,6 +36,8 @@ export type CoachDecision = {
   readonly nextQuestion?: string
   readonly observedOn?: string
   readonly observedSlot?: "AM" | "PM"
+  /** The time was short and nothing since has settled it. Only then is it worth asking how long there is. */
+  readonly timeShort?: string
   readonly previousChange?: string
   readonly followUp?: { readonly sessions: number; readonly previousAbove: number; readonly currentAbove: number }
   readonly comparison?: NonNullable<ReturnType<typeof repeatReadback>>
@@ -72,6 +75,49 @@ const slotLabel = (date: string, slot: "AM" | "PM") => Number(date.slice(5, 7)) 
   + (slot === "AM" ? " 오전" : " 오후")
 const byWorkout = (a: Pick<PlanSession, "day" | "slot">, b: Pick<PlanSession, "day" | "slot">) =>
   a.day - b.day || a.slot.localeCompare(b.slot)
+
+const STATED = new Set(["TOO_HARD", "TIME_SHORT", "TOO_HARD_AND_TIME_SHORT", "OTHER", "FAST_START"])
+const NO_MAKE_UP = "못 한 훈련은 다른 날에 몰아서 하지 않아요."
+
+const recoveryDecision = (row: PlanJournalEvidenceRow): CoachDecision => ({ scope: "MAIN_RESPONSE_V1", action: "CHECK", reason: "RECOVERY_CHECK",
+  observedOn: row.date, observedSlot: row.slot, observation: at(row) + " 본운동은 벅차서 못 했어요.", next: NO_MAKE_UP,
+  nextQuestion: "지금은 몸이 회복됐나요?" })
+
+/** The athlete already said why. Answer it instead of asking again. Speed and time are answered together. */
+function statedDecision(groups: readonly { readonly purpose: PlanSession["plannedEnergyIntent"]; readonly rows: readonly PlanJournalEvidenceRow[] }[],
+  sessions: readonly PlanSession[]): CoachDecision | undefined {
+  const found = groups.flatMap(g => nextWorkAdjustment(g.purpose, g.rows, true) ?? [])
+  const all = groups.flatMap(g => g.rows).sort((a, b) => a.date.localeCompare(b.date) || a.slot.localeCompare(b.slot))
+  const row = (spot: { observedOn: string; slot: "AM" | "PM" } | undefined) => spot && all.find(r => r.date === spot.observedOn && r.slot === spot.slot)
+  const eased = found.filter(a => a.pace?.because === "TOO_HARD").sort((a, b) => a.pace!.observedOn.localeCompare(b.pace!.observedOn)).at(-1)
+  const hard = row(eased?.pace), short = openTime(found, all)
+  const facts = (r: PlanJournalEvidenceRow) => ({ scope: "MAIN_RESPONSE_V1", action: "KEEP", observedOn: r.date, observedSlot: r.slot } as const)
+  if (hard || short) {
+    const session = hard && sessions.find(s => s.day === hard.day && s.slot === hard.slot)
+    const cue = session && paceCue(eased, session)
+    const latest = !hard ? short! : !short || hard.date > short.date || hard.date === short.date && hard.slot > short.slot ? hard : short
+    return { ...facts(latest), reason: hard && short ? "TOO_HARD_AND_TIME_SHORT" : hard ? "TOO_HARD" : "TIME_SHORT",
+      observation: hard && short ? at(hard) + " 본운동은 벅찼고, " + at(short) + " 본운동은 시간이 모자랐어요."
+        : hard ? at(hard) + " 본운동이 너무 벅찼어요." : shortText(short!),
+      next: (cue ? "양은 그대로예요. " + cue : "속도는 그대로예요.") + (short ? " 다음에 가능한 시간에 맞춰요." : "") }
+  }
+  const answered = all.filter(answeredReason)
+  const open = answered.filter(r => !settledLater(r, groups.find(g => g.rows.includes(r))!.rows))
+  const last = open.at(-1) ?? answered.at(-1)
+  if (!last) return
+  const reason = answeredReason(last)!, missed = last.comparison === "NOT_PERFORMED"
+  return { ...facts(last), reason,
+    observation: reason === "TIME_SHORT" ? missed ? at(last) + " 본운동은 시간이 없어 못 했어요." : shortText(last)
+      : reason === "OTHER" ? at(last) + (missed ? " 본운동은 다른 이유로 못 했어요." : " 본운동은 다른 이유로 바꿨어요.")
+      : at(last) + (missed ? " 본운동은 벅차서 못 했어요." : " 본운동이 너무 벅찼어요."),
+    next: open.length ? missed ? NO_MAKE_UP : "양과 속도는 그대로예요." : "그 뒤의 본운동은 잘 마쳐서 그대로 이어 가요." }
+}
+
+const shortText = (row: PlanJournalEvidenceRow) => at(row) + " 본운동은 시간이 모자라 줄였어요."
+const openTime = (found: readonly NextWorkAdjustment[], rows: readonly PlanJournalEvidenceRow[]) => {
+  const spot = found.flatMap(a => a.time ?? []).sort((a, b) => a.observedOn.localeCompare(b.observedOn)).at(-1)
+  return spot && rows.find(r => r.date === spot.observedOn && r.slot === spot.slot)
+}
 
 function clarify(row: PlanJournalEvidenceRow): CoachDecision | undefined {
   const check = (reason: string, observation: string, nextQuestion: string): CoachDecision =>
@@ -119,10 +165,12 @@ function clarify(row: PlanJournalEvidenceRow): CoachDecision | undefined {
 
 // Execution contract section 19: same distance, all splits, unchanged recovery.
 // This is an execution cue for the original target, not a new pace prescription.
-function assessPace(row: PlanJournalEvidenceRow, entries: readonly JournalEntry[]): CoachDecision | undefined {
+function assessPace(row: PlanJournalEvidenceRow, entries: readonly JournalEntry[], sessions: readonly PlanSession[]): CoachDecision | undefined {
   if (row.source !== "ACTIVE" || row.comparison === "NOT_PERFORMED") return
   if (row.comparison === "CONFLICTING_RESULT" || row.comparison === "CHANGED_SESSION" || row.incompleteDose) {
-    const issue = clarify(row)
+    const purpose = sessions.find(s => s.day === row.day && s.slot === row.slot)!.plannedEnergyIntent
+    const stated = answeredReason(row) && statedDecision([{ purpose, rows: [row] }], sessions)
+    const issue = stated ? { ...stated, ...(answeredReason(row) === "TIME_SHORT" ? { timeShort: shortText(row) } : {}) } : clarify(row)
     return issue && { ...issue, scope: "PACE_EXECUTION_V1" }
   }
   const execution = row.executionComparison
@@ -251,8 +299,10 @@ export function assessMainResponse(state: PlanBetaState, response: PlanCycleResp
   const lastMain = response.rows.filter(r => r.role === "QUALITY").at(-1)
   if (lastMain && sessions.some(s => s.day === lastMain.day && s.slot === lastMain.slot && s.prescription.kind === "PACE_TARGET")) {
     if (response.painReview || response.historyReadIncomplete || response.rejectedLinkCount || response.duplicateCount) return
+    const tired = recoveryCheck(response.rows)
+    if (tired) return { ...recoveryDecision(tired), scope: "PACE_EXECUTION_V1" }
     if (response.conflictCount && lastMain.comparison !== "CONFLICTING_RESULT") return
-    return assessPace(lastMain, entries)
+    return assessPace(lastMain, entries, sessions)
   }
   if (sessions.some(s => s.prescription.kind !== "RPE_TIME_RANGE" || !s.prescription.catalogWorkout)) return
   const scope = "MAIN_RESPONSE_V1" as const
@@ -262,8 +312,20 @@ export function assessMainResponse(state: PlanBetaState, response: PlanCycleResp
   const groups = groupCycleEffort(sessions, response.rows)
   const observations = groups.flatMap(g => g.observations)
   const issue = observations.find(r => r.comparison === "CONFLICTING_RESULT") ?? observations.find(r => r.mainRecoveryConflict)
-    ?? observations.find(r => r.comparison !== "NOT_PERFORMED" && !confirmedEffort(r))
   if (issue) return clarify(issue)
+  const short = openTime(groups.flatMap(g => nextWorkAdjustment(g.effort.purpose, g.observations, true) ?? []), observations)
+  const time = short ? { timeShort: shortText(short) } : {}
+  // Being worn out comes before every other question. An earlier result cannot answer it.
+  const tired = recoveryCheck(observations)
+  if (tired) return { ...recoveryDecision(tired), ...time }
+  const unclear = observations.find(r => r.comparison !== "NOT_PERFORMED" && !confirmedEffort(r) && !answeredReason(r))
+  const question = unclear && clarify(unclear)
+  if (unclear) return question && { ...question, ...time }
+  if (observations.some(answeredReason) && observations.every(r => confirmedEffort(r) || answeredReason(r))) {
+    // Two different kinds of hard work each answer for themselves.
+    const stated = statedDecision(groups.map(g => ({ purpose: g.effort.purpose, rows: g.observations })), sessions)
+    return stated && { ...stated, ...time }
+  }
   if (groups.length !== 1) return
   const group = groups[0]!.effort
   const support = checkSupport(state, response.rows, group.within === group.planned)
@@ -314,6 +376,10 @@ export function assessMainResponse(state: PlanBetaState, response: PlanCycleResp
     observation: above + "목표보다 힘들었어요.",
     next: LOWER_AFTER_REPEATED_ABOVE ? "같은 방식에서 양을 줄일 수 있는지 확인해요." : KEEP_AND_EASE }
   if (support) return support
+  const splits = !mixedEvidence && startedTooFast(last) ? last.executionComparison?.splits : undefined
+  if (splits) return { ...facts, action: "KEEP", reason: "FAST_START",
+    observation: at(last) + " 본운동은 처음이 목표보다 빨랐고, 뒤는 목표보다 느렸어요.",
+    next: "목표는 그대로예요. 다음에는 처음부터 " + splits.distanceM + "m를 " + Math.round(splits.targetSeconds) + "초로 달려요." }
   if (group.above === 1) {
     const hard = observations.find(r => r.comparison === "ABOVE_RANGE")!
     const later = hard === last ? "" : " 마지막은 " + last.actualRpe + "점으로 " +
@@ -362,6 +428,31 @@ function differentDoses(state: PlanBetaStateV3, summary: CatalogCycleSuccessorSu
   return lines.join(" ")
 }
 
+/** What happens to each hard day, by date, once any of them is shortened. */
+export function mainDayChanges(state: PlanBetaStateV3, summary: CatalogCycleSuccessorSummary, proposed: readonly PlanSession[],
+  start: string | undefined): CatalogCycleSuccessorSummary["dayChanges"] {
+  if (!start || !summary.rows.some(row => row.status === "REDUCED")) return
+  const days = [...summary.rows].sort((a, b) => byWorkout(a.target, b.target)).flatMap(({ source, target, applied }) => {
+    const from = applied && source && dose(state.activePlan.sessions.find(s => s.day === source.day && s.slot === source.slot))
+    const to = from && dose(proposed.find(s => s.day === target.day && s.slot === target.slot))
+    if (!from || !to || !from.fixedRepSeconds || from.fixedRepSeconds !== to.fixedRepSeconds) return []
+    const each = notationTime(from.fixedRepSeconds, "PLAIN") + "씩 "
+    return [{ day: target.day, slot: target.slot, when: slotLabel(isoShift(start, target.day - 1), target.slot),
+      changed: from.repetitions !== to.repetitions,
+      text: each + from.repetitions + (from.repetitions === to.repetitions ? "회 그대로" : "회에서 " + to.repetitions + "회로") }]
+  })
+  return days.length === summary.rows.length ? days : undefined
+}
+/** One shared change reads better as a single line. Different ones need their dates. */
+export const daysDiffer = (days: CatalogCycleSuccessorSummary["dayChanges"]) => !!days?.some(d => d.text !== days[0]!.text)
+
+/** The speed sentence for the next plan, exactly as the saved workout will show it. */
+export function nextPaceCue(adjustments: readonly NextWorkAdjustment[] | undefined, proposed: readonly PlanSession[]): string | undefined {
+  const eased = adjustments?.find(a => a.pace?.change === "EASE") ?? adjustments?.find(a => a.pace)
+  const session = eased && proposed.find(s => s.role === "QUALITY" && s.plannedEnergyIntent === eased.purpose)
+  return session && paceCue(eased, session)
+}
+
 /** Attach a prescription only after both candidates have passed the real binder. */
 export function proposeNextWork(assessment: CoachDecision | undefined, state: PlanBetaStateV3,
   summary: CatalogCycleSuccessorSummary, proposed: readonly PlanSession[], start?: string): CoachDecision | undefined {
@@ -376,17 +467,28 @@ export function proposeNextWork(assessment: CoachDecision | undefined, state: Pl
   }
   if (assessment.scope !== "MAIN_RESPONSE_V1") return
   if (assessment.action === "HOLD" || assessment.action === "CHECK" || assessment.action === "OBSERVE") return assessment
+  const stated = STATED.has(assessment.reason)
+  const eased = summary.adjustments?.some(a => a.pace?.change === "EASE") ? nextPaceCue(summary.adjustments, proposed) : undefined
+  const speed = eased ?? "속도는 그대로예요."
   if (summary.reviewCount || summary.rows.some(row => !row.applied)) return {
     ...assessment, action: "CHECK", reason: "REVIEW_CONFIGURATION", next: "다음 훈련 구성을 먼저 확인해 주세요." }
   const row = summary.rows.find(r => r.status === "REDUCED") ?? summary.rows[0]
   if (!row?.source) return
   const before = dose(state.activePlan.sessions.find(s => s.day === row.source!.day && s.slot === row.source!.slot))
   const target = dose(proposed.find(s => s.day === row.target.day && s.slot === row.target.slot))
-  if (!target || !before) return
+  if (!target || !before) return stated ? assessment : undefined
   if (row.status !== "REDUCED") return { ...assessment, action: summary.removedEasyDay || summary.movedEasyDay ? "RESCHEDULE" : "KEEP",
     before, proposed: target, next: assessment.action === "KEEP" && assessment.reason === "REPEATED_ABOVE"
-      ? KEEP_AND_EASE : "다음 본운동의 양은 그대로예요." }
+      ? KEEP_AND_EASE : stated ? !assessment.timeShort ? assessment.next
+        : (eased ? "양은 그대로예요. " : "") + speed + (summary.rows.some(r => r.timeFit === "TOO_LONG")
+          ? " 정한 시간 안에 끝나는 같은 훈련이 없어요. 시간을 늘리거나 다른 훈련을 골라요."
+          : summary.rows.some(r => r.timeFit === "ASK") ? " 준비부터 정리까지 가능한 시간을 정해 주세요."
+          : " 다음 본운동은 정한 시간 안에 끝나요.") : "다음 본운동의 양은 그대로예요." }
   const frameWork = comparableFrameWork(state.activePlan.sessions, proposed)
+  const days = mainDayChanges(state, summary, proposed, start)
+  if (days && daysDiffer(days)) return { ...assessment, action: "REDUCE", reason: row.reason, before, proposed: target, ...(frameWork && { frameWork }),
+    next: (row.reason === "SHORTER_FOR_TIME" ? "정한 시간에 맞췄어요. " : "") + days.map(d => d.when + "엔 " + d.text + (d.changed ? " 줄여요." : "예요.")).join(" ")
+      + (row.reason === "SHORTER_FOR_TIME" ? " " + speed : "") }
   const byDay = frameWork && differentDoses(state, summary, proposed, start)
   if (byDay) return { ...assessment, action: "REDUCE", reason: row.reason, before, proposed: target, frameWork, next: byDay }
   const time = (seconds: number) => notationTime(seconds, "PLAIN")
@@ -403,7 +505,8 @@ export function proposeNextWork(assessment: CoachDecision | undefined, state: Pl
   const effort = target.minRpe === target.maxRpe ? String(target.maxRpe) : target.minRpe + "~" + target.maxRpe
   return { ...assessment, action: "REDUCE", reason: row.reason, before, proposed: target,
     ...(frameWork && { frameWork }),
-    next: "다음 본운동은 " + change + " 줄여요. " + recovery
+    next: (row.reason === "SHORTER_FOR_TIME" ? "정한 시간에 맞춰 다음 본운동은 " : "다음 본운동은 ") + change + " 줄여요. "
+      + (row.reason === "SHORTER_FOR_TIME" ? speed + " " : "") + recovery
       + (sameEffort ? "힘든 정도는 " + effort + "점 그대로예요." : "힘든 정도는 " + effort + "점이에요.") }
 }
 

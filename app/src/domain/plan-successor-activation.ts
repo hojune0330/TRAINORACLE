@@ -59,6 +59,7 @@ import {
   createInitialPeriodizationContext,
 } from "./periodization-lineage"
 import { planHistorySnapshotContent } from "./plan-history-snapshot-content"
+import { recoveryProblem } from "./catalog-cycle-draft"
 
 export { PLAN_BETA_MUTATION_LOCK_NAME } from "./plan-mutation-lock"
 export const PLAN_SUCCESSOR_ACTIVATION_RECEIPT_STORAGE_KEY = "trainoracle.plan-beta.adaptation-activation.v1"
@@ -99,6 +100,7 @@ const activationInputSchema = z.object({
   currentCheck: z.enum(["NO_KNOWN_RISK", "REVIEW_REQUIRED"]),
   activatedAt: z.string().datetime(),
   localDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/u),
+  recoveryConfirmed: z.string().min(1).optional(),
 }).strict()
 
 const contextSchema = z.object({
@@ -136,12 +138,14 @@ export type ActivateAcceptedSuccessorInput = {
   readonly currentCheck: PlanCurrentCheck
   readonly activatedAt: string
   readonly localDate: string
+  /** Key of the recovery question answered with "recovered". */
+  readonly recoveryConfirmed?: string | undefined
 }
 
 export type ActivateAcceptedSuccessorResult =
   | { readonly kind: "activated"; readonly state: PlanBetaStateV3 }
   | { readonly kind: "already_consumed"; readonly state: PlanBetaStateV3 }
-  | { readonly kind: "blocked"; readonly code: "SAFETY_BLOCKED" | "STALE_SAFETY" | "ACTIVE_HOLD" | "INCOMPLETE_FRAME" }
+  | { readonly kind: "blocked"; readonly code: "SAFETY_BLOCKED" | "STALE_SAFETY" | "ACTIVE_HOLD" | "INCOMPLETE_FRAME" | "RECOVERY_CONFIRMATION_REQUIRED" | "CYCLE_EVIDENCE_UNAVAILABLE" }
   | {
       readonly kind: "rejected"
       readonly code:
@@ -221,7 +225,9 @@ async function activateInsideLock(
     input.currentCheck,
     new Date(input.activatedAt),
   )
-  if (safety.kind === "blocked") return { kind: "blocked", code: "SAFETY_BLOCKED" }
+  // A journal that cannot be read is not a report about the body, unless the athlete just gave one.
+  if (safety.kind === "blocked") return { kind: "blocked", code: input.currentCheck === "NO_KNOWN_RISK"
+    && safety.code === "CYCLE_EVIDENCE_UNAVAILABLE" ? safety.code : "SAFETY_BLOCKED" }
   if (Date.parse(safety.safetyEvaluatedAt) > Date.parse(input.activatedAt)
       || Date.parse(input.activatedAt) > Date.parse(safety.safetyValidUntil)) {
     return { kind: "blocked", code: "STALE_SAFETY" }
@@ -256,6 +262,10 @@ async function activateInsideLock(
   if (unprotectedTrainingDate(active.intake.personalSchedule, input.localDate, nextState.intake.personalSchedule)) {
     return { kind: "blocked", code: "INCOMPLETE_FRAME" }
   }
+  // The same question as a newly made plan.
+  const recovery = () => recoveryProblem(active, nextState.activePlan.sessions, input.localDate, input.recoveryConfirmed)
+  const problem = recovery()
+  if (problem) return { kind: "blocked", code: problem }
   const nextStateHash = await canonicalJsonSha256("trainoracle.plan-beta-state.v1", nextState)
   const history = parseHistory(snapshots.history)
   if (history === null) return { kind: "rejected", code: "MALFORMED_INPUT" }
@@ -294,7 +304,7 @@ async function activateInsideLock(
     const freshReview = () => {
       const at = new Date(), checked = evaluateActivePlanAdaptationSafety(active, input.currentCheck, at)
       const successor = context.candidates.find(c => c.candidateId === nextState.activePlan.candidateId)
-      return localAccountScopeIsCurrent(accountScope) && checked.kind === "evaluated" && !checked.activeHold
+      return localAccountScopeIsCurrent(accountScope) && checked.kind === "evaluated" && !checked.activeHold && recovery() === null
         && window.localStorage.getItem(storageKeys.pending) === snapshots.pending
         && accountWrite.storage.getItem(storageKeys.active) === snapshots.active
         && !!successor && currentTemplateAuthorityMatches(active, successor, checked.safetyGate, at.toISOString())

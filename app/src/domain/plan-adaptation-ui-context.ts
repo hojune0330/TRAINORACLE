@@ -75,8 +75,11 @@ export function evaluateActivePlanAdaptationSafety(
   currentCheck: PlanCurrentCheck,
   evaluatedAt: Date,
 ): ActivePlanAdaptationSafety {
-  const safety = evaluatePlanSafety(currentCheck, evaluatedAt)
-  if (safety.kind === "blocked") return safety
+  let journalUnread = false
+  const safety = evaluatePlanSafety(currentCheck, evaluatedAt, () => { journalUnread = true })
+  // Not being able to read the journal is not a sign from the body, unless the athlete just gave one.
+  if (safety.kind === "blocked") return journalUnread && currentCheck === "NO_KNOWN_RISK"
+    ? { kind: "blocked", code: "CYCLE_EVIDENCE_UNAVAILABLE" } : safety
   const timestamp = evaluatedAt.toISOString()
   return {
     kind: "evaluated",

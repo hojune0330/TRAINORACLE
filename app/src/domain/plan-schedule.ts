@@ -100,6 +100,13 @@ export function isReservedDay(schedule: PersonalSchedule | undefined, day: numbe
   return schedule?.otherTrainingDates?.some(date => dayNumber(schedule.startDate, date) === day) ?? false
 }
 
+/** The athlete's own limit for one workout that day. Nothing is assumed when none was given. */
+export function daySlotLimitMinutes(schedule: PersonalSchedule, day: number, slot: Session["slot"]): number | undefined {
+  const rule = schedule.days.find(item => dayNumber(schedule.startDate, item.date) === day)
+  const limits = [rule?.maxMinutes, slot === "AM" ? rule?.amMaxMinutes : rule?.pmMaxMinutes].filter(n => n !== undefined)
+  return limits.length ? Math.min(...limits) : undefined
+}
+
 export function singleRunLimits(schedule: PersonalSchedule): PersonalSchedule {
   return { ...schedule, days: schedule.days.map(day => {
     const { amMaxMinutes, pmMaxMinutes, ...single } = day

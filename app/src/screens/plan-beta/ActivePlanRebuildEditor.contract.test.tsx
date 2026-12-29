@@ -27,6 +27,7 @@ vi.mock("../../domain/journal-store", () => ({
   loadEntriesForPlanSafety: () => ({ status: "complete", entries: [] }),
   todayISO: () => "2026-10-01",
 }))
+vi.mock("../../domain/catalog-cycle-draft", () => ({ pendingRecovery: () => undefined }))
 vi.mock("../../domain/active-plan-edit", () => ({ activePlanEditEvidenceFingerprint: () => "evidence-fixture" }))
 vi.mock("../../domain/account/local-journal-ownership", async importOriginal => ({
   ...await importOriginal<typeof import("../../domain/account/local-journal-ownership")>(),

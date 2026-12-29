@@ -18,3 +18,11 @@ export function linkedEvidence(predecessor: PlanBetaStateV3, rpe: number, savedA
       plannedSessionLink: draft.link }
   })
 }
+
+/** The same planned session, not done because it was too much that day. */
+export function missedTooHard(entry: PostSessionEntry): PostSessionEntry {
+  const { activitySlot: _slot, painCheckStatus: _pain, ...rest } = entry
+  const { activitySlot: _s, painCheckStatus: _p, rpe: _r, ...fields } = entry.fieldProvenance!
+  return { ...rest, rpe: 0, objectiveDataState: "NONE", activityOutcome: "SKIPPED", planExecutionRelation: "MODIFIED", planChangeReason: "TOO_HARD",
+    fieldProvenance: { ...fields, rpe: { provenance: FIELD_PROVENANCE.missing }, planChangeReason: { provenance: FIELD_PROVENANCE.explicit } } }
+}

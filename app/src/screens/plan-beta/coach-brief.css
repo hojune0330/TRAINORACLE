@@ -35,6 +35,8 @@
 .plan-cycle-summary__change dd:last-child { color: var(--ink); font-weight: 700; }
 .coach-brief { display: grid; min-width: 0; margin-top: var(--space-1); }
 .coach-brief__detail { display: grid; gap: 20px; padding-block: 4px 12px; }
+.app-shell .plan-session-cue { margin: 0; padding: 12px 0; border-top: 1px solid var(--line); color: var(--ink); font: 500 16px/1.5 var(--sans); word-break: keep-all; }
+.plan-session-cue strong { display: block; font-weight: 700; }
 .app-shell .coach-brief__detail dl:not(.plan-cycle-summary__change) { display: grid; gap: 10px; margin: 0; padding-top: 16px; border-top: 1px solid var(--line); }
 .coach-brief__detail dl:not(.plan-cycle-summary__change) > div { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 8px; }
 .app-shell .coach-brief__detail dt { color: var(--ink-2); font: 500 16px/1.5 var(--sans); }

@@ -6,6 +6,8 @@ import { loadEntriesForPlanSafety, todayISO } from "../../domain/journal-store"
 import { activePlanEditEvidenceFingerprint } from "../../domain/active-plan-edit"
 import { replaceActivePlanWithDraft } from "../../domain/active-plan-edit-store"
 import { planAnchorsStillCurrent } from "../../domain/plan-anchor-reconfirmation"
+import { pendingRecovery } from "../../domain/catalog-cycle-draft"
+import { RecoveryQuestion } from "./RecoveryQuestion"
 import { PlanRefinePanel } from "./PlanRefinePanel"
 import { PlanIntake, type IntakeStep } from "./PlanIntake"
 import { eventDistanceLabel, eventGroupForDistance } from "./plan-intake-navigation"
@@ -52,6 +54,13 @@ export function ActivePlanRebuildEditor({ state, onCancel, onApplied, onManageRe
   const [uncertain, setUncertain] = React.useState(false)
   const [raceDate, setRaceDate] = React.useState("")
   const [evidenceFingerprint, setEvidenceFingerprint] = React.useState("")
+  const [recoveryAnswer, setRecoveryAnswer] = React.useState<{ key: string; ready: boolean } | null>(null)
+  const recovery = React.useMemo(() => {
+    if (!generated || !draft.startDate || !generated.generated.candidates.some(c => c.candidateId === candidateId
+      && c.sessions.some(s => s.role === "QUALITY"))) return
+    try { return pendingRecovery(state, draft.startDate) } catch { return }
+  }, [generated, candidateId, draft.startDate, state])
+  const answeredRecovery = recovery && recoveryAnswer?.key === recovery.key ? recoveryAnswer : null
   const previewAccess = React.useRef<CoachScope | null>(null)
   const heading = React.useRef<HTMLHeadingElement>(null)
   const previewHeading = React.useRef<HTMLHeadingElement>(null)
@@ -170,7 +179,7 @@ export function ActivePlanRebuildEditor({ state, onCancel, onApplied, onManageRe
     setBusy(true); setMessage("")
     try {
       const result = await replaceActivePlanWithDraft({ before: state, after: parsed.data, evidenceFingerprint,
-        confirmsNoKnownRisk: noRisk, freshDraft: () => alive.current && !scopeInvalid.current && openingRevision === revision.current
+        confirmsNoKnownRisk: noRisk, ...(answeredRecovery?.ready ? { recoveryConfirmed: answeredRecovery.key } : {}), freshDraft: () => alive.current && !scopeInvalid.current && openingRevision === revision.current
           && planAnchorsStillCurrent(candidate, new Date()) })
       if (!alive.current) return
       if (result.kind === "applied") onApplied(result.state)
@@ -253,7 +262,10 @@ export function ActivePlanRebuildEditor({ state, onCancel, onApplied, onManageRe
       </div>}
       {candidate && <PlanSchedulePreview key={candidate.candidateId} presentation="prescription-calendar" embedded displayMode="swipe" detailsExpanded={false}
         showRpeGuide={false} showGuidance={false} sessions={candidate.sessions} startDate={start} frameLengthDays={draft.requestedFrameLength} />}
-      <button type="button" className="instant-plan__button" disabled={busy || uncertain || !noRisk || !candidate} onClick={() => void apply()}>{busy ? "새 계획 저장 중" : "이 새 계획으로 시작"}</button>
+      {recovery && !answeredRecovery?.ready
+        ? <RecoveryQuestion missed={recovery} notReady={answeredRecovery?.ready === false}
+            onAnswer={ready => setRecoveryAnswer({ key: recovery.key, ready })} onReviewSchedule={() => { invalidate(); heading.current?.focus() }} />
+        : <button type="button" className="instant-plan__button" disabled={busy || uncertain || !noRisk || !candidate} onClick={() => void apply()}>{busy ? "새 계획 저장 중" : "이 새 계획으로 시작"}</button>}
       <button type="button" className="plan-text-action" disabled={busy || uncertain} onClick={() => { invalidate(); heading.current?.focus() }}>다시 고르기</button>
     </div>}
     {message && <p className="active-plan-session-editor__message" role="alert">{message}</p>}

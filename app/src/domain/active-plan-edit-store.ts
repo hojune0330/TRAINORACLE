@@ -11,6 +11,7 @@ import { onLocalJournalScopeChange } from "./account/local-journal-ownership"
 import { loadEntriesForPlanSafety, todayISO } from "./journal-store"
 import { loadVersionedPlanBetaState, activePlanBetaStorageKey } from "./plan-beta-store"
 import { activeEditScheduleCheck, evaluatePlanSafety, replacementReview } from "./plan-beta-flow"
+import { recoveryProblem } from "./catalog-cycle-draft"
 import { captureCoachScope, coachWriteGuard } from "./coach-scope"
 import { scheduleProblem } from "./plan-schedule"
 import { planBetaStateV3Schema, planHistoryListSchema, planHistorySchema, type PlanBetaStateV3 } from "./plan-beta-schema"
@@ -233,9 +234,13 @@ export async function applyActivePlanEdit(proposal: ActivePlanEditProposal, conf
 export async function replaceActivePlanWithDraft(input: {
   before: PlanBetaStateV3; after: PlanBetaStateV3; evidenceFingerprint: string;
   confirmsNoKnownRisk: boolean; freshDraft: () => boolean;
+  /** The key of the recovery question the athlete answered with "ready". */
+  recoveryConfirmed?: string;
 }): Promise<ActivePlanEditApplyResult> {
   const scope = localAccountScopeSnapshot(), locks = getPlanMutationLockManager(), today = todayISO()
   let changed = false, writeStarted = false
+  // A new start is still a next hard workout for the same body.
+  const recovery = () => recoveryProblem(input.before, input.after.activePlan.sessions, input.after.intake.startDate, input.recoveryConfirmed)
   const unsubscribe = onLocalJournalScopeChange(() => { changed = true })
   const blocked = (message: string): ActivePlanEditApplyResult => ({ kind: "blocked", message })
   try {
@@ -249,6 +254,9 @@ export async function replaceActivePlanWithDraft(input: {
       const access = captureCoachScope()
       if (!access || scheduleProblem(input.after.intake, input.after.activePlan.sessions)
         || replacementReview(input.before, input.after.intake)) return blocked("지난 훈련과 새 일정을 다시 확인해 주세요. 현재 계획은 그대로예요.")
+      const problem = recovery()
+      if (problem) return blocked(problem === "RECOVERY_CONFIRMATION_REQUIRED" ? "지난 본운동을 벅차서 못 했어요. 몸이 회복됐는지 답한 뒤 시작해 주세요."
+        : "지난 기록을 불러온 뒤 다시 시도해 주세요. 현재 계획은 그대로예요.")
       const authorized = coachWriteGuard(access)
       const fresh = () => {
         if (!authorized?.()) return false
@@ -257,7 +265,7 @@ export async function replaceActivePlanWithDraft(input: {
           && state?.version === 3 && activePlanEditFingerprint(state) === activePlanEditFingerprint(input.before)
           && !state.progress.some(progress => progress.state === "PAIN_CHECKIN")
           && read.status === "complete" && activePlanEditEvidenceFingerprint(read.entries) === input.evidenceFingerprint
-          && permittedDetailedState(input.after)
+          && permittedDetailedState(input.after) && recovery() === null
       }
       if (!fresh()) return blocked("계획·기록·몸 상태가 바뀌었어요. 새 계획안을 다시 확인해 주세요.")
       if (accountPlansEnabled()) {

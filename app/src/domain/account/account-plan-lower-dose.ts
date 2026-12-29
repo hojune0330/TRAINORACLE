@@ -145,7 +145,7 @@ export function projectLowerDoseJournal(value: unknown): { entry: PostSessionEnt
     avgPace: "", system: e.system === recovery ? recovery : "",
     plannedSessionLink: e.plannedSessionLink, activityOutcome: e.activityOutcome, activitySlot: e.activitySlot,
     rpe: e.rpe, rpeBand: e.rpeBand, objectiveDataState: e.objectiveDataState, fieldProvenance: e.fieldProvenance,
-    planExecutionRelation: e.planExecutionRelation, planExecutionChange: e.planExecutionChange,
+    planExecutionRelation: e.planExecutionRelation, planExecutionChange: e.planExecutionChange, planChangeReason: e.planChangeReason,
     painCheckStatus: journalNeedsCyclePainReview(e) ? "SIGNAL_REPORTED" : e.painCheckStatus,
     exerciseLog: e.exerciseLog && { version: 1, source: e.exerciseLog.source, components: [],
       plannedSegments: e.exerciseLog.plannedSegments, plannedRepetitions: e.exerciseLog.plannedRepetitions },
