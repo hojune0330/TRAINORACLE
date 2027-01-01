@@ -302,9 +302,9 @@ export function AccountAuthGateway({
     <div ref={activeStepRef} className="account-auth active-content-scroll-target" data-step={step} aria-busy={busy}>
       {step === "method" && (
         <>
-          <div className="account-auth__intro">
-            <p>{mode === "signup" ? "사용할 계정을 선택해 주세요." : "가입할 때 쓴 계정으로 로그인하세요."}</p>
-          </div>
+          {mode === "login" && (config.passwordAuthEnabled || config.kakaoAuthEnabled || config.googleAuthEnabled || config.emailAuthEnabled || config.phoneAuthEnabled) && (
+            <div className="account-auth__intro"><p>가입할 때 쓴 계정으로 로그인하세요.</p></div>
+          )}
           {config.passwordAuthEnabled === true && <PasswordAuthPanel key={mode + ":" + passwordRevision} mode={mode} returnIntent={returnIntent} disabled={busy}
             initialNotice={passwordLoginNotice} onBusyChange={setBusy} onSignedIn={onPasswordSignedIn} onUnsafeSessionDetected={onUnsafeSessionDetected}
             onRequireLogin={message => { setLocalMode("login"); onModeChange?.("login"); resetPasswordForm(); setPasswordLoginNotice(message) }} />}
@@ -335,7 +335,6 @@ export function AccountAuthGateway({
           </div>
 </>}
           <div className="account-auth__mode-switch">
-            <span>{mode === "signup" ? "이미 계정이 있나요?" : "처음인가요?"}</span>
             <button type="button" disabled={busy} onClick={() => {
               resetMethod()
               const nextMode = mode === "signup" ? "login" : "signup"
@@ -345,7 +344,7 @@ export function AccountAuthGateway({
           </div>
           {config.passwordAuthEnabled !== true && !config.kakaoAuthEnabled && !config.googleAuthEnabled && !config.emailAuthEnabled && !config.phoneAuthEnabled && (
             <p className="account-auth__notice" data-state="pending" role="status">
-              로그인이 잠시 닫혀 있어요. 이 기기에서는 일지와 훈련 계획을 계속 사용할 수 있어요.
+              지금은 로그인과 회원가입을 할 수 없어요. 일지와 훈련 계획은 이 기기에서 계속 쓸 수 있어요.
             </p>
           )}
         </>
@@ -440,7 +439,7 @@ export function AccountAuthGateway({
               onChange={(event) => { clearPendingAccountSetup(); setEmail(event.target.value); setNotice(null) }}
               placeholder="you@example.com"
             />
-            <small>비밀번호 대신 메일로 확인 링크를 보내드려요.</small>
+            <small>비밀번호 없이 링크로 확인해요.</small>
           </div>
           <button className="account-auth__primary" type="button" disabled={busy || email.trim() === ""} onClick={() => void sendEmailLink()}>
             {busy ? "보내는 중..." : "확인 이메일 받기"}
@@ -477,7 +476,7 @@ export function AccountAuthGateway({
               onChange={(event) => { clearPendingAccountSetup(); setPhone(event.target.value); setNotice(null) }}
               placeholder="010-1234-5678"
             />
-            <small>국내 010 번호만 지원해요. 비밀번호 대신 문자로 6자리 번호를 보내드려요.</small>
+            <small>국내 010 번호로만 인증번호 6자리를 보내요.</small>
           </div>
           <button className="account-auth__primary" type="button" disabled={busy || phone.trim() === ""} onClick={() => void sendPhoneCode()}>
             {busy ? "보내는 중..." : "문자로 인증번호 받기"}
@@ -512,7 +511,7 @@ export function AccountAuthGateway({
         <div className="account-auth__under14" role="status">
           <span className="account-auth__trust">온라인 계정 안내</span>
           <h2>온라인 계정은 만 14세부터 만들 수 있어요</h2>
-          <p>만 14세가 되면 로그인해서 기록을 계정에 안전하게 남길 수 있어요. 그 전까지는 이 기기에서 일지를 쓰고 훈련 계획을 만들 수 있어요.</p>
+          <p>그전에도 이 기기에서 일지를 쓰고 훈련 계획을 만들 수 있어요.</p>
           <button className="account-auth__primary" type="button" onClick={resetMethod}>생년월일 다시 확인</button>
         </div>
       )}
@@ -522,7 +521,7 @@ export function AccountAuthGateway({
           {notice}
         </p>
       )}
-      <p className="account-auth__privacy-note">가입만으로 기록이 업로드되지는 않아요. 온라인 보관은 로그인 뒤 별도로 동의해 주세요. 동의하지 않아도 기기 기록은 사용할 수 있어요.</p>
+      <p className="account-auth__privacy-note">가입만으로 기록이 업로드되지는 않아요. 로그인 후 별도로 동의해야 온라인에 보관돼요. 동의하지 않아도 기기 기록은 쓸 수 있어요.</p>
     </div>
   )
 }

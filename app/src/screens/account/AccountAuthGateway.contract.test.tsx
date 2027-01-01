@@ -19,6 +19,17 @@ beforeEach(() => sessionStorage.clear())
 afterEach(cleanup)
 
 describe("mobile-first account authentication gateway", () => {
+  it("keeps sign-in and registration unavailability clear in both modes", async () => {
+    const offline = { ...config, kakaoAuthEnabled: false, googleAuthEnabled: false, emailAuthEnabled: false }
+    render(<AccountAuthGateway config={offline} today="2026-08-25" />)
+    for (const name of ["회원가입", "로그인"]) {
+      expect(screen.getByRole("status")).toHaveTextContent("지금은 로그인과 회원가입을 할 수 없어요.")
+      expect(screen.getByRole("status")).toHaveTextContent("일지와 훈련 계획은 이 기기에서 계속 쓸 수 있어요.")
+      expect(screen.queryByText(/가입할 때 쓴 계정으로/)).toBeNull()
+      await userEvent.click(screen.getByRole("button", { name }))
+    }
+  })
+
   it("starts Google signup first without recording birth or consent facts", async () => {
     const social = vi.fn().mockResolvedValue({ ok: true, message: "redirect" })
     render(<AccountAuthGateway config={config} today="2026-08-25" onSocialSignIn={social} returnIntent="connection" />)

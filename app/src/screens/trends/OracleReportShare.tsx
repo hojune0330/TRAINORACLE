@@ -40,7 +40,7 @@ export function OracleReportShare({ report, accountScopeKey, onClose }: { readon
     setMessage("이미지를 준비하고 있어요.")
     void renderOracleSharePng(snapshot).then(blob => {
       if (epoch.current !== revision) return
-      url = URL.createObjectURL(blob); setPng({ blob, url, key }); setMessage("미리보기를 확인한 뒤 저장하거나 공유해 주세요.")
+      url = URL.createObjectURL(blob); setPng({ blob, url, key }); setMessage("미리보기를 확인해 주세요.")
     }).catch(() => { if (epoch.current === revision) setMessage("이미지를 만들지 못했어요. 다른 양식을 선택하거나 다시 열어 주세요.") })
     return () => { epoch.current++; if (url) URL.revokeObjectURL(url) }
   }, [snapshot, key, template])

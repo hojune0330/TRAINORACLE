@@ -514,7 +514,7 @@ function PostSessionFormEditor({ onBack, onExit, onDone, targetDate, initialEntr
         </section>}
       </div>}
 
-      {task === "outcome" && <FormSec compact lb="운동 결과">
+      {task === "outcome" && <FormSec compact>
         <div className="journal-progressive-edit app-choice-group track-answers" role="group" aria-label="운동 결과 수정">
           {DETAILED_OUTCOMES.map(([value, label]) => (
             <JournalStepAnswer key={value} value={value} label={label} selected={activityOutcome === value}
@@ -523,7 +523,7 @@ function PostSessionFormEditor({ onBack, onExit, onDone, targetDate, initialEntr
         </div>
         {importedObjective && <p role="note">가져온 활동 값이 있어 휴식·건너뜀으로 변경할 수 없는 기록이에요.</p>}
       </FormSec>}
-      {task === "slot" && recordsPerformance && <FormSec compact lb="운동 시간대">
+      {task === "slot" && recordsPerformance && <FormSec compact>
         <div className="journal-progressive-edit app-choice-group track-answers" role="group" aria-label="운동 시간대 수정">
           {DETAILED_SLOTS.map(([value, label]) => (
             <JournalStepAnswer key={value} value={value} label={label} selected={activitySlot === value} onChoose={() => chooseSlot(value)} />
@@ -615,7 +615,7 @@ function PostSessionFormEditor({ onBack, onExit, onDone, targetDate, initialEntr
         </div>
       </FormSec>}
 
-      {task === "body" && recordsPerformance && <FormSec compact lb="운동 후 몸 상태">
+      {task === "body" && recordsPerformance && <FormSec compact>
         <div className="journal-progressive-edit app-choice-group" role="group" aria-label="운동 후 불편함 확인">
           <button className="app-choice-control" type="button" aria-pressed={painCheckStatus === "NO_SIGNAL_REPORTED"} onClick={() => { setPainCheckStatus("NO_SIGNAL_REPORTED"); setPainParts({}); setBodyPartMetadata(current => current ? { schemaVersion: 1, observations: [] } : undefined) }}>불편한 곳 없음</button>
           <button className="app-choice-control" type="button" aria-pressed={painCheckStatus === "SIGNAL_REPORTED"} onClick={() => setPainCheckStatus("SIGNAL_REPORTED")}>불편한 곳 있음</button>
@@ -636,7 +636,7 @@ function PostSessionFormEditor({ onBack, onExit, onDone, targetDate, initialEntr
         onSectionTouch={touchOrder.touch}
       />}
 
-      {task === "memo" && <FormSec compact lb="메모 · 손글씨처럼" onTouch={() => touchOrder.touch("memo")}>
+      {task === "memo" && <FormSec compact onTouch={() => touchOrder.touch("memo")}>
         <PurposeScopedMemoField
           controller={memo}
           fieldId="post-session-memo"

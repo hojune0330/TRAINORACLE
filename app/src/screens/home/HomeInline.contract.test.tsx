@@ -289,7 +289,7 @@ it("keeps the composing date across midnight and does not transfer input across 
   fireEvent.change(screen.getByRole("textbox", { name: "오늘의 메모" }), { target: { value: "합성 전날 초안" } })
   vi.setSystemTime(new Date("2026-10-28T12:00:00"))
   act(() => window.dispatchEvent(new Event("focus")))
-  expect(screen.getByText(/2026·10·27에 쓰기 시작한 기록/)).toBeVisible()
+  expect(screen.getByText(/처음 쓰기 시작한 2026·10·27 기록으로 저장돼요/)).toBeVisible()
   fireEvent.click(screen.getByRole("button", { name: "오늘 날짜로 새로 쓰기" }))
   expect(confirm).toHaveBeenCalledOnce()
   expect(screen.getByRole("textbox", { name: "오늘의 메모" })).toHaveValue("합성 전날 초안")
@@ -306,12 +306,12 @@ it("rolls only an untouched empty composer to the current date", () => {
   fireEvent.click(screen.getByRole("textbox", { name: "오늘의 메모" }))
   vi.setSystemTime(new Date("2026-10-28T12:00:00"))
   act(() => window.dispatchEvent(new Event("focus")))
-  expect(screen.queryByText(/에 쓰기 시작한 기록/)).toBeNull()
+  expect(screen.queryByText(/처음 쓰기 시작한/)).toBeNull()
   fireEvent.change(screen.getByRole("textbox", { name: "오늘의 메모" }), { target: { value: "입력 후 지움" } })
   fireEvent.change(screen.getByRole("textbox", { name: "오늘의 메모" }), { target: { value: "" } })
   vi.setSystemTime(new Date("2026-10-29T12:00:00"))
   act(() => window.dispatchEvent(new Event("focus")))
-  expect(screen.getByText(/2026·10·28에 쓰기 시작한 기록/)).toBeVisible()
+  expect(screen.getByText(/처음 쓰기 시작한 2026·10·28 기록으로 저장돼요/)).toBeVisible()
 })
 
 it("blocks navigation during composition even before a character is accepted", () => {

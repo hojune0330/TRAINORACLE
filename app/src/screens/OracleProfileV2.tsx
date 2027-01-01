@@ -251,7 +251,7 @@ function OracleProfileV2ForOwner({ owner, today, onBack, onOpenTraining, onOpenL
             {(!owner || !current) && <p>초대 비교는 내 응답을 계정에 저장한 뒤 할 수 있어요.</p>}
             {owner && current && (store.status !== "READY" || hasScoreDraft) && <p role="status">내 응답 저장을 먼저 마쳐 주세요.</p>}
             <button className="app-choice-control app-choice-control--answer" type="button" onClick={() => setFriendMode("manual")}>직접 입력해서 비교</button>
-            <p>직접 입력은 이 화면에서만 보는 비교예요. 친구 계정과 연결되지 않아요.</p>
+            <p>직접 입력한 내용은 이 화면에서만 보며 친구 계정과 연결되지 않아요.</p>
             <button type="button" onClick={close}>풀이로 돌아가기</button>
           </section>}
     </OracleProfileReader>}

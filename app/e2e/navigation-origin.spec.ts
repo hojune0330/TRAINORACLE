@@ -15,7 +15,7 @@ test("training content returns focus to its More entry", async ({ page }) => {
   await page.getByRole("button", { name: "더보기", exact: true }).click()
   const opener = page.getByRole("button", { name: "훈련법 읽기", exact: true })
   await opener.click()
-  await expect(page.getByRole("heading", { name: "어떤 훈련이 궁금한가요?" })).toBeVisible()
+  await expect(page.getByRole("heading", { name: "훈련 용어와 사례" })).toBeVisible()
   await page.getByRole("button", { name: "이전 화면", exact: true }).click()
   await expect(opener).toBeFocused()
   await expect(page.getByRole("heading", { name: "더보기", exact: true })).toBeVisible()
@@ -42,7 +42,7 @@ test("returns every audited child screen to the screen that opened it", async ({
   await expect(page.getByRole("heading", { name: "훈련과 기록", exact: true })).toBeVisible()
   await page.getByRole("button", { name: "더보기", exact: true }).click()
   await page.getByRole("button", { name: "훈련법 읽기" }).click()
-  await expect(page.getByRole("heading", { name: "어떤 훈련이 궁금한가요?" })).toBeVisible()
+  await expect(page.getByRole("heading", { name: "훈련 용어와 사례" })).toBeVisible()
   await page.getByRole("button", { name: "이전 화면" }).click()
   await expect(page.getByRole("heading", { name: "더보기", exact: true })).toBeVisible()
 

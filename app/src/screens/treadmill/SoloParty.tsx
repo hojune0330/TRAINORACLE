@@ -258,7 +258,7 @@ export function SoloParty({ onBack, onFriends, initialMode }: { readonly onBack:
         {view.results.map((r, i) => { const a = r.find(p => p.id === 'you')!; return <p key={i}>{i + 1}라운드 · {a.rank}위 · {view.mode === 'survival' ? `점프 회피 ${a.dodges}` : `밀어냄 ${a.kos}`} · 낙하 {a.falls}</p> })}
       </> : <><strong className="solo-party__result">막은 적 {view.totals.killed}/48</strong>
         <p>기지 통과 {view.totals.passed} · 시간 안에 못 막음 {view.totals.unresolved}<br />낙하 {view.runner.falls} · 직접 밀치기 적중 {view.totals.pushed}</p>
-        <p>{view.totals.passed + view.totals.unresolved > 0 ? `다음 목표: 놓친 적 ${view.totals.passed + view.totals.unresolved}마리보다 줄이기` : view.runner.falls ? '다음 목표: 모든 적을 막고 낙하 없이 완주하기' : '완벽 방어 달성! 다른 시설 조합으로 도전해 보세요.'}</p></>}
+        <p>{view.totals.passed + view.totals.unresolved > 0 ? `다음 목표: 놓친 적 ${view.totals.passed + view.totals.unresolved}마리보다 줄이기` : view.runner.falls ? '다음 목표: 모든 적을 막고 낙하 없이 완주하기' : '완벽 방어 달성!'}</p></>}
       <p className="solo-party__comparison">{comparison}</p>
       <p role="status">{recordStatus}</p>
       {recordStatus.startsWith('기록을 저장하지') && <button className="treadmill-game__ghost" onClick={sync}>기록 저장 다시 시도</button>}
@@ -286,7 +286,7 @@ function DefenseRecap({ reviews, expected }: { readonly reviews: DefenseReview[]
       <span>직접 밀치기 적중 {r.pushed}회 · 보급품 {r.collected}개</span>
       <details><summary>이때 사용한 시설</summary><p>{r.facilities.join(' · ')}</p></details>
     </li>)}</ol>
-    <p className="solo-party__note">밀치기 적중은 처치 수가 아니에요. 다음 판에서 시설이나 밀치는 타이밍을 바꾸고 놓친 적을 비교해 보세요.</p>
+    <p className="solo-party__note">밀치기 적중은 처치 수가 아니에요.</p>
     </details>
   </div>
 }

@@ -43,7 +43,7 @@ describe("training content reader", () => {
   it("shows topics and source status first and keeps the reading boundary available on demand", () => {
     const { container } = render(<TrainingContent onBack={vi.fn()} />)
 
-    const title = screen.getByRole("heading", { level: 1, name: "어떤 훈련이 궁금한가요?" })
+    const title = screen.getByRole("heading", { level: 1, name: "훈련 용어와 사례" })
     expect(title).toBeVisible()
     expect(title).toHaveClass("app-heading--screen", "app-heading--accent")
     expect(container.querySelectorAll(".app-heading--accent")).toHaveLength(1)

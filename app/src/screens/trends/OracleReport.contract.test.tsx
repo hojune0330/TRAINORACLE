@@ -86,7 +86,8 @@ describe("common calendar-month Oracle report", () => {
     expect(totalLabel.nextElementSibling).toHaveTextContent(`${demo.distance.totalKm} km`)
     expect(screen.getByText("근거를 볼 월")).toHaveClass("sr-only")
     expect(screen.getByRole("group", { name: "근거를 볼 월 선택" })).toHaveAccessibleDescription("근거를 볼 월")
-    expect(container.querySelector(".oracle-report__interpretation")).toHaveTextContent(`거리 기록 ${demo.distance.includedSourceCount}건을 합산했어요.`)
+    expect(screen.getByText(/거리 합계: 반영/)).toHaveTextContent(`거리 합계: 반영 ${demo.distance.includedSourceCount}건`)
+    expect(container.querySelector(".oracle-report__interpretation")).toHaveTextContent("훈련 종류는 직접 고른 기록만 반영해요.")
     expect(container.querySelector(".oracle-report__interpretation")).not.toHaveTextContent("가장 많아요")
   })
 
@@ -151,11 +152,11 @@ describe("common calendar-month Oracle report", () => {
   it("offers the longer period directly when only the recent months are empty", () => {
     const changed = vi.fn()
     render(<Harness source="my" months={3} entries={[{ ...scenario.entries.find(entry => entry.kind === "post-session")!, date: "2026-05-10" }]} onChange={changed} />)
-    expect(screen.getByRole("heading", { name: "이 기간은 비어 있어요" })).toBeVisible()
+    expect(screen.getByRole("heading", { name: "최근 3개월에 집계할 기록이 없어요" })).toBeVisible()
     expect(screen.queryByRole("region", { name: "첫 운동 기록" })).toBeNull()
     fireEvent.click(screen.getByRole("button", { name: "최근 6개월 보기" }))
     expect(changed).toHaveBeenLastCalledWith(expect.objectContaining({ source: "my", months: 6 }))
-    expect(screen.queryByRole("heading", { name: "이 기간은 비어 있어요" })).toBeNull()
+    expect(screen.queryByRole("heading", { name: "최근 3개월에 집계할 기록이 없어요" })).toBeNull()
     expect(screen.queryByRole("button", { name: "최근 6개월 보기" })).toBeNull()
   })
 
@@ -236,7 +237,7 @@ describe("common calendar-month Oracle report", () => {
 
   it("distinguishes monthly totals from per-session medians and does not invent data for a gap", () => {
     render(<Harness source="my" view="monthly" entries={scenario.entries.filter(entry => !entry.date.startsWith("2026-06"))} />)
-    expect(screen.getByText("운동 1회 거리 · 월 합계와 달라요")).toBeVisible()
+    expect(screen.getByText("운동 1회 거리 (월 합계 제외)")).toBeVisible()
     expect(screen.getByRole("img")).toHaveAccessibleName(/6월 미기록/u)
     expect(screen.getByRole("img").getAttribute("aria-label")).not.toContain("6월 0")
     expect(screen.getByRole("heading", { name: "거리 · 월별 중앙값" })).toBeVisible()
@@ -256,7 +257,7 @@ describe("common calendar-month Oracle report", () => {
     const retry = vi.fn()
     render(<Harness source="my" readState={readState} entries={[]} onRetry={retry} />)
     expect(screen.queryByRole("img")).toBeNull()
-    expect(screen.queryByText("아직 이 기간에 남긴 기록이 없어요")).toBeNull()
+    expect(screen.queryByText("이 기간에 남긴 기록이 없어요")).toBeNull()
     expect(screen.queryByRole("button", { name: "예시 결과 보기" })).toBeNull()
     if (readState === "error") { fireEvent.click(screen.getByRole("button", { name: "다시 확인" })); expect(retry).toHaveBeenCalledOnce() }
     else expect(screen.getByRole("heading", { name: "기록을 확인하고 있어요" })).toBeVisible()
@@ -268,7 +269,7 @@ describe("common calendar-month Oracle report", () => {
     expect(screen.getByRole("button", { name: "예시 결과 보기" })).toBeVisible()
     unmount()
     render(<Harness source="my" view="monthly" entries={scenario.entries.filter(entry => entry.kind === "evening")} />)
-    expect(screen.getByText("이 기간에는 거리 값이 없어요")).toBeVisible()
+    expect(screen.getByText("이 기간에 집계할 거리 값이 없어요")).toBeVisible()
     fireEvent.click(screen.getByRole("button", { name: "지표 선택: 거리" }))
     fireEvent.click(screen.getByRole("button", { name: "기분" }))
     expect(screen.getByRole("heading", { name: "기분의 월별 변화" })).toBeVisible()

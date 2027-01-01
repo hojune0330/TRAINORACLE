@@ -108,7 +108,7 @@ function ConnectedComparisonSession({ ownerId, documentId, documentRevision, own
     void send({ action: "consent", comparisonId: invitation.comparisonId, documentId, documentRevision,
       profileRevision: ownProfile.revision, questionVersion: ownProfile.questionVersion, scoreVersion: ownProfile.scoreVersion, fields, expiresAt: invitation.expiresAt })
   }
-  const selection = (sharing: boolean) => <fieldset disabled={busy || revoked}><legend>{sharing ? "외부 공유할 문항" : "비교할 내 문항"}</legend>
+  const selection = (sharing: boolean) => <fieldset disabled={busy || revoked}><legend className="sr-only">{sharing ? "외부 공유할 문항" : "비교할 내 문항"}</legend>
     {ORACLE_AXES.map(axis => {
       const questions = ORACLE_QUESTIONS.filter(q => q.axisId === axis.id && (sharing ? fields.includes(q.id) : typeof ownProfile?.answers[q.id] === "number"))
       return questions.length ? <details key={axis.id} open><summary>{axis.label}</summary>{questions.map(q => <label className="oracle-friend__permission" key={q.id}>
@@ -130,12 +130,12 @@ function ConnectedComparisonSession({ ownerId, documentId, documentRevision, own
     <header className="oracle-friend__header"><button type="button" aria-label="친구 비교 닫기" title="닫기" onClick={() => { clear(); onBack() }}><ArrowLeft size={20} aria-hidden="true" /></button><span>오라클 · 친구 비교</span></header>
     <div className="oracle-friend__body">
       {!ownProfile && <p role="status">먼저 러닝 취향 응답을 계정에 저장해 주세요.</p>}
-      {stage === "start" && <><h2>함께 답을 비교해 볼까요?</h2><div className="oracle-connected__actions">
+      {stage === "start" && <><h2>응답 비교</h2><div className="oracle-connected__actions">
         <button type="button" disabled={!ownProfile} onClick={() => setStage("fields")}>비교 초대 만들기</button>
         <button type="button" disabled={!ownProfile} onClick={() => setStage("receive")}>초대 받았어요</button>
       </div></>}
       {stage === "receive" && <><h2>받은 초대</h2><label className="oracle-friend__field">초대 링크 또는 코드<input autoComplete="off" value={code} onChange={e => setCode(e.target.value)} /></label>
-        <p>내 계정으로 초대를 받을게요. 응답 비교와 외부 공유는 아직 허락하지 않아요.</p>
+        <p>초대를 받아도 응답 비교와 외부 공유에는 따로 동의해야 해요.</p>
         <button type="button" disabled={busy || !ownProfile || !/^[A-Za-z0-9_-]{43}$/u.test(readComparisonInvitation(code))} onClick={() => { void send({ action: "acceptInvite", invitationCode: readComparisonInvitation(code) }) }}>이 계정으로 초대 받기</button>
       </>}
       {stage === "fields" && <><h2>비교할 문항 선택</h2>{selection(false)}

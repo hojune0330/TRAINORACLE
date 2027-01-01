@@ -134,7 +134,7 @@ test("keeps learning content and its application limits available without a deve
   await page.setViewportSize({ width: 375, height: 667 })
   await page.getByRole("button", { name: "더보기", exact: true }).click()
   await page.getByRole("button", { name: "훈련법 읽기", exact: true }).click()
-  await expect(page.getByRole("heading", { name: "어떤 훈련이 궁금한가요?" })).toBeVisible()
+  await expect(page.getByRole("heading", { name: "훈련 용어와 사례" })).toBeVisible()
   await page.screenshot({ path: testInfo.outputPath("learning.png") })
   await page.getByRole("button", { name: /크루즈 인터벌은 지속주와/u }).click()
   await expect(page.getByRole("heading", { name: "따라 하기 전에", exact: true })).toBeVisible()

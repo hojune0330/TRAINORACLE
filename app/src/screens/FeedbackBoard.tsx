@@ -60,8 +60,8 @@ export function FeedbackBoard({
 
       {!available ? (
         <section className="feedback-board__closed">
-          <h2>문의 게시판을 지금 사용할 수 없어요.</h2>
-          <p>일지는 그대로 쓸 수 있어요. 게시판을 다시 열면 앱 안에서 알려드릴게요.</p>
+          <h2>게시판이 잠시 닫혔어요.</h2>
+          <p>일지는 계속 쓸 수 있어요. 게시판이 열리면 앱에서 알려드려요.</p>
         </section>
       ) : writing ? (
         <FeedbackComposer
@@ -206,11 +206,11 @@ function FeedbackThreadItem({ thread, gateway, onChanged, onRemoved }: {
             <p>{comment.body}</p>
           </div>
         ))}
-        {thread.status !== "RESOLVED" && <>
+        {thread.status !== "RESOLVED" && (
           <label>댓글 추가<textarea value={reply} onChange={(event) => setReply(event.target.value)} maxLength={2000} rows={3} /></label>
-          {error !== "" && <p className="feedback-board__error" role="alert">{error}</p>}
-          <button type="button" onClick={() => void append()}>댓글 남기기</button>
-        </>}
+        )}
+        {error !== "" && <p className="feedback-board__error" role="alert">{error}</p>}
+        {thread.status !== "RESOLVED" && <button type="button" onClick={() => void append()}>댓글 남기기</button>}
         <div className="feedback-thread__delete">
           {!confirmingRemove ? (
             <button type="button" onClick={() => setConfirmingRemove(true)}>문의 삭제</button>

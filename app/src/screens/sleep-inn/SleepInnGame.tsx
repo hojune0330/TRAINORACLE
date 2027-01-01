@@ -270,7 +270,6 @@ function SleepInnSession({ journal, persistenceScope, onBack, onOpenJournal, ret
             </>}
           </div>
           <button type="button" className="inn-button inn-button--primary" disabled={!facilityChoice} onClick={() => { if (facilityChoice === 'soft' || facilityChoice === 'hooded') act({ type: 'chooseLamp', mode: facilityChoice }, true); else if (facilityChoice === 'small' || facilityChoice === 'long') act({ type: 'chooseStone', mode: facilityChoice }, true) }}>이 시설로 방 꾸미기<ArrowRight size={18} aria-hidden="true" /></button>
-          <p className="inn-footnote">이 장의 퍼즐을 시작하기 전 고르는 시설이에요.</p>
         </>}
         {journey.phase === 'puzzle' && <>
           <p className="inn-instruction">조각을 고르고, 바꿀 자리를 눌러 주세요.</p>

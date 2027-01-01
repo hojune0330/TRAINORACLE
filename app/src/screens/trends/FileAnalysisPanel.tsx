@@ -24,7 +24,7 @@ function ActivitySegments({ observation }: { readonly observation: ProjectedFile
   const [limit, setLimit] = React.useState(20)
   return <InfoDisclosure title={`${observation.date} · ${SPORT[observation.sport]} · ${observation.laps.length}개 구간`}>
     <p>거리 {observation.distanceMeters === null ? "미기록" : `${number(observation.distanceMeters / 1000)}km`} · {MEANING[observation.durationMeaning]} {fileDuration(observation.durationSeconds)}</p>
-    <p>구간의 종류는 파일에 있는 그대로예요. 자동 랩을 본운동이나 휴식으로 추측하지 않아요.</p>
+    <p>파일의 구간 종류를 그대로 써요. 자동 랩은 본운동이나 휴식으로 추정하지 않아요.</p>
     <div className="file-analysis-table" role="region" aria-label={`${observation.date} 구간 기록`} tabIndex={0}>
       <table><caption>파일에 기록된 순서</caption><thead><tr><th scope="col">구간</th><th scope="col">종류</th><th scope="col">거리</th><th scope="col">시간</th></tr></thead>
         <tbody>{observation.laps.slice(0, limit).map(lap => <tr key={lap.sourceIndex}>
@@ -57,7 +57,7 @@ export function FileAnalysisPanel({ entries, pendingVerificationCount = 0, onOpe
     catch { return null }
   }, [entries, startDate, endDate])
   if (fileAnalysisFormats().length === 0 || (available.length === 0 && pendingVerificationCount === 0)) return null
-  const pendingNotice = pendingVerificationCount > 0 && <p role="status">이전에 저장한 파일 기록 {pendingVerificationCount}개의 최신 상태를 계정에서 확인하지 못했어요. 기록은 보관돼 있으며, 확인 전에는 아래 분석에서 제외해요. 인터넷 연결을 확인한 뒤 다시 열어 주세요.</p>
+  const pendingNotice = pendingVerificationCount > 0 && <p role="status">이전에 저장한 파일 기록 {pendingVerificationCount}개의 최신 상태를 계정에서 확인하지 못했어요. 기록은 남아 있지만 확인 전까지 분석에서 제외해요. 인터넷 연결을 확인하고 다시 열어 주세요.</p>
   if (available.length === 0) return <section className="file-analysis-panel" aria-labelledby="file-analysis-title" data-testid="file-analysis-panel">
     <AppHeading as="h2" variant="screen" accent id="file-analysis-title">가져온 기록 분석</AppHeading>{pendingNotice}
   </section>

@@ -204,7 +204,7 @@ function SessionExplanationReader({ session, context, loadEvidence, initialTab =
                   return <li key={component.id}><strong>{component.label}</strong><span>{component.method}</span>{guidance !== undefined && <span>{guidance}</span>}<small>{component.recovery}</small></li>
                 })}
               </ol>
-              <p className="session-explanation__note">순서도예요. 칸의 길이는 운동 시간이나 에너지 비율을 뜻하지 않아요.</p>
+              <p className="session-explanation__note">칸의 길이는 운동 시간이나 에너지 비율을 뜻하지 않아요.</p>
             </section>}
             {session.prescription.kind === "RPE_TIME_RANGE" && !catalogWorkout && session.role === "QUALITY" && <p className="session-explanation__notice">표시한 시간은 준비·회복·정리를 포함한 전체 시간이에요. 전부 빠르게 달리는 시간이 아니에요.</p>}
             <button className="session-explanation__next" type="button" onClick={() => selectTab("이유·근거")}>이렇게 구성한 이유<ChevronRight size={18} aria-hidden="true" /></button>

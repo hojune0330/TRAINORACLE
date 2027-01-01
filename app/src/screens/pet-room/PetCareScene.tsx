@@ -164,7 +164,7 @@ export function PetCareScene({ id, action, turn, onComplete, onClose, error, onR
     <div className="pet-activity__controls">
       {phase === 'done' && keepsake && onDecorate && <div className="pet-keepsake-earned" role="status"><DecorArt id={keepsake} /><div><strong>새 소품! {ROOM_DECOR[keepsake].name}</strong><p>처음 함께한 날을 방에 남겨 봐.</p><button type="button" className="pet-text-button" onClick={onDecorate}>소품 놓으러 가기</button></div></div>}
       {phase === 'done' && action === 'play' && onPlayAgain && <button type="button" className="pet-secondary" disabled={!!error} onClick={onPlayAgain}>한 번 더 놀기</button>}
-      {phase === 'done' ? <><p role="status">돌본 기록을 저장했어요. 같은 날은 한 번만 세어요.</p>{action === 'pet' && <p>더 쓰다듬어도 좋아. 친구를 계속 만져 봐.</p>}<button ref={doneButton} type="button" className="pet-primary" onClick={onClose}>{action === 'feed' && reaction.playing ? '간식 두고 방으로 가기' : '방으로 가기'}</button></>
+      {phase === 'done' ? <><p role="status">돌본 기록을 저장했어요. 같은 날은 한 번만 세어요.</p>{action === 'pet' && <p>더 쓰다듬어도 좋아.</p>}<button ref={doneButton} type="button" className="pet-primary" onClick={onClose}>{action === 'feed' && reaction.playing ? '간식 두고 방으로 가기' : '방으로 가기'}</button></>
         : action === 'pet' ? <><p>손을 좌우로 움직이거나 친구를 톡톡 눌러 줘. <strong>{passes}/3</strong></p><button type="button" className="pet-secondary" disabled={!!error} onClick={stroke}>살살 한 번 더</button></>
           : action === 'feed' ? <p>그릇을 끌어다 놓거나, 그릇과 놓을 자리를 차례로 눌러도 돼.</p>
             : play.style === 'hide' && phase === 'peek' ? <button type="button" className="pet-primary" disabled={!!error} onClick={() => { setPhase('find'); setHint('') }}>봤어! 숨겨 봐</button>

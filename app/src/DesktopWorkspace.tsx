@@ -28,33 +28,33 @@ export default function DesktopWorkspace({ multiPlanRuntime }: { readonly multiP
         display: "flex", flexWrap: "wrap", gap: 40,
         padding: "0 0 30px", justifyContent: "flex-start",
       }}>
-        <MobileFrame label="PLAN · BETA">
+        <MobileFrame label="훈련 계획 (베타)">
           <PlanBeta onWriteLog={() => {}} {...multiPlanRuntime} />
         </MobileFrame>
-        <MobileFrame label="HOME · 실데이터">
+        <MobileFrame label="홈">
           <Home onWriteLog={() => {}} onOpenDay={() => {}} onOpenGuide={() => {}} onOpenMore={() => {}} />
         </MobileFrame>
-        <MobileFrame label="LOG · CHOOSE">
+        <MobileFrame label="기록 선택">
           <LogEntry entryType="choose" onBack={() => {}} onDone={() => {}} />
         </MobileFrame>
-        <MobileFrame label="LOG · POST-SESSION">
+        <MobileFrame label="운동 일지">
           <LogEntry entryType="post-session" onBack={() => {}} />
         </MobileFrame>
-        <MobileFrame label="LOG · EVENING">
+        <MobileFrame label="저녁 기록">
           <LogEntry entryType="evening" onBack={() => {}} />
         </MobileFrame>
-        <MobileFrame label="LOG · RACE">
+        <MobileFrame label="경기 일지">
           <LogEntry entryType="race" onBack={() => {}} />
         </MobileFrame>
         <div className="print-target">
-          <MobileFrame label="DETAIL · 실데이터 (오늘)">
+          <MobileFrame label="오늘의 일지">
             <LogDetail date={todayISO()} onBack={() => {}} />
           </MobileFrame>
         </div>
-        <MobileFrame label="TRENDS · 실데이터">
+        <MobileFrame label="운동 분석">
           <Trends onBack={() => {}} />
         </MobileFrame>
-        <MobileFrame label="GUIDE · 예시 전용">
+        <MobileFrame label="예시 일지와 도움말">
           <Guide onWriteLog={() => {}} />
         </MobileFrame>
       </div>
@@ -72,16 +72,12 @@ function Header() {
         <div style={{ fontFamily: "var(--sans)", fontSize: 22, fontWeight: 600, letterSpacing: "0.03em", color: "var(--ink)" }}>
           TRAIN<Dot />O<Dot />RACLE
         </div>
-        <div style={{ fontFamily: "var(--mono)", fontSize: 11, color: "var(--ink-3)", letterSpacing: "0.14em", textTransform: "uppercase", marginTop: 4 }}>
-          app · phase 1 · journal-first · 모바일 우선
-        </div>
       </div>
       <div style={{
         fontFamily: "var(--mono)", fontSize: 10.5, color: "var(--ink-3)",
         letterSpacing: "0.04em", textAlign: "right", lineHeight: 1.6, maxWidth: 380,
       }}>
-        매일 들어와 일지 쓰고, 추이를 본다. 모든 프레임은 실데이터 기준.
-        <br />손글씨 영역 = 사용자 입력 · UI 영역 = 모노 라벨 + 직각 박스
+        여기서 저장한 일지는 내 기록에 남아요.
       </div>
     </div>
   )

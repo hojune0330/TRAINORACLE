@@ -69,7 +69,7 @@ describe("monthly trend section presentation", () => {
     const onWriteRecovery = vi.fn()
     const { rerender } = render(<MonthlyTrendSection observations={[]} today="2026-09-21" onWriteLog={onWriteLog} onWriteRecovery={onWriteRecovery} />)
 
-    expect(screen.getByText("일지에 남긴 거리 값으로 최근 4개월의 변화를 볼 수 있어요.")).toBeVisible()
+    expect(screen.getByText("일지에 거리 값을 남겨 주세요.")).toBeVisible()
     expect(screen.queryByTestId("monthly-trend-bars")).not.toBeInTheDocument()
     expect(screen.queryByText("월별 수치와 집계 범위 보기")).not.toBeInTheDocument()
     expect(screen.queryByText(/집계 가능한 기록이 없어요/u)).not.toBeInTheDocument()
@@ -99,7 +99,7 @@ describe("monthly trend section presentation", () => {
     vi.mocked(summarizeMetricCoverage).mockReturnValue({ included: 0, excluded: 2 })
     render(<MonthlyTrendSection observations={[]} today="2026-09-21" />)
 
-    expect(screen.getByText(/최근 4개월의 기록은 있지만/u)).toBeVisible()
+    expect(screen.getByText(/최근 4개월의 기록에서/u)).toBeVisible()
     expect(screen.getByText("집계 사용 0건 · 집계 제외 2건")).toBeVisible()
     expect(screen.queryByRole("button", { name: "운동 기록하기" })).not.toBeInTheDocument()
     expect(screen.queryByText("월별 수치와 집계 범위 보기")).not.toBeInTheDocument()

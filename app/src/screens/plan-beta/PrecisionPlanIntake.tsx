@@ -33,9 +33,9 @@ type PrecisionQuestion = IntakeStep | "start-date"
 type Screen = { readonly kind: "chapters" } | { readonly kind: "question"; readonly chapter: ChapterId; readonly question: PrecisionQuestion } | { readonly kind: "review" }
 
 const CHAPTERS: readonly { readonly id: ChapterId; readonly title: string; readonly description: string; readonly questions: readonly PrecisionQuestion[] }[] = [
-  { id: "records", title: "목표와 기록", description: "경험과 대회 날짜를 살펴봐요.", questions: ["experience", "race-date"] },
-  { id: "schedule", title: "훈련 일정", description: "훈련일과 달력 길이, 운동 시간대를 정해요.", questions: ["start-date", "frame-length", "days", "training-time", "two-a-day"] },
-  { id: "workout", title: "훈련 구성", description: "훈련 목적과 상세 페이스 안내를 골라요.", questions: ["focus", "template"] },
+  { id: "records", title: "목표와 기록", description: "훈련 경험과 대회 날짜", questions: ["experience", "race-date"] },
+  { id: "schedule", title: "훈련 일정", description: "훈련일, 기간, 시간대", questions: ["start-date", "frame-length", "days", "training-time", "two-a-day"] },
+  { id: "workout", title: "훈련 구성", description: "훈련 목적과 페이스 안내", questions: ["focus", "template"] },
 ]
 
 const QUESTION_FIELDS: Partial<Record<PrecisionQuestion, PrecisionPlanField>> = {
@@ -223,15 +223,15 @@ export function PrecisionPlanIntake(props: PrecisionPlanIntakeProps) {
           <ArrowLeft aria-hidden="true" size={17} />간편 입력으로
         </button>
         <div className="precision-intake__title-row">
-          <AppHeading as="h1" variant="screen" id="precision-intake-title">기록·일정 직접 설정</AppHeading>
+          <AppHeading as="h1" variant="screen" id="precision-intake-title">기록과 일정 설정</AppHeading>
           <SlidersHorizontal aria-hidden="true" size={19} />
         </div>
-        <p>바꿀 것만 고르세요. 안 고른 항목은 기본 설정으로 해요.</p>
+        <p>고르지 않은 항목은 기본값을 써요.</p>
       </header>
       <section className="precision-intake__entry" aria-label="목표와 기록 입력">
-        <div><strong>목표 종목·기록</strong><span>{draft.eventDistanceM === undefined ? "종목을 먼저 선택해 주세요" : `${draft.eventDistanceM}m 목표`}</span></div>
+        <div><span>{draft.eventDistanceM === undefined ? "종목을 먼저 선택해 주세요" : `${draft.eventDistanceM}m 목표`}</span></div>
         <button type="button" className="app-choice-control" disabled={disabled} onClick={props.onEditEntry}>
-          종목·기록 확인 <Pencil aria-hidden="true" size={15} />
+          종목과 기록 확인 <Pencil aria-hidden="true" size={15} />
         </button>
         <div className="precision-intake__support">
           <button type="button" className="plan-text-action" disabled={disabled} onClick={props.onManageRecords}>내 경기 기록 관리</button>
@@ -441,8 +441,8 @@ export function PrecisionPlanIntake(props: PrecisionPlanIntakeProps) {
         현재 값 유지하고 계속
       </button>
     </div>}
-    {question === "experience" && !canKeep && <p className="precision-intake__required">경험은 계획을 만들기 전에 선택해 주세요.</p>}
-    {question === "days" && !canKeep && <p className="precision-intake__required">훈련할 날은 계획을 만들기 전에 선택해 주세요.</p>}
+    {question === "experience" && !canKeep && <p className="precision-intake__required">훈련 경험은 필수예요.</p>}
+    {question === "days" && !canKeep && <p className="precision-intake__required">훈련일 수는 필수예요.</p>}
   </section>
 }
 

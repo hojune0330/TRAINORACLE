@@ -74,7 +74,7 @@ export function CumulativeDistancePanel({
   const hasSources = [...totals.map(item => item.summary), ...dashboard.weeks, ...dashboard.months]
     .some(summary => summary.includedSourceCount > 0 || summary.excludedSourceCount > 0)
   const recordStart = <div className="distance-overview__heading">
-    <p className="distance-overview__empty">운동 거리를 남기면 주·월별 합계와 변화를 볼 수 있어요.</p>
+    <p className="distance-overview__empty">거리를 기록하면 주별, 월별 합계를 볼 수 있어요.</p>
     {onWriteLog && <button type="button" onClick={onWriteLog}>운동 기록하기<ArrowRight aria-hidden="true" size={16} /></button>}
   </div>
 
@@ -118,7 +118,7 @@ export function CumulativeDistancePanel({
       {hasTotals ? <div className="distance-overview__totals distance-overview__totals--full">
         {totals.map(item => <DistanceTotal key={item.label} label={item.label} summary={item.summary} />)}
       </div> : hasAnySelectableHistory
-        ? <p className="distance-overview__empty">최근 합계는 없어요. 아래 기간을 넓혀 지난 기록을 확인할 수 있어요.</p>
+        ? <p className="distance-overview__empty">최근 합계가 없어요. 기간을 늘려 보세요.</p>
         : recordStart}
 
       {hasWeekHistory && <DistanceSeries

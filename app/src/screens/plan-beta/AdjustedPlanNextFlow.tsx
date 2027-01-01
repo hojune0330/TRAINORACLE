@@ -74,7 +74,7 @@ export function AdjustedPlanNextFlow({ loaded, adjustmentResolver, readEvidence 
   return <section className="adjusted-next-flow" aria-labelledby="adjusted-next-title">
     <button type="button" className="plan-back" onClick={onBack}><ArrowLeft size={18} aria-hidden="true" />현재 일정으로</button>
     <h1 id="adjusted-next-title" ref={heading} tabIndex={-1}>{draft ? "다음 계획을 비교해 주세요" : "다음 훈련 주기 준비"}</h1>
-    <p>아직 현재 계획을 바꾸지 않았어요. 마지막 저장을 누르면 이전 계획을 보관하고 다음 계획으로 전환해요.</p>
+    <p>마지막에 저장해야 현재 계획을 보관하고 다음 계획으로 바꿔요.</p>
     {draft === null ? <form onSubmit={event => {
       event.preventDefault(); setError(null)
       if (check === null) return

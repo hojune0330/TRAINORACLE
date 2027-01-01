@@ -76,7 +76,7 @@ export function PickStage({ busy, failure, progress, fileInputRef, onFile, onCan
         </RecordNotice>
         </div>
       )}
-      <p className="import-review__time-notice">Garmin에서 받은 ZIP을 그대로 선택하세요. FIT, TCX, GPX 파일은 여러 개를 한 번에 고를 수 있어요.</p>
+      <p className="import-review__time-notice">Garmin ZIP은 그대로 선택하세요. FIT, TCX, GPX는 여러 개도 가능해요.</p>
 
       <section aria-label="운동 파일 준비" className="import-preparation">
         <button type="button" ref={preparationButton} className="app-choice-control import-preparation__toggle"
@@ -102,11 +102,11 @@ export function PickStage({ busy, failure, progress, fileInputRef, onFile, onCan
           {source === "health" ? <>
             <p>애플 건강·삼성 헬스의 전체 ZIP·XML 백업은 아직 읽지 못해요.</p>
             <p>운동을 기록한 원래 서비스에서 개별 운동의 TCX·GPX를 내보낼 수 있는지 확인해 주세요. CSV·JSON도 지원하는 날짜·거리·시간 형식만 읽어요.</p>
-            <p>지원 파일이 없으면 지금 가져오지 않아도 돼요. 수면·HRV 자동 연결은 제공하지 않아요.</p>
+            <p>수면과 HRV는 자동으로 연결되지 않아요.</p>
           </> : <ol>
             <li>{source === "garmin" ? "Garmin 계정에서 내 데이터를 내보내 ZIP 파일을 받거나 Garmin Connect에서 운동을 내보내세요." : "COROS에서 운동 기록을 열고 FIT, TCX 또는 GPX 파일로 내보내세요."}</li>
-            <li>위에서 파일을 선택하세요. ZIP 안에서는 운동 파일만 읽어요.</li>
-            <li>날짜와 거리를 확인한 뒤 원하는 기록만 저장하세요.</li>
+            <li>ZIP에서는 운동 파일만 읽어요.</li>
+            <li>날짜와 거리를 확인한 뒤 저장하세요.</li>
           </ol>}
         </>}
         <button type="button" style={secondaryBtn} disabled={busy} onClick={() => {
@@ -114,7 +114,6 @@ export function PickStage({ busy, failure, progress, fileInputRef, onFile, onCan
           preparationButton.current?.focus()
         }}>준비 안내 닫기</button>
         </div>}
-        <p>계정 자동 연결 대신 파일을 가져와요. 원본 기록은 바뀌지 않아요.</p>
       </section>
 
       <div
@@ -122,13 +121,12 @@ export function PickStage({ busy, failure, progress, fileInputRef, onFile, onCan
       style={{ border: "1px solid var(--line)", background: "var(--surface)", padding: "10px 13px" }}
       >
         <div style={{ ...mono, fontSize: "var(--fs-caption)", fontWeight: 600, color: "var(--ink-3)", letterSpacing: "0.04em" }}>
-          파일은 이 기기에서만 읽어요
+          원본은 바꾸지 않고 이 기기에서만 읽어요
         </div>
         <div style={{ ...mono, fontSize: "var(--fs-body-sm)", color: "var(--ink-2)", lineHeight: 1.65, marginTop: 5 }}>
           {accountJournalRecordsEnabled()
-            ? "파일은 이 브라우저에서 읽어요. 저장을 눌러 확인한 기록만 현재 로그인한 계정의 암호화 보관 경로로 전송해요. 비밀 글은 공유·분석에서 제외해요."
-            : <>고른 파일은 서버로 올라가지 않아요. 이 화면에서 내용을 읽어 일지 초안만
-              만들고, <b>저장을 누른 것만</b> 이 브라우저의 일지에 들어가요.</>}
+            ? "저장을 누르면 확인한 기록만 현재 계정의 암호화 저장소로 보내요. 비밀 글은 공유와 분석에서 제외해요."
+            : <>파일은 서버로 올라가지 않아요. <b>저장을 눌러야</b> 이 브라우저에 일지가 생겨요.</>}
         </div>
       </div>
 
@@ -149,9 +147,9 @@ export function PickStage({ busy, failure, progress, fileInputRef, onFile, onCan
           if (files.length) void onFile(files)
         }}
       />
-      <p className="import-preparation__formats">ZIP 최대 2GB, 운동 파일은 개당 10MB, 한 번에 최대 1,000건이에요. CSV와 JSON은 하나씩 선택하세요.</p>
+      <p className="import-preparation__formats">ZIP 최대 2GB, 운동 파일당 최대 10MB, 한 번에 최대 1,000건. CSV와 JSON은 한 파일씩만 가능해요.</p>
       <div data-testid="oauth-status">
-        <InfoDisclosure title="새 운동을 자동으로 가져오고 싶어요">
+        <InfoDisclosure title="자동연동 안내">
           <p>자동연동에서 연결할 수 있는 워치와 받은 기록을 확인하세요.</p>
         </InfoDisclosure>
       </div>
@@ -198,9 +196,6 @@ export function ReviewStage({ drafts, result, selected, intents, onIntent, onTog
   const missingIntent = drafts.some((draft, index) => selected.has(index) && needsChoice(draft, intents.get(index)))
   return (
     <div className="import-review">
-      <p className="import-review__intro">
-        <b>저장할 운동만</b> 골라 주세요.
-      </p>
       <p className="import-review__selection" aria-live="polite">{drafts.length}건 중 <strong>{chosenCount}건 선택</strong> (아직 저장 전)</p>
       {result.batch && <BatchReport batch={result.batch} />}
       {result.batch && duplicates > 0 && <p className="import-review__time-notice">기존 일지나 이번에 고른 운동과 겹칠 수 있는 {duplicates}건은 처음에 선택하지 않았어요.</p>}
@@ -313,7 +308,7 @@ export function ReviewStage({ drafts, result, selected, intents, onIntent, onTog
         운동 더 보기 ({visible}/{drafts.length}건)
       </RecordAction>}
       <p style={{ fontFamily: "var(--sans)", fontSize: "var(--fs-body-sm)", color: "var(--ink-2)", lineHeight: 1.6, margin: 0 }}>
-        {analysisEnabled ? "가져오기만으로 최고기록·훈련 목표·강도는 바뀌지 않아요." : "새 일지는 읽기 전용이에요. 가져온 숫자는 주간 통계·추이·훈련계획에는 들어가지 않아요."}
+        {analysisEnabled ? "가져오기만으로 최고기록·훈련 목표·강도는 바뀌지 않아요." : "새 일지는 읽기 전용이에요. 가져온 수치는 주간 통계, 추이, 훈련 계획에서 제외해요."}
       </p>
       <div className="import-review__save">
       <RecordAction disabled={busy || chosenCount === 0 || missingIntent} onClick={onSave}>
@@ -416,10 +411,10 @@ export function SavedStage({ outcome, saving, batch, analysisAvailable = false, 
         <div style={{ ...mono, fontSize: "var(--fs-body-sm)", color: "var(--ink-3)", lineHeight: 1.5, letterSpacing: "0.1em" }}>{resultLabel}</div>
         {batch && <BatchReport batch={batch} />}
         <div style={{ fontFamily: "var(--sans)", fontSize: 16, fontWeight: 500, marginTop: 5 }}>
-          {onlyExcluded ? `${outcome.excluded}건 가져오기에서 제외` : <>새 일지 {outcome.saved}건 저장 · 기존 일지 {outcome.merged ?? 0}건 보완</>}
+          {onlyExcluded ? `${outcome.excluded}건 가져오기에서 제외` : <>새 일지 {outcome.saved}건 저장{(outcome.merged ?? 0) > 0 && `, 기존 일지 ${outcome.merged}건 보완`}</>}
           {(outcome.reused ?? 0) > 0 && <p>이미 보관된 같은 기록 {outcome.reused}건을 확인했어요.</p>}
         </div>
-        {completed > 0 && <RecordStateList label="파일 일지 보관 상태" items={[{ id: "device", state: { phase: "storage", status: "device" }, detail: "이 브라우저에 저장했어요. 계정에 동기화되지는 않아요." }]} />}
+        {completed > 0 && <RecordStateList label="파일 일지 보관 상태" items={[{ id: "device", state: { phase: "storage", status: "device" }, detail: "이 브라우저에만 저장했어요. 계정에는 동기화되지 않아요." }]} />}
         {onlyExcluded && <div style={{ ...mono, fontSize: "var(--fs-body-sm)", color: "var(--ink-3)", lineHeight: 1.6, marginTop: 4 }}>
           새로 저장한 일지는 없어요. 기존 일지는 그대로예요.
         </div>}
@@ -435,7 +430,7 @@ export function SavedStage({ outcome, saving, batch, analysisAvailable = false, 
           </div>
         )}
         {!onlyExcluded && <div style={{ ...mono, fontSize: "var(--fs-body-sm)", color: "var(--ink-3)", lineHeight: 1.65, marginTop: 8 }}>
-          가져온 값에는 <b>가져옴</b> 표시가 붙어요. 기존 일지에 직접 입력한 RPE<TermHelp term="rpe" />는 분석에 쓸 수 있고, 가져온 값과 메모 원문은 분석에 포함되지 않아요.
+          직접 입력한 RPE<TermHelp term="rpe" />는 분석에 쓸 수 있어요. <b>가져옴</b> 표시가 있는 값과 메모 원문은 제외해요.
         </div>}
       </div>
       {needsReview && onReview && <RecordAction disabled={busy} onClick={onReview}>원래 파일 다시 검토</RecordAction>}

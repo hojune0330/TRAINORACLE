@@ -37,7 +37,7 @@ describe("easy FAQ", () => {
   it("explains the free beta and possible future paid or ad-supported choices", async () => {
     render(<EasyFaq />)
 
-    expect(screen.getByRole("heading", { name: "궁금한 점을 쉽게 풀어드려요" })).toBeVisible()
+    expect(screen.getByRole("heading", { name: "자주 묻는 질문" })).toBeVisible()
     expect(screen.getByText("지금 무료인가요?")).toBeVisible()
     expect(screen.getByText("나중에 월 구독이나 광고가 생길 수 있나요?")).toBeVisible()
     await userEvent.click(screen.getByText("나중에 월 구독이나 광고가 생길 수 있나요?"))
@@ -115,7 +115,7 @@ describe("easy FAQ", () => {
     await user.click(screen.getByText("코치는 무엇을 볼 수 있나요?"))
     expect(screen.getAllByText(/코치 연결은 아직 열지 않았어요/u)).toHaveLength(2)
     await user.click(screen.getByText("훈련계획은 자동으로 바뀌나요?"))
-    expect(screen.getByText(/자동으로 계획을 바꾸는 기능은 열지 않았어요/u)).toBeVisible()
+    expect(screen.getByText(/아니요. 저장한 계획과 검토할 계획안을 보여 줘요. 직접 확인하기 전에는 현재 계획이 바뀌지 않아요/u)).toBeVisible()
     await user.click(screen.getByText("계정을 삭제하면 데이터도 없어지나요?"))
     expect(screen.getByText(/현재는 계정을 사용하지 않아요/u)).toBeVisible()
     expect(screen.getByText(/정식 문서는.*기능을 열기 전에/u)).toBeVisible()

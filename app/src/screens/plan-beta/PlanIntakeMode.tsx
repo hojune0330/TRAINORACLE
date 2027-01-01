@@ -9,7 +9,7 @@ type IntakeMode = "quick" | "precision"
 
 const MODES = [
   { value: "quick", label: "간단히", caption: "기본 질문만", icon: Sparkles },
-  { value: "precision", label: "직접 설정", caption: "일정·구성도 조절", icon: SlidersHorizontal },
+  { value: "precision", label: "직접 설정", caption: "일정과 구성도 조절", icon: SlidersHorizontal },
 ] as const
 
 export function PlanIntakeMode({ value, disabled = false, onChange }: {
@@ -38,7 +38,7 @@ export function PlanIntakeMode({ value, disabled = false, onChange }: {
     </div>
     <div className="plan-intake-mode__support">
       <p className="plan-intake-mode__next" aria-live="polite">
-        {value === "precision" && <span>종목·기록을 고른 뒤, 일정과 훈련 구성을 차례로 설정해요.</span>}
+        {value === "precision" && <span>종목과 기록을 고른 뒤 일정을 정해요.</span>}
       </p>
       <button ref={differenceButton} type="button" className="plan-intake-mode__difference"
         aria-label="차이 보기" title="입력 방식 차이 보기"
@@ -71,9 +71,9 @@ function IntakeModeDifference({ onClose, returnFocusTo }: {
       <div className="plan-intake-mode__dialog-body">
         <dl>
           <div><dt><Sparkles size={18} aria-hidden="true" />간단히</dt>
-            <dd>종목·기록, 경험, 운동일, 몸 상태에 답해 계획안을 확인해요.</dd></div>
+            <dd>종목, 기록, 훈련 경험과 운동일을 골라요.</dd></div>
           <div><dt><SlidersHorizontal size={18} aria-hidden="true" />직접 설정</dt>
-            <dd>기본 질문에 더해 대회 날짜, 일정과 훈련 구성을 차례로 조절해요.</dd></div>
+            <dd>기본 질문에 대회 날짜, 일정과 훈련 구성을 더해요.</dd></div>
         </dl>
         <p>두 방식 모두 몸 상태를 확인한 뒤 계획안을 만들어요. 방식을 바꿔도 입력한 내용은 유지돼요.</p>
       </div>

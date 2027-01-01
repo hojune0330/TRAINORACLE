@@ -41,14 +41,14 @@ for (const persona of personas) {
       await noHorizontalOverflow(page)
 
       await click(sections().getByRole("button", { name: "취향", exact: true }))
-      await expect(page.getByRole("heading", { name: "나는 어떤 달리기를 좋아할까요?", exact: true })).toBeVisible()
+      await expect(page.getByRole("heading", { name: "내 러닝 취향", exact: true })).toBeVisible()
       await expect(sections().getByRole("button", { name: "오라클 나가기", exact: true })).toBeVisible()
       await noHorizontalOverflow(page)
       await click(sections().getByRole("button", { name: "분석", exact: true }))
       await expect(sections()).toBeVisible()
 
       await click(sections().getByRole("button", { name: "읽을거리", exact: true }))
-      await expect(page.getByRole("heading", { name: "주제 골라 읽기" })).toBeVisible()
+      await expect(page.getByRole("heading", { name: "읽을 주제" })).toBeVisible()
       await noHorizontalOverflow(page)
       await click(sections().getByRole("button", { name: "분석", exact: true }))
       await expect(sections()).toBeVisible()

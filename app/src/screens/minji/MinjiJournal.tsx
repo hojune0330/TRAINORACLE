@@ -54,11 +54,10 @@ export function MinjiJournal({ onWriteLog, onOpenDecorations }: { readonly onWri
   return (
     <section className="minji-index" aria-labelledby="minji-index-title">
       <AppHeading id="minji-index-title">민지의 일지</AppHeading>
-      <p>짧게 남긴 오늘도, 간직하고 싶은 한 장이 돼요.</p>
       <JournalShareTool card={exampleShareCard(MINJI_JOURNAL_PAGES[0]!)} label="예시 꾸미고 공유해 보기" showPreview
         primaryAction={onWriteLog && <button type="button" className="minji-primary" onClick={onWriteLog}><PenLine size={18} aria-hidden="true" />내 일지 쓰기</button>} />
       <DecorationGuide onOpenDecorations={onOpenDecorations} />
-      <AppHeading as="h2" variant="section">다른 날은 어떻게 적었을까?</AppHeading>
+      <AppHeading as="h2" variant="section">다른 날의 일지</AppHeading>
       <div className="minji-index__stack" aria-label="민지의 예시 일지 목록">
         {MINJI_JOURNAL_PAGES.map((page, index) => (
           <button
@@ -106,9 +105,9 @@ function exampleShareCard(page: MinjiJournalPage): JournalShareCard {
 
 function DecorationGuide({ onOpenDecorations }: { readonly onOpenDecorations?: () => void }) {
   return <details className="minji-decoration-guide">
-    <summary><Palette size={18} aria-hidden="true" />내 일지도 이렇게 꾸밀 수 있나요?</summary>
-    <ol><li>일지를 저장하고 <strong>꾸미기</strong>를 열어요.</li><li>종이·그림·글 스티커를 고르고, 끌어서 위치와 크기를 바꿔요.</li><li><strong>공유 카드 만들기</strong>에서는 숫자만 골라 담은 이미지를 저장해요.</li></ol>
-    <p>일지 꾸미기와 공유 카드 꾸미기는 별개예요. 예시를 바꿔도 내 일지나 포인트는 바뀌지 않아요. 일부 재료는 포인트가 필요해요.</p>
+    <summary><Palette size={18} aria-hidden="true" />일지 꾸미는 법</summary>
+    <ol><li>일지를 저장하고 <strong>꾸미기</strong>를 열어요.</li><li>종이, 그림, 글 스티커를 고르고 끌어서 위치와 크기를 바꿔요.</li><li><strong>공유 카드 만들기</strong>에서는 숫자만 골라 담은 이미지를 저장해요.</li></ol>
+    <p>일지와 공유 카드는 따로 꾸며요. 예시는 내 일지나 포인트에 영향을 주지 않아요. 일부 재료는 포인트가 필요해요.</p>
     {onOpenDecorations && <button type="button" onClick={onOpenDecorations}><Palette size={18} aria-hidden="true" />내 꾸미기 열기</button>}
   </details>
 }

@@ -74,12 +74,12 @@ export function CycleArchive({ entries, anchor, index, onAnchorChange, onIndexCh
           selectedDate={nav.date} onSelectedDateChange={nav.selectDate} />
       </CalendarDecorationFrame>}
       {readiness === "READY" && window && !entries.some(entry => entry.date >= window.start && entry.date <= window.end) && <GuidedEmptyState
-        title="이 주기에 기록이 없어요" description="날짜를 둘러보거나 오늘 기록을 남겨보세요."
+        title="이 주기에 기록이 없어요" description="다른 날짜도 살펴보세요."
         actionLabel="오늘 기록하기" onAction={onWriteLog} />}
       <InfoDisclosure title="주기 시작일과 표시 기준">
       <p style={{ margin: 0, fontFamily: "var(--sans)", fontSize: 12.5, lineHeight: 1.6, color: "var(--ink-2)" }}>
-        9일과 10일을 번갈아 묶어 보는 TrainOracle 일지 방식이에요. 훈련 계획 기간과는 별개예요. 시작일은 직접 정하고,
-        처방이나 정답 주기가 아니에요. 이 화면은 기록을 묶어 볼 뿐 계획을 자동으로 바꾸지 않아요.
+        선택한 시작일부터 일지를 9일, 10일씩 번갈아 묶어요.
+        훈련 처방이나 정답 주기가 아니에요. 훈련 계획 기간과는 별개이며 계획을 자동으로 바꾸지 않아요.
       </p>
       <label htmlFor="cycle-anchor" style={{ display: "block", marginTop: 14, fontFamily: "var(--mono)", fontSize: 11, color: "var(--ink-3)" }}>
         주기 시작일
@@ -91,7 +91,7 @@ export function CycleArchive({ entries, anchor, index, onAnchorChange, onIndexCh
         onChange={(event) => { if (isValidIsoDate(event.target.value)) { changeAnchor(event.target.value); changeIndex(0) } }}
         style={{ width: "100%", minHeight: 44, marginTop: 6, boxSizing: "border-box", border: "1px solid var(--line)", background: "var(--surface)", color: "var(--ink)", fontFamily: "var(--mono)" }}
       />
-      <p>달력 밑줄은 선택한 주기 범위예요. 앞뒤 달로 이동해도 주기는 바뀌지 않아요.</p>
+      <p>밑줄이 선택한 주기예요. 달을 옮겨도 주기는 그대로예요.</p>
       </InfoDisclosure>
     </section>
   )

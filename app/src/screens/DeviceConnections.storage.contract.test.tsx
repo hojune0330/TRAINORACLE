@@ -52,7 +52,7 @@ describe("manual workout availability", () => {
     const rows = Array.from(providers.querySelectorAll("li"))
     expect(rows.find(li => li.textContent.includes(local))).toHaveTextContent("이 기기에서 확인 가능")
     expect(rows.find(li => li.textContent.includes(other))).toHaveTextContent("다른 기기 필요")
-    expect(screen.getByText(/선택한 운동만 일지에 저장/)).toBeVisible()
+    expect(screen.getByText(/선택한 운동만 일지에 저장할 수 있어요/)).toBeVisible()
     expect(present).not.toHaveBeenCalled()
     expect(saveAccountStorageConsent).not.toHaveBeenCalled()
   })

@@ -29,7 +29,7 @@ export function AppIntroduction({ onOpenPlan, onOpenJournal, onOpenRewards,
 
   return <section className="app-introduction" aria-labelledby="app-introduction-purpose">
     <div className="app-introduction__welcome">
-      <AppHeading as="h2" variant="screen" id="app-introduction-purpose">
+      <AppHeading as="h2" variant="screen" id="app-introduction-purpose" className={onOpenPlan && onOpenJournal ? "sr-only" : undefined}>
         훈련 계획을 받아보고, <br />러닝 일지를 꾸며요
       </AppHeading>
       {artworkAvailable && <img className="app-introduction__art"
@@ -42,27 +42,26 @@ export function AppIntroduction({ onOpenPlan, onOpenJournal, onOpenRewards,
       {onOpenPlan && <CategoryCard category="training" icon={CalendarDays}
         title="훈련 계획 받아보기" aria-label="훈련 계획 받아보기"
         aria-describedby="intro-plan-description"
-        description={<span id="intro-plan-description">목표를 고르고 훈련 내용을 살펴요.</span>}
+        description={<span id="intro-plan-description">먼저 목표를 골라요.</span>}
         onClick={open(onOpenPlan)} />}
       {onOpenJournal && <CategoryCard category="journal" icon={NotebookPen}
         title="러닝 일지 쓰기" aria-label="러닝 일지 쓰기"
         aria-describedby="intro-journal-description"
-        description={<span id="intro-journal-description">달린 거리와 오늘의 느낌을 남겨요.</span>}
+        description={<span id="intro-journal-description">거리와 느낌을 남겨요.</span>}
         onClick={open(onOpenJournal)} />}
     </nav>}
 
     <div className="app-introduction__decoration">
       <CategoryIcon category="journal" icon={Sticker} />
       <div>
-        <AppHeading as="h3" variant="section">일지도 내 취향대로</AppHeading>
-        <p>스티커와 글씨로 꾸며요.</p>
+        <AppHeading as="h3" variant="section">스티커와 글씨로 일지 꾸미기</AppHeading>
         {onOpenRewards && <button type="button" className="app-introduction__decoration-action"
           onClick={open(onOpenRewards)}>꾸미기 둘러보기</button>}
       </div>
     </div>
 
     {extras.length > 0 && <section className="app-introduction__extras" aria-labelledby="app-introduction-extras">
-      <AppHeading as="h3" variant="section" id="app-introduction-extras">다른 기능</AppHeading>
+      <AppHeading as="h3" variant="section" className="sr-only" id="app-introduction-extras">다른 기능</AppHeading>
       <nav aria-label="다른 기능 둘러보기">
         {extras.map(({ label, icon, category, action }) => <button type="button" key={label}
           onClick={open(action!)}>

@@ -170,7 +170,7 @@ function DatedTraining({ model, readiness, cycle, onOpenPlan, onOpenSession, onW
   const notices: Partial<Record<NonNullable<TrainingHomeProps["planReadiness"]>, string>> = {
     EVIDENCE_REQUIRED: "보관한 계획의 출처 확인이 필요해요. 원본과 진행 기록을 먼저 확인해 주세요.",
     IDLE: "훈련 계획을 확인하고 있어요.", LOADING: "훈련 계획을 확인하고 있어요.",
-    PENDING: "계획의 계정 저장을 기다리고 있어요. 아직 계정 저장이 완료되지 않았어요.",
+    PENDING: "계획의 계정 저장을 기다리고 있어요.",
     CONFLICT: "다른 기기의 계획 수정과 겹쳤어요. 계획에서 사용할 내용을 확인해 주세요.",
     AUTH_REQUIRED: "계획을 확인하려면 다시 로그인해 주세요.",
     INVALID: "보관한 계획을 확인할 수 없어요. 계획에서 원본을 확인해 주세요.",

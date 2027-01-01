@@ -206,8 +206,8 @@ export function MonthlyTrendSection({
 
       {hasData ? <MonthlyTrendBars buckets={buckets} metric={metric} metricLabel={option.noun} /> : <div className="monthly-trend-section__start">
         <p>{coverage.excluded > 0
-          ? `최근 4개월의 기록은 있지만, 집계에 사용할 ${option.noun} 값을 확인하지 못했어요.`
-          : `일지에 남긴 ${option.noun} 값으로 최근 4개월의 변화를 볼 수 있어요.`}</p>
+          ? `최근 4개월의 기록에서 ${option.noun} 값을 확인하지 못했어요.`
+          : `일지에 ${option.noun} 값을 남겨 주세요.`}</p>
         <div className="monthly-trend-section__start-actions">
           {onRecord && <button type="button" onClick={onRecord}>{isRecoveryMetric ? "몸 상태 기록하기" : "운동 기록하기"}</button>}
           {onShowExample && <button type="button" onClick={onShowExample}>거리 예시 보기</button>}

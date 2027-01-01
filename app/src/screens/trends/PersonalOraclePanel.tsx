@@ -51,7 +51,7 @@ export function PersonalOraclePanel({
             <p>직접 남긴 느낌이에요. 체력 점수는 아니에요.</p></div>
         </article>}
         {!recent && available.length === 0 && latestSaved && <article className="personal-oracle__insight">
-          <div><span>최근 훈련 일지</span><h3>{latestSaved.date}</h3><p>그날 남긴 운동을 다시 읽어보세요.</p></div>
+          <div><span>최근 훈련 일지</span><h3>{latestSaved.date}</h3></div>
         </article>}
       </div>
       }

@@ -259,8 +259,8 @@ export function Trends({ onBack, onWriteLog, onOpenImport, onOpenRecords, onWrit
             <FileAnalysisPanel entries={accountEntries} pendingVerificationCount={pendingFileCount} onOpenPlan={onOpenPlan} />
             {readComplete && !accountEntries.some(entry => entry.kind === "post-session" && entry.fileObservation) && pendingFileCount === 0 && (
               <div className="trends-hub__empty">
-                <h2>운동 파일로 구간 살펴보기</h2>
-                <p>워치에서 내보낸 운동 파일을 가져오면 구간별 기록을 볼 수 있어요.</p>
+                <h2>구간 기록</h2>
+                <p>워치에서 내보낸 운동 파일이 필요해요.</p>
                 {onOpenImport ? <button type="button" onClick={onOpenImport}>운동 파일 가져오기</button>
                   : onWriteLog && <button type="button" onClick={onWriteLog}>운동 기록 남기기</button>}
               </div>

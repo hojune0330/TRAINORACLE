@@ -296,7 +296,7 @@ function RaceFormEditor({ onBack, onExit, onDone, targetDate, initialEntry }: En
           )}
         </>}
 
-        {flowStep === "memo" && <FormSec lb="메모">
+        {flowStep === "memo" && <FormSec>
           <PurposeScopedMemoField
             controller={memo}
             fieldId="race-memo"

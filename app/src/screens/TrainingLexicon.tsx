@@ -183,7 +183,6 @@ export function TrainingLexicon({
           {illustration && selectedEntry === null && normalizedQuery === "" && category === "ALL" && !showAll
             && <ContextualIllustration image={illustration} />}
         </div>
-        {selectedEntry === null && <p>궁금한 용어를 골라 보세요.</p>}
       </header>
 
       {selectedEntry === null ? (
@@ -276,7 +275,7 @@ function LexiconIndex({
       {!browsing && <button type="button" className="training-term__index-back" onClick={onReset}><ArrowLeft aria-hidden="true" size={18} />분류로 돌아가기</button>}
 
       {!browsing && (visibleEntries.length === 0 ? (
-        <p className="training-lexicon__empty" role="status">일치하는 용어가 없어요. 다른 이름이나 영어 약자로 검색해 보세요.</p>
+        <p className="training-lexicon__empty" role="status">검색 결과가 없어요. 다른 이름이나 영어 약자로 찾아보세요.</p>
       ) : CATEGORY_ORDER.map((group) => {
         const entries = visibleEntries.filter((entry) => entry.category === group)
         if (entries.length === 0) return null

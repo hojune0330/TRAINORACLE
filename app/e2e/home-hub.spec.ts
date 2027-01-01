@@ -85,7 +85,7 @@ test("keeps optional destinations discoverable and returns to home without clipp
   await page.screenshot({ path: testInfo.outputPath("home-welcome-375x667.png"), animations: "disabled" })
   await expect(page.getByRole("navigation", { name: "홈 바로가기" })).toBeVisible()
   await page.getByRole("button", { name: "훈련법 읽기", exact: true }).click()
-  await expect(page.getByRole("heading", { name: "어떤 훈련이 궁금한가요?" })).toBeVisible()
+  await expect(page.getByRole("heading", { name: "훈련 용어와 사례" })).toBeVisible()
   await page.getByRole("button", { name: "이전 화면", exact: true }).click()
   await expect(page.getByRole("heading", { name: "훈련과 기록" })).toBeVisible()
   await page.getByRole("button", { name: "일지 꾸미기", exact: true }).click()

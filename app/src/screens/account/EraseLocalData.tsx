@@ -58,9 +58,8 @@ export function EraseLocalData({ onOpenRestore, showBackup = true }: {
         그러지 않으면 사용자는 일지 내용이 남는다고 오해한다.
       */}
       <p data-testid="erase-deletion-record-notice">
-        <b>어느 계정에서 어떤 일지를 지웠는지</b>는 남아요.
-        일지 내용이 아닌 계정 식별자, 일지 ID, 삭제 시각만 보관해요.
-        이 표시까지 지우면 다시 로그인해 동기화할 때 지운 일지가 되살아나기 때문이에요.
+        동기화할 때 지운 일지가 되살아나지 않도록 <b>계정 식별자, 일지 ID, 삭제 시각</b>만 남아요.
+        일지 내용은 지워져요.
       </p>
 
       {done === null && showBackup && <SafeJournalExport onOpenRestore={onOpenRestore} />}

@@ -90,7 +90,7 @@ test(`uses the diary flow with ${hasEarnedHistory ? "previously earned" : "no ba
   await expect(page.getByRole("heading", { name: "배우기", exact: true })).toBeVisible()
   await page.getByRole("button", { name: "훈련 용어집·도움말" }).click()
   await page.getByRole("button", { name: "앱 이용 안내", exact: true }).click()
-  await expect(page.getByRole("heading", { name: "궁금한 점을 쉽게 풀어드려요" })).toBeVisible()
+  await expect(page.getByRole("heading", { name: "자주 묻는 질문" })).toBeVisible()
   await page.getByText("나중에 월 구독이나 광고가 생길 수 있나요?").click()
   await expect(page.getByText(/TrainOracle 베타는 현재 무료입니다/u)).toBeVisible()
 
@@ -100,7 +100,7 @@ test(`uses the diary flow with ${hasEarnedHistory ? "previously earned" : "no ba
     { width: 320, height: 568 },
   ]) {
     await page.setViewportSize(viewport)
-    await expect(page.getByRole("heading", { name: "궁금한 점을 쉽게 풀어드려요" })).toBeVisible()
+    await expect(page.getByRole("heading", { name: "자주 묻는 질문" })).toBeVisible()
     await expect(page.getByRole("navigation", { name: "주 탭" }).getByRole("button")).toHaveCount(5)
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
   }

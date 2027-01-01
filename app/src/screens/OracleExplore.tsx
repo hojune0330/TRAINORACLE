@@ -93,8 +93,8 @@ export function OracleExplore({ topicId, onBack, onSelectTopic, onPersonalAction
       {mode === "personal" && historyNotice}
       {mode === "personal" && resultUnavailable
         ? <div className="oracle-explore__read-status" role={readStatus === "loading" ? "status" : "alert"}>
-          <p>{readStatus === "loading" ? "기록을 확인하고 있어요. 확인이 끝나면 결과를 볼 수 있어요."
-            : "기록을 모두 확인하지 못했어요. 다시 확인한 뒤 결과를 볼 수 있어요."}</p>
+          <p>{readStatus === "loading" ? "기록을 확인하고 있어요."
+            : "기록을 모두 확인하지 못했어요."}</p>
           {readStatus === "unavailable" && onRetryPersonalResult && <button type="button"
             className="oracle-explore__related" onClick={onRetryPersonalResult}>다시 확인</button>}
         </div> : personalResult && mode === "personal" ? <OraclePersonalResult
@@ -140,7 +140,7 @@ export function OracleExplore({ topicId, onBack, onSelectTopic, onPersonalAction
           <span>{examplePersonalLabel}</span><ArrowRight size={18} aria-hidden="true" />
         </button>
         <button type="button" className="oracle-explore__related" onClick={() => onSelectTopic(topic.nextId, mode)}>
-          <span><small>이어서 살펴보기</small><strong>{topic.nextLabel}</strong></span>
+          <span><small className="sr-only">이어서 살펴보기</small><strong>{topic.nextLabel}</strong></span>
           <ArrowRight size={18} aria-hidden="true" />
         </button>
       </div>
@@ -149,7 +149,7 @@ export function OracleExplore({ topicId, onBack, onSelectTopic, onPersonalAction
       </InfoDisclosure>
       </>}
       {personalResult && mode === "personal" && <button type="button" className="oracle-explore__related" onClick={() => onSelectTopic(topic.nextId, mode)}>
-        <span><small>이어서 살펴보기</small><strong>{topic.nextLabel}</strong></span><ArrowRight size={18} aria-hidden="true" />
+        <span><small className="sr-only">이어서 살펴보기</small><strong>{topic.nextLabel}</strong></span><ArrowRight size={18} aria-hidden="true" />
       </button>}
       {mode === "personal" && bookmarkControl}
       {personalResult && mode === "personal" && !resultUnavailable && <OracleBookmark key={topicId} topicId={topicId} fingerprint={personalResult.fingerprint} />}

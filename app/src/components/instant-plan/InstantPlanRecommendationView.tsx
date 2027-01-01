@@ -102,7 +102,7 @@ export function InstantPlanRecommendationView({
   const waiting = saving || actionState.kind === "PENDING"
   const ready = actionState.kind === "READY"
   const status = saving
-    ? "계획을 저장하고 있어요. 저장이 확인될 때까지 기다려 주세요."
+    ? "계획이 저장될 때까지 기다려 주세요."
     : actionState.kind === "READY" ? null : actionState.message
   const startAction = <div className="instant-plan__actions instant-plan__start-action">
     <button

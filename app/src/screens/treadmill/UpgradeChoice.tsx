@@ -95,7 +95,7 @@ export function UpgradeChoice({ state, nextStage, onPick, reduced = false, chara
             return <div key={item.id} data-effect={item.id}><span className="upgrade-choice__demo" aria-hidden="true"><GearArt upgrade={item.id} /><i /></span><strong>{story.title}</strong></div>
           })}
         </div>
-        <p>장비를 골라 변화를 확인하고<br />장착하면 다음 구간으로 출발해요.</p>
+        <p>장비를 장착하면 다음 구간이 시작돼요.</p>
         <button type="button" className="treadmill-game__text-button" onClick={() => setExplaining(false)}>바로 고르기<ArrowRight size={16} aria-hidden="true" /></button>
       </div> : <>
         <h2 id="treadmill-upgrade-title">어떤 능력을 키울까요?</h2>
@@ -145,7 +145,7 @@ export function UpgradeChoice({ state, nextStage, onPick, reduced = false, chara
               <button type="button" className="treadmill-game__cta" disabled={committing} onClick={() => { if (!committing) { setCommitting(true); onPick(selected) } }}>장착하고 출발<ArrowRight size={18} aria-hidden="true" /></button>
               <button type="button" className="treadmill-game__text-button" disabled={committing} onClick={() => setSelected(null)}>미리보기 취소</button>
             </div>
-          </> : <p className="upgrade-choice__empty">장비를 누르면 외형과 이득·손해를 비교할 수 있어요.</p>}
+          </> : <p className="upgrade-choice__empty">장비를 눌러 외형과 능력 변화를 비교하세요.</p>}
         </section>
         <p className="upgrade-choice__footer">구간 완주 → 안전 발판 회복 최대 +{TREADMILL_RULES.checkpointRefill}<br />장비 효과는 이번 판에만 적용돼요.</p>
         <button type="button" className="treadmill-game__text-button" disabled={committing} onClick={() => setExplaining(true)}>효과 다시 보기</button>

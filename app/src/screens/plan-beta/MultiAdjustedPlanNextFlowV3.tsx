@@ -51,7 +51,7 @@ export function MultiAdjustedPlanNextFlowV3({ loaded, resolver, readEvidence, on
   return <section className="adjusted-next-flow" aria-labelledby={`${id}-title`}>
     <button type="button" onClick={onBack}><ArrowLeft size={18} aria-hidden="true" />현재 일정으로</button>
     <h1 ref={heading} tabIndex={-1} id={`${id}-title`}>{draft ? "다음 계획을 비교해 주세요" : "다음 훈련 주기 준비"}</h1>
-    <p>비교하는 동안 현재 일정은 그대로예요. 마지막 저장에서만 이전 원본을 보관하고 다음 일정으로 전환해요.</p>
+    <p>마지막에 저장해야 현재 일정의 원본을 보관하고 다음 일정으로 바꿔요.</p>
     {!draft ? <form onSubmit={event => {
       event.preventDefault(); setError(null)
       if (check === null) return

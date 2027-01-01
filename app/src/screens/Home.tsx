@@ -121,12 +121,12 @@ export function Home({
   const storageMessage = storageStatus === "CONFLICT" ? "다른 기기의 수정과 겹친 기록이 있어요. 사용할 내용을 확인해 주세요."
     : storageStatus === "REJECTED" ? "계정에 저장하지 못한 기록이 있어요. 기기에 보관된 내용을 확인해 주세요."
     : storageStatus === "FAILED" ? "계정 기록의 최신 상태를 확인하지 못했어요. 보관된 기록의 저장 상태를 확인해 주세요."
-    : storageStatus === "PENDING" ? "계정 저장을 기다리는 기록이 있어요. 아직 계정 저장이 완료되지 않았어요."
-    : storageStatus === "LOADING" && journalSnapshot.owner !== null ? "계정 기록을 확인하고 있어요. 아직 최신 확인이 끝나지 않았어요."
+    : storageStatus === "PENDING" ? "계정 저장을 기다리는 기록이 있어요."
+    : storageStatus === "LOADING" && journalSnapshot.owner !== null ? "최신 계정 기록을 확인하고 있어요."
     : null
   const journalReadMessage = journalSnapshot.status === "ERROR" ? "기록을 읽지 못했어요. 기록이 없는 상태와는 달라요."
     : storageMessage !== null ? null
-    : journalSnapshot.status === "LOADING" ? "기록을 확인하고 있어요. 아직 기록 유무를 확인하지 못했어요."
+    : journalSnapshot.status === "LOADING" ? "기록이 있는지 확인하고 있어요."
     : journalSnapshot.status === "STALE" ? "기록의 최신 상태를 확인하지 못했어요. 지금 보이는 기록은 보관된 내용이에요."
     : null
   const needsPlanReview = accountCurrent?.kind === "evidence_required"
@@ -262,8 +262,8 @@ function HomeInlineMemo({ today, onDraftChange, onJournalSaved, onOpenDay, recei
     if (date !== today && canRollDate) setDate(today)
   }, [date, today, canRollDate])
   return <div className="home-hub__inline-memo">
-    {restored && <p className="home-hub__memo-context">작성 중 메모 · 아직 기록 미완료 · {compactDate(date)}</p>}
-    {date !== today && <div role="status"><p>{compactDate(date)}에 쓰기 시작한 기록이에요. 저장하면 이 날짜에 남아요.</p><button type="button" className="home-hub__text-action" disabled={navigationBusy}
+    {restored && <p className="home-hub__memo-context">저장 전 메모 ({compactDate(date)})</p>}
+    {date !== today && <div role="status"><p>처음 쓰기 시작한 {compactDate(date)} 기록으로 저장돼요.</p><button type="button" className="home-hub__text-action" disabled={navigationBusy}
       onClick={() => runDraftSafeNavigation(() => { setDate(todayISO()); setVersion(value => value + 1); setRestored(false); setCanRollDate(false) })}>오늘 날짜로 새로 쓰기</button></div>}
     <EveningCheckin key={`${date}:${version}`} targetDate={date} presentation="home-inline" onDraftRestored={setRestored} onCanRollDateChange={setCanRollDate} onNavigationBusyChange={setNavigationBusy}
       onDone={(_kind, entry, review, storage) => {

@@ -706,9 +706,9 @@ export function Account({ onBack, onOpenImport, onOpenFileImport, onOpenJournalR
         </div>
       ) : setupState === "needs-profile" ? (
         <div style={{ marginTop: 24, display: "flex", flexDirection: "column", gap: 14 }}>
-          <h2 style={{ fontFamily: "var(--sans)", fontSize: 18, margin: 0, letterSpacing: 0 }}>{requiredAction === "legal-reconsent" ? "변경된 약관 확인" : "회원가입 마무리"}</h2>
+          {requiredAction !== "legal-reconsent" && <h2 style={{ fontFamily: "var(--sans)", fontSize: 18, margin: 0, letterSpacing: 0 }}>회원가입 마무리</h2>}
           <p role="status" style={{ fontFamily: "var(--sans)", fontSize: 13, lineHeight: 1.65, color: "var(--ink-2)", margin: 0 }}>
-            {setupNotice} {requiredAction !== "legal-reconsent" && "생년월일은 나이 확인에만 사용해요."}
+            {setupNotice}
           </p>
           {requiredAction === "legal-reconsent" ? <AccountLegalReconsent userId={user.id} config={config} onComplete={finishSetup} /> : <BetaAccountSettings
             userId={user.id}

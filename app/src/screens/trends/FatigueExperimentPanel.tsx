@@ -104,9 +104,9 @@ export function FatigueExperimentPanel({ now = () => new Date().toISOString() }:
         </p>
       )}
       <EvidenceReceipt evidence={state.evidence} />
-      {!allAnswered && <p className="fatigue-experiment__empty-evidence">이 실험 기록은 다섯 값을 모두 고른 뒤 저장해요. 모르면 입력하지 않아도 돼요.</p>}
+      {!allAnswered && <p className="fatigue-experiment__empty-evidence">다섯 항목을 모두 골라야 저장돼요. 모르면 건너뛰세요.</p>}
       <InfoDisclosure title="이 항목과 평균은 어떤 뜻인가요?">
-        <p>기존 항목 이름을 그대로 보존했어요. 실제 신경계·대사계 측정이나 검증된 설문 점수가 아니라 직접 고른 느낌이에요.</p>
+        <p>직접 고른 느낌이에요. 신경계나 대사계 측정값, 검증된 설문 점수가 아니에요.</p>
         <p className="fatigue-experiment__composite-note">입력값의 평균은 다섯 값을 단순히 평균해 보여줘요. 정확한 측정값이나 다음 훈련 지시가 아니에요.</p>
         <p>이 실험은 이 기기의 마지막 기록 한 건을 보관해요. 새로 저장하면 이전 실험 값 대신 표시해요.</p>
       </InfoDisclosure>
@@ -134,7 +134,7 @@ function EvidenceReceipt({ evidence }: {
   if (evidence === null) {
     return (
       <p className="fatigue-experiment__empty-evidence">
-        아직 저장된 피로 기록이 없어요. 값을 확인하고 기록 버튼을 눌러 주세요.
+        아직 저장된 피로 기록이 없어요.
       </p>
     )
   }

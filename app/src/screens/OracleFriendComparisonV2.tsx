@@ -83,7 +83,7 @@ export function OracleFriendComparisonV2({ today, ownProfile, records, onBack }:
             {records === null && <p role="status">내 경기 기록을 확인하지 못했어요.</p>}
           </details>}
           {selected("PROFILE") && <details><summary>친구의 같은 버전 질문 응답</summary>
-            <p>친구가 답한 항목만 입력해요. 아직 답하지 않은 항목은 그대로 비워 둡니다.</p>
+            <p>친구가 답한 항목만 입력해 주세요.</p>
             {ORACLE_AXES.map(axis => <fieldset key={axis.id}><legend>{axis.label}</legend>{ORACLE_QUESTIONS.filter(q => q.axisId === axis.id).map(question => <label className="oracle-friend__field" key={question.id}>
               <span>{question.text}</span><select value={snapshot.peer.profile?.answers[question.id] ?? ""} onChange={e => {
                 const answers: OracleResponses = { ...snapshot.peer.profile?.answers }

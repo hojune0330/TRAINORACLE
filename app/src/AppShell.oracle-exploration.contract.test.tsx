@@ -300,7 +300,7 @@ describe("AppShell oracle exploration navigation", () => {
     expect(screen.queryByRole("button", { name: "결과 행동" })).toBeNull()
 
     await user.click(screen.getByRole("button", { name: "내 기록 확인" }))
-    expect(screen.getByText("기록을 모두 확인하지 못했어요. 다시 확인한 뒤 결과를 볼 수 있어요.")).toBeVisible()
+    expect(screen.getByText("기록을 모두 확인하지 못했어요.")).toBeVisible()
     expect(screen.queryByRole("button", { name: "결과 행동" })).toBeNull()
     expect(screen.queryByRole("heading", { name: /^(새 일지 작성|내 훈련 계획|지난 일지)$/u })).toBeNull()
   })

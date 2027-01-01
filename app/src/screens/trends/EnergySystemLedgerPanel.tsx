@@ -64,14 +64,14 @@ export function EnergySystemLedgerPanel({
   }), [mode, observations, today])
   const recordStart = <>
     <p className="energy-ledger__empty">{ledger.excludedSourceCount > 0
-      ? "이 기간의 기록은 있지만, 분석에 사용할 훈련 목적을 확인하지 못했어요."
-      : "일지에 운동과 훈련 목적을 남기면, 선택한 기간의 훈련 구성을 볼 수 있어요."}</p>
+      ? "이 기간의 기록은 있지만 훈련 목적을 확인하지 못했어요."
+      : "일지에 운동과 훈련 목적을 남겨 주세요."}</p>
     {onWriteLog && <button type="button" className="energy-ledger__open" onClick={onWriteLog}>
       운동 기록하기<ChevronRight aria-hidden="true" size={16} />
     </button>}
   </>
   const emptyContent = hasSelectableHistory && !hasSources
-    ? <p className="energy-ledger__empty">이 기간에는 집계할 기록이 없어요. 더 긴 기간을 선택해 지난 기록을 확인할 수 있어요.</p>
+    ? <p className="energy-ledger__empty">집계할 기록이 없어요. 기간을 늘려 보세요.</p>
     : recordStart
 
   if (mode === "compact") {

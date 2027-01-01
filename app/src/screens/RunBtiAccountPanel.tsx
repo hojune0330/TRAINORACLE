@@ -140,7 +140,7 @@ export default function RunBtiAccountPanel({token, onClose, onLogin}: {token: st
       : status === "ineligible" ? <p>계정 저장은 만 19세 이상만 이용할 수 있어요. 검사 결과는 원래 창에서 볼 수 있어요.</p>
       : status === "failure" ? <p role="alert">계정 저장을 지금 이용할 수 없어요. 연결과 계정 저장 설정을 확인해 주세요.</p>
       : <>{incoming && catalog && <section><h2>이번에 담을 항목</h2><Summary data={incoming.data} catalog={catalog} />
-        <p>{saved ? "저장하면 아래에 보이는 지난 결과를 이번에 고른 항목으로 바꿔요." : "저장하면 이 계정의 러닝 프로필에서 다시 볼 수 있어요."}</p>
+        <p>{saved ? "저장하면 지난 결과를 새로 고른 항목으로 바꿔요." : "이 계정의 러닝 프로필에 저장돼요."}</p>
         <button disabled={busy || !write.current} onClick={() => void write.current?.(incoming)}>내 프로필에 저장</button></section>}
         {saved && catalog ? <section><h2>저장한 결과</h2><Summary data={saved.data} catalog={catalog} />
           {!incoming && <CoachQuestionPreview key={saved.data.goal} goal={saved.data.goal} />}

@@ -270,7 +270,7 @@ export function PlanIntake({
           <>
             <Choice
               title="시간·힘든 정도로 받기"
-              detail="기록 없이 바로 · 힘든 정도(1~10)와 시간"
+              detail="기록 없이 가능해요. 강도는 1~10점"
               selected={draft.selectedDetailedTemplateRef === null}
               recommended
               onClick={() => onTemplate(null)}
@@ -297,8 +297,8 @@ export function PlanIntake({
             {detailedTemplates.length === 0 && (
               <p className="plan-choice-note" role="status">
                 {draft.experienceBand !== "EXPERIENCED"
-                  ? "이 경험 범위에는 기록 페이스 훈련표를 직접 고르는 선택지가 없어요. 계획을 만든 뒤 적용된 상세 훈련을 확인할 수 있어요."
-                  : "이 종목·목적에는 기록 페이스 훈련표를 직접 고르는 선택지가 없어요. 계획을 만든 뒤 적용된 상세 훈련을 확인할 수 있어요."}
+                  ? "이 경험 수준에서는 기록 페이스 훈련표를 직접 고를 수 없어요. 세부 훈련은 계획을 만든 뒤 확인하세요."
+                  : "이 종목과 목적에서는 기록 페이스 훈련표를 직접 고를 수 없어요. 세부 훈련은 계획을 만든 뒤 확인하세요."}
               </p>
             )}
           </>
@@ -346,7 +346,7 @@ export function PlanIntake({
           <>
             <Choice
               title="하루 한 번 운동"
-              detail="하루에 운동 하나"
+              detail=""
               sign={<Sun size={22} />}
               selected={draft.secondSessionMode === "SINGLE_SESSION_ONLY"}
               recommended

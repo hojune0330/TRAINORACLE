@@ -411,7 +411,7 @@ function EveningCheckinEditor({ onBack, onExit, onDone, targetDate, initialEntry
         {step === "choose" && !homeInline && conditionChoices}
 
         {step === "review" && <div className="post-session-review" aria-label="저장 전 입력 확인">
-          {!hasInput && !isEditing && <p>남길 항목을 골라 주세요.</p>}
+          {!hasInput && !isEditing && !emptyNotice && <p>남길 항목을 골라 주세요.</p>}
           {note.reviewMessage !== null && <p role="status">{note.reviewMessage}</p>}
           {painLevelsRequireReview(painSignals) && <PainReviewBanner />}
           <dl className="evening-checkin__review">
@@ -486,24 +486,24 @@ function EveningCheckinEditor({ onBack, onExit, onDone, targetDate, initialEntry
           </div>
         }
 
-        {step === "metrics" && <FormSec compact lb="체중과 안정시 심박">
+        {step === "metrics" && <FormSec compact>
           <div className="evening-checkin__metrics">
             <div>
               <label htmlFor="evening-weight">체중 (kg)</label>
               <input id="evening-weight" ref={weightRef} inputMode="decimal" aria-label="체중 (kg)" aria-invalid={metricsChecked && weightInvalid} aria-describedby={metricsChecked && weightInvalid ? "evening-weight-error" : undefined} type="text" value={weight} onChange={(event) => setWeight(event.target.value)} placeholder="미입력" style={{ ...inputStyle(), textAlign: "right" }} />
               {metricsChecked && weightInvalid && <p id="evening-weight-error" role="alert">0보다 큰 숫자로 입력해 주세요. 안 쟀다면 비워 두세요.</p>}
-              <div style={{ fontFamily: "var(--mono)", fontSize: "var(--fs-caption)", color: "var(--ink-2)", letterSpacing: "0.02em", marginTop: 4 }}>kg · 안 재면 비워둬요</div>
+              <div style={{ fontFamily: "var(--mono)", fontSize: "var(--fs-caption)", color: "var(--ink-2)", letterSpacing: "0.02em", marginTop: 4 }}>안 쟀다면 비워 두세요.</div>
             </div>
             <div>
               <label htmlFor="evening-hr">안정시 심박 (bpm)</label>
               <input id="evening-hr" ref={hrRef} inputMode="numeric" aria-label="안정시 심박 (bpm)" aria-invalid={metricsChecked && hrInvalid} aria-describedby={metricsChecked && hrInvalid ? "evening-hr-error" : undefined} type="text" value={hr} onChange={(event) => setHr(event.target.value)} placeholder="미입력" style={{ ...inputStyle(), textAlign: "right" }} />
               {metricsChecked && hrInvalid && <p id="evening-hr-error" role="alert">0보다 큰 숫자로 입력해 주세요. 안 쟀다면 비워 두세요.</p>}
-              <div style={{ fontFamily: "var(--mono)", fontSize: "var(--fs-caption)", color: "var(--ink-2)", letterSpacing: "0.02em", marginTop: 4 }}>bpm · 아침 안정시 기준</div>
+              <div style={{ fontFamily: "var(--mono)", fontSize: "var(--fs-caption)", color: "var(--ink-2)", letterSpacing: "0.02em", marginTop: 4 }}>아침에 안정된 상태에서 잰 값</div>
             </div>
           </div>
         </FormSec>}
 
-        {step === "memo" && !homeInline && <FormSec compact lb="오늘의 한 줄">
+        {step === "memo" && !homeInline && <FormSec compact>
           <PurposeScopedMemoField
             controller={note}
             fieldId="evening-note"

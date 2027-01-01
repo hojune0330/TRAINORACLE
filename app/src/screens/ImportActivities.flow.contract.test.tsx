@@ -65,13 +65,13 @@ it("retains exact choices and excludes across file preparation, a failed replace
 it("separates device storage from account confirmation and offers read-only review after partial failure", async () => {
   const user = userEvent.setup(), review = vi.fn(), summary = vi.fn()
   const view = render(<SavedStage outcome={{ saved: 1, failed: 1, total: 1 }} onReview={review} onOpenSummary={summary} onRestart={vi.fn()} />)
-  expect(screen.getByText("이 브라우저에 저장했어요. 계정에 동기화되지는 않아요.")).toBeVisible()
+  expect(screen.getByText("이 브라우저에만 저장했어요. 계정에는 동기화되지 않아요.")).toBeVisible()
   expect(screen.queryByText("계정에 저장됨")).toBeNull()
   await user.click(screen.getByRole("button", { name: "원래 파일 다시 검토" }))
   expect(review).toHaveBeenCalledOnce()
   expect(summary).not.toHaveBeenCalled()
   view.rerender(<SavedStage outcome={{ saved: 0, failed: 1, total: 0 }} onReview={review} onRestart={vi.fn()} />)
-  expect(screen.queryByText("이 브라우저에 저장했어요. 계정에 동기화되지는 않아요.")).toBeNull()
+  expect(screen.queryByText("이 브라우저에만 저장했어요. 계정에는 동기화되지 않아요.")).toBeNull()
 })
 
 it("does not label a device write as account confirmation", () => {

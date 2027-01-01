@@ -144,9 +144,8 @@ export function SafeJournalExport({ onOpenRestore }: {
           fontFamily: "var(--sans)", fontSize: "var(--fs-body-sm)", color: "var(--ink-2)", lineHeight: 1.65,
         }}>
           수치 없이 메모만 쓴 일지 {summary.skipped}개는 이 파일에 들어가지 않아요.
-          메모를 빼면 남는 내용이 없기 때문이에요.
           <br />
-          전부 남기려면 아래 <span style={{ color: "var(--ink)" }}>메모까지 백업</span>을 써 주세요.
+          모두 저장하려면 <span style={{ color: "var(--ink)" }}>메모까지 백업</span>을 써 주세요.
           {" "}({summary.included}개 포함 / 전체 {summary.total}개)
         </div>
       )}
@@ -154,7 +153,7 @@ export function SafeJournalExport({ onOpenRestore }: {
         detail="메모 원문·목적을 포함한 JSON" onClick={() => setIsFullExportDialogOpen(true)} />
       {onOpenRestore && (
         <MenuAction category="journal" icon={FolderOpen} label="백업 복원" onClick={onOpenRestore}
-          detail="지금 있는 일지는 그대로 두고 백업에 있는 것만 더해요" />
+          detail="기본 설정에서는 새 일지만 추가해요" />
       )}
       {isFullExportDialogOpen && (
         <FullExportDialog

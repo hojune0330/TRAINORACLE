@@ -117,11 +117,8 @@ export function FormSec({
   expandHint = "펼치기",
   compact = false,
 }: {
-  readonly lb: string
   readonly help?: TermId
   readonly children: ReactNode
-  /** 접기 기능을 켠다. 주지 않으면 예전과 같은 DOM 이다. */
-  readonly collapsible?: boolean
   /** 처음 열려 있는지. `collapsible` 일 때만 쓴다. */
   readonly defaultOpen?: boolean
   /** true 로 바뀌는 순간 펼친다. 닫는 데는 쓰지 않는다. */
@@ -144,7 +141,11 @@ export function FormSec({
   /** 접힌 줄 오른쪽에 보일 안내. 예: "+ 추가" */
   readonly expandHint?: string
   readonly compact?: boolean
-}) {
+} & (
+  // 단계 제목이 고정 구획 전체를 설명하면 소제목은 생략한다. 접기 버튼에는 항상 이름이 필요하다.
+  | { readonly lb: string; readonly collapsible?: boolean }
+  | { readonly lb?: never; readonly collapsible?: false }
+)) {
   // 처음 그릴 때 이미 답이 있으면 펼친 채로 시작한다. 답이 있는데 접혀
   // 있으면 사용자가 이미 넣은 값을 못 본다.
   const [open, setOpen] = React.useState(defaultOpen || autoOpenWhen === true)
@@ -200,9 +201,9 @@ export function FormSec({
   if (!collapsible) {
     return (
       <div style={{ padding: sectionPadding }}>
-        <div style={{ ...SECTION_LABEL_STYLE, marginBottom: contentGap }}>
+        {(lb || help) && <div style={{ ...SECTION_LABEL_STYLE, marginBottom: contentGap }}>
           {lb}{help && <TermHelp term={help} />}
-        </div>
+        </div>}
         {wrap(children)}
       </div>
     )

@@ -78,7 +78,7 @@ export function FileObservationCorrection({ entryId }: { readonly entryId: strin
           && candidate.date === original.date && candidate.sourceActivityId === original.sourceActivityId ? [candidate] : []
       })
       setCandidates(matches)
-      setMessage(matches.length ? "같은 운동의 수정본인지 확인하고 아래에서 골라 주세요." : "같은 날짜·형식·원본 ID의 기록을 찾지 못했어요. 날짜가 잘못됐다면 기존 기록을 확인한 뒤 별도로 가져와 주세요.")
+      setMessage(matches.length ? "같은 운동의 수정본을 골라 주세요." : "날짜와 형식, 원본 ID가 모두 일치하는 기록이 없어요. 날짜가 잘못됐다면 기존 기록을 확인한 뒤 별도로 가져와 주세요.")
     } catch { if (run === epoch.current) setMessage("파일을 읽지 못했어요. 기존 기록은 바뀌지 않았어요.") }
     finally { if (run === epoch.current) setBusy(false) }
   }

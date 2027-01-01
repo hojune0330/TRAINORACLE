@@ -17,6 +17,19 @@ describe("question-first plan preparation", () => {
     onOpenNotationReader: vi.fn(), onSafety: vi.fn(), onContinue: vi.fn(),
   }
 
+  it("names each competition division once and keeps the safety limitation", () => {
+    const onDivision = vi.fn()
+    render(<PlanIntake step="division" draft={{}} {...callbacks} onDivision={onDivision} />)
+    const choices = within(screen.getByRole("group", { name: "대회 부문이 있나요?" }))
+    expect(screen.getByText(/강도나 안전 판단에는 쓰지 않아요/u)).toBeVisible()
+    expect(choices.queryAllByText("대회 참가 부문")).toHaveLength(0)
+    for (const name of ["초등부", "중등부", "고등부", "대학부", "일반부"]) {
+      expect(choices.getByRole("button", { name })).toBeVisible()
+    }
+    fireEvent.click(choices.getByRole("button", { name: "일반부" }))
+    expect(onDivision).toHaveBeenCalledWith("OPEN")
+  })
+
   it("shows concise editable answers without implying overall plan completion", async () => {
     const onJump = vi.fn()
     const { container } = render(<PlanIntake step="days" draft={{ ...stateFixture().intake, requestedFrameLength: 7 }}
@@ -147,6 +160,7 @@ describe("two-a-day intake", () => {
     )
 
     const single = screen.getByRole("button", { name: /하루 한 번 운동/u, pressed: true })
+    expect(single).not.toHaveTextContent("하루에 운동 하나")
     const double = screen.getByRole("button", { name: /하루 두 번 운동할게요/u, pressed: false })
     expect(double).toHaveAccessibleName(/오전·오후 두 칸.*힘든 훈련은 하나만/u)
     expect(double).toBeVisible()
@@ -356,7 +370,7 @@ describe("exact event and explicit detail selection", () => {
 
     const rpe = screen.getByRole("button", { name: /시간·힘든 정도로 받기/u, pressed: false })
     expect(rpe).toBeVisible()
-    expect(rpe).toHaveAccessibleName(/기록 없이 바로.*힘든 정도\(1~10\)와 시간/u)
+    expect(rpe).toHaveAccessibleName(/기록 없이.*강도는 1~10점/u)
     const detailed = screen.getByRole("button", { name: /1500m 경기 페이스 상세 훈련 포함/u, pressed: false })
     expect(detailed).toHaveAccessibleName(/3 × 500m @ 1500m RP · r3min Stand.*내 기록으로 목표 시간 계산/u)
     expect(detailed).toBeVisible()

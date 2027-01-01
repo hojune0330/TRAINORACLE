@@ -94,6 +94,6 @@ export const OracleConditionsFields = React.forwardRef<OracleConditionsHandle, {
         {value.meetingWindows?.map((item, index) => <div className="oracle-v2__condition-row" key={`${item.date}-${index}`}><span>{item.date}<small>{asTime(item.startMinute)} ~ {asTime(item.endMinute)}</small></span><button type="button" aria-label={`${item.date} ${asTime(item.startMinute)} 시간 삭제`} title="시간 삭제" onClick={() => commit({ ...value, meetingWindows: value.meetingWindows?.filter((_entry, n) => n !== index) }, !pending.current)}><Trash2 size={16} /></button></div>)}
       </>}
     </>}
-    {error && <p role="alert">{error}</p>}{saved && <p role="status">추가 응답에 반영했어요. 전체 저장은 ‘응답 반영’을 눌러 주세요.</p>}
+    {error && <p role="alert">{error}</p>}{saved && <p role="status">추가했어요. ‘응답 반영’을 눌러 저장하세요.</p>}
   </section>
 })

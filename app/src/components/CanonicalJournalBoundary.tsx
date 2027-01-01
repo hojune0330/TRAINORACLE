@@ -127,7 +127,7 @@ export function CanonicalJournalBoundary({ children }: { readonly children: Reac
       ? "기존 기록을 보존한 뒤 열어드릴게요."
       : conflict
         ? "현재 기록은 그대로예요. 이전 앱의 변경분은 따로 보관하고, 자동으로 합치지 않아요."
-        : "안전을 위해 새 기록 저장을 멈췄어요. 다시 확인해 주세요."}</p>
+        : "안전을 위해 새 기록 저장을 멈췄어요."}</p>
     {!checking && <div className="canonical-journal-boundary__actions">
       {conflict && <button type="button" className="canonical-journal-boundary__primary" disabled={busy} onClick={() => void keepCurrent()}>현재 기록으로 계속</button>}
       <button type="button" className={conflict ? "canonical-journal-boundary__secondary" : "canonical-journal-boundary__primary"} disabled={busy} onClick={() => void initialize()}>다시 확인</button>

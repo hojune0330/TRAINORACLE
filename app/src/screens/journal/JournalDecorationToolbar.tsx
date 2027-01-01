@@ -460,7 +460,7 @@ export function JournalDecorationToolbar(props: JournalDecorationToolbarProps) {
           </span>
           <span>
             <strong>{item.name}</strong>
-            <small>{item.cost === 0 ? "포인트 없이 받을 수 있어요." : missingPoints > 0 ? `${missingPoints}P 더 필요해요.` : `${item.cost}P를 사용해 받을까요?`}</small>
+            {item.cost > 0 && <small>{missingPoints > 0 ? `${missingPoints}P 더 필요해요.` : `${item.cost}P를 사용해 받을까요?`}</small>}
             {item.cost > 0 && <small>사용 가능 {props.availablePoints}P</small>}
           </span>
         </div>
@@ -580,7 +580,7 @@ export function JournalDecorationToolbar(props: JournalDecorationToolbarProps) {
                   <Gift className="journal-decoration-reward-card__icon" aria-hidden="true" size={24} />
                   <span>
                     <strong>{`${collection.title} ${remaining.length}종`}</strong>
-                    <small>{cost === 0 ? "포인트 없이 모두 받을 수 있어요." : missingPoints > 0 ? `${missingPoints}P 더 필요해요.` : `${cost}P를 사용해 모두 받을까요?`}</small>
+                    {cost > 0 && <small>{missingPoints > 0 ? `${missingPoints}P 더 필요해요.` : `${cost}P를 사용해 모두 받을까요?`}</small>}
                     {cost > 0 && <small>사용 가능 {props.availablePoints}P</small>}
                   </span>
                 </div>

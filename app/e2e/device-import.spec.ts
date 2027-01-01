@@ -35,7 +35,7 @@ test("imports a watch TCX file into the local journal and marks its source", asy
 
   // 파일 경로에서도 실제 자동연동 선택지로 돌아가는 안내를 확인한다.
   const integrationStatus = page.getByTestId("oauth-status")
-  await expect(integrationStatus.locator("summary")).toHaveText("새 운동을 자동으로 가져오고 싶어요")
+  await expect(integrationStatus.locator("summary")).toHaveText("자동연동 안내")
   await expect(integrationStatus.locator("details")).not.toHaveAttribute("open")
   await integrationStatus.locator("summary").click()
   await expect(integrationStatus).toContainText("자동연동에서 연결할 수 있는 워치와 받은 기록을 확인하세요.")
@@ -49,10 +49,11 @@ test("imports a watch TCX file into the local journal and marks its source", asy
   // 초안 확인 단계 — 사용자가 고르기 전엔 저장되지 않는다.
   await expect(page.getByTestId("import-draft-row")).toHaveCount(1)
   expect(await page.evaluate((key) => window.localStorage.getItem(key), JOURNAL_KEY)).toBeNull()
-  await expect(page.getByText(/주간 통계·추이·훈련계획에는 들어가지 않아요/u)).toBeVisible()
+  await expect(page.getByText(/주간 통계, 추이, 훈련 계획에서 제외해요/u)).toBeVisible()
 
   await page.getByRole("button", { name: /고른 1건 일지에 저장/u }).click()
-  await expect(page.getByTestId("import-saved")).toContainText("새 일지 1건 저장 · 기존 일지 0건 보완")
+  await expect(page.getByTestId("import-saved")).toContainText("새 일지 1건 저장")
+  await expect(page.getByTestId("import-saved")).not.toContainText("기존 일지 0건 보완")
 
   // 출처가 파일 가져오기로, RPE는 미입력으로 남는다.
   const entry = await page.evaluate((key) => {

@@ -63,7 +63,7 @@ function FeedbackEntry({ available, onOpen }: { readonly available: boolean; rea
     <section className="guide-feedback" aria-labelledby="guide-feedback-title">
       <h2 id="guide-feedback-title">불편한 점이 있었나요?</h2>
       <p>{available
-        ? `${feedbackAvailabilityMessage(available)} 알려주신 내용만 보내며, 일지 내용은 자동으로 보내지 않아요.`
+        ? "알려주신 내용만 보내며, 일지 내용은 자동으로 보내지 않아요."
         : feedbackAvailabilityMessage(available)}
       </p>
       {onOpen === undefined

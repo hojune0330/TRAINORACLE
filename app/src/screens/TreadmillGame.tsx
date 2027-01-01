@@ -511,7 +511,7 @@ function SoloTreadmillGame({ onBack, backLabel, initialCityId, onDefense }: { re
 
       {view.mode === "paused" && !menuOpen && !leave && <div className="treadmill-game__overlay">
         <div className="treadmill-game__card treadmill-game__card--small">
-          <span className="treadmill-game__ribbon">일시정지</span><h2>잠깐 쉬는 중</h2><p>{pauseReason}<br />계속을 누르면 이어서 달려요.</p>
+          <h2>일시정지</h2><p>{pauseReason}</p>
           <EquippedGearSummary state={view} />
           <button type="button" className="treadmill-game__cta" onClick={resume}><Play size={18} aria-hidden="true" />계속</button>
           <div className="treadmill-game__pause-nav">

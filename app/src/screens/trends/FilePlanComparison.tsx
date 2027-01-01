@@ -209,7 +209,7 @@ export function FilePlanComparison({ entryId }: { readonly entryId: string }) {
         </fieldset>
       })}
       {segments.length > limit && <button type="button" onClick={() => setLimit(value => value + 20)}>계획 구간 20개 더 보기</button>}
-      <p>고른 구간이 위의 운동·회복에 해당하는지 확인해 주세요. 고르지 않은 구간은 비교에서 제외해요.</p>
+      <p>운동과 회복 구간을 확인해 주세요. 선택한 구간만 비교해요.</p>
       <button type="button" disabled={busy || pending || Object.keys(mapping).length === 0} onClick={() => void store("CONFIRM")}><Link2 size={16} aria-hidden="true" /> 선택한 대응 확인·저장</button>
     </>}
     {comparison?.status === "QUANTITATIVE_COMPARISON" && <>

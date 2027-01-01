@@ -87,7 +87,7 @@ describe("energy system ledger UI", () => {
       onWriteLog={onWriteLog}
     />)
 
-    expect(screen.getByText(/일지에 운동과 훈련 목적을 남기면/u)).toBeVisible()
+    expect(screen.getByText(/일지에 운동과 훈련 목적을 남겨 주세요/u)).toBeVisible()
     expect(screen.queryByRole("img")).not.toBeInTheDocument()
     expect(screen.queryByRole("table")).not.toBeInTheDocument()
     expect(screen.queryByRole("group", { name: "에너지 시스템 분석 기간" })).not.toBeInTheDocument()
@@ -120,7 +120,7 @@ describe("energy system ledger UI", () => {
     expect(screen.getByRole("table", { name: "에너지 시스템별 일지 누적" })).toBeInTheDocument()
     await user.click(screen.getByRole("button", { name: "4주" }))
     expect(screen.queryByRole("img")).not.toBeInTheDocument()
-    expect(screen.getByText(/더 긴 기간을 선택해 지난 기록을 확인할 수 있어요/u)).toBeVisible()
+    expect(screen.getByText(/집계할 기록이 없어요. 기간을 늘려 보세요/u)).toBeVisible()
   })
 
   it("keeps the compact home summary short while naming mixed allocation", () => {
@@ -147,7 +147,7 @@ describe("energy system ledger UI", () => {
       mode="compact"
     />)
 
-    expect(screen.getByText(/일지에 운동과 훈련 목적을 남기면/u)).toBeVisible()
+    expect(screen.getByText(/일지에 운동과 훈련 목적을 남겨 주세요/u)).toBeVisible()
     expect(screen.queryByText("MIX 여러 강도 조합 —")).not.toBeInTheDocument()
     expect(screen.queryByText("MIX 여러 강도 조합 0회")).not.toBeInTheDocument()
     expect(screen.queryByText(/집계 근거/u)).not.toBeInTheDocument()

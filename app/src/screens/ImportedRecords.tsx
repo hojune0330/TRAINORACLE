@@ -34,11 +34,11 @@ export function ImportedRecords({ entries, readComplete, readUnavailable = false
   return <section ref={pageRef} className="imported-records" aria-label="가져온 기록 목록">
     <header><button type="button" aria-label="이전 화면으로 돌아가기" onClick={onBack}><ArrowLeft size={20} aria-hidden="true" /></button>
       <AppHeading ref={headingRef} tabIndex={-1} as="h1" variant="screen">가져온 기록</AppHeading></header>
-    {imported.length > 0 && <p>{readComplete ? "저장한" : "불러온"} 파일 기록 {imported.length}건. 항목을 고르면 일지가 열려요.</p>}
-    <p className="imported-records__scope">파일의 원본 수치는 일지에 저장해도 분석에서 제외될 수 있어요.</p>
+    {imported.length > 0 && <p>{readComplete ? "저장한" : "불러온"} 파일 기록 {imported.length}건</p>}
+    {imported.length > 0 && <p className="imported-records__scope">저장한 수치도 분석에서 제외될 수 있어요.</p>}
     {!readComplete && <RecordNotice kind="unknown" title={readUnavailable ? "기록을 모두 확인하지 못했어요" : "기록 확인 중"}
-      {...(onRetry ? { action: { label: "다시 확인", onClick: onRetry } } : {})}><p>불러온 항목만 표시해요. 기록이 없다는 뜻은 아니에요.</p></RecordNotice>}
-    {readComplete && imported.length === 0 && <RecordNotice kind="empty" title="가져온 기록이 없어요"><p>파일에서 가져온 운동을 일지에 저장하면 여기에 표시돼요.</p></RecordNotice>}
+      {...(onRetry ? { action: { label: "다시 확인", onClick: onRetry } } : {})}><p>지금까지 불러온 기록만 보여요.</p></RecordNotice>}
+    {readComplete && imported.length === 0 && <RecordNotice kind="empty" title="가져온 기록이 없어요"><p>파일에서 고른 운동을 일지에 저장해 주세요.</p></RecordNotice>}
     <ol aria-label="저장한 파일 일지">
       {imported.map((entry, index) => {
         if (entry.kind !== "post-session") return null

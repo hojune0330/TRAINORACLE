@@ -69,11 +69,11 @@ export function OracleContextEditor({ initial, onSave, onClose, onDraft, records
       {conditionsView ? <><OracleConditionsFields ref={conditions} key={conditionsView} kind={conditionsView} value={draft.conditions} records={records} onChange={conditions => {
         const next = { ...draft, conditions }; dirty.current = true; setSaved(false); setFailed(false); setDraft(next)
         notifiedDraft.current = next; draftListener.current(next)
-      }} /></> : question ? <><h1 ref={heading} tabIndex={-1}>{question.title}</h1>{question.multiple && <p className="oracle-context-editor__choice-hint">여러 개 선택할 수 있어요</p>}<div className={`oracle-v2__choices app-choice-group${question.options.length >= 6 && question.options.every(([, label]) => label.length <= 8) ? " oracle-context-editor__many-choices" : ""}`}>{question.options.map(([value, label]) => {
+      }} /></> : question ? <><h1 ref={heading} tabIndex={-1}>{question.title}</h1>{question.multiple && <p className="oracle-context-editor__choice-hint">여러 개 선택 가능</p>}<div className={`oracle-v2__choices app-choice-group${question.options.length >= 6 && question.options.every(([, label]) => label.length <= 8) ? " oracle-context-editor__many-choices" : ""}`}>{question.options.map(([value, label]) => {
         const selected = draft.answers[question.id], pressed = Array.isArray(selected) ? (selected as string[]).includes(value) : selected === value
         return <button className="app-choice-control app-choice-control--answer" type="button" key={value} disabled={busy} aria-pressed={pressed} onClick={() => change(value)}><span>{label}</span><span className="oracle-context-editor__choice-mark" aria-hidden="true">{pressed && <Check size={16} />}</span></button>
       })}</div></> : <>
-        <h1 ref={heading} tabIndex={-1}>조금 더 나답게</h1><p>여기서 고른 답은 점수에 더하지 않아요. 관련된 풀이에만 사용해요.</p>
+        <h1 ref={heading} tabIndex={-1}>추가 응답</h1><p>답은 관련 풀이에만 쓰고 점수에는 반영하지 않아요.</p>
         <div className="oracle-v2__groups app-choice-group" role="group" aria-label="추가 응답 주제">{["달리기", "함께", "보조 운동", "대회", "시간·장소"].map((label, n) => <button className="app-choice-control" type="button" key={label} aria-pressed={group === n} onClick={() => { if (group !== n) { listScroll.current = 0; setGroup(n) } }}>{label}</button>)}</div>
         <div className="oracle-v2__topics">{ORACLE_CONTEXT_QUESTIONS.map((item, n) => grouped[group]!.includes(n) ? <button type="button" key={item.id} disabled={busy} onClick={() => openQuestion(n)}>{item.title}{draft.answers[item.id] !== undefined ? <Check size={16} aria-label="응답 있음" /> : <ChevronRight size={16} />}</button> : null)}</div>
         {group === 1 && <button type="button" onClick={() => openConditions("meeting")}>함께 달릴 수 있는 시간<ChevronRight size={16} /></button>}

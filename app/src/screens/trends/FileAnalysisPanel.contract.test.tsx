@@ -49,7 +49,7 @@ describe("FileAnalysisPanel independent UI contract", () => {
     render(<FileAnalysisPanel entries={[]} pendingVerificationCount={2} onOpenPlan={onOpenPlan} />)
     expect(screen.getByRole("heading", { level: 2, name: "가져온 기록 분석" })).toHaveClass("app-heading--screen", "app-heading--accent")
     expect(screen.getByRole("status")).toHaveTextContent("파일 기록 2개의 최신 상태")
-    expect(screen.getByRole("status")).toHaveTextContent("기록은 보관")
+    expect(screen.getByRole("status")).toHaveTextContent("기록은 남아 있지만 확인 전까지 분석에서 제외해요.")
     expect(screen.queryByText(/0km|0개 운동/u)).not.toBeInTheDocument()
     expect(screen.queryByRole("button", { name: "훈련 계획 보기" })).not.toBeInTheDocument()
   })

@@ -49,14 +49,16 @@ it("requires an exact current account acknowledgement and never promotes pending
   expect(screen.queryByRole("heading", { name: "가져온 기록이 없어요" })).toBeNull()
 })
 
-it("only invites selection when a file journal is available", () => {
+it("only shows the count and analysis scope when a file journal is available", () => {
   const props = { entries: [], onOpenEntry: vi.fn(), onBack: vi.fn() }
   const view = render(<ImportedRecords {...props} readComplete />)
   expect(screen.getByRole("heading", { name: "가져온 기록이 없어요" })).toBeVisible()
-  expect(screen.getByText("파일에서 가져온 운동을 일지에 저장하면 여기에 표시돼요.")).toBeVisible()
+  expect(screen.getByText("파일에서 고른 운동을 일지에 저장해 주세요.")).toBeVisible()
   expect(screen.queryByText(/항목을 고르면/)).toBeNull()
   view.rerender(<ImportedRecords {...props} readComplete={false} />)
   expect(screen.queryByText(/항목을 고르면/)).toBeNull()
   view.rerender(<ImportedRecords {...props} entries={[entry("a", "2026-10-16", "2")]} readComplete={false} />)
-  expect(screen.getByText(/불러온 파일 기록 1건.*항목을 고르면/)).toBeVisible()
+  expect(screen.getByText("불러온 파일 기록 1건")).toBeVisible()
+  expect(screen.getByText("저장한 수치도 분석에서 제외될 수 있어요.")).toBeVisible()
+  expect(screen.queryByText(/항목을 고르면/)).toBeNull()
 })

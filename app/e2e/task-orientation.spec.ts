@@ -27,7 +27,7 @@ test("analysis has a clear reading start and meaningful choices on a narrow phon
   await expect(title).toHaveCSS("font-size", "24px")
   const report = page.getByRole("region", { name: "기간별 훈련 리포트" })
   await expect(report).toHaveAttribute("data-view", "distance")
-  await expect(report.getByRole("heading", { name: "아직 이 기간에 남긴 기록이 없어요", exact: true })).toBeVisible()
+  await expect(report.getByRole("heading", { name: "이 기간에 남긴 기록이 없어요", exact: true })).toBeVisible()
 })
 
 test("pace title and event actions fit at 320px and input keeps its original value on Back", async ({ page }, info) => {

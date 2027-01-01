@@ -203,7 +203,7 @@ describe("AppShell journal archive routing", () => {
     expect(await screen.findByRole("heading", { name: "훈련 용어집" })).toBeVisible()
     await user.click(await screen.findByRole("button", { name: "앱 이용 안내" }))
 
-    expect(await screen.findByRole("heading", { name: "궁금한 점을 쉽게 풀어드려요" })).toBeVisible()
+    expect(await screen.findByRole("heading", { name: "자주 묻는 질문" })).toBeVisible()
   })
 
   it("keeps safe export and confirmed full backup inside more", async () => {

@@ -32,7 +32,7 @@ test("explains the first free beta places without implying that account sync is 
   await expect(page.getByText(/오늘의 일지, 달력과 9.5일 보기, 지난 일지, 백업·복원, 꾸미기를 사용할 수 있어요/u)).toBeVisible()
   await page.getByText("아직 준비 중인 기능은 무엇인가요?").click()
   await expect(page.getByText(/계정 동기화, 코치 연결, 사용자가 확인하지 않은 자동 계획 변경은 아직 열지 않았어요/u)).toBeVisible()
-  await expect(page.getByRole("region", { name: "궁금한 점을 쉽게 풀어드려요", exact: true })
+  await expect(page.getByRole("region", { name: "자주 묻는 질문", exact: true })
     .getByText(/문의 게시판은 지금 준비 중이에요. 열리면 앱 안에서 알려드릴게요./u)).toBeVisible()
   await expect(page.getByText(/문의 게시판은 지금 사용할 수 있어요/u)).toHaveCount(0)
 })
@@ -176,7 +176,7 @@ test("shows a returning athlete's latest entry before the decoration studio", as
 test("shows a truthful closed feedback screen when its release switch is off", async ({ page }) => {
   await page.goto("/?feedback=1")
   await expect(page.getByRole("heading", { name: "문의 게시판", exact: true })).toBeVisible()
-  await expect(page.getByText("문의 게시판을 지금 사용할 수 없어요.")).toBeVisible()
+  await expect(page.getByText("게시판이 잠시 닫혔어요.")).toBeVisible()
   await expect(page.getByText(/GitHub/u)).toHaveCount(0)
 })
 
@@ -189,5 +189,5 @@ test("opens the closed feedback state from the More entry", async ({ page }) => 
   await expect(page.getByRole("button", { name: "문의 게시판", exact: true })).toContainText("준비 중")
 
   await page.getByRole("button", { name: "문의 게시판", exact: true }).click()
-  await expect(page.getByText("문의 게시판을 지금 사용할 수 없어요.")).toBeVisible()
+  await expect(page.getByText("게시판이 잠시 닫혔어요.")).toBeVisible()
 })

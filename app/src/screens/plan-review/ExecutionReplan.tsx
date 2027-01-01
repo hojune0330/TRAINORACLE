@@ -75,9 +75,9 @@ export function ExecutionReplan({ entryId, onClose, onOpenPlan, onOpenJournal, r
           })}</div>
           <p className="execution-review__muted">표시한 날짜만 바꿔요. 오늘과 이미 기록한 훈련은 그대로예요.</p>
           <details><summary>남은 일정 전체</summary>{selected.after.activePlan.sessions.filter(s => isoShift(selected.after.intake.startDate!, s.day-1) > today).map(s => <p key={`${s.day}:${s.slot}`}><strong>{isoShift(selected.after.intake.startDate!, s.day-1)} · {s.slot === "AM" ? "오전" : "오후"}</strong><br />{prescriptionLabel(s, true)}</p>)}</details>
-          <details><summary>이 변경의 한계</summary><p>실제 기록을 확인한 뒤 본인이 고른 변경이에요. 수행량이나 회복 정도를 자동 진단하지 않아요. 못 한 훈련을 더하지 않으며, 다음 주기는 이번 변경만으로 자동 생성하지 않아요.</p></details>
+          <details><summary>이 변경의 한계</summary><p>수행량이나 회복 정도를 자동 진단하지 않아요. 못 한 훈련을 더하지 않으며, 다음 주기는 이번 변경만으로 자동 생성하지 않아요.</p></details>
         </> : <>
-          <p className="execution-review__muted">남긴 기록을 바탕으로 내일 이후만 조정해요. 그대로 진행해도 괜찮아요.</p>
+          <p className="execution-review__muted">남긴 기록을 바탕으로 내일부터 조정해요.</p>
           {!preparation && !message && <p role="status">기록과 남은 일정을 확인하고 있어요.</p>}
           {preparation?.kind === "blocked" && <p role="status">{preparation.message}</p>}
           {preparation?.kind === "ready" && <>

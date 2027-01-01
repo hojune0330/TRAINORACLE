@@ -56,7 +56,7 @@ export function CreatorProgramPicker({
       {selectionNotice && <p role="alert" className="instant-plan__status">{selectionNotice}</p>}
       {visible.length === 0 ? (
         <p className="instant-plan__status" role="status">
-          지금은 가져올 수 있는 공개 프로그램이 없어요. 사용할 수 있는 프로그램이 준비되면 여기에 표시돼요.
+          지금은 가져올 수 있는 공개 프로그램이 없어요.
         </p>
       ) : (
         <ul className="instant-plan__programs">

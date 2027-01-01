@@ -484,7 +484,7 @@ describe("plan beta user flow", () => {
 
     await user.click(screen.getByRole("button", { name: "1500m" }))
     await user.click(screen.getByRole("button", { name: "내 기록" }))
-    expect(screen.getByText("입력한 현재 기록은 내 기록에도 남아요.")).toBeInTheDocument()
+    expect(screen.getByText("내 기록에도 저장돼요.")).toBeInTheDocument()
   })
 
   it("reads a detailed notation without storing or creating a plan", async () => {

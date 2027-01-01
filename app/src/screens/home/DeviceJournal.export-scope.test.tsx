@@ -55,7 +55,7 @@ it("separates backup and restore rows with explicit file and memo scope before a
   for (const row of [safe, full, recover]) expect(row).toHaveClass("menu-action")
   expect(safe).toHaveAccessibleDescription(/메모 원문·목적을 제외한 JSON/)
   expect(full).toHaveAccessibleDescription(/메모 원문·목적을 포함한 JSON/)
-  expect(recover).toHaveAccessibleDescription(/지금 있는 일지는 그대로/)
+  expect(recover).toHaveAccessibleDescription(/기본 설정에서는 새 일지만 추가해요/)
   expect(exportEntriesJSON).not.toHaveBeenCalled()
   fireEvent.click(recover)
   expect(restore).toHaveBeenCalledOnce()

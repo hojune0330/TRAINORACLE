@@ -374,7 +374,7 @@ export function InstantPlanEntryForm({
                   {fieldError("seconds")}
                 </div>
               </div>
-              <p id={`${id}-time-hint`} className="instant-plan__hint">초는 소수까지 입력할 수 있어요. 빈칸은 0으로 계산해요.</p>
+              <p id={`${id}-time-hint`} className="instant-plan__hint">초는 소수로도 입력할 수 있어요. 빈칸은 0이에요.</p>
             </fieldset>
           )}
           {kind === "CURRENT_RECORD" && (
@@ -400,12 +400,12 @@ export function InstantPlanEntryForm({
                 </div>
               </details>
               {achievedOn === "" && <p id={`${id}-date-hint`} className="instant-plan__hint">
-                개인 페이스에는 기록 날짜가 필요해요. 모르면 비워 두세요.
+                개인 페이스를 계산하려면 날짜가 필요해요.
               </p>}
             </div>
           )}
-          {kind === "CURRENT_RECORD" && <p className="instant-plan__hint">입력한 현재 기록은 내 기록에도 남아요.</p>}
-          {kind === "GOAL_ONLY" && <p className="instant-plan__hint">목표는 현재 실력과 구분해서 사용해요.</p>}
+          {kind === "CURRENT_RECORD" && <p className="instant-plan__hint">내 기록에도 저장돼요.</p>}
+          {kind === "GOAL_ONLY" && <p className="instant-plan__hint">목표는 현재 실력과 구분해요.</p>}
           {!showGoalChoices && <div className="instant-plan__step-actions">
             <button className="instant-plan__button" type="submit" disabled={disabled}>
               {isSubmitting ? "계획 준비 중…" : savesRecord

@@ -20,14 +20,14 @@ export const DIVISION_LABELS: Record<CompetitionDivision, {
   readonly title: string
   readonly detail: string
 }> = {
-  ELEMENTARY: { title: "초등부", detail: "대회 참가 부문" },
-  MIDDLE_SCHOOL: { title: "중등부", detail: "대회 참가 부문" },
-  HIGH_SCHOOL: { title: "고등부", detail: "대회 참가 부문" },
-  COLLEGE: { title: "대학부", detail: "대회 참가 부문" },
-  OPEN: { title: "일반부", detail: "대회 참가 부문" },
+  ELEMENTARY: { title: "초등부", detail: "" },
+  MIDDLE_SCHOOL: { title: "중등부", detail: "" },
+  HIGH_SCHOOL: { title: "고등부", detail: "" },
+  COLLEGE: { title: "대학부", detail: "" },
+  OPEN: { title: "일반부", detail: "" },
   MASTERS: { title: "생활체육·마스터즈", detail: "동호인 부문" },
   NO_REGISTERED_DIVISION: { title: "정해진 참가 부문이 없어요", detail: "혼자 훈련해요" },
-  NOT_PROVIDED: { title: "선택하지 않음/나중에 입력", detail: "지금은 넘어가요" },
+  NOT_PROVIDED: { title: "선택하지 않음/나중에 입력", detail: "" },
 }
 
 export const STEP_META: Record<IntakeStep, {

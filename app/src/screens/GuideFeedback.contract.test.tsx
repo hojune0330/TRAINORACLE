@@ -13,17 +13,17 @@ describe("guide feedback entry", () => {
     expect(screen.getByRole("group", { name: "도움말 종류" })).toBeVisible()
     expect(screen.getByRole("button", { name: "훈련 용어" })).toHaveAttribute("aria-pressed", "true")
     expect(screen.getByRole("searchbox", { name: "용어 검색" })).toBeVisible()
-    expect(screen.queryByRole("heading", { name: "궁금한 점을 쉽게 풀어드려요" })).toBeNull()
+    expect(screen.queryByRole("heading", { name: "자주 묻는 질문" })).toBeNull()
 
     await user.click(screen.getByRole("button", { name: "앱 이용 안내" }))
     expect(screen.queryByRole("searchbox", { name: "용어 검색" })).toBeNull()
-    expect(screen.getByRole("heading", { level: 1, name: "궁금한 점을 쉽게 풀어드려요" })).toBeVisible()
+    expect(screen.getByRole("heading", { level: 1, name: "자주 묻는 질문" })).toBeVisible()
     const question = screen.getByText("아직 준비 중인 기능은 무엇인가요?")
     await user.click(question)
     const openQuestion = question.closest("details")
     expect(openQuestion).toHaveAttribute("open")
     await user.click(screen.getByRole("button", { name: "훈련 용어" }))
-    expect(screen.queryByRole("heading", { name: "궁금한 점을 쉽게 풀어드려요" })).toBeNull()
+    expect(screen.queryByRole("heading", { name: "자주 묻는 질문" })).toBeNull()
     await user.click(screen.getByRole("button", { name: "앱 이용 안내" }))
     expect(openQuestion).toHaveAttribute("open")
 
@@ -40,9 +40,9 @@ describe("guide feedback entry", () => {
     await user.click(screen.getByText("아직 준비 중인 기능은 무엇인가요?"))
 
     const footer = within(screen.getByRole("region", { name: "불편한 점이 있었나요?" }))
-    expect(footer.getByText(/문의 게시판에 의견을 남겨 주세요./u)).toBeVisible()
+    expect(footer.queryByText(/문의 게시판에 의견을 남겨 주세요/u)).toBeNull()
     expect(footer.getByText(/알려주신 내용만 보내며, 일지 내용은 자동으로 보내지 않아요./u)).toBeVisible()
-    expect(screen.getAllByText(/문의 게시판에 의견을 남겨 주세요./u)).toHaveLength(2)
+    expect(screen.getAllByText(/문의 게시판에 의견을 남겨 주세요./u)).toHaveLength(1)
     expect(screen.queryByText(/문의 게시판은 지금 사용할 수 있어요/u)).toBeNull()
   })
 

@@ -53,7 +53,9 @@ export function PartyLobby({ snapshot: s, self, connected, inviteUrl, copied, se
     <p className="arena-note">초대받은 두 명만 입장해요. 이 방의 최근 5판만 비교하며 서버가 재시작되면 사라져요.</p>
     </div>
     <div className="arena-ready"><strong>{PARTY_MODES[mode].name} · {ready}/2명 준비</strong>
-      <p className="arena-note">{s.members.length < 2 ? '친구가 입장하면 함께 출발할 수 있어요.' : ready < 2 ? '두 명 모두 준비 완료를 눌러 주세요.' : isHost ? '모두 준비됐어요. 함께 출발을 눌러 주세요.' : '방장이 출발하면 경기가 시작돼요.'}</p>
+      {(!isHost || ready < 2 || s.members.length < 2) && (
+        <p className="arena-note">{s.members.length < 2 ? '친구가 입장하면 함께 출발할 수 있어요.' : ready < 2 ? '두 명 모두 준비 완료를 눌러 주세요.' : '방장이 출발하면 경기가 시작돼요.'}</p>
+      )}
       <button className={member?.ready ? 'treadmill-game__ghost' : 'treadmill-game__cta'} disabled={!connected} onClick={() => send({type:'ready',ready:!member?.ready})}>{member?.ready ? '준비 취소' : game ? '한 판 더 · 준비' : '준비 완료'}</button>
       {isHost && <button className={ready === 2 ? 'treadmill-game__cta' : 'treadmill-game__ghost'} disabled={!connected || ready !== 2 || s.members.length !== 2} onClick={() => send({type:'start'})}>함께 출발</button>}
     </div>

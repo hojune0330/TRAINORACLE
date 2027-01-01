@@ -87,7 +87,7 @@ describe("ImportActivities — 고르기 단계", () => {
     expect(screen.getByRole("heading", { name: title })).toHaveFocus()
     expect(screen.queryByRole("group", { name: "기록이 있는 곳 선택" })).toBeNull()
     expect(screen.getByRole("region", { name: "운동 파일 준비" })).toHaveTextContent(text)
-    expect(screen.getByText(/계정 자동 연결 대신 파일을 가져와요/)).toBeVisible()
+    expect(screen.getByTestId("import-privacy-notice")).toHaveTextContent("원본은 바꾸지 않고 이 기기에서만 읽어요")
     expect(screen.getByRole("button", { name: "운동 파일 바로 선택" })).toBeEnabled()
     expect(screen.queryByRole("textbox", { name: /비밀번호|로그인/ })).toBeNull()
     fireEvent.click(screen.getByRole("button", { name: "다른 기록 위치" }))
@@ -181,12 +181,12 @@ describe("ImportActivities — 고르기 단계", () => {
 
     // Then
     const status = screen.getByTestId("oauth-status")
-    const help = screen.getByText("새 운동을 자동으로 가져오고 싶어요")
+    const help = screen.getByText("자동연동 안내")
     expect(help).toBeVisible()
     expect(help.closest("details")).not.toHaveAttribute("open")
     await userEvent.click(help)
     expect(status).toHaveTextContent(/자동연동에서 연결할 수 있는 워치와 받은 기록/u)
-    expect(screen.getByText("계정 자동 연결 대신 파일을 가져와요. 원본 기록은 바뀌지 않아요.")).toBeVisible()
+    expect(screen.getAllByText("원본은 바꾸지 않고 이 기기에서만 읽어요")).toHaveLength(1)
     expect(screen.queryByText("파일을 가져와도 워치 앱의 원본 기록은 바뀌지 않아요.")).toBeNull()
     expect(status.textContent ?? "").not.toMatch(/곧 가져올 수 있어요/u)
   })
@@ -350,7 +350,7 @@ describe("ImportActivities — 확인 단계", () => {
     await user.click(screen.getByRole("button", { name: "수정·분석 범위" }))
     expect(screen.getByText(/기존 일지를 보완하면 힘든 정도/u)).toBeVisible()
     expect(screen.queryByText(/새 일지로 가져온 활동은 현재 읽기 전용이에요/u)).toBeNull()
-    expect(screen.getByText(/주간 통계·추이·훈련계획에는 들어가지 않아요/u)).toBeVisible()
+    expect(screen.getByText(/주간 통계, 추이, 훈련 계획에서 제외해요/u)).toBeVisible()
   })
 })
 
@@ -393,7 +393,8 @@ describe("ImportActivities — 저장", () => {
 
     // Then
     await waitFor(() => expect(screen.getByTestId("import-saved")).toBeVisible())
-    expect(screen.getByTestId("import-saved")).toHaveTextContent("새 일지 1건 저장 · 기존 일지 0건 보완")
+    expect(screen.getByTestId("import-saved")).toHaveTextContent("새 일지 1건 저장")
+    expect(screen.getByTestId("import-saved")).not.toHaveTextContent("기존 일지 0건 보완")
     const stored = loadEntries()
     expect(stored).toHaveLength(1)
     expect(stored[0]?.syncState).toBe("local")
@@ -432,6 +433,7 @@ describe("ImportActivities — 저장", () => {
     render(<SavedStage outcome={{ saved: 1, failed: 1, total: 2 }} onRestart={() => undefined} />)
 
     expect(screen.getByTestId("import-saved")).toHaveTextContent("일부 완료")
-    expect(screen.getByTestId("import-saved")).toHaveTextContent("새 일지 1건 저장 · 기존 일지 0건 보완")
+    expect(screen.getByTestId("import-saved")).toHaveTextContent("새 일지 1건 저장")
+    expect(screen.getByTestId("import-saved")).not.toHaveTextContent("기존 일지 0건 보완")
   })
 })

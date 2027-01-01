@@ -96,7 +96,7 @@ it("reuses the existing method reader and its local bookmark without closing or 
   expect(history).toHaveBeenCalledExactlyOnceWith({ ...parentHistory,
     [BROWSER_BACK_LAYER_HISTORY_KEY]: expect.stringMatching(/^task-flow-/u),
   }, "", parentHref)
-  expect(screen.getByRole("heading", { name: "어떤 훈련이 궁금한가요?" })).toBeVisible()
+  expect(screen.getByRole("heading", { name: "훈련 용어와 사례" })).toBeVisible()
   fireEvent.click(screen.getByRole("button", { name: /크루즈 인터벌은 지속주와/ }))
   expect(screen.getByRole("heading", { name: "따라 하기 전에" })).toBeVisible()
   fireEvent.click(screen.getByRole("button", { name: "나중에 읽기" }))
@@ -104,7 +104,7 @@ it("reuses the existing method reader and its local bookmark without closing or 
   expect(onBack).not.toHaveBeenCalled()
   expect(screen.queryByRole("dialog")).toBeNull()
   fireEvent.click(screen.getByRole("button", { name: "이전 화면" }))
-  expect(screen.getByRole("heading", { name: "어떤 훈련이 궁금한가요?" })).toBeVisible()
+  expect(screen.getByRole("heading", { name: "훈련 용어와 사례" })).toBeVisible()
   expect(onBack).not.toHaveBeenCalled()
   fireEvent.click(screen.getByRole("button", { name: "이전 화면" }))
   // Finish the parent return and its owned sentinel cleanup before another reader opens.

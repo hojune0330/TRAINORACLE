@@ -79,7 +79,7 @@ function MethodPreview({ options, selected, onChange, repeatPreference = "NEUTRA
   const content = <>
       {current && <section className="plan-method-picker__preview" aria-label="훈련 미리보기" key={JSON.stringify(current.ref)}>
         {current.sequence ? <WorkoutNotation sequence={current.sequence} intent={current.trainingFocus} /> : <><strong>{current.mainSummary}</strong><p>{current.recoverySummary}</p></>}
-        <details><summary>자세히 보기 · 준비·정리와 추천 이유</summary><p>{current.preparationSummary}</p>
+        <details><summary>준비 운동, 정리 운동과 추천 이유</summary><p>{current.preparationSummary}</p>
           {current.recommendationReason && <p>{current.recommendationReason}</p>}</details>
       </section>}
       {previewRef === null && options[0] && <button type="button" className="plan-text-action"

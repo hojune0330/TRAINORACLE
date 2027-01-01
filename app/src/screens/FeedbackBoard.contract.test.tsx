@@ -45,7 +45,7 @@ describe("private feedback board", () => {
 
   it("explains the closed state without redirecting to GitHub", () => {
     render(<FeedbackBoard available={false} gateway={gateway(async () => undefined)} />)
-    expect(screen.getByText("문의 게시판을 지금 사용할 수 없어요.")).toBeVisible()
+    expect(screen.getByText("게시판이 잠시 닫혔어요.")).toBeVisible()
     expect(screen.queryByText(/GitHub/u)).toBeNull()
   })
 
@@ -70,6 +70,30 @@ describe("private feedback board", () => {
     await user.click(screen.getByRole("button", { name: "정말 삭제" }))
 
     expect(remove).toHaveBeenCalledWith(thread.id)
+  })
+
+  it("keeps a failed deletion visible even when a resolved thread cannot take comments", async () => {
+    const user = userEvent.setup()
+    const thread = {
+      id: "b2b2b2b2-b2b2-4b2b-8b2b-b2b2b2b2b2b2",
+      category: "QUESTION" as const,
+      subject: "종료된 문의",
+      status: "RESOLVED" as const,
+      createdAt: "2026-08-03T00:00:00.000Z",
+      lastActivityAt: "2026-08-03T00:00:00.000Z",
+      comments: [],
+    }
+    render(<FeedbackBoard available gateway={{
+      ...gateway(async () => undefined),
+      list: async () => [thread],
+      remove: async () => { throw new Error("offline") },
+    }} />)
+    await user.click(await screen.findByRole("button", { name: /종료된 문의/u }))
+    expect(screen.queryByRole("button", { name: "댓글 남기기" })).toBeNull()
+    await user.click(screen.getByRole("button", { name: "문의 삭제" }))
+    await user.click(screen.getByRole("button", { name: "정말 삭제" }))
+    expect(await screen.findByRole("alert")).toHaveTextContent("문의를 삭제하지 못했어요. 잠시 뒤 다시 시도해 주세요.")
+    expect(screen.getByRole("button", { name: "정말 삭제" })).toBeEnabled()
   })
 
   it("removes a deleted thread without depending on a second list request", async () => {

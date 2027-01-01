@@ -94,15 +94,15 @@ describe("EraseLocalData — 무엇이 남는지 밝힌다 (Q3)", () => {
 
     const notice = screen.getByTestId("erase-deletion-record-notice").textContent ?? ""
     // 이 구분이 없으면 사용자는 일지 내용이 남는다고 오해한다.
-    expect(notice).toContain("지웠는지")
-    expect(notice).toContain("일지 내용이")
+    expect(notice).toContain("계정 식별자, 일지 ID, 삭제 시각")
+    expect(notice).toContain("일지 내용은 지워져요")
   })
 
   it("왜 남기는지 이유를 말한다 — 이유 없는 예외는 변명처럼 보인다", () => {
     render(<EraseLocalData />)
 
     const notice = screen.getByTestId("erase-deletion-record-notice").textContent ?? ""
-    expect(notice).toContain("되살아나기")
+    expect(notice).toContain("동기화할 때 지운 일지가 되살아나지 않도록")
   })
 
   it("실제로 삭제 기록 키가 지워지지 않는다 — 문구가 사실과 맞는지 확인", () => {

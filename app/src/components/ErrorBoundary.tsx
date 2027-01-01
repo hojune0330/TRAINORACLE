@@ -142,8 +142,8 @@ export class ErrorBoundary extends React.Component<Props, State> {
         </h1>
 
         <p style={{ fontSize: 15, lineHeight: 1.6, margin: 0, color: "var(--ui-ink-2, currentColor)" }}>
-          {assetFailure ? "연결을 확인한 뒤 앱을 다시 불러와요." : this.props.region ? "이 화면을 다시 열거나 다른 탭으로 이동할 수 있어요." : "앱 화면을 다시 열어 주세요."}
-          {" "}복구를 위해 기록이나 계획을 삭제하지 않아요.
+          {assetFailure ? "연결을 확인한 뒤 앱을 다시 불러와요. " : this.props.region ? "이 화면을 다시 열거나 다른 탭으로 이동할 수 있어요. " : null}
+          복구를 위해 기록이나 계획을 삭제하지 않아요.
         </p>
 
         <button

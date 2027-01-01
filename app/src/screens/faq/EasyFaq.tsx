@@ -36,15 +36,11 @@ function faqItems(feedbackAvailable: boolean): readonly FaqItem[] {
   },
   {
     question: "나중에도 계속 무료인가요?",
-    answer: "기본 무료 기능을 이어 가는 방향이지만, 운영 상황에 따라 상품 구성이 바뀔 수 있어요. 바뀌기 전에는 앱에서 먼저 알려드려요.",
+    answer: "기본 기능은 무료로 유지하려 해요. 운영 상황에 따라 상품 구성이 바뀌면 앱에서 미리 알려드려요.",
   },
   {
     question: "나중에 월 구독이나 광고가 생길 수 있나요?",
-    answer: "위 안내처럼 지금은 무료 베타예요. 구독·광고형 선택 상품이나 가격 변경이 정해지면 적용 전에 앱 안에서 먼저 알려드려요.",
-  },
-  {
-    question: "무료 기능이 갑자기 사라지나요?",
-    answer: "갑자기 바꾸지 않아요. 중요한 변경은 적용 전에 앱에서 알려드려요.",
+    answer: "지금은 무료 베타예요. 구독이나 광고 상품, 가격 변경은 적용 전에 알려드려요.",
   },
   {
     question: "내 일지와 메모는 누가 볼 수 있나요?",
@@ -72,7 +68,7 @@ function faqItems(feedbackAvailable: boolean): readonly FaqItem[] {
     question: "훈련계획은 자동으로 바뀌나요?",
     answer: features.planProposals
       ? "아니요. 코치가 바꾸거나 달력에서 옮겨도 먼저 제안으로 남아요. 선수가 확인해야 새 계획이 시작돼요."
-      : "아니요. 자동으로 계획을 바꾸는 기능은 열지 않았어요. 지금 표시되는 것은 저장한 계획이나 검토할 계획안이며, 사용자의 확인 없이 활성 계획을 바꾸지 않아요.",
+      : "아니요. 저장한 계획과 검토할 계획안을 보여 줘요. 직접 확인하기 전에는 현재 계획이 바뀌지 않아요.",
   },
   {
     question: "위험 경고가 뜨면 운동하면 안 되나요?",
@@ -94,7 +90,7 @@ function faqItems(feedbackAvailable: boolean): readonly FaqItem[] {
   },
   {
     question: "포인트를 돈으로 바꿀 수 있나요?",
-    answer: "아니요. 베타 포인트는 테마, 스티커, 아바타처럼 일지를 꾸미는 데만 써요. 다른 사람에게 보내거나 현금으로 바꿀 수 없어요.",
+    answer: "베타 포인트는 일지 꾸미기에만 써요. 다른 사람에게 보내거나 현금으로 바꿀 수 없어요.",
   },
   ]
 }
@@ -106,11 +102,8 @@ export function EasyFaq({ feedbackAvailable = feedbackConfig() !== null, heading
   const Title = headingLevel === 1 ? "h1" : "h2"
   return (
     <section aria-labelledby="easy-faq-title" style={{ padding: "30px 20px 0" }}>
-      <div style={{ fontFamily: "var(--mono)", fontSize: 10, color: "var(--ink-3)", letterSpacing: "0.12em" }}>
-        FAQ · 쉬운 안내
-      </div>
       <Title id="easy-faq-title" style={{ fontFamily: "var(--sans)", fontSize: 20, fontWeight: 600, margin: "6px 0 0" }}>
-        궁금한 점을 쉽게 풀어드려요
+        자주 묻는 질문
       </Title>
       <p
         data-testid="beta-price-notice"
@@ -128,8 +121,8 @@ export function EasyFaq({ feedbackAvailable = feedbackConfig() !== null, heading
       </p>
       <p style={{ fontFamily: "var(--sans)", fontSize: 12, lineHeight: 1.65, color: "var(--ink-3)", margin: "8px 0 16px" }}>
         {accountFeatureEnabled()
-          ? "이 페이지는 쉬운 설명이에요. 개인정보 처리방침이나 이용 약관을 대신하지 않아요. 정식 문서는 더보기와 가입 화면에서 언제든 확인할 수 있어요."
-          : "이 페이지는 쉬운 설명이에요. 개인정보 처리방침이나 이용 약관을 대신하지 않아요. 정식 문서는 계정·공유 기능을 열기 전에 함께 제공해요."}
+          ? "이 안내는 개인정보 처리방침이나 이용 약관을 대신하지 않아요. 정식 문서는 더보기와 가입 화면에서 언제든 확인할 수 있어요."
+          : "이 안내는 개인정보 처리방침이나 이용 약관을 대신하지 않아요. 정식 문서는 계정과 공유 기능을 열기 전에 제공해요."}
       </p>
       <div style={{ borderTop: "1px solid var(--line)" }}>
         {faqItems(feedbackAvailable).map((item) => (

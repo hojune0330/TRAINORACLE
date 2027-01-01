@@ -602,7 +602,7 @@ function JournalDecorationSurfaceSession({
     if (result.kind === "PURCHASED") {
       setCanonical(result.state)
       setStorageVersion(JSON.stringify(result.state))
-      showNotice(item.cost === 0 ? "무료로 받았어요. 이제 일지에 붙여 보세요." : `받았어요. ${result.remainingPoints}P가 남았어요.`, false, true)
+      showNotice(item.cost === 0 ? "무료로 받았어요." : `받았어요. ${result.remainingPoints}P가 남았어요.`, false, true)
     } else if (result.kind === "INSUFFICIENT_POINTS") {
       showNotice(`포인트가 ${item.cost - result.remainingPoints}P 더 필요해요. 오늘 방문 확인은 1P, 훈련·회복 기록을 남긴 날은 4P가 쌓여요.`, true)
     } else if (result.kind === "SAVE_FAILED") {

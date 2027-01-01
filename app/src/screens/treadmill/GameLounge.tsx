@@ -157,12 +157,12 @@ export function GameLounge({ onBack, backLabel, renderTour, onJournalSaved, navi
         })}
         <p className="game-lounge__hint">대결·디펜스 기록은 이 기기에 저장돼요. 러닝 투어는 기존 계정 저장 설정을 따라요. 친구 전적은 함께한 방에서 비교해요.</p>
       </div>}
-      {(legacy || records.some(r => r.mode === 'defense')) && <details className="game-lounge__archive"><summary>이전 버전 저장</summary><p>전에 하던 러닝 디펜스의 이어하기와 기록을 확인할 수 있어요.</p><button className="game-lounge__secondary" onClick={() => setRoute('legacy')}>이전 러닝 디펜스 열기</button></details>}
+      {(legacy || records.some(r => r.mode === 'defense')) && <details className="game-lounge__archive"><summary>이전 버전 저장</summary><p>이전 기록을 보거나 이어서 플레이하세요.</p><button className="game-lounge__secondary" onClick={() => setRoute('legacy')}>이전 러닝 디펜스 열기</button></details>}
       <p className="game-lounge__footnote">훈련과 포인트에는 반영되지 않아요.</p>
     </> : <>
       <div className="game-lounge__hero"><GameArt id={game.id} large /><h1 ref={title} tabIndex={-1}>{game.name}</h1><p>{game.goal}</p></div>
       <div className="game-lounge__detail-body">
-        {game.friends ? <fieldset className="game-lounge__players"><legend>누구와 할까요?</legend>{(['solo', 'friends'] as const).map(value => <label key={value} data-selected={play === value}><input type="radio" name="lounge-players" value={value} checked={play === value} onChange={() => setPlay(value)} /><span><strong>{value === 'solo' ? '혼자 하기' : '친구와 하기'}</strong></span><Check size={20} aria-hidden="true" /></label>)}</fieldset>
+        {game.friends ? <fieldset className="game-lounge__players"><legend className="sr-only">누구와 할까요?</legend>{(['solo', 'friends'] as const).map(value => <label key={value} data-selected={play === value}><input type="radio" name="lounge-players" value={value} checked={play === value} onChange={() => setPlay(value)} /><span><strong>{value === 'solo' ? '혼자 하기' : '친구와 하기'}</strong></span><Check size={20} aria-hidden="true" /></label>)}</fieldset>
           : null}
         {game.id==='defense'&&<fieldset className="game-lounge__map-choice"><legend>방어할 지역</legend>{(['starlight','forest'] as TDMapId[]).map(id=><button key={id} aria-pressed={tdMap===id} onClick={()=>setTdMap(id)}>{id==='starlight'?'별빛 릴레이 숲':'기존 숲길 관문'}<small>{id==='starlight'?'넓은 전장 · 이동과 확대 · 14지점':'첫 지도 · 8지점'}</small></button>)}</fieldset>}
         <p className="game-lounge__short">{game.short.map(line => <span key={line}>{line}</span>)}</p>
@@ -173,7 +173,7 @@ export function GameLounge({ onBack, backLabel, renderTour, onJournalSaved, navi
       <div className="game-lounge__start">
         {game.id === 'defense' && tdSaved && <button className="game-lounge__primary" onClick={() => { setTdEntry('resume'); setRoute('defense') }}>{tdSaved.state.wave + 1}웨이브 이어하기</button>}
         <button className={game.id === 'defense' && tdSaved ? 'game-lounge__secondary' : 'game-lounge__primary'} onClick={launch}>{game.id === 'tour' ? '도시 고르기' : game.id === 'defense' ? '새 방어전 시작' : play === 'friends' ? '친구 초대 준비하기' : '컴퓨터와 시작하기'}</button>
-        {game.id === 'defense' && tdSaved && <small>새 판을 시작해도 이전 저장은 유지돼요. 다시 저장할 때 바뀝니다.</small>}
+        {game.id === 'defense' && tdSaved && <small>다시 저장할 때만 이전 판을 덮어써요.</small>}
       </div>
     </>}
   </section>

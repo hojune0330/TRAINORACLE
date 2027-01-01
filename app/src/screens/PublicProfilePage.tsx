@@ -59,8 +59,8 @@ function PublicProfileContent({ handle }: { readonly handle: string }) {
   if (data === null) return (
     <main style={pageStyle}>
       <button type="button" onClick={goHome} style={backStyle}><ArrowLeft aria-hidden="true" size={17} /> TrainOracle로 돌아가기</button>
-      <h1 style={headingStyle}>이 프로필은 공개되어 있지 않아요</h1>
-      <p style={bodyStyle}>주소가 바뀌었거나 사용자가 공개를 껐을 수 있어요.</p>
+      <h1 style={headingStyle}>프로필을 볼 수 없어요</h1>
+      <p style={bodyStyle}>주소가 바뀌었거나 비공개일 수 있어요.</p>
     </main>
   )
 
@@ -120,9 +120,9 @@ function PublicProfileContent({ handle }: { readonly handle: string }) {
         {publicSnapshot === null ? (
           <p style={bodyStyle}>이 사용자는 친구 비교용 기록을 공개하지 않았어요.</p>
         ) : !ownReady ? (
-          <p role="status" style={bodyStyle}>{authStatus === "LOADING" ? "내 기록의 로그인 상태를 확인하고 있어요." : authStatus === "FAILED" ? "로그인 상태를 확인하지 못했어요. TrainOracle로 돌아가 다시 확인해 주세요." : ownRecords.message}</p>
+          <p role="status" style={bodyStyle}>{authStatus === "LOADING" ? "로그인 확인 중" : authStatus === "FAILED" ? "로그인 상태를 확인하지 못했어요. TrainOracle로 돌아가 다시 확인해 주세요." : ownRecords.message}</p>
         ) : comparison === null ? (
-          <p style={bodyStyle}>내 경기 기록이나 거리·시간을 남긴 일지가 있으면, 상대가 공개한 항목과 비교할 수 있어요.</p>
+          <p style={bodyStyle}>경기 기록이나 거리와 시간을 적은 일지가 있어야 공개 항목을 비교할 수 있어요.</p>
         ) : (
           <>
             <p style={bodyStyle}>{ownRecords.ownerId === null ? "게스트 · 이 기기의 내 기록" : "내 계정 기록"}</p>

@@ -174,7 +174,9 @@ describe("athlete record entry surface", () => {
 
     render(<AthleteRecords onBack={() => undefined} />)
 
-    expect(screen.getByText("저장한 기록이 아직 없어요.")).toBeVisible()
+    const records = screen.getByRole("region", { name: "저장한 경기 기록" })
+    expect(records).toHaveTextContent(/^저장한 기록\s*0개$/u)
+    expect(records).toBeVisible()
     expect(loadAthleteRecords(new Date())).toEqual([])
   })
 })

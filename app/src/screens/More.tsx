@@ -199,7 +199,7 @@ export function More({
         </MenuGroup>}
         </>}
         {activeView === "account" && <>
-        <MenuGroup title={onOpenAccount ? "계정과 앱" : "앱"}>
+        <MenuGroup title={onOpenAccount ? "계정과 앱" : "앱"} hideTitle={!onOpenAccount}>
           {onOpenAccount && <MenuAction icon={CircleUserRound} label="계정 저장 상태 확인" onClick={onOpenAccount} />}
           <InstallShortcutMenuEntry />
         </MenuGroup>
@@ -216,7 +216,7 @@ export function More({
         <EraseLocalData onOpenRestore={onOpenRestore} showBackup={false} />
         </>}
         {activeView === "about" && <>
-        <MenuGroup title={onOpenImport ? "문의" : "문의와 기기"}>
+        <MenuGroup title={onOpenImport ? "문의" : "문의와 기기"} hideTitle={Boolean(onOpenImport)}>
         {onOpenFeedback === undefined ? (
           <MenuAction icon={MessageSquareText} label="문의 게시판" detail={feedbackAvailable ? undefined : "준비 중"} href="?feedback=1" />
         ) : (
@@ -239,10 +239,10 @@ export function More({
   )
 }
 
-function MenuGroup({ title, children }: { readonly title: string; readonly children: React.ReactNode }) {
+function MenuGroup({ title, children, hideTitle }: { readonly hideTitle?: boolean; readonly title: string; readonly children: React.ReactNode }) {
   const titleId = React.useId()
   return <section className="more-screen__group" aria-labelledby={titleId}>
-    <AppHeading as="h2" variant="section" className="more-screen__group-label" id={titleId}>{title}</AppHeading>
+    <AppHeading as="h2" variant="section" className={hideTitle ? "sr-only" : "more-screen__group-label"} id={titleId}>{title}</AppHeading>
     {children}
   </section>
 }

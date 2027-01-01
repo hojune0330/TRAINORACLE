@@ -145,7 +145,7 @@ function detectBrowserGuide(): BrowserGuide {
       kind: "in-app",
       mobile,
       title: "먼저 기본 브라우저에서 열어 주세요",
-      intro: `현재 앱 안 브라우저에서는 바로가기를 만들 수 없을 수 있어요. 공유 또는 메뉴에서 ${browser}로 연 뒤 진행해 주세요.`,
+      intro: `앱 안에서는 바로가기 추가가 제한될 수 있어요.`,
       steps: [
         `현재 화면의 공유 또는 더보기 메뉴에서 ${browser}로 열기`,
         "열린 브라우저의 홈 화면 추가, 앱 설치 또는 북마크 메뉴 선택",
@@ -158,7 +158,7 @@ function detectBrowserGuide(): BrowserGuide {
       kind: "ios",
       mobile: true,
       title: "Safari에서 홈 화면에 추가",
-      intro: "iPhone과 iPad에서는 Safari 공유 메뉴에서 바로가기를 만들 수 있어요.",
+      intro: "iPhone과 iPad용 안내예요.",
       steps: [
         "Safari에서 이 페이지 열기",
         "도구 막대의 공유 버튼 누르기",
@@ -172,7 +172,7 @@ function detectBrowserGuide(): BrowserGuide {
       kind: "android",
       mobile: true,
       title: "브라우저 메뉴에서 홈 화면에 추가",
-      intro: "Android의 Chrome 또는 Edge 메뉴에서 설치 항목을 확인해 주세요.",
+      intro: "Android용 Chrome 또는 Edge에서 진행하세요.",
       steps: [
         "오른쪽 위 더보기 메뉴 열기",
         "홈 화면에 추가 또는 앱 설치 선택",
@@ -188,7 +188,7 @@ function detectBrowserGuide(): BrowserGuide {
       kind: "desktop-chromium",
       mobile: false,
       title: edge ? "Edge에서 앱으로 설치" : "Chrome에서 앱 바로가기 만들기",
-      intro: "주소창의 설치 아이콘이나 브라우저 메뉴에서 앱 설치 항목을 확인해 주세요.",
+      intro: "주소창이나 브라우저 메뉴에서 시작하세요.",
       steps: edge
         ? ["설정 및 기타 메뉴 열기", "앱에서 이 사이트를 앱으로 설치 선택", "표시되는 확인 화면에서 설치 선택"]
         : ["주소창 오른쪽의 설치 아이콘 선택", "아이콘이 없으면 브라우저 메뉴에서 설치 항목 확인", "표시되는 확인 화면에서 설치 선택"],
@@ -203,7 +203,7 @@ function detectBrowserGuide(): BrowserGuide {
       kind: "mac-safari",
       mobile: false,
       title: "Safari에서 Dock에 추가",
-      intro: "macOS Sonoma 14 이상에서는 Safari가 이 사이트를 Dock의 웹 앱으로 추가할 수 있어요.",
+      intro: "macOS Sonoma 14 이상에서 쓸 수 있어요.",
       steps: ["Safari의 파일 메뉴 열기", "Dock에 추가 선택", "이름을 확인한 뒤 추가 선택"],
     }
   }
@@ -212,7 +212,7 @@ function detectBrowserGuide(): BrowserGuide {
     kind: "generic",
     mobile,
     title: mobile ? "브라우저 북마크로 저장" : "브라우저 바로가기로 저장",
-    intro: "이 브라우저에서는 앱 설치 기능을 확인할 수 없어요. 북마크나 즐겨찾기로 빠르게 다시 열 수 있어요.",
+    intro: "이 브라우저에서는 앱 설치 기능을 확인할 수 없어요.",
     steps: ["브라우저의 북마크 또는 즐겨찾기 메뉴 열기", "현재 페이지 추가 선택"],
   }
 }

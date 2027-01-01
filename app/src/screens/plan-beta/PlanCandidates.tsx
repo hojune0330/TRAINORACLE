@@ -521,7 +521,7 @@ export function PlanCandidates({
           </>}
           {recordConfirmationPending && <p className="plan-start-date-error" role="alert">새로 고른 기준 기록을 확인한 뒤 계획을 선택해 주세요.</p>}
           {detailedEvidencePending && !recordConfirmationPending && <p className="plan-start-date-error" role="alert">
-            같은 종목의 기록을 고르고 확인해 주세요. 기록이 없으면 ‘기록 없이 계획 받기’를 고르세요.
+            같은 종목의 기록을 확인하거나 ‘기록 없이 계획 받기’를 선택하세요.
           </p>}
         </fieldset>
         {onRefine !== undefined && canRevise && <fieldset disabled={initialMainPending} className="plan-purpose-fields">
@@ -540,7 +540,7 @@ export function PlanCandidates({
               if (event.target.value !== startDate) onSelectionDetailsChange?.()
               setLocalStartDate(event.target.value); onStartDateChange?.(event.target.value)
             }} />
-          <small id="plan-start-date-help">오늘 또는 이후 날짜로 시작해요. 바꿀 수 있어요.</small>
+          <small id="plan-start-date-help">오늘부터 선택할 수 있어요.</small>
         </label>
         {onRefine !== undefined && canRevise && <PlanRefinePanel purpose="schedule" intake={intake}
           targetRaceDate={targetRaceDate} onRefine={onRefine} detailedTemplateAvailable={false} />}

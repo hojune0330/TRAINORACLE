@@ -145,7 +145,7 @@ export function PaceCalculator({ request = {}, stage, onStageChange, onBack }: {
       {referenceGroups.map(group => {
         const distance = group.eventDistanceM
         return <section className="pace-tool__record-group" key={distance}><h2>{paceEventLabel(distance)}</h2>
-          {group.latestStatus === "AMBIGUOUS" && <p>같은 날 기록이 여러 개예요. 사용할 기록을 골라 주세요.</p>}
+          {group.latestStatus === "AMBIGUOUS" && <p>같은 날 기록이 여러 개예요.</p>}
           {group.options.map(option => <button className="pace-tool__record" key={option.sourceSnapshot.id} type="button" onClick={() => chooseRecord(option.sourceSnapshot)}>
             <strong>{paceClock(option.sourceSnapshot.performanceSeconds)}{option.sourceSnapshot.id === group.recommendedRecordId && <small>추천</small>}</strong>
             <span>{option.badges.map(badge => BADGES[badge]).join(" · ")} · {option.sourceSnapshot.achievedOn ?? (option.sourceSnapshot.purpose === "RACE_GOAL" ? "목표" : "날짜 미입력")}</span>
@@ -154,7 +154,7 @@ export function PaceCalculator({ request = {}, stage, onStageChange, onBack }: {
       <button type="button" onClick={() => onStageChange("event")}>{referenceGroups.length ? "다른 기록 직접 입력" : "기록 직접 입력"}</button>
     </>}
     {stage !== "event" && stage !== "reference" && stage !== "input" && <>
-      {total === null ? <><p role="status">기록을 입력하면 결과를 볼 수 있어요.</p><button type="button" onClick={() => onStageChange("input")}>기록 입력</button></> : <>
+      {total === null ? <><p role="status">계산할 기록이 필요해요.</p><button type="button" onClick={() => onStageChange("input")}>기록 입력</button></> : <>
         <div className="pace-tool__source"><strong>{paceEventLabel(event)} · {paceClock(total)}</strong><span>{sourceLabel}</span>
           <button type="button" onClick={openRecords}>기준 바꾸기</button>
           <button type="button" onClick={() => onStageChange("input")}>직접 수정</button></div>
@@ -163,7 +163,7 @@ export function PaceCalculator({ request = {}, stage, onStageChange, onBack }: {
           <dl className="pace-tool__results" aria-label="구간별 예상 통과 시간" aria-live="polite">{primaryPaceDistances(event).map(distance => <div key={distance}>
             <dt>{distance === event && <Flag aria-hidden="true" size={18} />}{paceEventLabel(distance)}</dt>
             <dd>{paceClock(directPaceSeconds(total, event, distance)!)}</dd></div>)}</dl>
-          <p className="pace-tool__caption">경기 평균 속도로 달렸을 때의 시간</p>
+          <p className="pace-tool__caption">경기 평균 속도 기준</p>
           {request.onSelectRecord && <section className="pace-tool__selection"><h2>{request.selectionLabel ?? "이 훈련의 기준"}</h2>
             {selectionRange && <p>{paceClock(selectionRange.minimum, 0)}{selectionRange.maximum !== selectionRange.minimum ? `~${paceClock(selectionRange.maximum, 0)}` : ""}/km · {request.calculationModel === "FIVE_K_THRESHOLD_V1" ? "5km 기록 기반 LT 참고 범위" : "경기 평균 페이스"}</p>}
             <button type="button" className="pace-tool__primary" disabled={!canSelect} onClick={() => {
@@ -209,17 +209,17 @@ export function PaceCalculator({ request = {}, stage, onStageChange, onBack }: {
             <button type="button" onClick={() => setFixed({ source: splitSource, values: {} })}>고정 모두 해제</button>
           </section>}
         </>}
-        {stage === "table" && <><p className="pace-tool__caption">현재 기록의 평균 페이스 ±5·10초/km · 훈련 강도 추천이 아니에요.</p><table><thead><tr><th scope="col">/km</th><th scope="col">200m</th><th scope="col">400m</th><th scope="col">{paceEventLabel(event)}</th></tr></thead><tbody>
+        {stage === "table" && <><p className="pace-tool__caption">평균 페이스에서 ±5초, ±10초/km를 비교해요. 훈련 강도 추천이 아니에요.</p><table><thead><tr><th scope="col">/km</th><th scope="col">200m</th><th scope="col">400m</th><th scope="col">{paceEventLabel(event)}</th></tr></thead><tbody>
           {nearbyPaceTable(total, event).map(row => <tr key={row.offset} data-current={row.offset === 0}><th scope="row">{paceClock(row.secondsPerKm, 0)}</th><td>{paceClock(row.seconds200)}</td><td>{paceClock(row.seconds400)}</td><td>{paceClock(row.eventSeconds)}</td></tr>)}</tbody></table></>}
         {stage === "evidence" && <><h2>기록의 평균 속도를 환산해요</h2>
-          <p>400m = <strong>{paceClock(directPaceSeconds(total, event, 400)!)}</strong> <small>(분:초 · 반올림 표시)</small></p>
-          <p>반복 횟수와 휴식은 이 계산에 들어가지 않아요. 짧은 구간을 이 속도로 반복할 수 있다는 뜻은 아니에요.</p>
+          <p>400m = <strong>{paceClock(directPaceSeconds(total, event, 400)!)}</strong> <small>(분:초, 반올림)</small></p>
+          <p>반복 횟수와 휴식은 계산에서 빼요. 이 속도로 반복할 수 있다는 뜻은 아니에요.</p>
           <details><summary>계산식·정밀한 값</summary>
             <p>구간 시간 = 경기 기록 초 × 구간 거리 ÷ 경기 거리</p>
             <p>{total}초 × 400m ÷ {event}m = {directPaceSeconds(total, event, 400)}초</p>
           </details>
-          {request.calculationModel === "FIVE_K_THRESHOLD_V1" && <p>훈련의 LT 참고 범위는 기존 5km 전용 모델로 별도 계산해요. 위 평균 속도 표와 같지 않으며 측정한 개인 역치가 아니에요.</p>}
-          <p>목표는 현재 실력과 구분해요. 하프 계산 거리는 21,097.5m예요. 표시는 마지막에 반올림하며 구간 합계는 전체 기록에 맞춰요.</p></>}
+          {request.calculationModel === "FIVE_K_THRESHOLD_V1" && <p>LT 참고 범위는 5km 전용 모델로 따로 계산해요. 경기 평균 속도나 실측한 개인 역치가 아니에요.</p>}
+          <p>목표는 현재 실력과 구분해요. 하프는 21,097.5m로 계산해요. 마지막에 반올림하고 구간 합계는 전체 기록에 맞춰요.</p></>}
       </>}
     </>}
     <footer className="pace-tool__footer"><Calculator size={16} /><span>저장되지 않는 계산이에요.</span></footer>

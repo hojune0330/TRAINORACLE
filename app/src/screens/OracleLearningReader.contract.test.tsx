@@ -70,7 +70,7 @@ describe("OracleLearningReader content-only destinations", () => {
     fireEvent.click(screen.getByRole("button", { name: "퀴즈 마치기" }))
     expect(screen.getByRole("heading")).toHaveTextContent("퀴즈를 둘러봤어요")
     expect(screen.getByText(/답 확인 0 \/ 3문제/)).toBeVisible()
-    expect(screen.getByText(/신체 능력이나 훈련 수준 평가가 아니에요/)).toBeVisible()
+    expect(screen.getByText(/체력이나 훈련 수준을 평가하지 않아요/)).toBeVisible()
     expect(screen.queryByRole("radio")).toBeNull()
     fireEvent.click(screen.getByRole("button", { name: "다시 풀기" }))
     expect(screen.getByRole("button", { name: "답 확인" })).toBeDisabled()

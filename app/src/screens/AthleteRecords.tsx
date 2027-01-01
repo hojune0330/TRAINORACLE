@@ -377,7 +377,7 @@ export function AthleteRecords({ onBack, onSaved, backLabel = "계획으로", in
         </div>}
         {entryStep === "date" && <div className="athlete-record-step">
           {purpose !== "RACE_GOAL" ? <label>
-            <span>달성일 (선택) · 모르면 비워 두세요</span>
+            <span>달성일 (모르면 비워 두세요)</span>
             <span className="athlete-record-date">
               <input aria-label="달성일" {...fieldProps("date")} inputMode="numeric" placeholder="YYYY-MM-DD" value={achievedOn}
                 onChange={(event) => setAchievedOn(event.target.value)} />
@@ -414,9 +414,7 @@ export function AthleteRecords({ onBack, onSaved, backLabel = "계획으로", in
           <AppHeading as="h2" variant="section">저장한 기록</AppHeading>
           <span>{records.length}개</span>
         </div>
-        {records.length === 0 ? (
-          <p className="athlete-record-empty">저장한 기록이 아직 없어요.</p>
-        ) : (
+        {records.length > 0 && (
           <ol>
             {records.map((record) => (
               <AthleteRecordRow key={record.id} record={record}

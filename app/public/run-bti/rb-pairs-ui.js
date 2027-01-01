@@ -182,7 +182,6 @@
       frame("home", '<section class="fp-cover"><div class="fp-cover-copy">' +
         '<div class="fp-team" aria-hidden="true">' + previews + '</div>' +
         '<h1>달릴 때 나는 <br>어떤 러너일까?</h1>' +
-        '<p class="lap-intro">내 달리기 스타일 찾기</p>' +
         '<div class="fp-cover-actions">' +
         button(resume ? "resume" : "start", resume ? (page + 1) + "번째 화면부터 이어하기" : "내 러닝 성향 알아보기", true) +
         (resume ? button("restart", "처음부터 다시 하기") : "") + '</div>' +

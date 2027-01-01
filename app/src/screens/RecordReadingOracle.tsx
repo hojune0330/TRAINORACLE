@@ -130,10 +130,10 @@ export function RecordReadingOracle({ stage, today, onStageChange, onBack, onClo
     </header>
     <div className="record-reading__body" ref={bodyRef}>
       {!isResult && <>
-        <p className="record-reading__eyebrow">{entryIsFriend ? "친구의 최고기록" : "나의 최고기록"} · {visibleStage.endsWith("event") ? "1 / 2" : "2 / 2"}</p>
+        <p className="record-reading__eyebrow">{visibleStage === "own-event" ? "1 / 2" : `${entryIsFriend ? "친구 기록" : "내 기록"} (${visibleStage.endsWith("event") ? 1 : 2} / 2)`}</p>
         <TaskGuide as="h1" ref={heading} tabIndex={-1}
           title={visibleStage.endsWith("event") ? isFriend ? entryIsFriend ? "친구는 어떤 종목인가요?" : "나는 어떤 종목인가요?" : "어떤 기록을 살펴볼까요?" : `${event?.label ?? "선택한 종목"} 최고기록은?`}
-          description={visibleStage === "own-event" ? "최고기록을 1km·400m 평균 시간으로 살펴봐요." : undefined}
+          description={visibleStage === "own-event" ? "최고기록의 1km와 400m 평균 시간" : undefined}
           illustration={visibleStage === "own-event" ? "record-stopwatch" : undefined} />
         {visibleStage === "own-event" && <div className="record-reading__subjects app-choice-group" role="group" aria-label="누구의 기록인가요?">
           {(["self", "friend"] as const).map(value => <button className="app-choice-control" key={value} type="button" aria-pressed={subject === value} onClick={() => {
@@ -144,7 +144,7 @@ export function RecordReadingOracle({ stage, today, onStageChange, onBack, onClo
         {visibleStage === "own-event" && subject === "self" && saved.length > 0 && <div className="record-reading__saved" role="group" aria-label="저장한 최고기록">
           {saved.map(entry => <button type="button" key={entry.item.id} onClick={() => readSaved(entry)}>
             <span>저장한 기록</span><strong>{entry.item.label} {paceClock(entry.record.performanceSeconds)}</strong><ArrowRight size={18} aria-hidden="true" /></button>)}
-          <p className="record-reading__muted">다른 기록은 아래에서 종목을 골라 적어요.</p>
+          <p className="record-reading__muted">다른 기록은 종목부터 골라 주세요.</p>
         </div>}
         {visibleStage.endsWith("event") ? <>
           <div className="record-reading__events app-choice-group track-distances" role="group" aria-label={entryIsFriend ? "친구 종목" : "내 종목"}>
@@ -168,7 +168,7 @@ export function RecordReadingOracle({ stage, today, onStageChange, onBack, onClo
           <button type="submit" className="record-reading__primary" disabled={consentRequired} aria-describedby={consentRequired ? "reading-consent-hint" : undefined}>{isFriend ? "친구 기록과 비교하기" : subject === "self" ? "나의 러닝 풀이 보기" : "친구의 러닝 풀이 보기"}<ArrowRight size={18} aria-hidden="true" /></button>
           {consentRequired && <p id="reading-consent-hint" className="record-reading__muted">동의를 확인하면 풀이를 볼 수 있어요.</p>}
         </form>}
-        <p className="record-reading__privacy">입력은 이 풀이에서만 사용해요. 닫거나 새로고침하면 사라지며, 계정이나 서버에 저장하지 않아요.</p>
+        <p className="record-reading__privacy">이 풀이에서만 써요. 계정이나 서버에 저장하지 않고, 닫거나 새로고침하면 사라져요.</p>
       </>}
 
       {isResult && ownResult && <>
@@ -183,7 +183,7 @@ export function RecordReadingOracle({ stage, today, onStageChange, onBack, onClo
           {!isPair && chapter === 0 && <>
             <div className="record-reading__signature">
               <ContextualIllustration image="record-stopwatch" />
-              <div><span>{ownResult.event.label} · 최고기록</span><strong>{ownResult.recordTime}</strong><small>{ownResult.dateLabel}</small></div>
+              <div><span>최고기록</span><strong>{ownResult.recordTime}</strong><small>{ownResult.dateLabel}</small></div>
             </div>
             <dl className="record-reading__numbers"><div><dt>평균 1km</dt><dd>{ownResult.pace}</dd></div><div><dt>같은 속도의 400m</dt><dd>{ownResult.lap}</dd></div></dl>
             <p className="record-reading__muted">최고기록을 나눈 값이며, 오늘의 훈련 목표는 아니에요.</p>
@@ -196,7 +196,7 @@ export function RecordReadingOracle({ stage, today, onStageChange, onBack, onClo
           </>}
           {!isPair && chapter === 2 && <>
             <p className="record-reading__story">{ownResult.perspective}</p>
-            <ul className="record-reading__next-facts"><li><strong>구간 기록이 더해지면</strong><span>초반과 후반의 속도 차이를 읽을 수 있어요.</span></li><li><strong>다른 날의 같은 종목 기록이 있으면</strong><span>언제, 얼마나 달라졌는지 나란히 볼 수 있어요.</span></li><li><strong>훈련 일지가 더해지면</strong><span>계획한 강도와 실제 느낌을 함께 살펴볼 수 있어요.</span></li></ul>
+            <ul className="record-reading__next-facts"><li><strong>구간 기록</strong><span>초반과 후반의 속도 차이</span></li><li><strong>같은 종목의 다른 날 기록</strong><span>날짜별 기록 변화</span></li><li><strong>훈련 일지</strong><span>계획한 강도와 실제 느낌</span></li></ul>
           </>}
           {isPair && chapter === 0 && <>
             <div className="record-reading__pair" aria-label="두 사람의 입력 기록">

@@ -140,8 +140,7 @@ export function BodyHistory({
           {history.parts.length === 0 ? (
             <div className="body-history__welcome">
               <ContextualIllustration image="preference-refresh" size="medium" />
-              <h2>오늘 몸은 어때요?</h2>
-              <p>불편했던 곳을 남기면 부위별로 모아 볼 수 있어요.</p>
+              <h2>불편한 부위별로 기록을 모아 봐요.</h2>
             </div>
           ) : (
             <section className="body-history__part-list" aria-label="기록한 부위">

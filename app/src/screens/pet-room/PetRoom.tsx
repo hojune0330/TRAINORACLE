@@ -326,7 +326,7 @@ function PetRoomSession({ journal, persistenceScope, onBack, onOpenJournal, jour
     <div ref={contentRef} className="pet-home__content">
     <header className="pet-home__header">
       <button type="button" className="pet-icon-button" aria-label={returnLabel} onClick={onBack}><ArrowLeft size={22} /></button>
-      <div><span>내 펫과 함께 쉬는 방</span><h1>우리 집 친구들</h1></div>
+      <div><h1>우리 집 친구들</h1></div>
       <button type="button" className="pet-icon-button" aria-label={journalLinkLabel ?? '수면 일지 열기'} onClick={onOpenJournal}><BookOpen size={22} /></button>
     </header>
     {error && <div role="alert" className="pet-home__error"><p>{error}</p><button type="button" onClick={reload}>다시 불러오기</button></div>}

@@ -121,7 +121,7 @@ test("rejects invalid records and never migrates a legacy race note", async ({
   await page.getByRole("textbox", { name: "달성일" }).fill("2099-01-01")
   await page.getByRole("button", { name: "기록 저장" }).click()
   await expect(page.getByRole("alert")).toContainText("미래 달성일")
-  await expect(page.getByText("저장한 기록이 아직 없어요.")).toBeVisible()
+  await expect(page.getByRole("region", { name: "저장한 경기 기록" })).toContainText(/저장한 기록\s*0개/u)
   await expect.poll(() => page.evaluate(
     () => window.localStorage.getItem("trainoracle.athlete-records.v1"),
   )).toBeNull()
@@ -143,7 +143,7 @@ test("rejects invalid records and never migrates a legacy race note", async ({
   })
   await page.reload()
   await openAthleteRecords(page)
-  await expect(page.getByText("저장한 기록이 아직 없어요.")).toBeVisible()
+  await expect(page.getByRole("region", { name: "저장한 경기 기록" })).toContainText(/저장한 기록\s*0개/u)
   await expect(page.getByText("5000m · 17분 30초 · 경기 목표")).toHaveCount(0)
 
   if (testInfo.project.name === "touch-narrow") {
@@ -172,7 +172,7 @@ test("reports a record save failure when the browser silently drops the write", 
   await page.getByRole("button", { name: "기록 저장" }).click()
 
   await expect(page.getByRole("alert")).toContainText("기록을 저장하지 못했어요")
-  await expect(page.getByText("저장한 기록이 아직 없어요.")).toBeVisible()
+  await expect(page.getByRole("region", { name: "저장한 경기 기록" })).toContainText(/저장한 기록\s*0개/u)
   await expect.poll(() => page.evaluate(
     () => window.localStorage.getItem("trainoracle.athlete-records.v1"),
   )).toBeNull()

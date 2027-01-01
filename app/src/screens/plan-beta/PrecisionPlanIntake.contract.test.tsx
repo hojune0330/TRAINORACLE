@@ -24,7 +24,7 @@ describe("precision plan intake", () => {
 
     expect(screen.getByRole("heading", { name: "지금까지 어떻게 달려왔나요?" })).toBeVisible()
     await user.click(screen.getByRole("button", { name: "설정 목차" }))
-    expect(screen.getByRole("heading", { name: "기록·일정 직접 설정" })).toBeVisible()
+    expect(screen.getByRole("heading", { name: "기록과 일정 설정" })).toBeVisible()
     await user.click(screen.getByRole("button", { name: "훈련 일정 설정 열기" }))
     await user.click(screen.getByRole("button", { name: "오늘부터 · 기본값" }))
     expect(onDraftChange).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ startDate: "DEFAULT" }))
@@ -79,7 +79,7 @@ describe("precision plan intake", () => {
     const onComplete = vi.fn()
     render(<PrecisionPlanIntake {...props({ onEditEntry, onComplete })} />)
     await user.click(screen.getByRole("button", { name: "설정 목차" }))
-    await user.click(screen.getByRole("button", { name: "종목·기록 확인" }))
+    await user.click(screen.getByRole("button", { name: "종목과 기록 확인" }))
     expect(onEditEntry).toHaveBeenCalledOnce()
     expect(onComplete).not.toHaveBeenCalled()
   })

@@ -108,7 +108,7 @@ export function BetaAccountSettings({
 
   return (
     <div aria-busy={busy} style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-      <SectionLb>{dataRightsOnly ? "기존 계정 삭제 요청" : completionOnly ? "가입 마무리" : "계정 정보와 개인정보"}</SectionLb>
+      {(!completionOnly || dataRightsOnly) && <SectionLb>{dataRightsOnly ? "기존 계정 삭제 요청" : "계정 정보와 개인정보"}</SectionLb>}
       {dataRightsOnly ? null : profileSetupComplete ? (
         <p style={{ fontFamily: "var(--sans)", fontSize: 12.5, lineHeight: 1.6, color: "var(--ink-2)", margin: 0 }}>
           가입에 필요한 나이 확인과 필수 약관 동의를 저장했어요. 생년월일은 나이 확인에만 쓰고 코치, 분석, 포인트에는 보내지 않아요.
