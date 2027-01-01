@@ -69,7 +69,7 @@ export function PickStage({ busy, failure, progress, fileInputRef, onFile, onCan
               : failure === "too-large"
                 ? "파일이 너무 커요. 10MB 이하 파일로 나누어 다시 골라 주세요."
                 : failure === "cancelled"
-                  ? "가져오기를 취소했어요. 같은 파일도 다시 고를 수 있어요."
+                  ? "같은 파일도 다시 고를 수 있어요."
                   : "이 파일을 읽지 못했어요. .fit, .csv, .json, .tcx 또는 .gpx 파일인지 확인해 주세요."}
             <br />기존 일지는 그대로 있어요.
           </div>
@@ -152,7 +152,7 @@ export function PickStage({ busy, failure, progress, fileInputRef, onFile, onCan
       <p className="import-preparation__formats">ZIP 최대 2GB, 운동 파일은 개당 10MB, 한 번에 최대 1,000건이에요. CSV와 JSON은 하나씩 선택하세요.</p>
       <div data-testid="oauth-status">
         <InfoDisclosure title="새 운동을 자동으로 가져오고 싶어요">
-          <p>위의 자동연동에서 워치별 연결 가능 여부와 받은 기록을 확인할 수 있어요.</p>
+          <p>자동연동에서 연결할 수 있는 워치와 받은 기록을 확인하세요.</p>
         </InfoDisclosure>
       </div>
     </div>

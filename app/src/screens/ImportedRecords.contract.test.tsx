@@ -48,3 +48,14 @@ it("requires an exact current account acknowledgement and never promotes pending
   expect(screen.queryByRole("listitem")).toBeNull()
   expect(screen.queryByRole("heading", { name: "가져온 기록이 없어요" })).toBeNull()
 })
+
+it("only invites selection when a file journal is available", () => {
+  const props = { entries: [], onOpenEntry: vi.fn(), onBack: vi.fn() }
+  const view = render(<ImportedRecords {...props} readComplete />)
+  expect(screen.getByRole("heading", { name: "가져온 기록이 없어요" })).toBeVisible()
+  expect(screen.queryByText(/항목을 고르면/)).toBeNull()
+  view.rerender(<ImportedRecords {...props} readComplete={false} />)
+  expect(screen.queryByText(/항목을 고르면/)).toBeNull()
+  view.rerender(<ImportedRecords {...props} entries={[entry("a", "2026-10-16", "2")]} readComplete={false} />)
+  expect(screen.getByText(/불러온 파일 기록 1건.*항목을 고르면/)).toBeVisible()
+})

@@ -38,7 +38,7 @@ test("imports a watch TCX file into the local journal and marks its source", asy
   await expect(integrationStatus.locator("summary")).toHaveText("새 운동을 자동으로 가져오고 싶어요")
   await expect(integrationStatus.locator("details")).not.toHaveAttribute("open")
   await integrationStatus.locator("summary").click()
-  await expect(integrationStatus).toContainText("위의 자동연동에서 워치별 연결 가능 여부와 받은 기록을 확인할 수 있어요.")
+  await expect(integrationStatus).toContainText("자동연동에서 연결할 수 있는 워치와 받은 기록을 확인하세요.")
 
   await page.getByLabel("가져올 운동 파일 선택", { exact: true }).setInputFiles({
     name: "garmin-activity.tcx",

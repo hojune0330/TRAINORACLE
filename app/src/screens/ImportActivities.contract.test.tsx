@@ -185,7 +185,7 @@ describe("ImportActivities — 고르기 단계", () => {
     expect(help).toBeVisible()
     expect(help.closest("details")).not.toHaveAttribute("open")
     await userEvent.click(help)
-    expect(status).toHaveTextContent(/자동연동에서 워치별 연결 가능 여부/u)
+    expect(status).toHaveTextContent(/자동연동에서 연결할 수 있는 워치와 받은 기록/u)
     expect(screen.getByText("계정 자동 연결 대신 파일을 가져와요. 원본 기록은 바뀌지 않아요.")).toBeVisible()
     expect(screen.queryByText("파일을 가져와도 워치 앱의 원본 기록은 바뀌지 않아요.")).toBeNull()
     expect(status.textContent ?? "").not.toMatch(/곧 가져올 수 있어요/u)

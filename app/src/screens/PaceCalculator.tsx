@@ -137,7 +137,7 @@ export function PaceCalculator({ request = {}, stage, onStageChange, onBack }: {
       <button type="button" onClick={openRecords}>저장한 경기 기록 사용</button>
     </form>}
     {stage === "reference" && <>
-      {!records.length && <p>저장한 경기 기록이 없어요. 기록을 직접 입력해 계산할 수 있어요.</p>}
+      {!records.length && <p>저장한 경기 기록이 없어요.</p>}
       {PACE_EVENT_METERS.filter(distance => !request.onSelectRecord || !request.allowedEvents || request.allowedEvents.includes(distance)).map(distance => {
         const group = derivePaceRecordOptions(records, distance, todayISO())
         if (!group.options.length) return null

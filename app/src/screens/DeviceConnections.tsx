@@ -88,7 +88,7 @@ export function DeviceConnections({ onOpenImport, ownerId = null, onOpenAccount,
     </section>
     {showFileEntry && <section hidden={subview} aria-labelledby="connection-file-title">
       <AppHeading as="h2" variant="section" id="connection-file-title">이전 기록은 파일로 가져오기</AppHeading>
-      <p>내보낸 파일이 있거나 아직 자동연동을 지원하지 않는 기기라면 파일을 골라 주세요.</p>
+      <p>자동연동이 안 되면 지원하는 형식의 운동 파일을 골라 주세요.</p>
       {onOpenImport && <MenuAction category="record" icon={FileUp} label="워치 파일 가져오기" onClick={onOpenImport} />}
       <p className="device-connections__detail">가져온 파일의 원본은 그대로예요. 저장할 운동은 다음 화면에서 고를 수 있어요.</p>
     </section>}
