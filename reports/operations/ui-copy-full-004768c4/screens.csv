@@ -1,0 +1,58 @@
+﻿번호,화면 묶음,확인 방식,이번 대표 상태,브라우저 증거,코드 및 설계 위치,맥락과 이유,기존 동선 기록
+1,홈,앱 또는 공개 페이지 브라우저,home,states/home.png,"Home.tsx, home/TrainingHome.tsx, components/ErrorBoundary.tsx",홈에서 계정 저장 대기와 읽기 실패를 구분한다. 같은 상태를 두 번 설명하지 않는다. 전체 오류에서 다시 열기 지시가 버튼과 같아 생략했다. 파일 오류의 연결 확인과 기록 보존은 남겼다.,home
+2,일지,앱 또는 공개 페이지 브라우저,journal,states/journal.png,"JournalArchive.tsx, home/DeviceJournal.tsx, components/CanonicalJournalBoundary.tsx",날짜와 출처를 남기고 계정에 저장되기 전이라는 중복 설명을 줄였다. 저장 중지 경고와 다시 확인 버튼을 남겼다.,journal
+3,기록하기,앱 또는 공개 페이지 브라우저,manual,states/manual.png,"log-entry/EveningCheckin.tsx, PostSessionForm.tsx, RaceForm.tsx, shared.tsx","제목과 같은 소제목, 입력칸에서 반복한 단위를 뺐다. 통증 선택지, 휴식, 결측값, 입력 단위는 유지했다.","manual, check, metrics, postbody, slot, racememo"
+4,훈련,앱 또는 공개 페이지 브라우저,training,states/training.png,"PlanBeta.tsx, components/instant-plan/InstantPlanEntryForm.tsx",종목과 개인 훈련 여부는 선택에 필요하다. 선택지를 고르라는 지시는 덜었다.,"training, event"
+5,오라클,앱 또는 공개 페이지 브라우저,oracle,states/oracle.png,"OracleExplore.tsx, Trends.tsx",기록을 읽지 못한 상태와 기록이 없는 상태를 구분하고 재확인 버튼을 남겼다.,"oracle, other"
+6,더보기,앱 또는 공개 페이지 브라우저,more,states/more.png,More.tsx,아래 항목이 하나뿐이고 같은 이름을 말할 때만 상위 제목을 시각적으로 숨긴다. 보조기술에는 남긴다.,"more, manage"
+7,앱 소개,앱 또는 공개 페이지 브라우저,intro,states/intro.png,AppIntroduction.tsx,두 버튼이 소개하는 기능을 다시 말하는 제목은 두 버튼이 있을 때만 눈에 안 보이게 한다. 버튼 설명과 접근성 이름은 남긴다.,intro
+8,훈련 배우기,직접 연 구성 요소,learning,pairs/learning.png,"More.tsx, Guide.tsx",복원 가능한 훈련 배우기 메뉴를 따로 렌더링했다. 구역의 이름은 보조기술에 남기고 다섯 버튼과 뒤로 가기를 확인했다.,앱 메뉴 진입 없음
+9,기록 보관,앱 또는 공개 페이지 브라우저,storage,states/storage.png,"More.tsx, components/InstallShortcut.tsx",설치 위치와 운영체제별 조작은 남긴다. 단일 메뉴의 분류명은 눈에 보이는 목록에서 뺐다.,"storage, install, how"
+10,백업과 휴지통,앱 또는 공개 페이지 브라우저,backup,states/backup.png,"account/EraseLocalData.tsx, RestoreBackup.tsx",먼저 백업하라는 경고와 지운 일지가 돌아오지 않게 남기는 정보 세 가지는 유지했다.,"backup, trash"
+11,앱 정보,앱 또는 공개 페이지 브라우저,about,states/about.png,More.tsx,"문의 하나만 있을 때 분류 제목을 숨긴다. 개인정보와 이용 안내, 기기 정보 링크는 유지한다.",about
+12,기기 연동 상태,앱 또는 공개 페이지 브라우저,providers,states/providers.png,DeviceConnections.tsx,"기기별 준비 여부가 있어 공통 설명을 뺐다. 사용 권한, 동의와 별도 저장, 전체 백업 미지원은 구분한다.","providers, linkinfo"
+13,페이스 계산기,앱 또는 공개 페이지 브라우저,pace,states/pace.png,PaceCalculator.tsx,"기록 선택 지시를 한 번으로 줄였다. 기준일, 소수, 반올림, 페이스 범위와 강도 관련 한계는 남겼다.","pace, pace-empty, pace-invalid, pace-result, evidence, table"
+14,문의 게시판,앱 또는 공개 페이지 브라우저,feedback,states/feedback.png,FeedbackBoard.tsx,게시판을 쓸 수 없을 때도 일지를 쓸 수 있고 다시 열리면 앱에서 알린다는 점을 남겼다. 댓글을 쓸 수 없는 종료 상태에서도 삭제 실패 경고와 재시도 안내가 보이게 했다.,feedback
+15,훈련 용어,앱 또는 공개 페이지 브라우저,guide,states/guide.png,"TrainingLexicon.tsx, Guide.tsx, faq/EasyFaq.tsx",용어 선택을 다시 권하는 문장을 뺐다. 검색 대안과 의학적 해석의 한계는 남겼다.,"guide, faq"
+16,가져온 기록,앱 또는 공개 페이지 브라우저,chart,pairs/chart.png,ImportedRecords.tsx,제목이 표본이 없다고 이미 알려 줍니다. 대신 볼 수 있는 전체 수치와 구간만 안내합니다.,"imported, imported-detail"
+17,러닝 취향,앱 또는 공개 페이지 브라우저,friendform,pairs/friendform.png,"RunningProfile.tsx, OracleProfileExperience.tsx, OracleProfileV2.tsx",비교 창 제목을 되풀이하는 대신 입력 방식을 알려 줍니다. 허락 여부와 허락한 범위는 따로 확인합니다.,"profile, question"
+18,최고기록 풀이,앱 또는 공개 페이지 브라우저,best,states/best.png,RecordReadingOracle.tsx,"종목과 입력에 집중하도록 풀이 예고를 뺐다. 계정과 서버 저장 여부, 입력 소멸 시점은 유지했다.","best, reading"
+19,경기 기록 관리,앱 또는 공개 페이지 브라우저,race,states/race.png,AthleteRecords.tsx,달성일을 모르면 비워 두라는 안내만 남겼다. 첫 입력에서 이미 보이는 빈 상태를 반복하지 않는다. 저장 오류와 종목은 남겼다.,"race, pace-saved"
+20,오라클 읽을거리,앱 또는 공개 페이지 브라우저,library,states/library.png,OracleLearningReader.tsx,주제를 고르는 제목을 짧게 썼다. 원리와 근거 본문은 남겼다.,library
+21,자동연동,앱 또는 공개 페이지 브라우저,watch,states/watch.png,"ImportActivities.tsx, DeviceConnections.tsx",이전에 내보낸 파일과 자동연동 미지원 기기의 기록 모두 가져올 수 있다. 지원 상태와 원본 보존을 남겼다.,"watch, providers"
+22,파일 가져오기,앱 또는 공개 페이지 브라우저,pick,states/pick.png,import-activities/ImportStages.tsx,"지원 형식, 용량과 건수 상한, 전송 대상과 동의 조건, 취소와 읽기 실패를 구분한다.","pick, prepare, coros, invalid, cancel, empty-tcx"
+23,가져올 운동 검토,앱 또는 공개 페이지 브라우저,draft,states/draft.png,import-activities/ImportStages.tsx,전체 건수와 선택 건수가 보여서 선택 지시를 삭제했다. 아직 저장 전이라는 문구와 실시간 알림은 유지했다.,"draft, review, partial"
+24,저장 결과,앱 또는 공개 페이지 브라우저,receipt,states/receipt.png,import-activities/ImportStages.tsx,"보완한 일지가 0건일 때만 보완 건수를 생략한다. 새 일지, 제외 건수, 계정 동기화 여부는 구분한다.",receipt
+25,몸 기록,앱 또는 공개 페이지 브라우저,body,states/body.png,BodyHistory.tsx,오늘 상태를 묻는 표현은 행동 버튼으로 충분하다. 부위별로 모아 볼 수 있다는 안내는 남겼다.,body
+26,몸 부위 상세,앱 또는 공개 페이지 브라우저,knee,states/knee.png,BodyHistory.tsx,"통증 위치와 강도, 날짜, 상세 화면에서 메모 원문이 노출되지 않는지 확인한다.",body detail
+27,주기 보관함,앱 또는 공개 페이지 브라우저,init-cycle,states/init-cycle.png,CycleArchive.tsx,선택한 주기의 밑줄과 달을 옮겨도 주기가 그대로라는 뜻을 한 문장씩 간결하게 썼다.,cycle
+28,일지 상세,앱 또는 공개 페이지 브라우저,init-read,states/init-read.png,LogDetail.tsx,"사용자가 쓴 기록, 가져온 수치와 분석 대상, 직접 입력하지 않은 RPE의 차이를 유지했다.","detail, imported-detail"
+29,일지 편집,앱 또는 공개 페이지 브라우저,init-edited,states/init-edited.png,log-entry/PostSessionForm.tsx,중복 소제목만 덜었다. 편집 가능 여부와 가져온 값의 읽기 전용 표시는 유지했다.,journal editing
+30,계획 문진,앱 또는 공개 페이지 브라우저,intake,states/intake.png,"plan-beta/PlanIntake.tsx, PrecisionPlanIntake.tsx, PlanIntakeMode.tsx","설정할 항목만 간결하게 나열한다. 기본값, 재생성, 목표와 현재 실력, 빈칸의 차이를 남겼다.","intake, reference, target, chapters, record"
+31,진단과 추천,앱 또는 공개 페이지 브라우저,a-plan,pairs/a-plan.png,"plan-beta/PlanCandidates.tsx, components/instant-plan/InstantPlanRecommendationView.tsx",한 화면에 반복되던 목표를 상세 제목과 용어 도움말에서 확인합니다. 실제 처방은 그대로입니다.,plan-candidate-purpose
+32,처방과 근거,앱 또는 공개 페이지 브라우저,explanation-bound-200pct,states/explanation-bound-200pct.png,"plan-beta/SessionExplanation.tsx, PlanMethodPicker.tsx",그림이 순서도라는 설명을 뺐다. 칸 길이가 시간이나 에너지 비율을 뜻하지 않는다는 경고와 처방 근거는 유지했다.,"session-explanation, personalized-auto-prescription"
+33,훈련 실행,앱 또는 공개 페이지 브라우저,replan-comparison-320,states/replan-comparison-320.png,plan-review/ExecutionReplan.tsx,"원래 일정 유지 버튼과 같은 말을 뺐다. 변경 시점, 중단 기준, 회복을 자동 진단하지 않는다는 설명은 남겼다.",execution-replan
+34,주간 회고,직접 연 설계 시안,weekly,states/weekly.png,design_handoff_plan_beta_extension/18 Weekly Wrap.html,"앱 경로가 없는 인수 시안이다. 제목과 주차, 인사와 자동 생성 표시의 중복을 확인했다. 구현과 배포 범위 밖이라 원본과 정책을 변경하지 않았다.",앱 메뉴 진입 없음
+35,다음 계획,앱 또는 공개 페이지 브라우저,next-plan,states/next-plan.png,"plan-beta/AdjustedPlanNextFlow.tsx, AdjustedPlanNextFlowV3.tsx, MultiAdjustedPlanNextFlowV3.tsx","비교와 전환을 구분하고 원본 보존, 마지막 저장 조건을 남겼다. 미승인 전환을 켜지 않았다.",next
+36,훈련 요약,앱 또는 공개 페이지 브라우저,oracleex,states/oracleex.png,"Trends.tsx, trends/OracleReport.tsx","첫 기록, 예시, 파일 가져오기와 다른 분석의 진입을 구분한다. 하위 보고서의 반복 안내만 줄였다.",summary
+37,훈련량,앱 또는 공개 페이지 브라우저,volume,states/volume.png,"trends/CumulativeDistancePanel.tsx, OracleReport.tsx","조회 기간으로 알 수 있는 설명과 중복 권유를 뺐다. 합계, 월별 거리와 단위는 남겼다.","volume, dist, dist-example"
+38,훈련 구성,앱 또는 공개 페이지 브라우저,composition,states/composition.png,"trends/EnergySystemLedgerPanel.tsx, OracleReport.tsx",빈 결과에서 같은 행동을 권하는 문장을 뺐다. 직접 고른 훈련 종류와 분류 기준은 남겼다.,"composition, mix-example"
+39,월별 변화,앱 또는 공개 페이지 브라우저,months,states/months.png,"trends/MonthlyTrendSection.tsx, OracleReport.tsx",기간과 중복된 안내를 덜고 월별 중앙값의 의미와 통증 지표를 남겼다.,"months, month-example"
+40,파일 분석,합성 서비스 브라우저,stale-ack-analysis-excluded,states/stale-ack-analysis-excluded.png,"trends/FileAnalysisPanel.tsx, FileObservationCorrection.tsx, FilePlanComparison.tsx",파일 기록의 확인 실패와 분석 제외를 구분한다. 선택 전 자료 상태와 복구 수단은 유지했다.,file-analysis-flow
+41,로그인과 계정,합성 서비스 브라우저,login,states/login.png,"account/AccountAuthGateway.tsx, Account.tsx, account/BetaAccountSettings.tsx",모든 수단이 닫힌 경우 로그인과 회원가입을 모두 명시했다. 사용자 동의와 기기 사용 선택은 유지했다. 가입 제목과 나이 확인 설명은 한 번씩만 남겼다. 개별 동의와 생년월일을 보내지 않는 대상은 유지했다.,"login, signup"
+42,백업 복원,앱 또는 공개 페이지 브라우저,safe-review,pairs/safe-review.png,RestoreBackup.tsx,새 일지와 겹치는 일지를 구분합니다. 선택한 백업의 메모 포함 여부와 실제 복원 건수가 남습니다.,"restore, restore-error"
+43,일지 예시,앱 또는 공개 페이지 브라우저,min1,pairs/min1.png,"Guide.tsx, minji/MinjiJournal.tsx","거리, 시간, 힘든 정도는 위쪽에 한 번만 표시합니다. 같은 수치를 풀어 쓴 문단을 뺐습니다.",example
+44,훈련법,앱 또는 공개 페이지 브라우저,methods,states/methods.png,TrainingContent.tsx,읽을 주제를 고르는 질문을 구체적인 제목으로 바꿨다. 선수 사례의 맥락과 과학적 근거는 남겼다.,methods
+45,일지 꾸미기,앱 또는 공개 페이지 브라우저,calendar-ready,pairs/calendar-ready.png,"AppShell.tsx, AppIntroduction.tsx, journal/JournalDecorationToolbar.tsx, JournalDecorationSurface.tsx",모든 달에 적용한다는 범위를 실행 버튼에 모았습니다. 선택한 달력과 취소 동작은 남아 있습니다.,rewards
+46,게임 라운지,앱 또는 공개 페이지 브라우저,statswait,pairs/statswait.png,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",빈 기록마다 나오는 도전 권유를 뺐습니다. 기록이 남는 조건과 저장 위치는 유지했습니다.,"game, gameinfo"
+47,공개 프로필,합성 서비스 브라우저,public-summary,states/public-summary.png,PublicProfilePage.tsx,프로필을 못 여는 이유가 비공개라고 단정하지 않는다. 주소가 바뀌었을 가능성과 앱 복귀를 남겼다.,unpublished
+48,PC 작업 화면,앱 또는 공개 페이지 브라우저,desktop,states/desktop.png,DesktopWorkspace.tsx,개발 단계와 글꼴 설명을 뺐다. 실제 저장된다는 안내는 한 줄로 남겼다.,desktop
+49,문의 전용 주소,앱 또는 공개 페이지 브라우저,feedbacklink,states/feedbacklink.png,"main.tsx, FeedbackBoard.tsx",전용 주소에도 앱 안과 같은 게시판 상태와 재개 안내가 나온다.,feedbacklink
+50,용어집 전용 주소,앱 또는 공개 페이지 브라우저,termlink,states/termlink.png,"main.tsx, TrainingLexicon.tsx","용어 선택 지시만 뺐다. 앱 복귀, 제목과 검색, 쉬운 설명은 남겼다.",termlink
+51,도움말,앱 또는 공개 페이지 브라우저,support,states/support.png,public/support.html,기기 연동 조건과 지원 경로를 검색과 직접 방문에 모두 제공한다.,support
+52,개인정보처리방침,앱 또는 공개 페이지 브라우저,privacy,states/privacy.png,public/legal/privacy.html,"수집, 보관, 삭제와 권리 행사 조건을 보존했다.",privacy
+53,이용약관,앱 또는 공개 페이지 브라우저,terms,states/terms.png,public/legal/terms.html,"이용 조건과 책임 범위, 고지와 시행일을 보존했다.",terms
+54,기기 연동 개인정보 안내,앱 또는 공개 페이지 브라우저,devices,states/devices.png,public/legal/device-integrations.html,연동별 처리 항목과 동의 및 해제 조건을 보존했다.,devices
+55,오픈소스 출처,앱 또는 공개 페이지 브라우저,opensource,states/opensource.png,public/legal/open-source.html,사용한 구성 요소의 출처와 라이선스 표시를 보존했다.,opensource
+56,제3자 고지,앱 또는 공개 페이지 브라우저,notices,states/notices.png,public/legal/third-party-notices.html,제3자 고지와 원문의 조건을 보존했다.,notices
+57,런비티아이,앱 또는 공개 페이지 브라우저,bti,states/bti.png,"public/run-bti/rb-pairs-ui.js, RunBtiAccountPanel.tsx","첫 질문과 시작 버튼 사이의 달리기 스타일 찾기 소개를 뺐다. 소요 시간, 문항 수와 계정 연결 범위는 남겼다.",bti

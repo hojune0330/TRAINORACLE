@@ -1,0 +1,135 @@
+
+typesFinal
+143 files 0 errors
+
+ax
+[{"name":"훈련 계획 받아보기","description":"먼저 목표를 골라요.","ignored":false},{"name":"러닝 일지 쓰기","description":"거리와 느낌을 남겨요.","ignored":false}]
+
+e2e
+  ✓  1 [mobile-chromium] › e2e/minji-journal.spec.ts:4:1 › previews, decorates and downloads the same example image without saving a journal (6.0s)
+  ✓  2 [mobile-chromium] › e2e/minji-journal.spec.ts:90:1 › opens Minji's diary as a readable page stack (7.4s)
+  ✓  3 [mobile-chromium] › e2e/plan-race-date-preview.spec.ts:17:3 › keeps the race date preview transient at mobile (21.8s)
+  ✓  4 [mobile-chromium] › e2e/plan-race-date-preview.spec.ts:17:3 › keeps the race date preview transient at desktop (14.4s)
+  ✓  5 [mobile-chromium] › e2e/plan-race-date-preview.spec.ts:53:1 › rejects today or an earlier target date before generation (19.2s)
+  ✓  6 [mobile-chromium] › e2e/task-orientation.spec.ts:12:1 › analysis has a clear reading start and meaningful choices on a narrow phone (9.3s)
+  ✓  7 [mobile-chromium] › e2e/task-orientation.spec.ts:33:1 › pace title and event actions fit at 320px and input keeps its original value on Back (8.3s)
+  ✓  8 [mobile-chromium] › e2e/task-orientation.spec.ts:53:1 › record result retains its numbers and actions when artwork fails and text is enlarged (9.2s)
+  8 passed (1.8m)
+
+final-e2e
+  ✓  1 [mobile-chromium] › e2e/minji-journal.spec.ts:4:1 › previews, decorates and downloads the same example image without saving a journal (3.9s)
+  ✓  2 [mobile-chromium] › e2e/minji-journal.spec.ts:90:1 › opens Minji's diary as a readable page stack (5.6s)
+  ✓  3 [mobile-chromium] › e2e/plan-journal-return.spec.ts:57:1 › returning from a cancelled DAY 5 PM journal restores its slot without a saved fact or progress mark (5.1s)
+  ✓  4 [mobile-chromium] › e2e/plan-journal-return.spec.ts:86:1 › returning from a quick DAY 5 PM journal keeps plan progress explicit (5.2s)
+  ✓  5 [mobile-chromium] › e2e/plan-journal-return.spec.ts:86:1 › returning from a quick native-Back DAY 5 PM journal keeps plan progress explicit (8.5s)
+  ✓  6 [mobile-chromium] › e2e/plan-journal-return.spec.ts:86:1 › returning from a detailed DAY 5 PM journal keeps plan progress explicit (8.6s)
+  ✓  7 [mobile-chromium] › e2e/plan-journal-return.spec.ts:162:1 › the first workout precedes the calendar and editing isolates its close action and tools (6.7s)
+  7 passed (48.1s)
+
+min-e2e
+  ✓  1 [mobile-chromium] › e2e/minji-journal.spec.ts:4:1 › previews, decorates and downloads the same example image without saving a journal (7.9s)
+  ✓  2 [mobile-chromium] › e2e/minji-journal.spec.ts:90:1 › opens Minji's diary as a readable page stack (5.4s)
+  2 passed (20.1s)
+
+D-tests
+ Test Files  8 passed (8)
+      Tests  55 passed (55)
+
+game-tests
+ ❯ src/screens/treadmill/TowerDefenseArtwork.test.tsx (7 tests | 1 failed) 936ms
+ ❯ src/screens/sleep-inn/SleepInnSocial.test.tsx (4 tests | 1 failed) 1786ms
+ FAIL  src/screens/sleep-inn/SleepInnSocial.test.tsx > sleep inn asynchronous room visits > prefills a fragment but requires explicit preview and visit, and rejects malformed updates
+ FAIL  src/screens/treadmill/TowerDefenseArtwork.test.tsx > tower growth decisions and confirmed purchases > restores the branch, applies final growth once and replaces purchase controls with a maximum state
+ Test Files  2 failed | 22 passed (24)
+      Tests  2 failed | 162 passed (164)
+
+D-green
+ Test Files  52 passed (52)
+      Tests  355 passed (355)
+
+feedback
+before {"alerts":["문의를 삭제하지 못했어요. 잠시 뒤 다시 시도해 주세요."],"retry":true,"width":0}
+after {"alerts":["문의를 삭제하지 못했어요. 잠시 뒤 다시 시도해 주세요."],"retry":true,"width":0}
+
+C-candidate
+5410 A {"txt":"계획안 A 세부 정보\n\n훈련 목표 · 지속 페이스 훈련\n\n9일 동안 표시된 시간 합계 2시간 16분 20초\n\n운동 3회 · 기초·회복 2회 · 주요 훈련 1회 · 쉬는 날 6일\n\n1500m · 800m · 1500m · 3000m · 9일\n\n힘든 정도\n지속 페이스 훈련","help":["운동 자각도 RPE 설명 보기","지속 페이스 LT 설명 보기"],"overflow":0}
+5410 B {"txt":"계획안 B 세부 정보\n\n훈련 목표 · 지속 페이스 훈련\n\n9일 동안 표시된 시간 합계 1시간 46분 20초\n\n운동 3회 · 기초·회복 2회 · 주요 훈련 1회 · 쉬는 날 6일\n\n1500m · 800m · 1500m · 3000m · 9일\n\n힘든 정도\n지속 페이스 훈련","help":["운동 자각도 RPE 설명 보기","지속 페이스 LT 설명 보기"],"overflow":0}
+5410 OK
+5411 A {"txt":"계획안 A 세부 정보\n\n9일 동안 표시된 시간 합계 2시간 16분 20초\n\n운동 3회 · 기초·회복 2회 · 주요 훈련 1회 · 쉬는 날 6일\n\n1500m 9일\n\n힘든 정도\n훈련 목표 · 지속 페이스 훈련","help":["운동 자각도 RPE 설명 보기","지속 페이스 LT 설명 보기"],"overflow":0}
+5411 B {"txt":"계획안 B 세부 정보\n\n9일 동안 표시된 시간 합계 1시간 46분 20초\n\n운동 3회 · 기초·회복 2회 · 주요 훈련 1회 · 쉬는 날 6일\n\n1500m 9일\n\n힘든 정도\n훈련 목표 · 지속 페이스 훈련","help":["운동 자각도 RPE 설명 보기","지속 페이스 LT 설명 보기"],"overflow":0}
+5411 OK
+
+C-check
+{"width":320,"port":5410,"shots":[{"name":"entry","n":106,"focus":"계획 시작으로 돌아가기\n훈련 표기 읽","over":0},{"name":"error","n":170,"focus":"표기 풀어보기","over":0},{"name":"example","n":237,"focus":"표기 풀어보기","over":0}],"checkedFacts":true,"unsaved":true,"alertsCleared":true,"closed":true,"errors":[]}
+{"width":320,"port":5411,"shots":[{"name":"entry","n":84,"focus":"계획 시작으로 돌아가기\n훈련표 표기 ","over":0},{"name":"error","n":148,"focus":"표기 풀어보기","over":0},{"name":"example","n":215,"focus":"표기 풀어보기","over":0}],"checkedFacts":true,"unsaved":true,"alertsCleared":true,"closed":true,"errors":[]}
+{"width":1280,"port":5410,"shots":[{"name":"entry","n":106,"focus":"계획 시작으로 돌아가기\n훈련 표기 읽","over":0},{"name":"error","n":170,"focus":"표기 풀어보기","over":0},{"name":"example","n":237,"focus":"표기 풀어보기","over":0}],"checkedFacts":true,"unsaved":true,"alertsCleared":true,"closed":true,"errors":[]}
+{"width":1280,"port":5411,"shots":[{"name":"entry","n":84,"focus":"계획 시작으로 돌아가기\n훈련표 표기 ","over":0},{"name":"error","n":148,"focus":"표기 풀어보기","over":0},{"name":"example","n":215,"focus":"표기 풀어보기","over":0}],"checkedFacts":true,"unsaved":true,"alertsCleared":true,"closed":true,"errors":[]}
+
+pairs
+verified 48
+
+search
+#1 1행 1 / 1
+#6444 1행 1 / 1
+#12828 1행 1 / 1
+RPE 139행 1 / 3
+통증 434행 1 / 9
+
+ledger
+A gaps none
+B gaps none
+C gaps none
+D gaps none
+A Counter({'유지': 3003, '이전 반영': 95, '통합': 69, '삭제': 14, '비표시': 9})
+B Counter({'유지': 2981, '이전 반영': 115, '통합': 68, '삭제': 15, '비표시': 7})
+C Counter({'유지': 2787, '통합': 52, '비표시': 49, '이전 반영': 35, '삭제': 6})
+D Counter({'유지': 3335, '통합': 104, '이전 반영': 54, '삭제': 20, '비표시': 10})
+all Counter({'유지': 12106, '이전 반영': 299, '통합': 293, '비표시': 75, '삭제': 55})
+files 385 flag 12
+
+last320
+min2 0 209 더보기로 돌아가기 가상 기록 · 예시 꾸미기 2 / 6 2025-03
+min5 0 334 더보기로 돌아가기 가상 기록 · 예시 꾸미기 5 / 6 2026-01
+
+last390
+min1 0 232 더보기로 돌아가기 가상 기록 · 예시 꾸미기 1 / 6 2025-03
+min2 0 209 더보기로 돌아가기 가상 기록 · 예시 꾸미기 2 / 6 2025-03
+min3 0 286 더보기로 돌아가기 가상 기록 · 예시 꾸미기 3 / 6 2025-05
+min4 0 335 더보기로 돌아가기 가상 기록 · 예시 꾸미기 4 / 6 2025-09
+min5 0 334 더보기로 돌아가기 가상 기록 · 예시 꾸미기 5 / 6 2026-01
+min6 0 275 더보기로 돌아가기 가상 기록 · 예시 꾸미기 6 / 6 2026-05
+share 0 274 더보기로 돌아가기 민지의 일지 예시 꾸미고 공유해 보기 공유 카드 꾸
+
+plan2
+5412 detailed 0 계획이 준비됐어요
+5412 plandate 0 계획으로
+5412 racepreview 0 날짜 바꾸기
+5412 regular 0 계획이 준비됐어요
+5412 pain 0 통증·몸 상태 확인 필요
+
+html
+HTML 대조
+index.html 메타데이터 27 개 일치
+support.html 메타데이터 4 개 일치 전체 파일 일치
+legal/privacy.html 메타데이터 4 개 일치 전체 파일 일치
+legal/terms.html 메타데이터 4 개 일치 전체 파일 일치
+legal/device-integrations.html 메타데이터 4 개 일치 전체 파일 일치
+legal/open-source.html 메타데이터 4 개 일치 전체 파일 일치
+legal/third-party-notices.html 메타데이터 3 개 일치 전체 파일 일치
+run-bti/index.html 메타데이터 5 개 일치 전체 파일 일치
+기지급, 휴식일 도움말, 강도 비교 반영
+경로 스크립트 {390: 100, 1366: 1, 320: 2} 가로 초과 0
+집계 중복 제외. 실험용 상태와 다른 검사 스크립트는 이 표의 합계에서 제외.
+
+Bextra/run
+  ✓  1 [mobile-chromium] › Bextra.spec.ts:300:5 › more opens signed-out account without real auth (25.5s)
+  ✘  2 [mobile-chromium] › Bextra.spec.ts:337:5 › unavailable profile and return to app (44.9s)
+  ✓  3 [mobile-chromium] › Bextra.spec.ts:363:5 › persisted ACK cache stays displayable but cannot authorize file analysis after failed hydration (53.8s)
+    Error: expect(locator).toBeVisible() failed
+    ../results/Bextra-unavailable-profile-and-return-to-app-mobile-chromium/test-failed-1.png
+  1 failed
+  2 passed (2.8m)
+
+Bextra/profile
+  ✓  1 [mobile-chromium] › Bpublic.spec.ts:98:5 › published synthetic profile shows a shared summary but no private data (20.3s)
+  1 passed (36.6s)
