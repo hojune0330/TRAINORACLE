@@ -1,6 +1,7 @@
 import React from "react"
 import { ArrowLeft, ArrowRight, CalendarDays, Pencil, SlidersHorizontal } from "lucide-react"
 import { AppHeading } from "../../components/AppHeading"
+import { withOwnFocus } from "../../domain/event-main-mix"
 import type { PlanBetaIntake } from "../../domain/plan-beta-store"
 import type { InstantPlanEntry } from "../../domain/instant-plan-contract"
 import { formatRecordTime } from "../../domain/athlete-record-display"
@@ -198,7 +199,7 @@ export function PrecisionPlanIntake(props: PrecisionPlanIntakeProps) {
   }
 
   const setAnswered = (question: PrecisionQuestion, patch: Partial<PlanBetaIntake>, resetTemplate = false) => {
-    const nextDraft = { ...draft, ...patch }
+    const nextDraft = { ...(patch.trainingFocus ? withOwnFocus(draft, patch.trainingFocus) : draft), ...patch }
     const nextOrigins: Partial<Record<PrecisionPlanField, PrecisionPlanOrigin>> = { ...origins }
     const field = QUESTION_FIELDS[question]
     if (field !== undefined) nextOrigins[field] = "USER"

@@ -74,6 +74,7 @@ import type { InstantPlanEntry } from "../domain/instant-plan-contract"
 import { prepareAccountInstantPlanEntry } from "../domain/account/instant-plan-record-save"
 import { prepareInstantIntake, refreshNoRecordFocus } from "./plan-beta/instant-plan-intake"
 import { confirmedAvailability, nextFrameWindow, nextScheduleDraft, previousSlotsForReview, slotsForReview, type ScheduleProblem } from "../domain/plan-schedule"
+import { withOwnFocus } from "../domain/event-main-mix"
 import { thirdMainDays, type ThirdMainDecision } from "../domain/third-main"
 import { PersonalScheduleEditor } from "./plan-beta/PersonalScheduleEditor"
 import { NextFrameTime } from "./plan-beta/NextFrameTime"
@@ -879,9 +880,10 @@ function LegacyPlanBeta({
       setStep("safety")
       return
     }
-    const completed = withQuickDefaults(nextDraft)
-    setInputOrigins(previous => completePrecisionOrigins(nextDraft, completed, previous))
     const method = draftMethod.current
+    const filled = withQuickDefaults(nextDraft)
+    const completed = method && filled.trainingFocus === coachMethods[method].focus ? withOwnFocus(filled, coachMethods[method].focus) : filled
+    setInputOrigins(previous => completePrecisionOrigins(nextDraft, completed, previous))
     const request = method && !nextPredecessor && !raceDate && !completed.selectedDetailedTemplateRef &&
       !completed.personalSchedule?.otherTrainingDates && !completed.firstQualityOnly && completed.secondSessionMode === "SINGLE_SESSION_ONLY"
       && completed.trainingFocus === coachMethods[method].focus ? method : undefined
@@ -1407,7 +1409,7 @@ function LegacyPlanBeta({
           const pending = methodRequest?.original === generated && methodRequest.preview.kind === "time"
             ? methodRequest.preview.method : undefined
           if (pending) chooseDraftMethod(pending)
-          const next = { ...generatedIntake, ...(pending && { trainingFocus: coachMethods[pending].focus }),
+          const next = { ...(pending ? withOwnFocus(generatedIntake, coachMethods[pending].focus) : generatedIntake),
             ...confirmedAvailability(schedule, frame, twice) }
           setEditingSchedule(null); setCandidateStartDate(schedule.startDate); setDraft(next)
           rememberChoices("startDate", "requestedFrameLength", "availableDayCount", "personalSchedule", "secondSessionMode")
@@ -1418,7 +1420,7 @@ function LegacyPlanBeta({
       if (!allowMethod || !currentCheck || !generated || !generatedIntake || selectionWrite.current || initialApplying ||
         draftRevision.current !== initialInput.context.revision || initialSource.current.generated !== generated ||
         !localAccountScopeIsCurrent(draftAccountScope)) return
-      const next = { ...generatedIntake, trainingFocus: coachMethods[method].focus, selectedDetailedTemplateRef: null }
+      const next = { ...withOwnFocus(generatedIntake, coachMethods[method].focus), selectedDetailedTemplateRef: null }
       let result: PlanDraftGeneration
       try {
         result = generatePlanFromDraft(next, currentCheck, selectedRecordId ? { selectedRecordId } : undefined)
@@ -1481,7 +1483,7 @@ function LegacyPlanBeta({
           const review = reviewInitialMainConditions(initialInput)
           if (!review?.fallbacks.some(row => row.alternatives.some(option => option.trainingFocus === alternative.trainingFocus
             && option.catalogId === alternative.catalogId))) return
-          const next = { ...generatedIntake, trainingFocus: alternative.trainingFocus, selectedDetailedTemplateRef: null }
+          const next = { ...withOwnFocus(generatedIntake, alternative.trainingFocus), selectedDetailedTemplateRef: null }
           setDraft(next); setSelectedRecordId(null); setComparisonRecordId(null); setRecordConfirmationPending(false)
           generateCandidates(next, null, targetRaceDate || undefined)
         },
@@ -1800,8 +1802,7 @@ function LegacyPlanBeta({
         onMethod={!nextPredecessor && !targetRaceDate && !draft.personalSchedule?.otherTrainingDates &&
           draft.secondSessionMode !== "RECOVERY_PM_ALLOWED" ? chooseDraftMethod : undefined}
         onFocus={(trainingFocus) => { rememberChoices("trainingFocus"); setInputOrigins(previous => ({ ...previous, selectedDetailedTemplateRef: "DEFAULT" })); continueAfterRefinement({
-          ...draft,
-          trainingFocus,
+          ...withOwnFocus(draft, trainingFocus),
           selectedDetailedTemplateRef: null,
         }) }}
         onTemplate={(selectedDetailedTemplateRef) => { rememberChoices("selectedDetailedTemplateRef"); continueAfterRefinement({

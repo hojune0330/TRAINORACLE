@@ -7,7 +7,7 @@ import { assessMainResponse, type CoachDecision } from "./coach-decision"
 import type { PlanBetaState } from "./plan-beta-schema"
 import { LOWER_AFTER_REPEATED_ABOVE } from "./repeated-above-policy"
 import { collectPlanJournalEvidence, type PlanJournalEvidenceRow, type PlanJournalHistory } from "./plan-journal-evidence"
-import { canReviewLowerMain, comparableEffort, confirmedEffort, cycleEffortSignal, effortLabel, groupCycleEffort, mainConfirmationGap,
+import { allMains, canReviewLowerMain, comparableEffort, confirmedEffort, cycleEffortSignal, effortLabel, groupCycleEffort, mainConfirmationGap,
   needsCyclePainReview, type CycleEffort } from "./cycle-effort"
 
 export const PLAN_CYCLE_RESPONSE_VERSION = "PLAN_CYCLE_RESPONSE_V3" as const
@@ -45,13 +45,13 @@ export function planComparisonScope(state: PlanBetaState) {
 }
 
 function detailedMainScope(state: PlanBetaState, quality: readonly CycleEffort[]) {
-  const group = quality[0]
-  if (state.version !== 3 || quality.length !== 1 || !group) return
+  const all = allMains(quality)
+  if (state.version !== 3 || !all) return
   const sessions = state.activePlan.sessions.filter(s => s.role === "QUALITY")
   const ids = sessions.map(({ prescription }) =>
     prescription.kind === "RPE_TIME_RANGE" ? prescription.catalogWorkout?.catalogId : undefined)
   if (ids.some(id => !id)) return
-  return { group, sessions, ids }
+  return { group: all.effort, label: all.label, sessions, ids }
 }
 
 function splitMainFeedback(state: PlanBetaState, rows: readonly PlanJournalEvidenceRow[], entries: readonly JournalEntry[]) {
@@ -85,8 +85,8 @@ function splitMainFeedback(state: PlanBetaState, rows: readonly PlanJournalEvide
   }
 }
 
-function confirmedMainFeedback(group: CycleEffort, ids: readonly (string | undefined)[]) {
-  const scope = `${effortLabel(group)} ${group.confirmed}회`
+function confirmedMainFeedback(group: CycleEffort, label: string, ids: readonly (string | undefined)[]) {
+  const scope = `${label} ${group.confirmed}회`
   switch (readMainEffort(group, ids)) {
     case "ABOVE_AT_LIMIT":
       return {
@@ -197,7 +197,7 @@ export function readPlanCycleFeedback(
   const canExplain = scope && !pain && !unreliable && !evidence.conflictCount && !mainGap && (!support || main)
   const split = canExplain && scope.group.planned === 2 && !evidence.duplicateCount
     ? splitMainFeedback(state, evidence.rows, available) : undefined
-  const feedback = canExplain ? confirmedMainFeedback(scope.group, scope.ids) ?? split : undefined
+  const feedback = canExplain ? confirmedMainFeedback(scope.group, scope.label, scope.ids) ?? split : undefined
   const coachingNote = pain ? "통증을 남긴 날이 있어요. 다음 훈련을 정하기 전에 몸 상태부터 확인해 주세요."
     : unreliable ? "연결을 확인하지 못한 기록이 있어요. 일지부터 확인해 주세요."
     : evidence.conflictCount > 0 && !legacyReview ? "같은 훈련에 서로 다른 기록이 있어요. 진행 상태와 일지를 확인해 주세요."

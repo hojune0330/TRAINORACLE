@@ -27,6 +27,7 @@ import {
   plannedEnergyIntentSchema,
   sessionSlotSchema,
 } from "./plan-session-schema"
+import { eventMixAllowed } from "./event-main-mix"
 import { isValidIsoDate } from "./dates"
 import { isReservedDay, personalScheduleSchema, scheduleIntakeProblem, scheduleProblem } from "./plan-schedule"
 import { firstQualityOption, qualityChoiceMatches } from "./plan-quality-choice"
@@ -129,9 +130,14 @@ export const planIntakeSchema = z.object({
   firstQualityOnly: z.literal(true).exactOptional(),
   recentTraining: recentTrainingSchema.exactOptional(),
   thirdMainDay: z.literal(true).exactOptional(),
+  /** The two hard days train different things for the event, because the runner did not pick one purpose. */
+  eventMix: z.literal(true).exactOptional(),
 }).strict().superRefine((intake, context) => {
   if (intake.thirdMainDay && !thirdMainAllowed(intake)) {
     addIssue(context, ["thirdMainDay"], "Three hard days need a recent-training answer and dates that support them.")
+  }
+  if (intake.eventMix && !eventMixAllowed(intake)) {
+    addIssue(context, ["eventMix"], "Different hard days need the event's default purpose.")
   }
   if (intake.firstQualityOnly && !firstQualityOption(intake)) {
     addIssue(context, ["firstQualityOnly"], "The first-only choice requires two eligible quality days.")
