@@ -16,7 +16,13 @@ export type MainCountChoice = {
 export type LongRunChoice = {
   /** The day that already holds one. */
   readonly day?: number | undefined
+  /** How long that one is. */
+  readonly seconds?: number | undefined
+  /** One entry for each day and length that fits. */
   readonly options: readonly LongRunOption[]
+  /** The longest recorded run of the last 30 days. */
+  readonly recent?: { readonly km: number; readonly minutes: number } | undefined
+  readonly limitKm?: number | undefined
   readonly onAdd: (option: LongRunOption) => void
   readonly onRemove?: (() => void) | undefined
 }
@@ -74,8 +80,17 @@ export function PlanLoadChoice({ startDate, mains, longRun, disabled }: {
     stay(); setAsking(false); setRefused(!ready)
     mains.onChange({ thirdMainDay: ready, recentTraining })
   }
-  const option = picked && longRun?.options.find(o => o.day === picked.day && o.slot === picked.slot && o.pairId === picked.pairId)
-  const dates = longRun?.day === undefined ? [...longRun?.options ?? []].sort((a, b) => a.day - b.day) : []
+  const option = picked && longRun?.options.find(o => o.day === picked.day && o.slot === picked.slot && o.pairId === picked.pairId && o.seconds === picked.seconds)
+  const dates = longRun?.day === undefined ? [...new Set(longRun?.options.map(o => o.day))].sort((a, b) => a - b) : []
+  const lengths = (day: number) => (longRun?.options ?? []).filter(o => o.day === day).sort((a, b) => a.seconds - b.seconds)
+  const recorded = (o: LongRunOption) => !!longRun?.recent && longRun.recent.minutes * 60 >= o.seconds
+  // Start from the longest one already in the journal. A longer step is the runner's own tap.
+  const pick = (day: number, seconds?: number) => {
+    const all = lengths(day)
+    setPicked(all.find(o => o.seconds === seconds) ?? all.filter(recorded).at(-1) ?? all[0] ?? null)
+  }
+  const choices = option ? lengths(option.day) : []
+  const heldLengths = longRun?.day === undefined ? [] : lengths(longRun.day)
   return <section ref={section} tabIndex={-1} className="plan-load" aria-label="훈련량 고르기">
     {mains && <div className="plan-load__row">
       <h3 id={`${id}-mains`}>본운동</h3>
@@ -111,12 +126,22 @@ export function PlanLoadChoice({ startDate, mains, longRun, disabled }: {
           onClick={() => { setPicked(null); if (longRun.day !== undefined) longRun.onRemove?.() }}>없음</button>
         {longRun.day !== undefined && <button type="button" className="app-choice-control" aria-pressed="true"
           disabled={disabled}>{dayLabel(startDate, longRun.day)}</button>}
-        {dates.map(item => <button type="button" className="app-choice-control" key={item.day} disabled={disabled}
-          aria-pressed={option?.day === item.day} onClick={() => setPicked(item)}>{dayLabel(startDate, item.day)}</button>)}
+        {dates.map(item => <button type="button" className="app-choice-control" key={item} disabled={disabled}
+          aria-pressed={option?.day === item} onClick={() => pick(item)}>{dayLabel(startDate, item)}</button>)}
       </div>
     </div>}
+    {!option && heldLengths.length > 1 && <button type="button" className="plan-text-action" disabled={disabled}
+      onClick={() => pick(longRun!.day!, longRun!.seconds)}>롱런 시간 바꾸기</button>}
     {option && <div className="plan-load__ask" role="group" aria-label="롱런 확인">
-      <p>{notationTime(option.seconds, "PLAIN")} 동안 쉬지 않고 달려요. 최근에도 이만큼 달려 봤나요?</p>
+      {choices.length > 1 && <div className="app-choice-group" role="group" aria-label="롱런 시간">
+        {choices.map(item => <button type="button" className="app-choice-control" key={item.seconds} disabled={disabled}
+          aria-pressed={item.seconds === option.seconds} onClick={() => setPicked(item)}>{notationTime(item.seconds, "PLAIN")}</button>)}
+      </div>}
+      {longRun?.recent && <p>최근 한 달 가장 긴 달리기는 {longRun.recent.km}km, {Math.round(longRun.recent.minutes)}분이에요.</p>}
+      <p>{recorded(option) ? `${notationTime(option.seconds, "PLAIN")} 동안 쉬지 않고 달려요.`
+        : choices.some(recorded) ? `${notationTime(option.seconds, "PLAIN")}은 최근보다 조금 더 길어요. 편하게 달릴 수 있을 때만 골라요.`
+          : `${notationTime(option.seconds, "PLAIN")} 동안 쉬지 않고 달려요. 최근에도 이만큼 달려 봤나요?`}</p>
+      {longRun?.limitKm && choices.some(recorded) && <p>빨리 가게 되더라도 {longRun.limitKm}km까지만 달려요.</p>}
       <button type="button" className="plan-load__confirm" disabled={disabled}
         onClick={() => { stay(); setPicked(null); longRun?.onAdd(option) }}>네, 넣을게요</button>
       <button type="button" className="plan-text-action" onClick={() => { stay(); setPicked(null) }}>아직이에요</button>

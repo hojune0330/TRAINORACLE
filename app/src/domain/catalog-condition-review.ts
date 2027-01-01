@@ -1,4 +1,5 @@
-import { ALL_WORKOUT_CATALOG, calculateCatalogWorkout } from "@impl/prescription/all-workout-calculator"
+import { ALL_WORKOUT_CATALOG, BINDABLE_WORKOUT_CATALOG, calculateCatalogWorkout } from "@impl/prescription/all-workout-calculator"
+import { LONG_RUN_MINIMUM_MINUTES, longRunId } from "@impl/prescription/catalog-longer-runs"
 import { bindCatalogSession, catalogFamilyForIntent } from "@impl/prescription/catalog-session-binding"
 import type { PlanGenerationSuccess } from "@impl/plan-generator/types"
 import { isVerifiedPlanCandidate } from "@impl/plan-generator/adaptation"
@@ -31,11 +32,11 @@ export type LongRunOption = CatalogConditionReview & { readonly seconds: number;
 // hypothetical answer is local to this search: only the runner may confirm it.
 // Next to hard days the long run needs its own room; see long-run.ts.
 export function longRunOptions(generated: PlanGenerationSuccess, intake: PlanBetaIntake,
-  candidateKind: ChoiceKind = generated.candidates[0].kind, earliest = 1): LongRunOption[] {
+  candidateKind: ChoiceKind = generated.candidates[0].kind, earliest = 1, minutes: number = LONG_RUN_MINIMUM_MINUTES): LongRunOption[] {
   if (intake.trainingFocus === "RECOVERY_INTENT" || intake.selectedDetailedTemplateRef ||
     intake.firstQualityOnly || intake.personalSchedule?.otherTrainingDates ||
     intake.secondSessionMode !== "SINGLE_SESSION_ONLY") return []
-  const entry = ALL_WORKOUT_CATALOG.find(e => e.id === "X-BASE-03")
+  const entry = BINDABLE_WORKOUT_CATALOG.find(e => e.id === longRunId(minutes))
   if (!entry || entry.hold || !entry.reviewRef || !entry.experience.includes(intake.experienceBand) ||
     entry.requirements.length !== 1 || entry.requirements[0] !== "RECENT_LONG_RUN_BASELINE" ||
     !generated.candidates.every(c => c.selectedEnergyIntent === intake.trainingFocus &&

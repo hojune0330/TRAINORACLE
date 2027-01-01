@@ -2,6 +2,7 @@ import { ChevronDown, Gauge } from "lucide-react"
 import type { PlanSession } from "@impl/plan-generator/types"
 import { WorkoutBoard } from "../../components/WorkoutPicture"
 import type { CatalogCycleSuccessorSummary } from "../../domain/catalog-cycle-successor"
+import { isLongRun } from "../../domain/long-run"
 import { sessionPicture } from "../../domain/workout-shape"
 import { CatalogCycleSummary } from "./CatalogCycleSummary"
 import { trainingDayLabel } from "./labels"
@@ -10,7 +11,7 @@ import { WorkoutBrief } from "./WorkoutBrief"
 const catalogId = (session: PlanSession) => session.prescription.kind === "RPE_TIME_RANGE" ? session.prescription.catalogWorkout?.catalogId : undefined
 
 export function firstBriefSession(sessions: readonly PlanSession[]) {
-  const session = sessions.find(s => s.role === "QUALITY") ?? sessions.find(s => catalogId(s) === "X-BASE-03") ?? sessions.find(s => s.role === "EASY")
+  const session = sessions.find(s => s.role === "QUALITY") ?? sessions.find(isLongRun) ?? sessions.find(s => s.role === "EASY")
   return session && sessionPicture(session) ? { session, catalogId: catalogId(session) } as const : undefined
 }
 

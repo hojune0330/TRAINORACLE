@@ -1,3 +1,4 @@
+import { isLongerRunId } from "@impl/prescription/catalog-longer-runs"
 import type { PlanSession } from "@impl/plan-generator/types"
 
 /** A long run is its own kind of day. It is stored as an easy session, so it
@@ -13,7 +14,8 @@ type Session = Pick<PlanSession, "day" | "slot" | "role"> & { readonly prescript
 export function isLongRun(session: Session): boolean {
   if (session.role !== "EASY") return false
   const { catalogWorkout } = session.prescription as { catalogWorkout?: { catalogId?: string } }
-  return LONG_RUN_IDS.some(id => id === catalogWorkout?.catalogId)
+  const id = catalogWorkout?.catalogId
+  return !!id && (LONG_RUN_IDS.some(known => known === id) || isLongerRunId(id))
 }
 
 /** Easy days that can hold the long run, best first. `earliest` is the first

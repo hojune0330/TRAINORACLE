@@ -1,4 +1,4 @@
-import { ALL_WORKOUT_CATALOG, calculatedWorkoutSequence, verifyCalculatedWorkout, type CalculatedWorkout } from "@impl/prescription/all-workout-calculator"
+import { BINDABLE_WORKOUT_CATALOG, calculatedWorkoutSequence, verifyCalculatedWorkout, type CalculatedWorkout } from "@impl/prescription/all-workout-calculator"
 import { PrescriptionStructureV3 } from "./PrescriptionStructureV3"
 import type { SequenceNodeV3 } from "@impl/prescription/sequence-v3"
 import { notationNumber, notationTime, notationDistance, notationEffort } from "../../domain/workout-notation"
@@ -31,7 +31,7 @@ function foldRepeats(nodes: readonly SequenceNodeV3[]): readonly SequenceNodeV3[
 }
 
 export function CatalogWorkoutDetail({ workout, evidence = false }: { readonly workout: CalculatedWorkout; readonly evidence?: boolean }) {
-  const entry = ALL_WORKOUT_CATALOG.find(e => e.id === workout.catalogId)!
+  const entry = BINDABLE_WORKOUT_CATALOG.find(e => e.id === workout.catalogId)!
   const sequence = calculatedWorkoutSequence(workout)
   if (evidence) return <div className="session-explanation__sequence">
     <section><h3>훈련 목적</h3><p>{catalogDeliveryProfile(entry).purpose}</p></section>

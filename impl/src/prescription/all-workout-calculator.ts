@@ -1,5 +1,6 @@
 import rawCatalog from "./all-workout-catalog.json" with { type: "json" }
 import { lowerDoseEntries } from "./catalog-lower-dose"
+import { longRunEntries } from "./catalog-longer-runs"
 import { canonicalJsonFingerprint } from "../plan-generator/candidate-identity"
 import { parsePrescriptionSequenceV3 } from "./sequence-v3"
 import type { PrescriptionSequenceV3, SequenceNodeV3, RecoveryStepV3 } from "./sequence-v3"
@@ -19,7 +20,7 @@ export type WorkoutCatalogEntry = {
 export const ALL_WORKOUT_CATALOG = rawCatalog.rows as unknown as readonly WorkoutCatalogEntry[]
 // Do not draw adaptation-only doses on first generation or change legacy source identities.
 export const BINDABLE_WORKOUT_CATALOG: readonly WorkoutCatalogEntry[] =
-  [...ALL_WORKOUT_CATALOG, ...ALL_WORKOUT_CATALOG.flatMap(lowerDoseEntries)]
+  [...ALL_WORKOUT_CATALOG, ...ALL_WORKOUT_CATALOG.flatMap(lowerDoseEntries), ...ALL_WORKOUT_CATALOG.flatMap(longRunEntries)]
 
 // Historical non-race fingerprints predate the version and review metadata.
 export function catalogSourceMatches(entry: WorkoutCatalogEntry): boolean {

@@ -1,6 +1,6 @@
 import { useEffect, useReducer, useState } from "react"
 import { canonicalJsonFingerprint } from "@impl/plan-generator/candidate-identity"
-import { ALL_WORKOUT_CATALOG } from "@impl/prescription/all-workout-calculator"
+import { BINDABLE_WORKOUT_CATALOG } from "@impl/prescription/all-workout-calculator"
 import { resolveCatalogBinding, type CatalogSessionBinding } from "@impl/prescription/catalog-session-binding"
 import { accountJournalBackupReady, currentConfirmedAccountJournalRevision, readCurrentConfirmedAccountJournalProjection } from "../domain/account/account-journal-projection"
 import { ACCOUNT_PLAN_EVENT, accountPlanService, accountPlansEnabled } from "../domain/account/account-plan-service"
@@ -103,7 +103,7 @@ function methodChoices(plan: OracleReaderSource<PlanBetaState>): Choices<Catalog
     const prescription = session.prescription
     if (prescription.kind !== "RPE_TIME_RANGE" || !prescription.catalogWorkout) continue
     const binding = prescription.catalogWorkout
-    const catalog = ALL_WORKOUT_CATALOG.find(row => row.id === binding.catalogId && row.fingerprint === binding.catalogFingerprint)
+    const catalog = BINDABLE_WORKOUT_CATALOG.find(row => row.id === binding.catalogId && row.fingerprint === binding.catalogFingerprint)
     const draft = createPlannedSessionLogDraft(plan.data, session, plan.data.generatedAt)
     if (!draft || !catalog || !resolveCatalogBinding(binding)) { invalid = true; continue }
     const key = keyFor([localJournalScopeGeneration(), plan.sourceVersion, draft.link.plannedSessionId, binding.calculationFingerprint])
