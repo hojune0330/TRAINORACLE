@@ -213,16 +213,17 @@ async function requestTimedTempo(page: Page, easy: number, main: number) {
 
 test("a short main day opens that date without changing the time, and rechecks the requested method", async ({ page }) => {
   const { start, editor } = await requestTimedTempo(page, 60, 20)
-  const blocked = page.getByRole("region", { name: /템포런, 지금은/ })
-  await expect(blocked).toContainText("01/06")
-  await expect(blocked).toContainText("49분 20초")
-  await expect(blocked.getByRole("button", { name: /크루즈/ })).toHaveCount(0)
-  await blocked.getByRole("button", { name: "가능한 시간 바꾸기" }).click()
+  // The plan already holds the tempo run, so the conflict is shown on the plan itself.
+  await expect(chosenTile(page, "원하는 훈련 방식")).toHaveAttribute("data-value", "TEMPO")
+  const conflict = page.getByRole("region", { name: "계획 저장 상태" })
+  await expect(conflict).toContainText("01/06")
+  await expect(conflict).toContainText("49분 20초")
+  await page.getByRole("button", { name: "운동할 날짜와 시간 바꾸기" }).click()
   const target = editor.getByRole("textbox", { name: /1월 6일.*하루 최대/u })
   await expect(target).toBeFocused()
   await expect(target).toHaveValue("20")
   await editor.getByRole("button", { name: "취소" }).click()
-  await blocked.getByRole("button", { name: "가능한 시간 바꾸기" }).click()
+  await page.getByRole("button", { name: "운동할 날짜와 시간 바꾸기" }).click()
   await target.fill("50")
   await editor.getByRole("button", { name: "이 일정으로 정하기" }).click()
   expect(await read(page)).toBeNull()
@@ -257,11 +258,12 @@ test("a short main day offers a fitting split without switching or starting by i
 
 test("a quick tempo plan keeps its main and fits the runner's short days after explicit review", async ({ page }) => {
   const { start } = await requestTimedTempo(page, 20, 60)
-  const review = page.getByRole("region", { name: /템포런, 이렇게/ })
-  await expect(review).toContainText("01/04")
-  await expect(review).toContainText("01/08")
-  await expect(review).toContainText("걷는 구간이 빠져요")
-  await review.getByRole("button", { name: "이렇게 바꿔 보기" }).click()
+  // The plan already holds the tempo run, so only the easy days need the runner's yes.
+  const conflict = page.getByRole("region", { name: "계획 저장 상태" })
+  await expect(conflict).toContainText("01/04")
+  await expect(conflict).toContainText("01/08")
+  await expect(conflict).toContainText("걷지 않고 이어 달려요")
+  await page.getByRole("button", { name: "이지런만 20분으로 줄여 보기" }).click()
   expect(await read(page)).toBeNull()
   await start.click()
   await expect(page.locator(".active-plan")).toBeVisible()
