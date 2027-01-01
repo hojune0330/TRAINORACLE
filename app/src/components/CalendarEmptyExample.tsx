@@ -17,7 +17,7 @@ export function CalendarEmptyExample({ today, expanded, onExpand, onCalendar, on
   const openDate = (value: string) => { setDate(value); setMonth(value.slice(0, 7)) }
   const examples = [
     { date: start, tone: "base" as const, label: "조깅", record: { effort: 3, amount: "8km" }, detail: "편하게 8km를 달린 날이에요." },
-    { date: isoShift(start, 2), tone: "unknown" as const, label: "강한 훈련", record: { effort: 8, amount: "6km" }, detail: "힘든 훈련을 한 날이에요. 힘들수록 막대가 높아요." },
+    { date: isoShift(start, 2), tone: "unknown" as const, label: "강한 훈련", record: { effort: 8, amount: "6km" }, detail: "힘든 훈련일수록 막대가 높아요." },
     { date: isoShift(start, 3), tone: "off" as const, label: "휴식", detail: "쉬었다고 남긴 날이에요." },
     { date: isoShift(start, 5), tone: "base" as const, label: "긴 달리기", record: { effort: 4, amount: "14km" }, detail: "천천히 오래 달린 날이에요." },
   ]
@@ -29,7 +29,7 @@ export function CalendarEmptyExample({ today, expanded, onExpand, onCalendar, on
     <header>
       {illustrationAllowed && !hasRealRecords && <ContextualIllustration image="empty-journal" size="small" />}
       <div className="calendar-empty-example__copy">
-        <AppHeading as="h2" variant="section">{expanded ? "일지가 쌓인 달력" : "첫 일지를 남겨보세요"}</AppHeading>
+        <AppHeading as="h2" variant="section" className={!expanded && onWrite ? "sr-only" : undefined}>{expanded ? "일지가 쌓인 달력" : "첫 일지를 남겨보세요"}</AppHeading>
         <p className="calendar-example-label">예시 · 내 기록에 저장되지 않아요</p>
       </div>
     </header>
@@ -50,7 +50,7 @@ export function CalendarEmptyExample({ today, expanded, onExpand, onCalendar, on
       </button>}
     {date && <PlanDayReader date={date} sessions={[]} canPrevious canNext onPrevious={() => openDate(isoShift(date, -1))}
       onNext={() => openDate(isoShift(date, 1))} onClose={() => setDate(null)} notice={<p>예시 · 내 기록에 저장되지 않아요</p>}>
-      <section className="calendar-journal-detail"><h3>{calendarDayLabel(date)}</h3><p>{examples.find(item => item.date === date)?.detail ?? "이날은 예시 기록이 없어요. 실제 달력에서는 날짜를 눌러 기록을 남길 수 있어요."}</p></section>
+      <section className="calendar-journal-detail"><h3>{calendarDayLabel(date)}</h3><p>{examples.find(item => item.date === date)?.detail ?? "이날은 예시가 없어요. 내 달력에서 날짜를 눌러 기록하세요."}</p></section>
     </PlanDayReader>}
   </section>
 }

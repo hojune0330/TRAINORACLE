@@ -27,6 +27,6 @@ describe("public profile settings boundaries", () => {
     expect(screen.getByRole("combobox", { name: "프로필 소개" })).toHaveValue("TRAINING_CONSISTENTLY")
     expect(screen.queryByRole("textbox", { name: /소개/u })).not.toBeInTheDocument()
     expect(screen.getByRole("button", { name: "현재 훈련 계획 요약 공유" })).toBeDisabled()
-    expect(screen.getByText(/상세 훈련 처방은 공개하지 않고/u)).toBeInTheDocument()
+    expect(screen.getByText(/상세 훈련 처방은 공개하지 않아요/u)).toBeInTheDocument()
   })
 })

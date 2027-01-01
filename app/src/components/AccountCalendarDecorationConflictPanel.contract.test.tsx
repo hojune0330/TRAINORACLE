@@ -37,7 +37,7 @@ describe("AccountCalendarDecorationConflictPanel", () => {
 
     expect(screen.getByRole("button", { name: "기기 꾸밈 다시 적용" })).toBeTruthy()
     expect(screen.getByRole("button", { name: "계정 꾸밈 사용" })).toBeTruthy()
-    expect(screen.getByText(/전역 달력 테마와 여백 장식 전체/u)).toBeTruthy()
+    expect(screen.getByText(/모든 달에 선택한 테마와 여백 장식 전체/u)).toBeTruthy()
     fireEvent.click(screen.getByRole("button", { name: "기기 꾸밈 다시 적용" }))
     expect(onBeforeResolve).toHaveBeenCalledOnce()
     expect(api.resolve).not.toHaveBeenCalled()

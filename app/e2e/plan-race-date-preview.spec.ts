@@ -23,7 +23,7 @@ for (const viewport of [
     await page.getByRole("button", { name: "이 날짜로 배치 미리보기" }).click()
 
     await expect(page.getByRole("heading", { name: "아직 경기 날짜를 계획에 적용할 수 없어요" })).toBeVisible()
-    await expect(page.getByText(/계획안을 저장하거나 시작할 수 없고.*훈련 내용.*양.*강도도 바꾸지 않아요/u)).toBeVisible()
+    await expect(page.getByText(/계획안을 저장하거나 시작할 수 없고.*훈련 날짜와 내용.*양과 강도는 그대로예요/u)).toBeVisible()
     await expect(page.getByRole("button", { name: /선택하기|계획 시작|계획 저장/u })).toHaveCount(0)
     await expect(page.getByRole("button", { name: "이 일정으로 시작", exact: true })).toHaveCount(0)
     expect(await page.evaluate(() => {

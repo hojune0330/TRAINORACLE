@@ -74,7 +74,7 @@ test("returning from a cancelled DAY 5 PM journal restores its slot without a sa
   await expect(returnedSession).toHaveAttribute("aria-label", /오후 세션 · 일지에서 돌아온 세션/u)
   await expect(returnedSession).toBeVisible()
   await expect(returnedSession).toBeInViewport()
-  await expect(page.getByText("일지를 연결했어요. 수행 결과와 계획을 함께 확인할 수 있어요.")).not.toBeVisible()
+  await expect(page.getByText("일지를 연결했어요.")).not.toBeVisible()
   await expect.poll(() => page.evaluate(() => ({
     journal: JSON.parse(window.localStorage.getItem("to-local-journal.journal.v2") ?? "[]"),
     progress: JSON.parse(window.localStorage.getItem("trainoracle.plan-beta.v1") ?? "null")?.progress,
@@ -132,7 +132,7 @@ test(`returning from a ${detailed ? "detailed" : completion === "native-back" ? 
   if (await returnedSession.locator("[data-session-records]").getAttribute("open") === null) {
     await returnedSession.getByText("일지·진행 기록", { exact: true }).click()
   }
-  await expect(returnedSession.getByText("일지를 연결했어요. 수행 결과와 계획을 함께 확인할 수 있어요.")).toBeVisible()
+  await expect(returnedSession.getByText("일지를 연결했어요.")).toBeVisible()
   await expect(returnedSession.getByRole("button", { name: "계획에도 완료 표시" })).toBeVisible()
   await expect.poll(() => page.evaluate(() => ({
     journal: JSON.parse(window.localStorage.getItem("to-local-journal.journal.v2") ?? "[]"),

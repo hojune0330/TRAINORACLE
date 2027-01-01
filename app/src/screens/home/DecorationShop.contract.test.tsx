@@ -46,8 +46,8 @@ describe("home decoration entry card", () => {
     const onDecorateToday = vi.fn()
     render(<DecorationShop earnedPoints={4} hasJournalEntries onDecorateToday={onDecorateToday} />)
 
-    expect(screen.getByText("내 기록에 꾸미기")).toBeVisible()
-    expect(screen.getByText(/오늘 일지 위에서 바로 꾸며요/u)).toBeVisible()
+    expect(screen.queryByText("내 기록에 꾸미기")).toBeNull()
+    expect(screen.getByText(/오늘 일지를 꾸며요/u)).toBeVisible()
     await user.click(screen.getByRole("button", { name: "꾸미기 열기" }))
 
     expect(onDecorateToday).toHaveBeenCalledTimes(1)
@@ -66,7 +66,7 @@ describe("home decoration entry card", () => {
   it("keeps the first-record state compact and honest before any journal exists", () => {
     render(<DecorationShop earnedPoints={0} hasJournalEntries={false} onDecorateToday={() => undefined} />)
 
-    expect(screen.getByText("첫 기록 뒤 시작")).toBeVisible()
-    expect(screen.getByText(/일지를 하나 남기면 그 페이지 위에서 바로 꾸밀 수 있어요/u)).toBeVisible()
+    expect(screen.queryByText("첫 기록 뒤 시작")).toBeNull()
+    expect(screen.getByText(/첫 일지부터 꾸밀 수 있어요/u)).toBeVisible()
   })
 })

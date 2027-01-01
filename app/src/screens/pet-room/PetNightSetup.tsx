@@ -47,7 +47,7 @@ export function PetNightSetup({ home, onCommit, onContinue, onClose, error, onRe
   }
   return <PetOverlay title="오늘은 뭘 놓아 둘까?" onClose={onClose}>
     <div className="pet-night-setup">
-      <p className="pet-observation-lead">물건을 놓고 같이 자요. 아침에 누가 썼는지 볼까요?</p>
+      <p className="pet-observation-lead">아침에 누가 썼는지 알 수 있어요.</p>
       <div className="pet-night-layout" aria-label="잠자리 물건 배치">
         <img className="pet-night-layout__room" src={petRoomAsset('room.webp')} alt="" draggable={false} />
         {OBSERVATION_SLOTS.map((place, index) => {

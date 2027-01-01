@@ -61,7 +61,7 @@ describe("추이 화면 · 반영되지 않은 일지 안내", () => {
     const notice = screen.getByTestId("trends-excluded-imported")
     expect(notice.textContent).toContain("가져온 일지 1개")
     // 일지가 사라진 게 아니라는 사실을 반드시 함께 말한다
-    expect(notice.textContent).toContain("일지에는 그대로 남아 있어요")
+    expect(screen.getByText(/일지에는 그대로 남아 있어요/u)).toBeInTheDocument()
     expect(screen.getByRole("region", { name: "가져온 운동 기록 미리보기" })).toBeVisible()
     expect(screen.getByText("8km")).toBeVisible()
     expect(screen.getByRole("region", { name: "기간별 훈련 리포트" })).toHaveAttribute("data-source", "my")
@@ -77,7 +77,7 @@ describe("추이 화면 · 반영되지 않은 일지 안내", () => {
     expect(notice.textContent).toContain("일지 1개")
     // 사용자가 할 수 없는 일을 요구하면 안 된다
     expect(notice.textContent).not.toContain("직접 적어 주세요")
-    expect(notice.textContent).toContain("같은 내용을 다시 입력할 필요는 없어요")
+    expect(screen.getByText(/같은 내용을 다시 입력할 필요는 없어요/u)).toBeInTheDocument()
     // 원인이 다르므로 가져오기 안내는 뜨지 않아야 한다
     expect(screen.queryByTestId("trends-excluded-imported")).toBeNull()
   })
@@ -94,6 +94,7 @@ describe("추이 화면 · 반영되지 않은 일지 안내", () => {
 
     expect(screen.getByTestId("trends-excluded-imported")).toBeTruthy()
     expect(screen.getByTestId("trends-excluded-no-provenance")).toBeTruthy()
+    expect(screen.getAllByText(/같은 내용을 다시 입력할 필요는 없어요/u)).toHaveLength(1)
   })
 
   /**

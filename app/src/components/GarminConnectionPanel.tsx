@@ -397,7 +397,7 @@ function GarminConnectionSession({ onSubviewChange, ownerId, onOpenAccount, onOp
         const receipt = result.data
         setReceipts(previous => ({ ...previous, [item.inboxId]: receipt }))
         setItems(previous => previous.map(row => row.inboxId === item.inboxId ? { ...row, state: "CONFIRMED", documentId: receipt.documentId } : row))
-        setMessage(receipt.kind === "already_confirmed" ? "이미 저장된 일지의 결과를 확인했어요. 새 일지는 만들지 않았어요." : "계정 일지 저장을 확인했어요. 일지에서 저장된 기록을 다시 열 수 있어요.")
+        setMessage(receipt.kind === "already_confirmed" ? "이미 저장된 일지의 결과를 확인했어요. 새 일지는 만들지 않았어요." : "계정에 저장했어요. 일지에서 다시 볼 수 있어요.")
       }
       setStatus(previous => previous ? { ...previous, pendingCount: Math.max(0, previous.pendingCount - 1),
         experience: previous.experience ? { ...previous.experience, reviewRequiredCount: Math.max(0, previous.experience.reviewRequiredCount - (item.reviewRequired ? 1 : 0)) } : undefined } : previous)
@@ -479,7 +479,7 @@ function GarminConnectionSession({ onSubviewChange, ownerId, onOpenAccount, onOp
             {storageReadiness !== "checking" && <><p>{storageReadiness === "required" ? "연결한 운동을 내 계정에 보관하려면 선택 항목을 확인해 주세요. 저장한 뒤 연결을 이어갈 수 있어요." : "보관 설정에서 현재 상태를 확인해 주세요. 확인 전에는 연결을 시작하지 않아요."}</p>
               {onOpenStorageSettings && <RecordAction disabled={busy} onClick={onOpenStorageSettings}>기록 보관 설정 확인</RecordAction>}</>}
           </RecordNotice>}
-          {(view === "list" || view === "settings") && callbackAvailable && !callbackError && <RecordNotice kind="pending" title="Garmin 연결을 확인하고 있어요"><p>잠시만 기다려 주세요.</p></RecordNotice>}
+          {(view === "list" || view === "settings") && callbackAvailable && !callbackError && <RecordNotice kind="pending" title="Garmin 연결을 확인하고 있어요">{null}</RecordNotice>}
           {view === "list" && connection?.state === "PENDING" && !callbackAvailable && !callbackError && !needsStorageSetup && !error &&
             <p className="garmin-panel__receipt" role="status">{pendingHint}</p>}
           {(view === "list" || view === "settings") && showConnectReview && canStartConnection && <section aria-label="Garmin 연결 및 저장 동의" className="garmin-panel__setup">
@@ -527,7 +527,7 @@ function GarminConnectionSession({ onSubviewChange, ownerId, onOpenAccount, onOp
           {message && <p className="garmin-panel__message" role="status">{message}</p>}
           {loaded && !needsStorageSetup && (view === "list" || view === "review" || view === "saved") && <section aria-label="Garmin 받은 기록">
             {view === "list" ? <h4 className="garmin-panel__inbox-title">받은 운동</h4> : <RecordAction priority="secondary" disabled={busy} onClick={() => void load()}>상태 새로고침</RecordAction>}
-            {!selectedId && view !== "list" && <p>{view === "saved" ? "일지에 저장된 운동이에요." : "시작 시각과 수치를 확인해 주세요. 같은 날짜의 운동도 서로 다른 운동일 수 있어요."}</p>}
+            {!selectedId && view === "review" && <p>시작 시각과 수치를 확인해 주세요. 같은 날짜의 운동도 서로 다른 운동일 수 있어요.</p>}
             {view === "list" && !error && <div className="garmin-panel__sync">
               <RecordAction priority="secondary" disabled={busy || updatesAvailable} onClick={() => void load()}>수신 상태 새로고침</RecordAction>
               {lastCheckedAt && <span>최근 확인 {checkedAtLabel(lastCheckedAt)}</span>}
@@ -538,7 +538,7 @@ function GarminConnectionSession({ onSubviewChange, ownerId, onOpenAccount, onOp
             </RecordNotice> : visibleItems.length === 0 && <RecordNotice kind={view === "list" && items.some(item => item.state === "PENDING") ? "pending" : "empty"} title={view === "list" ? items.some(item => item.state === "PENDING") ? "받은 운동의 일지 저장을 기다리고 있어요" : "지금 표시할 운동이 없어요" : view === "saved" ? "이 목록에 저장된 운동이 없어요" : "이 목록에 확인할 기록이 없어요"}>{view === "list" && items.some(item => item.state === "PENDING") && <p>저장이 확인되면 이곳에서 일지를 열 수 있어요.</p>}</RecordNotice>}
             {view === "list" && !error && <details open={waitingForFirstWorkout || undefined}>
               <summary>가민에 있는 운동이 안 보여요</summary>
-              <p>연결한 뒤 Garmin Connect에 새로 올라온 운동만 자동으로 받아요. 새로고침을 누르면 트레인오라클에 도착한 기록을 다시 확인해요.</p>
+              <p>연결 후 Garmin Connect에 새로 올라온 운동만 자동으로 받아요. 새로고침하면 트레인오라클에 도착한 기록을 다시 확인해요.</p>
               <a className="garmin-panel__provider-link" href="https://connect.garmin.com/modern/activities" target="_blank" rel="noopener noreferrer">Garmin Connect에서 확인<span className="sr-only"> (새 탭)</span></a>
               <p>연결 후 올린 운동도 빠졌다면 연결을 유지한 채 Garmin Connect에서 활동 공유를 허용했는지 확인해 주세요.</p>
               {!waitingForFirstWorkout && onOpenImport && <RecordAction priority="secondary" disabled={busy} onClick={onOpenImport}>누락된 운동 가져오기</RecordAction>}
@@ -568,7 +568,7 @@ function GarminConnectionSession({ onSubviewChange, ownerId, onOpenAccount, onOp
                     <RecordChoice checked={reviewed[key] === true} onChange={checked => setReviewed(previous => ({ ...previous, [key]: checked }))}
                       title="이 운동의 시작 시각과 수치를 확인했어요" inputLabel="이 운동의 시작 시각과 수치를 확인했어요" density="row" disabled={busy} disabledReason="요청 결과를 확인 중이에요." />
                     <div className="garmin-panel__actions"><RecordAction disabled={busy || !ready || !reviewed[key]} onClick={() => void mutate(item, "confirm")}>일지에 저장</RecordAction>
-                      <RecordAction priority="secondary" disabled={busy || !ready || !reviewed[key]} onClick={() => void mutate(item, "dismiss")}>이 받은 기록 제외</RecordAction></div>
+                      <RecordAction priority="secondary" disabled={busy || !ready || !reviewed[key]} onClick={() => void mutate(item, "dismiss")}>받은 기록 제외</RecordAction></div>
                   </>}
                 {item.state === "CONFLICT" && <p>다른 수정본이 있어 바로 덮어쓰지 않아요. 일지의 기존 기록과 Garmin 원본을 확인해 주세요.</p>}
                 </>}
@@ -586,7 +586,7 @@ function GarminConnectionSession({ onSubviewChange, ownerId, onOpenAccount, onOp
                 </div>}
               </article>
             })}
-            {view === "list" && (items.length > overviewItems.length || cursor) && <p className="garmin-panel__receipt">최근 받은 목록 중 {overviewItems.length}개를 보여줘요. 나머지는 아래 목록 버튼에서 볼 수 있어요.</p>}
+            {view === "list" && (items.length > overviewItems.length || cursor) && <p className="garmin-panel__receipt">최근 받은 목록 중 {overviewItems.length}개만 표시해요. 나머지는 아래 목록에서 보세요.</p>}
             {view !== "list" && !selectedId && cursor && <RecordAction priority="secondary" disabled={busy} onClick={() => void load(true)}>받은 기록 20개 더 보기</RecordAction>}
           </section>}
           {view === "list" && loaded && !needsStorageSetup && !connectReview && (reviewCount > 0 || items.some(item => item.state === "CONFIRMED") || cursor) && <div className="garmin-panel__actions">

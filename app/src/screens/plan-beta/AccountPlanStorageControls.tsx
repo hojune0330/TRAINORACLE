@@ -81,7 +81,7 @@ export function AccountPlanStorageControls({ status, evidenceRequired = false, o
     {confirmed && capacity && <p>계획 보관 {capacity.plans}개 · {Math.ceil(capacity.bytes / 1000)} / {capacity.limit / 1000} kB
       {capacity.bytes >= capacity.limit * 0.9 ? " · 남은 공간이 적어요. 기존 원본은 자동 삭제하지 않아요." : ""}</p>}
     {evidenceRequired && <p role="alert">저장한 계획과 진행 기록은 읽을 수 있어요. 현재 훈련을 시작하는 데 필요한 조건과 근거는 아직 확인되지 않아 원본만 표시해요.</p>}
-    {status === "REJECTED" && <p role="alert">서버가 이 저장 요청을 받아들이지 않았어요. 기기 원본과 저장 요청은 삭제하지 않았으며, 계정에 저장된 것으로 표시하지 않아요.</p>}
+    {status === "REJECTED" && <p role="alert">계정에 저장되지 않았어요. 기기 원본과 저장 요청은 그대로예요.</p>}
     {status === "CONFLICT" && <>
       <p>기기 수정본과 서버 계획을 모두 보존했어요. 서버 계획을 선택해도 기기 충돌본은 삭제하지 않아요.</p>
       {onUseServer && <button type="button" onClick={onUseServer}>기기 수정본 보존하고 서버 계획 보기</button>}

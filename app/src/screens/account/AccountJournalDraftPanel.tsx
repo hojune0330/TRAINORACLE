@@ -161,7 +161,7 @@ function AccountJournalDraftEditor({ userId }: { readonly userId: string }) {
         setItems(loaded)
         const selectedItem = loaded.find(item => item.documentId === selected)
         if (selectedItem) { editorSequence.current = selectedItem.localSequence; setDraft(selectedItem.draft) }
-        showNotice(rejection ? messages[rejection] : "계정 초안 목록을 불러왔어요. 열어서 내용을 확인하세요.", rejection ? "error" : "info")
+        showNotice(rejection ? messages[rejection] : "계정 초안 목록을 불러왔어요.", rejection ? "error" : "info")
       }
     } catch {
       if (current()) showNotice("계정 목록을 모두 불러오지 못했어요. 기존 초안은 지우지 않았어요. 다시 불러와 주세요.", "error")

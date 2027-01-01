@@ -33,13 +33,16 @@ describe("current plan support coverage", () => {
     fireEvent.click(screen.getByText("종목별 상세 훈련 지원"))
     const table = await screen.findByRole("table", { name: "현재 경험의 훈련 구성과 개인 페이스 지원" })
     expect(within(table).getAllByRole("row")).toHaveLength(8)
+    expect(within(table).getAllByText(/^훈련 구성 [0-9]+개$/u)).toHaveLength(7)
+    expect(screen.getByText(/목적, 시간, 환경, 안전과 기준 기록 조건/u).compareDocumentPosition(table)
+      & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(within(table).getByText("5 × 1km @ 5K RP · r150s Jog")).toBeVisible()
     expect(within(table).queryByText("같은 종목 기록의 페이스 계산은 준비 중")).not.toBeInTheDocument()
     expect(within(table).getByText(/기준 종목: .*하프마라톤/)).toBeVisible()
     expect(screen.getByText(/목표는 현재 능력이 아니에요/)).toBeVisible()
     expect(screen.getByText(/기록 저장만으로 계획이 바뀌지는 않아요/)).toBeVisible()
-    expect(screen.getByText(/지금 모두 적용할 수 있다는 뜻은 아니에요/)).toBeVisible()
-    expect(screen.getByText(/A\/B는 다른 훈련법 두 개가 아니라/u)).toBeVisible()
+    expect(screen.getByText(/안전과 기준 기록 조건을 충족한 훈련만 적용할 수 있어요/)).toBeVisible()
+    expect(screen.getByText(/A안과 B안의 주요 훈련은 같아요. 기초와 회복 운동의 구성을 고르세요/u)).toBeVisible()
   })
   it.each(["NEW_TO_RUNNING", "DEVELOPING", "EXPERIENCED"] as const)("derives %s catalog counts separately from record-pace authority", experience => {
     for (const row of planSupportCoverage(experience, now)) {

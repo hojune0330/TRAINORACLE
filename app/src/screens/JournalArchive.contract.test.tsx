@@ -326,7 +326,7 @@ describe("journal archive surface", () => {
 
     for (const { readiness, message } of [
       { readiness: "LOADING", message: "일지를 불러오고 있어요." },
-      { readiness: "STALE", message: "최신 일지를 아직 확인하지 못했어요. 기록이 없는 상태로 표시하지 않아요." },
+      { readiness: "STALE", message: "최신 일지를 아직 확인하지 못했어요." },
       { readiness: "ERROR", message: "일지를 불러오지 못했어요. 기록이 없는 것은 아니에요." },
     ] as const) {
       rerender(<JournalArchive {...props} entries={[]} readiness={readiness} />)

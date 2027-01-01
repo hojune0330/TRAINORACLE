@@ -1,7 +1,7 @@
 export function planErrorMessage(errorCode: string): string {
-  if (errorCode === "PENDING_SUCCESSOR_EXISTS") return "이미 선택한 다음 계획이 있어요. 현재 계획으로 돌아가 선택한 계획을 확인해 주세요."
+  if (errorCode === "PENDING_SUCCESSOR_EXISTS") return "현재 계획으로 돌아가 이미 선택한 다음 계획을 확인해 주세요."
   if (errorCode.startsWith("ACCOUNT_PLAN_")) {
-    if (errorCode === "ACCOUNT_PLAN_REJECTED") return "서버가 저장 요청을 받아들이지 않았어요. 기기 원본과 저장 요청은 삭제하지 않았으며 계정 저장 완료가 아니에요."
+    if (errorCode === "ACCOUNT_PLAN_REJECTED") return "서버가 요청을 거절해 계정에 저장되지 않았어요. 기기 원본과 저장 요청은 그대로예요."
     if (errorCode === "ACCOUNT_PLAN_CAPACITY") return "계획 보관 공간이 가득 차 계정에 추가하지 못했어요. 기존 원본은 지우지 않았어요."
     if (errorCode === "ACCOUNT_PLAN_HISTORY_CONFLICT") return "같은 계획의 진행 기록이 달라 가져오기를 중단했어요. 계정 기록과 가져온 파일은 바꾸지 않았어요."
     if (errorCode === "ACCOUNT_PLAN_PENDING") return "기기에 변경을 보관했지만 계정 저장은 아직 확인되지 않았어요. 현재 계획은 서버 확인 전까지 바꾸지 않아요."
@@ -25,7 +25,7 @@ export function planErrorMessage(errorCode: string): string {
     case "CYCLE_SCHEDULE_REVIEW":
       return "새 일정에는 지난 본운동을 그대로 이어갈 수 없어요. 운동할 날과 시간대를 다시 골라 주세요."
     case "CYCLE_MAIN_REVIEW":
-      return "양을 줄인 뒤에도 본운동이 계속 힘들었어요. 최근 훈련에서 언제부터 힘들었나요? 일지를 먼저 확인해 주세요."
+      return "양을 줄인 뒤에도 본운동이 계속 힘들었어요. 언제부터 힘들었는지 최근 일지를 먼저 확인해 주세요."
     case "MAIN_CONFIGURATION_REQUIRED":
       return "아직 구성이 정해지지 않은 주요 훈련이 있어요. 훈련 조절에서 확인한 뒤 시작해 주세요."
     case "CYCLE_EVIDENCE_CHANGED":
@@ -79,7 +79,7 @@ export function planErrorMessage(errorCode: string): string {
       return "선택했던 경기 기록이 바뀌었거나 현재 기준으로 사용할 수 없어요. 기준 기록을 다시 확인한 뒤 계획을 선택해 주세요."
     case "RECENT_JOURNAL_REQUIRES_REVIEW":
     case "CURRENT_CHECK_REQUIRES_REVIEW":
-      return "저장 전에 몸 상태를 다시 확인해야 해요. 최근 기록과 현재 몸 상태를 확인한 뒤 진행해 주세요."
+      return "저장 전에 최근 기록과 현재 몸 상태를 다시 확인해 주세요."
     default:
       return `계획을 만들지 못했어요 · ${errorCode}`
   }

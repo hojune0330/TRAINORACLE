@@ -118,13 +118,12 @@ export function CandidateSection({
       )}
       <details className="plan-candidate-explanation">
         <summary>계획안 {optionLetter} 세부 정보<ChevronDown size={16} aria-hidden="true" /></summary>
-        <p>{label.detail}</p>
         <p className="plan-duration-total">{candidateDurationSummary(candidate)}</p>
         <strong className="plan-candidate-summary">{candidateSharedSessionSummary(candidate)}</strong>
-        <p>{eventDistanceLabel(candidate.eventDistanceM)} · {EVENT_LABELS[candidate.eventGroup].title} · {frameLengthDays}일</p>
+        <p>{eventDistanceLabel(candidate.eventDistanceM)}{candidate.eventGroup === "GENERAL_ENDURANCE" && ` (${EVENT_LABELS[candidate.eventGroup].title})`} {frameLengthDays}일</p>
         <div className="plan-session-legend" aria-label="훈련 수치와 의도 설명">
           <span>힘든 정도<TermHelp term="rpe" /></span>
-          <span>{ENERGY_INTENT_LABELS[candidate.selectedEnergyIntent].title}
+          <span>{label.detail}
             <TermHelp term={ENERGY_INTENT_LABELS[candidate.selectedEnergyIntent].term} /></span>
         </div>
       </details>

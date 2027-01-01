@@ -11,14 +11,14 @@ import "../../styles/execution-review.css"
 
 export const COACHING_READING = [
   { id: "different", title: "계획과 다르게 운동했다면?", summary: "무엇이 달라졌는지부터 나눠 봐요.", paragraphs: [
-    "거리나 반복 수만 보지 않고 운동 강도, 운동 구간, 사이 회복을 따로 살펴봐요. 같은 거리를 뛰어도 연속 달리기와 회복을 넣은 반복 달리기는 구성이 달라요.",
-    "먼저 완료·일부 수행·휴식 중 실제 결과를 남기고, 가능하면 운동 구성을 추가해 주세요. 기록하지 않은 항목은 못 했다고 판단하지 않아요.",
-    "변경 이유를 알 수 없으면 확인이 먼저예요. 계획과 달랐다는 사실만으로 다음 운동을 더 세게 하거나 전부 취소하지 않아요.",
+    "같은 거리도 계속 뛸 때와 쉬어 가며 반복할 때가 달라요. 거리와 반복 수 외에 강도, 운동 구간, 사이 회복도 살펴봐요.",
+    "완료, 일부 수행, 휴식 중 하나를 기록하고 가능하면 운동 구성도 적어 주세요. 비워 둔 항목은 못 했다고 단정하지 않아요.",
+    "먼저 계획과 달라진 이유를 확인해요. 차이만 보고 다음 운동을 더 세게 하거나 모두 취소하지 않아요.",
   ] },
   { id: "missed", title: "못 한 훈련을 내일 더 해야 할까요?", summary: "남은 일정부터 확인해요.", paragraphs: [
-    "빠진 훈련은 자동으로 다음 날에 붙이지 않아요. 내일 이미 예정된 훈련과 겹치면 원래 계획과 다른 구성이 되기 때문이에요.",
-    "쉬었는지, 일부를 했는지, 다른 운동으로 바꿨는지 구분해 주세요. 통증으로 멈췄다면 일정 조정보다 몸 상태 확인이 먼저예요.",
-    "일정을 바꿀 때는 바뀌는 날짜와 훈련을 먼저 비교해야 해요. 설명을 읽거나 기록을 추가하는 것만으로 기존 계획이 수정되지는 않아요.",
+    "예정된 훈련과 겹칠 수 있어 빠진 훈련을 내일 일정에 자동으로 더하지 않아요.",
+    "쉬었는지, 일부만 했는지, 다른 운동을 했는지 구분해요. 통증으로 멈췄다면 일정 조정보다 몸 상태 확인이 먼저예요.",
+    "일정을 바꾸기 전에 날짜와 훈련을 비교하세요. 설명을 읽거나 기록만 추가하면 계획은 그대로예요.",
   ] },
 ] as const
 
@@ -73,8 +73,8 @@ function ReviewEvidence({ review, withMetrics = true }: { readonly review: Revie
   </section>
 }
 
-function ReviewReasons({ review }: { readonly review: Review }) {
-  return <><section><h3>이렇게 안내하는 이유</h3><p>{review.explanation}</p></section>
+function ReviewReasons({ review, nested = false }: { readonly review: Review; readonly nested?: boolean }) {
+  return <><section>{!nested && <h3>이렇게 안내하는 이유</h3>}<p>{review.explanation}</p></section>
     {review.facts.length > 0 && <details><summary>사용한 기록</summary><ul>{review.facts.map(fact => <li key={fact}>{fact}</li>)}</ul></details>}
     <details><summary>아직 판단하지 않은 내용</summary><ul>{review.unknowns.map(item => <li key={item}>{item}</li>)}</ul>
       <p>메모 원문은 읽지 않아요. 이 화면만으로 회복 완료나 체력 변화를 판단하지 않아요.</p></details></>
@@ -83,7 +83,7 @@ function ReviewReasons({ review }: { readonly review: Review }) {
 export function ExecutionReviewContent({ review, originalMethod }: { readonly review: Review; readonly originalMethod?: ReactNode }) {
   return <div className="execution-review"><ReviewSummary review={review} compact={false} />
     <div className="execution-review__comparison">{originalMethod}{review.actualExercises.length > 0 && <ReviewEvidence review={review} withMetrics={false} />}</div>
-    <details><summary>이렇게 안내하는 이유</summary><ReviewReasons review={review} /></details>
+    <details><summary>이렇게 안내하는 이유</summary><ReviewReasons review={review} nested /></details>
   </div>
 }
 
@@ -152,7 +152,7 @@ export function ExecutionReviewReader({ review, article, originalMethod, onOpenJ
         {visited.has(item) && (item === "summary" ? <ReviewSummary review={review} />
           : item === "evidence" ? <div className="execution-review__comparison">{originalMethod}<ReviewEvidence review={review} /></div>
             : <ReviewReasons review={review} />)}
-      </div>) : <>{article?.paragraphs.map(text => <p key={text}>{text}</p>)}<p className="execution-review__muted">일반 안내예요. 개인의 훈련이나 몸 상태를 분석한 결과는 아니에요.</p></>}
+      </div>) : <>{article?.paragraphs.map(text => <p key={text}>{text}</p>)}<p className="execution-review__muted">개인의 훈련이나 몸 상태를 분석한 결과는 아니에요.</p></>}
     </div></div>
     {review && (onOpenJournal || onOpenPlan || onReplan) && <nav className="execution-review__actions" aria-label="기록 확인 후 다음 행동">
       {onOpenJournal && <button type="button" data-primary={journalFirst || (!onOpenPlan && !onReplan)} onClick={() => { afterClose.current = onOpenJournal; close() }}>일지 확인</button>}

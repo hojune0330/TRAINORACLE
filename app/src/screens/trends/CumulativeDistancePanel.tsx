@@ -126,7 +126,7 @@ export function CumulativeDistancePanel({
         buckets={dashboard.weeks}
         labelForBucket={compactWeek}
         emptyMessage={dashboard.weeks.some(bucket => bucket.includedSourceCount > 0 || bucket.excludedSourceCount > 0)
-          ? undefined : "선택한 주간에 집계할 기록이 없어요. 기간을 넓혀 확인할 수 있어요."}
+          ? undefined : "이 기간에 기록이 없어요. 12주로 늘려 보세요."}
         control={(
           <PeriodToggle
             label="주간 비교 기간"
@@ -143,7 +143,7 @@ export function CumulativeDistancePanel({
         buckets={dashboard.months}
         labelForBucket={compactMonth}
         emptyMessage={dashboard.months.some(bucket => bucket.includedSourceCount > 0 || bucket.excludedSourceCount > 0)
-          ? undefined : "선택한 월에 집계할 기록이 없어요. 기간을 넓혀 확인할 수 있어요."}
+          ? undefined : "이 기간에 기록이 없어요. 12개월로 늘려 보세요."}
         control={(
           <PeriodToggle
             label="월간 비교 기간"

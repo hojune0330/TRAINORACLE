@@ -144,7 +144,7 @@ export function JournalArchive({
   const readMessage = readiness === "LOADING"
     ? entries.length > 0 ? `저장된 ${recordObject} 보고 있어요. 최신 기록을 불러오는 중이에요.` : `${recordObject} 불러오고 있어요.`
     : entries.length > 0 ? `저장된 ${recordObject} 보고 있어요. 최신 기록은 아직 확인하지 못했어요.`
-      : readiness === "STALE" ? `최신 ${recordObject} 아직 확인하지 못했어요. 기록이 없는 상태로 표시하지 않아요.`
+      : readiness === "STALE" ? `최신 ${recordObject} 아직 확인하지 못했어요.`
         : `${recordObject} 불러오지 못했어요. 기록이 없는 것은 아니에요.`
   const showLatest = latest !== null && (nav.date !== latest || displayedMonth !== latest.slice(0, 7))
   const nearest = dates.includes(nav.date) ? null : nearestCalendarDate(dates, nav.date)

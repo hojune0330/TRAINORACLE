@@ -110,7 +110,7 @@ describe("COROS connection UI", () => {
     expect(transport).toHaveBeenCalledTimes(3)
     act(() => receive(state, "test-return-code"))
     expect(statusSignal?.aborted).toBe(true)
-    expect(await screen.findByText("코로스 계정을 연결했어요. 이제 운동을 불러올 수 있어요.")).toBeVisible()
+    expect(await screen.findByText("코로스 계정을 연결했어요.")).toBeVisible()
     act(() => receive(state, "replayed-code"))
     expect(transport.mock.calls[3]?.[1]).toEqual({ action: "complete", state, code: "test-return-code" })
     expect(transport.mock.calls[3]?.[3]?.(5)).toBe(false)

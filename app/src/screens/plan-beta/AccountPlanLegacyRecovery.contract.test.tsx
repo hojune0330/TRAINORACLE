@@ -23,7 +23,7 @@ it("offers history-only preservation and never invents a successful fresh select
 
 it("says explicitly that accepting the server is not an online copy of the pending original", async () => {
   const f = fixture("ACCOUNT"); render(<AccountPlanLegacyRecovery {...f} />)
-  expect(screen.getByText(/대기본이 온라인에 복사되는 것은 아니에요/u)).toBeVisible()
+  expect(screen.getByText(/기기 대기본은 온라인에 복사되지 않아요/u)).toBeVisible()
   fireEvent.click(screen.getByRole("button", { name: "기기 대기본 남기고 계정 계획 보기" }))
   await screen.findByText(/기존 자료를 보존하고 계정 상태를 다시 확인/u)
   expect((f.recover.mock.calls[0] as unknown as [unknown, string])[1]).toBe("SERVER")

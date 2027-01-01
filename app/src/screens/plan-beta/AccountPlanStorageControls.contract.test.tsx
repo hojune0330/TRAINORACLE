@@ -22,7 +22,7 @@ it("distinguishes pending, failed and evidence-required state without an activat
 it("shows rejected writes as preserved but not account-saved, without automatic resubmission", () => {
   render(<AccountPlanStorageControls status="REJECTED" onRetry={vi.fn()} />)
   expect(screen.getByRole("status")).toHaveTextContent("계정 저장 거절됨")
-  expect(screen.getByRole("alert")).toHaveTextContent("기기 원본과 저장 요청은 삭제하지 않았으며")
+  expect(screen.getByRole("alert")).toHaveTextContent("계정에 저장되지 않았어요. 기기 원본과 저장 요청은 그대로예요.")
   expect(screen.queryByRole("button")).toBeNull()
 })
 it("never offers silent overwrite on a conflict", () => {

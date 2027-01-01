@@ -90,7 +90,7 @@ export function EraseLocalData({ onOpenRestore, showBackup = true }: {
           >
             {erasing ? "기기 데이터를 지우는 중…" : "네, 전부 지울게요"}
           </button>
-          {erasing && <p role="status" data-testid="erase-progress" style={{ fontFamily: "var(--mono)", fontSize: 12, color: "var(--ink-2)", margin: 0 }}>
+          {erasing && <p role="status" className="sr-only" data-testid="erase-progress">
             기기에 저장된 데이터를 정리하고 있어요.
           </p>}
           <button type="button" data-testid="erase-cancel" disabled={erasing} onClick={() => setConfirming(false)} style={{ ...secondaryBtn, minHeight: 44 }}>

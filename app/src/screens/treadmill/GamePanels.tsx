@@ -198,23 +198,23 @@ export function GameMenu({ progress, status, onClose, onSettings, onCharacter, o
       {tab === "settings" && <div role="tabpanel" id="treadmill-panel-settings" aria-labelledby="treadmill-tab-settings" className="treadmill-game__panel">
         <h3>캐릭터</h3>
         <CharacterPicker progress={progress} selected={progress.character} onSelect={onCharacter} />
-        <p className="treadmill-game__fine">캐릭터는 모습만 달라요. 속도·점프·판정은 모두 같아요.</p>
+        <p className="treadmill-game__fine">모습만 다르고 속도, 점프, 판정은 같아요.</p>
         <h3>소리와 진동</h3>
         <Toggle label="효과음" checked={s.sound} onChange={sound => onSettings({ sound })} />
         <Toggle label="진동" hint="부딪히거나 떨어질 때 (지원하는 기기만)" checked={s.vibration} onChange={vibration => onSettings({ vibration })} />
         <h3>화면</h3>
-        <Choice label="시점" hint="도시 투어를 2.5D로 볼지 정해요" value={s.view} onChange={view => onSettings({ view })}
+        <Choice label="시점" value={s.view} onChange={view => onSettings({ view })}
           options={[{ value: "auto", label: "2.5D 도시" }, { value: "flat", label: "클래식 옆모습" }]} />
-        <Choice label="그래픽 효과" hint="낮음: 셰이더 배경을 끄고 입자를 줄여 배터리를 아껴요" value={s.effects} onChange={effects => onSettings({ effects })}
+        <Choice label="그래픽 효과" hint="낮음은 셰이더 배경을 끄고 입자를 줄여 배터리를 아껴요" value={s.effects} onChange={effects => onSettings({ effects })}
           options={[{ value: "high", label: "높음" }, { value: "low", label: "낮음" }]} />
-        <Choice label="움직임 줄이기" hint="기기 설정을 따르거나, 게임에서만 화면 흔들림·날씨 움직임을 멈춰요" value={s.motion} onChange={motion => onSettings({ motion })}
+        <Choice label="움직임 줄이기" hint="이 게임에서 화면 흔들림과 날씨 움직임을 멈춰요" value={s.motion} onChange={motion => onSettings({ motion })}
           options={[{ value: "system", label: "기기 설정" }, { value: "reduce", label: "항상 줄이기" }]} />
         <h3>조작</h3>
         <p>화면 꾹 달리기 · 위로 스와이프 점프 · 두 번 누르기 대시</p>
         <Toggle label="점프 타이밍 표시" hint="바닥의 금색 띠가 빛날 때 점프하면 넘어요" checked={s.jumpGuide} onChange={jumpGuide => onSettings({ jumpGuide })} />
         <h3>저장</h3>
         <p className="treadmill-game__fine"><span className="treadmill-game__sync" data-status={status}>{storageLabel(status)}</span><br />
-          별·도시 기록·캐릭터·설정만 저장해요. 게임 점수와 별은 실제 훈련 기록이나 포인트(P)와 연결되지 않아요.</p>
+          별, 도시 기록, 캐릭터, 설정만 저장해요. 점수와 별은 실제 훈련이나 포인트(P)와 무관해요.</p>
         {!confirm
           ? <button type="button" className="treadmill-game__ghost treadmill-game__danger" onClick={() => { setConfirm(true); setResetMessage(null) }}>투어 처음부터 다시 하기</button>
           : <div className="treadmill-game__confirm" role="alertdialog" aria-labelledby="treadmill-reset-title">
@@ -252,15 +252,15 @@ export function GameMenu({ progress, status, onClose, onSettings, onCharacter, o
             </li>
           })}
         </ul>
-        <p className="treadmill-game__fine">효과는 모습만 바꿔요. 속도·점프·판정은 그대로예요.</p>
+        <p className="treadmill-game__fine">모습만 달라져요. 속도, 점프, 판정은 같아요.</p>
       </div>}
 
       {tab === "help" && <div role="tabpanel" id="treadmill-panel-help" aria-labelledby="treadmill-tab-help" className="treadmill-game__panel treadmill-game__help">
         <h3>목표</h3>
-        <p>각 도시는 30초짜리 구간 세 개, 총 90초예요. 세 구간 완주가 첫 목표예요. 장애물을 몇 개 피했는지, 얼마나 연속으로 피했는지 기록해요. 콤보 배수 점수는 없어요.</p>
+        <p>도시마다 30초씩 세 구간, 총 90초를 완주해요. 장애물을 피한 횟수와 연속 횟수를 기록해요. 콤보 배수는 없어요.</p>
         <h3>보급소를 이용하는 이유</h3>
         <p>다음 장애물 묶음에 쓸 에너지를 준비하는 곳이에요. 각 구간 10초·20초에 3초 동안 열려요. 초록 구역에서 착지한 채 손을 {TREADMILL_RULES.aidRestSeconds}초 놓으면 한 번만 최대 +{TREADMILL_RULES.aidEnergy}를 받아요. 기본 달리기 5초와 점프 4회에 드는 양이고, 에너지 100을 넘겨 쌓이지 않아요. 계속 달리거나 공중에 있으면 받을 수 없어요.</p>
-        <p>손을 놓는 동안에도 뒤로 밀려요. 미리 앞쪽 공간을 확보하고, 받았으면 다시 달려요. 보급소를 놓쳐도 손을 놓는 기본 회복은 언제든 가능해요. 구간 완주 뒤에는 안전 발판에서 최대 +30을 회복해 다음 구간을 준비해요.</p>
+        <p>손을 놓으면 뒤로 밀려요. 앞쪽 공간을 확보하고 받자마자 다시 달리세요. 보급소 밖에서도 손을 놓으면 회복돼요. 구간 완주 후 안전 발판에서 최대 +30을 회복해요.</p>
         <p className="treadmill-game__fine">보급량과 시간은 게임의 선택을 위한 규칙이에요. 실제 달리기의 수분·영양 섭취 기준이 아니에요.</p>
         <h3>조작</h3>
         <ul className="treadmill-game__rules">
@@ -289,7 +289,7 @@ export function GameMenu({ progress, status, onClose, onSettings, onCharacter, o
           <li>도시 완주와 별 개수로 캐릭터가 열려요. 캐릭터는 모습만 달라요.</li>
           <li>도시가 뒤로 갈수록 바닥이 조금 빨라지고 장애물이 늘어요.</li>
           <li>2·3구간에서 떨어지면 그 구간부터 다시 할 수 있어요. 강화는 그대로, 그 판의 별은 1개까지예요.</li>
-          <li>메달 🏅은 결과와 상관없이 한 판에 1개(하루 5개). 상점의 달리기 효과에 써요.</li>
+          <li>한 판에 {MINIGAME_REWARD_RULES.minRunSeconds}초 이상 플레이하면 결과와 상관없이 메달 {MINIGAME_REWARD_RULES.medalsPerRun}개를 받아요. 하루 {MINIGAME_REWARD_RULES.runMedalsPerDay}회까지 받으며 상점에서 달리기 효과에 써요.</li>
         </ul>
         <h3>훈련과의 관계</h3>
         <p><Zap size={12} aria-hidden="true" /> 게임 에너지·점수·별은 게임 안에서만 쓰여요. 실제 훈련 기록·몸 상태·포인트(P)를 읽거나 바꾸지 않아요.</p>

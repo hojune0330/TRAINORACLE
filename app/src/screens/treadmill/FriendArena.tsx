@@ -58,7 +58,7 @@ export function FriendArena({ onBack, initialMode = 'push' }: { readonly onBack:
     let disposed = false, retry: ReturnType<typeof setTimeout> | undefined, retries = 0, receivedAt = Date.now()
     const connect = () => {
       if (disposed) return
-      setStatus(retries ? '연결을 복구하고 있어요…' : '경기 서버를 깨우고 있어요… 처음 연결은 잠시 걸릴 수 있어요.')
+      setStatus(retries ? '연결을 복구하고 있어요…' : '첫 연결은 조금 걸릴 수 있어요…')
       let ws: WebSocket
       try { ws = new WebSocket(arenaEndpoint()) } catch { setError('친구 경기 서버 주소를 확인할 수 없어요.'); return }
       socket.current = ws; seq.current = 0; receivedAt = Date.now()
@@ -161,12 +161,12 @@ export function FriendArena({ onBack, initialMode = 'push' }: { readonly onBack:
     {!connected && attempt > 0 && <p role="status" className="arena-connection">{status} {playing && '경기는 계속돼요. 5초 이상 끊기면 무승부 중단됩니다.'}</p>}
     {!snapshot && <div className="arena-lobby">
       {!invited.current && <GameModeArtwork mode={mode} />}
-      <h2>{room.current ? '초대받은 방에 입장해요' : '친구를 초대할 준비가 됐나요?'}</h2>
-      <p>{invited.current ? '입장하면 방장이 고른 게임을 확인할 수 있어요.' : PARTY_MODES[mode].goal}<br />두 명의 개인전 · 한 판 90초 · 떨어져도 다시 시작해요.</p>
+      <h2>{room.current ? '초대받은 방' : '친구 초대'}</h2>
+      <p>{invited.current ? '입장하면 방장이 고른 게임을 확인할 수 있어요.' : PARTY_MODES[mode].goal}<br />한 판 90초. 떨어져도 다시 시작해요.</p>
       <label>게임에서 쓸 이름<input maxLength={12} value={name} placeholder="러너" onChange={e => setName(e.target.value)} autoComplete="off" /></label>
       <button className="treadmill-game__cta" disabled={!arenaEndpoint() || (attempt > 0 && !error)} onClick={() => setAttempt(n => n + 1)}>{room.current ? '초대받은 방 입장' : '방 만들고 친구 초대'}</button>
       {!arenaEndpoint() && <p role="status">친구 경기 서버를 준비 중이에요. 혼자 연습은 계속 이용할 수 있어요.</p>}
-      <p className="arena-note">로그인 없이 2명 · 같은 조건 · 계정 포인트와 무관<br />서버 재시작 시 방과 기록이 종료될 수 있어요.</p>
+      <p className="arena-note">로그인 없이 같은 조건으로 대결해요. 계정 포인트와는 무관해요.<br />서버 재시작 시 방과 기록이 종료될 수 있어요.</p>
     </div>}
     {snapshot && !playing && <PartyLobby snapshot={snapshot} self={self} connected={connected} inviteUrl={inviteUrl} copied={copied} send={send} onCopy={() => void copy()} onShare={() => void share()} />}
     {playing && game && <div className="arena-field">
@@ -186,6 +186,6 @@ export function FriendArena({ onBack, initialMode = 'push' }: { readonly onBack:
       <div className="arena-hints">꾹 달리기 · ↗ 점프 · 두 번 {mode === 'survival' ? '대시' : '밀치기'}<br />{mode === 'survival' ? '낙하를 줄이고 장애물을 점프로 넘으세요' : me && game.time < me.protectedUntil ? '복귀 보호 · 서로 밀칠 수 없어요' : me && me.cooldownUntil > game.time ? `밀치기 ${Math.ceil(me.cooldownUntil - game.time)}초 뒤` : '가까이서 대시 → 상대 밀어내기'}</div>
     </div>}
     {snapshot && !connected && error && <button className="treadmill-game__ghost" onClick={() => setAttempt(n => n + 1)}>다시 연결</button>}
-    {leave && <GameLeaveDialog title="친구 경기에서 나갈까요?" onCancel={() => setLeave(false)}><p>경기는 지금도 계속돼요. 나가면 이번 판은 승패 없이 중단돼요. 경기 중간 저장은 제공하지 않아요.</p><button className="treadmill-game__cta" onClick={exit}>경기 나가기</button></GameLeaveDialog>}
+    {leave && <GameLeaveDialog title="친구 경기에서 나갈까요?" onCancel={() => setLeave(false)}><p>경기는 진행 중이에요. 나가면 승패 없이 중단되고 중간 저장은 안 돼요.</p><button className="treadmill-game__cta" onClick={exit}>경기 나가기</button></GameLeaveDialog>}
   </section>
 }

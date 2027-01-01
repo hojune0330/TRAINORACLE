@@ -164,8 +164,10 @@ function MinjiPage({ page, position, headingRef, onClose, onPrevious, onNext, on
       </header>
       <DecoratedJournalPageFrame date={page.date} state={state} frameTopRef={paperTopRef}>
         <div className="minji-page__body">
-          <div className="minji-page__when">{page.date} · {page.when}</div>
-          <h1 id="minji-page-title" ref={headingRef} tabIndex={-1}>{page.title}</h1>
+          <div className="minji-page__when">{page.date}{page.id !== "WEEK_THREE" && ` / ${page.when}`}</div>
+          <h1 id="minji-page-title" ref={headingRef} tabIndex={-1}>
+            {page.id === "WEEK_THREE" ? `${page.when}째` : page.id === "MONTH_TEN" ? "강도 비교" : page.title}
+          </h1>
           <ul aria-label="오늘 적은 기록">{page.facts.map((fact) => <li key={fact}>{fact}</li>)}</ul>
           <blockquote>{page.quote}</blockquote>
           <details className="minji-page__context"><summary>그날의 기분과 상황</summary><div className="minji-page__vibe" aria-label="기분, 몸 상태, 날씨">
@@ -187,11 +189,13 @@ function MinjiPage({ page, position, headingRef, onClose, onPrevious, onNext, on
             <p>{page.decorationPreset.name}</p>
             <div>{decorationNames.map((name) => <span key={name}>{name}</span>)}</div>
           </details>
-          <section className="minji-page__discovery" aria-label="기록에서 확인한 점">
-            <strong>기록에서 확인한 점</strong><p>{page.discovery}</p>
-            {page.supportingText !== undefined && <small>{page.supportingText}</small>}
-            {page.caution !== undefined && <small>{page.caution}</small>}
-          </section>
+          {(page.discovery || page.supportingText || page.caution) && (
+            <section className="minji-page__discovery" aria-label="기록에서 확인한 점">
+              {page.discovery && <p>{page.discovery}</p>}
+              {page.supportingText && <small>{page.supportingText}</small>}
+              {page.caution && <small>{page.caution}</small>}
+            </section>
+          )}
           {page.question !== undefined && (
             <div className="minji-page__question">
               <button type="button" aria-expanded={questionOpen} onClick={() => setOpenQuestionPageId((openPageId) => openPageId === page.id ? null : page.id)}>{page.question.label}</button>

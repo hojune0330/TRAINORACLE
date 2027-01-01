@@ -27,13 +27,13 @@ export function PartyLobby({ snapshot: s, self, connected, inviteUrl, copied, se
       <span className="arena-seat" aria-hidden="true">{m.name.slice(0,1)}</span><strong>{m.name}{m.id === self ? ' (나)' : ''}{m.id === s.host ? ' · 방장' : ''}</strong>
       <span>{!m.connected ? '재접속 대기' : m.ready ? '준비 완료' : '준비 중'}{m.vote ? ` · ${PARTY_MODES[m.vote].name}에 투표` : ''}</span>
       <span className="arena-bubble" role="status">{!muted && m.reaction ? PARTY_REACTIONS[m.reaction] : ''}</span>
-    </li>)}{s.members.length < 2 && <li><strong>친구 자리</strong><span>아래 링크로 초대해 주세요.</span></li>}</ul>
+    </li>)}{s.members.length < 2 && <li><strong>친구 자리</strong></li>}</ul>
     <div className="arena-actions"><button className="treadmill-game__ghost" onClick={onCopy}><Copy size={16} />{copied ? '복사했어요' : '초대 링크 복사'}</button>
       {typeof navigator.share === 'function' && <button className="treadmill-game__ghost" onClick={onShare}><Share2 size={16} />공유</button>}</div>
     <input className="arena-invite" aria-label="초대 링크" readOnly value={inviteUrl} onFocus={e => e.currentTarget.select()} />
     {s.partyVersion === 2 && <details className="arena-change-game"><summary>게임 바꾸기</summary>
-      <div className="arena-mode-picker" aria-label="다음 종목 고르기"><h3>다음에는 무엇을 할까요?</h3>
-        <p className="arena-note">각자 투표하고 방장이 종목을 정해요. 종목이 바뀌면 두 명 모두 다시 준비해 주세요.</p>
+      <div className="arena-mode-picker" aria-label="다음 종목 고르기"><h3>다음 종목</h3>
+        <p className="arena-note">각자 투표하면 방장이 결정해요. 종목이 바뀌면 둘 다 다시 준비하세요.</p>
         {(Object.keys(PARTY_MODES) as ArenaMode[]).map(key => <div className="arena-mode" key={key} data-selected={mode === key}>
           <GameModeArtwork mode={key} /><div><strong>{PARTY_MODES[key].name} {mode === key && <span><Check size={14} /> 선택됨</span>}</strong>
             <p>{PARTY_MODES[key].goal}</p><small>90초 · 무한 리젠 · {s.members.filter(m => m.vote === key).length}표</small></div>
@@ -50,7 +50,7 @@ export function PartyLobby({ snapshot: s, self, connected, inviteUrl, copied, se
     </details>}
     <details><summary>조작과 순위 기준</summary><p className="arena-note">꾹 눌러 달리기 · 위로 쓸어 점프 · 두 번 눌러 {mode === 'survival' ? '대시' : '밀치기'}. 손을 떼지 않고 내렸다 올려도 점프해요.<br />{PARTY_MODES[mode].ranking}. 같으면 공동 순위예요.<br />키보드 → 달리기 · Space/↑ 점프 · D 대시</p></details>
     {s.history.length > 0 && <details><summary>이 방 최근 {s.history.length}판 비교</summary>{s.history.map(r => <p key={r.round}>{r.round}판 · {PARTY_MODES[modeOf(r.mode)].name}<br />{r.standings.map(p => `${p.name} ${p.rank}위 (${r.mode === 'survival' ? `${p.dodges}회피` : `${p.kos}밀어냄`}/${p.falls}낙하)`).join(' · ')}</p>)}</details>}
-    <p className="arena-note">초대받은 두 명만 입장해요. 이 방의 최근 5판만 비교하며 서버가 재시작되면 사라져요.</p>
+    <p className="arena-note">초대받은 두 명만 입장해요. 이 방의 최근 5판만 비교하고 서버 재시작 시 기록이 사라져요.</p>
     </div>
     <div className="arena-ready"><strong>{PARTY_MODES[mode].name} · {ready}/2명 준비</strong>
       {(!isHost || ready < 2 || s.members.length < 2) && (

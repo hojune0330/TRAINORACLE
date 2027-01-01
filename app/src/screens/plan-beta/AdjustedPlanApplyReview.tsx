@@ -63,7 +63,7 @@ export function AdjustedPlanApplyReview({ request, readReview, isCurrentDraft, l
       ? "변경한 훈련을 계획에 적용할까요?" : "이 구성으로 다음 계획을 저장할까요?"}</h1>
     <p>{opened.expectedPredecessorFingerprint === undefined
       ? "아직 저장하지 않았어요. 아래 훈련만 바뀌고 다른 날짜의 훈련은 그대로예요."
-      : "아직 이전 계획을 유지하고 있어요. 저장하면 이전 원본을 보관하고, 검토한 다음 계획으로 전환해요."}</p>
+      : "저장해야 현재 계획의 원본을 보관하고 검토한 다음 계획으로 바꿔요."}</p>
     {prepared.kind === "prepared" ? prepared.candidate.sessions.filter(session =>
       session.day === prepared.candidate.changedSlot.day && session.slot === prepared.candidate.changedSlot.slot).map(session =>
         <section key={session.slot} aria-label="적용할 훈련">

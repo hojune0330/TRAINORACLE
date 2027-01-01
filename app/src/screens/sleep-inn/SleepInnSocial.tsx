@@ -92,8 +92,8 @@ export function SleepInnSocial({ cards }: SleepInnSocialProps) {
   }
   return <section className="inn-social" aria-labelledby="inn-social-heading">
     <h2 id="inn-social-heading">친구 여관에 놀러 가기</h2>
-    <p>완성한 방을 초대장으로 주고받아요. 친구와 같은 시간에 접속할 필요는 없어요.</p>
-    <p className="inn-social-note">수면 기록·일지·이름은 공유하지 않아요. 초대장의 보낸 사람은 확인되지 않아요.</p>
+    <p>친구와 접속 시간이 달라도 완성한 방을 주고받아요.</p>
+    <p className="inn-social-note">수면 기록, 일지, 이름은 공유하지 않아요. 보낸 사람은 확인되지 않아요.</p>
     <details className="inn-social-share">
       <summary>내 방 초대장 만들기</summary>
       {cards.length === 0 ? <p>한 장을 완성하면 그 방을 초대장으로 만들 수 있어요. 받은 초대장은 지금도 열 수 있어요.</p> : <>
@@ -113,7 +113,6 @@ export function SleepInnSocial({ cards }: SleepInnSocialProps) {
       <button type="button" className="inn-button inn-button--primary" onClick={() => { setVisiting(candidate); setReply(null) }}>{candidate.kind === 'reply' ? '답장 열기' : '친구 방 둘러보기'}</button></div>}
     {visiting && <div className="inn-social-visit" aria-label={visiting.kind === 'reply' ? '받은 인사' : '방문 중인 방'}><SharedRoom room={visiting.room} />
       {visiting.kind === 'reply' ? <p className="inn-social-stamp">{STAMPS[visiting.stamp]}</p> : <>
-        <p>방이 마음에 들었다면 인사를 골라 답장해 보세요.</p>
         <div className="inn-social-stamps" role="group" aria-label="답장 인사 고르기">{Object.entries(STAMPS).map(([id, label]) => <button type="button" key={id} aria-pressed={stamp === id} onClick={() => { setStamp(id as VisitStamp); setReply(null) }}>{label}</button>)}</div>
         <button type="button" className="inn-button" onClick={() => setReply(encodeInvitation(visiting.room, stamp))}>이 인사로 답장 만들기</button>
         {reply && <ExportCard key={reply} code={reply} label="친구에게 돌려줄 답장" />}

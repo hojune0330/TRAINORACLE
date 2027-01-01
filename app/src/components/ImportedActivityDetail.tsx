@@ -29,15 +29,12 @@ function OriginalLaps({ observation, onRange }: { readonly observation: FileObse
   const [limit, setLimit] = useState(PAGE_SIZE)
   const tableId = useId()
   const { laps, completeness } = observation
-  if (laps.length === 0) return <RecordNotice kind="empty" title="구간 기록이 없어요">
-    <p>구간별 거리와 시간을 표시할 자료가 없어요.</p>
-  </RecordNotice>
+  if (laps.length === 0) return <RecordNotice kind="empty" title="구간 기록이 없어요">{null}</RecordNotice>
   const shown = Math.min(limit, laps.length)
   const remaining = laps.length - shown
   const confirmedMeaning = observation.confirmation?.durationMeaning
   return <div className="imported-activity-detail__laps">
     <h4>구간 {laps.length}개</h4>
-    <p>파일에 담긴 순서와 구간 종류예요.</p>
     {confirmedMeaning && laps.some(lap => lap.durationMeaning !== confirmedMeaning)
       && <p>전체 시간에 고른 기준과 구간 원본의 시간 종류는 따로 표시해요.</p>}
     {(completeness.missingDistanceLaps > 0 || completeness.missingDurationLaps > 0) && <p className="imported-activity-detail__missing">
@@ -148,7 +145,7 @@ function ActivityDetail({ observation }: { readonly observation: FileObservation
       <div><dt>저장된 자료</dt><dd>원본 구간 {observation.laps.length}개 · 센서 표본 {observation.detail?.samples.length ?? 0}개</dd></div>
     </dl>
     {(observation.dataLineage || observation.detail) && <p>원천은 기록에 저장된 표기이며, 제공자 인증 여부를 뜻하지 않아요.</p>}
-    {!observation.detail && <p>이 기록에는 센서 표본이 저장되지 않았어요. 원본 파일에 자료가 있다면 다시 가져올 수 있어요.</p>}
+    {!observation.detail && <p>저장된 센서 표본이 없어요. 원본 파일에 있다면 다시 가져올 수 있어요.</p>}
     </details>
     </div>
     <div id={`${titleId}-panel-metrics`} role="tabpanel" aria-labelledby={`${titleId}-metrics`} hidden={view !== "metrics"}>

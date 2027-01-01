@@ -173,7 +173,7 @@ export function More({
           <MenuAction category="training" icon={CircleHelp} label="훈련 용어집·도움말" short="용어집" onClick={onOpenGuide} />
           {onOpenContent && <MenuAction category="training" icon={GraduationCap} label="훈련법 읽기" short="훈련법" onClick={onOpenContent} />}
         </MenuGroup>
-        <InfoDisclosure purpose="actions" title="관리" className="more-screen__manage" defaultOpen={MANAGED_VIEWS.includes(previousView.current ?? returnedFrom)}><MenuGroup title="관리">
+        <InfoDisclosure purpose="actions" title="관리" className="more-screen__manage" defaultOpen={MANAGED_VIEWS.includes(previousView.current ?? returnedFrom)}><MenuGroup title="관리" hideTitle>
           <MenuAction icon={Compass} label={VIEW_TITLES.introduction} onClick={() => changeView("introduction")} />
           <MenuAction icon={CircleUserRound} label={accountTitle} onClick={() => changeView("account")} />
           <MenuAction icon={DatabaseBackup} label={VIEW_TITLES.backup} short="백업" onClick={() => changeView("backup")} />
@@ -188,12 +188,12 @@ export function More({
           onOpenMinigame={onOpenMinigame}
         />}
         {activeView === "learning" && <>
-        <MenuGroup title="예시와 읽을거리">
+        <MenuGroup title="예시와 읽을거리" hideTitle>
           <MenuAction category="journal" icon={BookOpen} label="일지 예시 보기" onClick={onOpenMinji} />
           <MenuAction category="training" icon={CircleHelp} label="훈련 용어집·도움말" onClick={onOpenGuide} />
           {onOpenContent && <MenuAction category="training" icon={BookOpen} label="훈련법 읽기" onClick={onOpenContent} />}
         </MenuGroup>
-        {(onOpenRewards || onOpenMinigame) && <MenuGroup title="꾸미기·게임">
+        {(onOpenRewards || onOpenMinigame) && <MenuGroup title="꾸미기·게임" hideTitle>
           {onOpenRewards && <MenuAction category="journal" icon={NotebookPen} label="일지 꾸미기" onClick={onOpenRewards} />}
           {onOpenMinigame && <MenuAction icon={Gamepad2} label="게임 라운지" illustration="running-game-announcement" onClick={onOpenMinigame} />}
         </MenuGroup>}

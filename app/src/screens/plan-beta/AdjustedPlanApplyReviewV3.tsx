@@ -84,7 +84,7 @@ export function AdjustedPlanApplyReviewV3({ seed, readReview, locks, isCurrentDr
     <h1 ref={heading} tabIndex={-1} id={`${id}-title`}>{opened.expectedPredecessorFingerprint === undefined
       ? "이 훈련 구성으로 계획을 저장할까요?" : "이 구성으로 다음 계획을 저장할까요?"}</h1>
     <p>{opened.expectedPredecessorFingerprint === undefined ? "아직 저장하지 않았어요. 날짜와 훈련 방법을 확인해 주세요."
-      : "아직 이전 계획을 유지하고 있어요. 저장하면 이전 원본과 일지 연결은 보관하고 다음 일정으로 전환해요."}</p>
+      : "저장해야 다음 일정으로 바뀌어요. 이전 원본과 일지 연결은 남아요."}</p>
     {prepared.kind === "prepared" ? <>
       {comparison ? <>
         <section aria-label="현재와 변경안 핵심 비교">

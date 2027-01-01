@@ -129,7 +129,7 @@ function PickerPanel({ api, ownerId, onOpenAccount, onOpenJournalRecord }: Props
       if (ticket !== token.current) return
       if (!selection.live()) return clear()
       if (result?.notStarted) {
-        setMessage(checking ? "저장 상태를 확인하지 못했어요. 다시 확인해 주세요."
+        setMessage(checking ? "저장 여부를 알 수 없어요. 다시 확인하세요."
           : "연결을 확인하지 못해 저장을 시작하지 않았어요. 다시 시도해 주세요.")
         return
       }
@@ -141,7 +141,7 @@ function PickerPanel({ api, ownerId, onOpenAccount, onOpenJournalRecord }: Props
       }
       const { reasons } = result
       if (checking && (reasons.failed || reasons.similar)) {
-        setMessage("아직 저장 여부를 확인하지 못했어요. 잠시 후 다시 확인해 주세요.")
+        setMessage("저장 여부를 알 수 없어요. 잠시 후 다시 확인하세요.")
         return
       }
       if (reasons.failed) { setMessage("저장하지 못했어요. 다시 시도해 주세요."); return }

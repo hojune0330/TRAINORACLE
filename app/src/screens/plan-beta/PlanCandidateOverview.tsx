@@ -143,7 +143,7 @@ function PlanCourseSession({ session, dateLabel }: { readonly session: PlanSessi
   const heading = <h4>{dateLabel} {sessionSlotLabel(session.slot)} <strong>{session.role === "REST" ? CALENDAR_TRAINING_LABELS.off : sessionLabel(session)}</strong></h4>
   if (session.role !== "QUALITY") return <div className="plan-course__session">
     {heading}
-    {session.role === "REST" ? <p>휴식도 훈련 일정이에요.</p> : sessionCalculationUnavailable(session)
+    {session.role === "REST" ? null : sessionCalculationUnavailable(session)
       ? <p role="alert">훈련 내용 확인 필요</p> : <p>{sessionWorkoutNotation(session, "PLAIN")}</p>}
   </div>
   const { calculationUnavailable, guidanceOnly, mainSteps, otherSteps, totalInstruction } = projectMainSession(session)

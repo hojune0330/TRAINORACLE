@@ -352,6 +352,8 @@ it('requires an explicit choice among multiple wake-date records and clears it w
   expect(JSON.parse(screen.getByTestId('morning-context').textContent!)).not.toHaveProperty('sleepQuality')
   fireEvent.click(screen.getByRole('button', { name: '아침 수면 일지 열기' }))
   expect(screen.getByRole('region', { name: '아침 수면 기록 고르기' })).toBeVisible()
+  expect(screen.getByRole('heading', { name: '아침 인사에 연결할 기록' })).toBeVisible()
+  expect(screen.getByText(wakeDate)).toBeVisible()
   expect(screen.queryByRole('textbox', { name: '수면 시간' })).toBeNull()
   expect(screen.getByRole('button', { name: '이 수면 기록 열기' })).toBeDisabled()
   fireEvent.change(screen.getByRole('combobox', { name: '아침 수면 기록' }), { target: { value: 'other-morning' } })

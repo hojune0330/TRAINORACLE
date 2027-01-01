@@ -221,23 +221,23 @@ export function RestoreBackup({ onBack, onOpenJournal }: {
         )}
         {stage.step === "account-result" && <div data-testid="restore-account-result" role="status">
           <AppHeading as="h2" variant="section">계정 백업 복원 결과</AppHeading>
-          <p>{stage.outcome.commit === "COMPLETE" ? "선택한 항목 복원 완료" : stage.outcome.commit === "PARTIAL" ? "일부 복원 (PARTIAL)" : stage.outcome.commit === "PENDING" ? "계정 저장 확인 대기" : "복원을 완료하지 못했어요"}</p>
+          <p>{stage.outcome.commit === "COMPLETE" ? "선택한 항목 복원 완료" : stage.outcome.commit === "PARTIAL" ? "일부 복원" : stage.outcome.commit === "PENDING" ? "계정 저장 확인 대기" : "복원을 완료하지 못했어요"}</p>
           <p>계정에 저장됨 {stage.outcome.account}건 · 연결 대기 {stage.outcome.pending}건 · 충돌 확인 {stage.outcome.conflicts}건 · 실패 {stage.outcome.failed}건</p>
           <p>기존 기록 유지 {stage.outcome.keptExisting}건 · 삭제 표식으로 제외 {stage.outcome.blockedByDeletion}건</p>
           {stage.outcome.decorationRestore === "ACCOUNT" && <p>꾸미기: 계정에 저장됨</p>}
-          {stage.outcome.decorationRestore === "PENDING" && <p>꾸미기: 연결·서버 확인 대기. 소유권 확인과 계정 저장 완료는 아직 확인되지 않았어요.</p>}
+          {stage.outcome.decorationRestore === "PENDING" && <p>서버 연결 후 꾸미기 소유권과 계정 저장 여부를 확인해요.</p>}
           {stage.outcome.decorationRestore === "KEPT_EXISTING" && <p>꾸미기: 기존 상태 유지</p>}
           {stage.outcome.decorationRestore === "CONFLICT" && <p>꾸미기: 충돌 확인. 검토 이후 바뀐 계정 상태를 자동으로 덮어쓰지 않았어요.</p>}
           {stage.outcome.decorationRestore === "FAILED" && <p>{stage.outcome.decorationFailure === "READ_FAILED"
-            ? "꾸미기 또는 현재 달력: 계정 최신 상태를 조회하지 못해 복원을 확인하지 못했어요."
-            : "꾸미기: 소유권 또는 저장 조건을 확인하지 못해 복원을 확인하지 못했어요. 백업 원본은 계속 보관해 주세요."}</p>}
+            ? "꾸미기 또는 현재 달력: 계정 조회 실패로 복원 여부를 알 수 없어요."
+            : "꾸미기 소유권 또는 저장 조건을 확인하지 못해 복원 여부를 알 수 없어요. 백업 원본을 보관해 주세요."}</p>}
           {stage.outcome.decorationRestore === "INVALID_SKIPPED" && <p>꾸미기는 형식이 맞지 않거나 지원하지 않는 항목이 있어 복원하지 않았어요. 기존 꾸미기와 백업 원본은 변경하지 않았어요.</p>}
           {stage.outcome.calendarDecorationRestore === "ACCOUNT" && <p>달력 꾸미기: 계정에 저장됨</p>}
-          {stage.outcome.calendarDecorationRestore === "PENDING" && <p>달력 꾸미기: 연결·서버 확인 대기. 계정 저장 완료는 아직 확인되지 않았어요.</p>}
+          {stage.outcome.calendarDecorationRestore === "PENDING" && <p>서버 연결 후 달력 꾸미기의 계정 저장 여부를 확인해요.</p>}
           {stage.outcome.calendarDecorationRestore === "KEPT_EXISTING" && <p>달력 꾸미기: 기존 상태 유지</p>}
           {stage.outcome.calendarDecorationRestore === "CONFLICT" && <p>달력 꾸미기: 검토 이후 바뀐 계정 상태를 덮어쓰지 않았어요.</p>}
           {stage.outcome.calendarDecorationRestore === "FAILED" && <p>{stage.outcome.calendarDecorationFailure === "READ_FAILED"
-            ? "달력 꾸미기: 계정 최신 상태를 조회하지 못해 복원을 확인하지 못했어요."
+            ? "달력 꾸미기: 계정 조회 실패로 복원 여부를 알 수 없어요."
             : "달력 꾸미기: 소유권 또는 저장 조건을 확인하지 못했어요. 백업 원본을 보관해 주세요."}</p>}
           {stage.outcome.calendarDecorationRestore === "INVALID_SKIPPED" && <p>달력 꾸미기: 형식이 맞지 않거나 지원하지 않아 제외했어요. 다른 복원 항목은 별도로 처리했어요.</p>}
           <p>이미 계정에 저장된 기록은 취소하지 않아요. 연결 대기는 저장 완료가 아니며 원본 파일을 보관해 주세요.</p>
@@ -265,10 +265,6 @@ function PickStage({ busy, failure, onFile }: {
 }) {
   return (
     <div style={{ marginTop: 20, display: "flex", flexDirection: "column", gap: 14 }}>
-      {accountJournalRecordsEnabled() && <p style={{ fontFamily: "var(--sans)", fontSize: "var(--fs-body)", lineHeight: 1.65, color: "var(--ink-2)", margin: 0 }}>
-        현재 로그인한 계정으로 되돌릴 기록을 확인해요.
-      </p>}
-
       <div
         data-testid="restore-privacy-notice"
         style={{ ...restoreSurface, padding: "10px 13px" }}
@@ -307,7 +303,7 @@ function PickStage({ busy, failure, onFile }: {
         <div role="alert" data-testid="restore-failure" style={{ ...restoreSurface, borderColor: "var(--pain-5)", padding: "10px 13px" }}>
           <div style={{ ...mono, fontSize: "var(--fs-body-sm)", color: "var(--ink)", lineHeight: 1.6 }}>
             {failure === "account-unavailable" ? "계정 기록을 조회하지 못했어요. 연결과 로그인을 확인한 뒤 다시 시도해 주세요." : failure === "empty"
-              ? "백업 파일은 맞는데 되돌릴 수 있는 항목을 찾지 못했어요. 빈 백업일 수 있어요."
+              ? "복원할 항목이 없어요. 빈 백업일 수 있어요."
               : failure === "FILE_TOO_LARGE" ? `파일이 너무 커서 안전하게 읽지 않았어요. ${backupFileLimitMb}MB 이하의 백업 파일을 골라 주세요.`
               : failure === "TOO_MANY_ENTRIES" ? `한 파일에 든 일지가 너무 많아 안전하게 읽지 않았어요. ${backupEntryLimitLabel} 건 이하의 백업 파일을 골라 주세요.`
               : failure === "VALUE_TOO_LARGE" ? "백업 안의 일지 한 건이나 꾸미기 자료가 너무 커서 안전하게 읽지 않았어요."
@@ -353,8 +349,8 @@ function ReviewStage({ read, plan, mode, onModeChange, decorationMode, onDecorat
           일지 {plan.items.length}건을 읽었어요
         </div>
         <ul style={{ ...mono, fontSize: "var(--fs-body-sm)", color: "var(--ink-2)", lineHeight: 1.8, margin: "8px 0 0", paddingLeft: 16 }}>
-          <li>새로 들어올 것 <b>{plan.fresh}건</b></li>
-          <li>이미 있는 것과 겹치는 것 <b>{plan.conflicts}건</b></li>
+          <li>새 일지 <b>{plan.fresh}건</b></li>
+          <li>겹치는 일지 <b>{plan.conflicts}건</b></li>
           {plan.blockedByDeletion > 0 && (
             <li data-testid="restore-blocked-deleted">
               전에 지운 일지 <b>{plan.blockedByDeletion}건</b> — 되돌리지 않아요
@@ -415,7 +411,7 @@ function ReviewStage({ read, plan, mode, onModeChange, decorationMode, onDecorat
             value="keep-existing"
             checked={calendarMode === "keep-existing"}
             title={account ? "현재 계정 달력을 지켜요" : "이 기기 달력을 지켜요"}
-            detail="권장 · 지금 달력의 종이 테마와 그림 배치를 그대로 둬요."
+            detail="종이 테마와 그림 배치 유지 (권장)"
           />
           <ModeChoice
             value="replace"
@@ -449,7 +445,7 @@ function ReviewStage({ read, plan, mode, onModeChange, decorationMode, onDecorat
             value="keep-existing"
             checked={decorationMode === "keep-existing"}
             title={accountJournalRecordsEnabled() ? "현재 계정 꾸미기를 지켜요" : "이 기기 꾸미기를 지켜요"}
-            detail={accountJournalRecordsEnabled() ? "권장 · 현재 계정의 꾸미기는 그대로 둬요." : "권장 · 이 기기에 있는 스티커와 테마는 그대로 둬요."}
+            detail={accountJournalRecordsEnabled() ? "권장" : "스티커와 테마 유지 (권장)"}
           />
           <ModeChoice
             value="replace"
@@ -474,7 +470,7 @@ function ReviewStage({ read, plan, mode, onModeChange, decorationMode, onDecorat
         <div style={{ ...mono, fontSize: "var(--fs-body-sm)", color: "var(--ink-3)", lineHeight: 1.65 }}>
           {accountJournalRecordsEnabled()
             ? "이 백업에는 메모 원문이 없어요. 새 일지의 메모는 비어 있고, 겹치는 계정 일지의 기존 메모는 유지해요."
-            : "이 백업에는 메모 원문이 들어 있지 않아요 — 되돌린 일지의 메모는 비어 있어요. 없는 내용을 만들어 채우지 않아요."}
+            : "백업에 메모 원문이 없어 복원한 일지의 메모는 비어 있어요."}
         </div>
       )}
 
@@ -487,7 +483,7 @@ function ReviewStage({ read, plan, mode, onModeChange, decorationMode, onDecorat
               value="keep-existing"
               checked={mode === "keep-existing"}
               title="지금 것을 지켜요"
-              detail="이 기기에 있는 일지를 그대로 두고, 겹치지 않는 것만 더해요 (권장)"
+              detail="겹치지 않는 일지만 추가해요 (권장)"
             />
             <ModeChoice
               value="overwrite-conflicts"
@@ -508,6 +504,7 @@ function ReviewStage({ read, plan, mode, onModeChange, decorationMode, onDecorat
         disabled={busy || (willRestore === 0 && !replaceDecorations && !replaceCalendar)}
         onClick={onRestore}
       >
+        {account && (willRestore > 0 || replaceDecorations || replaceCalendar) && "현재 계정에 "}
         {willRestore > 0
           ? `${willRestore}건 되돌리기`
           : replaceDecorations && replaceCalendar ? "꾸미기와 달력 되돌리기"
@@ -562,7 +559,7 @@ function DoneStage({ outcome, onOpenJournal, onRestart, busy }: {
               : outcome.decorationRestore === "RESTORED" ? "꾸미기를 되돌렸어요" : "선택한 항목을 확인했어요"}
         </div>
         <ul style={{ ...mono, fontSize: "var(--fs-body-sm)", color: "var(--ink-2)", lineHeight: 1.8, margin: "8px 0 0", paddingLeft: 16 }}>
-          {outcome.keptExisting > 0 && <li>겹쳐서 지금 것을 지킨 일지 {outcome.keptExisting}건</li>}
+          {outcome.keptExisting > 0 && <li>겹쳐서 유지한 일지 {outcome.keptExisting}건</li>}
           {outcome.blockedByDeletion > 0 && <li>전에 지운 일지 {outcome.blockedByDeletion}건은 되돌리지 않았어요</li>}
           {outcome.failed > 0 && (
             <li data-testid="restore-failed" style={{ color: "var(--pain-5)" }}>

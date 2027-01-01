@@ -431,9 +431,7 @@ export function InstallShortcutSuggestion({
     >
       {!compact && <Smartphone className="install-shortcut-suggestion__icon" size={20} aria-hidden="true" />}
       {!compact && <div className="install-shortcut-suggestion__copy">
-        <span>빠른 실행</span>
         <h2 id={titleId}>{label}</h2>
-        <p>브라우저를 찾지 않고 TrainOracle을 바로 열 수 있어요.</p>
       </div>}
       <button
         type="button"
@@ -592,7 +590,7 @@ function InstallShortcutDialog({
             <BadgeCheck size={20} aria-hidden="true" />
             <div>
               <strong>바로가기 아이콘을 이미 사용 중이에요</strong>
-              <p id={descriptionId}>브라우저가 설치됨 또는 홈 화면 실행 상태로 확인했어요.</p>
+              <p className="sr-only" id={descriptionId}>브라우저가 설치됨 또는 홈 화면 실행 상태로 확인했어요.</p>
             </div>
           </div>
         ) : (
@@ -639,7 +637,7 @@ function InstallShortcutDialog({
 
             {controller.nativeAvailable && (
               <div className="install-shortcut-dialog__native">
-                <p id={descriptionId}>이 브라우저가 앱 설치창을 제공하고 있어요.</p>
+                <p className="sr-only" id={descriptionId}>이 브라우저가 앱 설치창을 제공하고 있어요.</p>
                 <button
                   type="button"
                   className="install-shortcut-dialog__install"
@@ -655,7 +653,7 @@ function InstallShortcutDialog({
 
             <section className="install-shortcut-dialog__guide" aria-labelledby={`${titleId}-guide`}>
               <h3 id={`${titleId}-guide`}>{controller.guide.title}</h3>
-              <p id={controller.nativeAvailable ? undefined : descriptionId}>{controller.guide.intro}</p>
+              <p className={controller.guide.kind === "desktop-chromium" ? "sr-only" : undefined} id={controller.nativeAvailable ? undefined : descriptionId}>{controller.guide.intro}</p>
               <ol>
                 {controller.guide.steps.map((step) => <li key={step}>{step}</li>)}
               </ol>

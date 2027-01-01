@@ -365,7 +365,7 @@ export function AthleteRecords({ onBack, onSaved, backLabel = "계획으로", in
           {/^(?:\d+)?$/.test(minutes.trim()) && /^(?:\d+(?:\.\d+)?)?$/.test(seconds.trim())
             && Number(seconds || "0") < 60 && currentTimeSeconds > 0 && <output className="athlete-record-preview" aria-label="저장할 기록 미리보기">
               {currentDistanceLabel} · {paceClock(currentTimeSeconds)}
-              <small>{currentPurposeLabel}{purpose === "RACE_GOAL" ? " · 아직 달성하지 않은 목표" : " · 입력한 기록"}</small>
+              <small>{currentPurposeLabel}{purpose === "RACE_GOAL" && " · 아직 달성하지 않은 목표"}</small>
             </output>}
           {error !== null && errorField === null && <p className="athlete-record-error" role="alert">{error}</p>}
           <div className="athlete-record-step-actions">
@@ -387,7 +387,7 @@ export function AthleteRecords({ onBack, onSaved, backLabel = "계획으로", in
             {calendarOpen && <input type="date" aria-label="달성일 달력" value={/^\d{4}-\d{2}-\d{2}$/.test(achievedOn) ? achievedOn : ""}
               onChange={event => { setAchievedOn(event.target.value); setCalendarOpen(false) }} />}
             {fieldError("date")}
-          </label> : <p className="athlete-record-goal-note">목표 기록에는 달성일을 저장하지 않아요. 현재 경기력 기록과 구분해 보관해요.</p>}
+          </label> : <p className="athlete-record-goal-note">목표는 달성일 없이 실제 경기 기록과 따로 보관해요.</p>}
           <output className="athlete-record-preview" aria-label="저장할 기록 미리보기">
             {currentDistanceLabel} · {paceClock(currentTimeSeconds)}
             <small>{currentPurposeLabel}{purpose === "RACE_GOAL" ? " · 아직 달성하지 않은 목표" : ` · ${achievedOn || "달성일 미입력"}`}</small>

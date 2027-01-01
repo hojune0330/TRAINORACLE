@@ -96,7 +96,7 @@ export function RecoveryRecordPanel({ today, entries, observations, onWriteRecov
       <small>{compactDate(session.loggedOn)}{slot}</small>
       {onOpenDay && <button type="button" onClick={() => onOpenDay(session.loggedOn, session.sourceRef.sourceId)}>이 기록 보기<ChevronRight size={16} aria-hidden="true" /></button>}
     </div>}
-    {experimentalFatigue && <InfoDisclosure purpose="actions" title="피로도 항목별 기록 · 실험" preview="기존 다섯 항목과 입력값 평균">
+    {experimentalFatigue && <InfoDisclosure purpose="actions" title="피로도 항목별 기록 · 실험" preview="다섯 항목과 평균">
       <FatigueExperimentPanel />
     </InfoDisclosure>}
   </section>

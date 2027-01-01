@@ -39,8 +39,7 @@ export function PetMorningObservation({ home, onPhotograph, onFinish, onRest, on
         <p className="pet-observation-discovery__place">{OBSERVATION_SLOTS.find(slot => slot.id === selected.slot)!.label}</p>
         <h3>{scene?.title ?? (selected.status === 'used' ? `${selected.petIds.map(id => petById(id).name).join(' · ')}의 아침` : '그대로 놓여 있어요')}</h3>
         <p>{selected.description}</p>
-        {selected.status === 'used' ? <button type="button" className="pet-observation-photo-button" disabled={photos.includes(selected.id) || !!error} onClick={() => onPhotograph(selected.id)}>{photos.includes(selected.id) ? <><Check size={18} /> 사진첩에 담았어요</> : <><Camera size={18} /> 이 모습 사진첩에 담기</>}</button>
-          : <p className="pet-observation-note">오늘 밤엔 자리를 바꿔 봐도 좋고, 그대로 둬도 좋아요.</p>}
+        {selected.status === 'used' && <button type="button" className="pet-observation-photo-button" disabled={photos.includes(selected.id) || !!error} onClick={() => onPhotograph(selected.id)}>{photos.includes(selected.id) ? <><Check size={18} /> 사진첩에 담았어요</> : <><Camera size={18} /> 이 모습 사진첩에 담기</>}</button>}
       </> : <p className="pet-observation-tap-hint">친구나 물건을 눌러 봐요.</p>}
     </div>
     {error && <div className="pet-home__error" role="alert">{error}</div>}

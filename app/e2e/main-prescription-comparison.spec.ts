@@ -50,7 +50,7 @@ test("compares actual MAIN values and refreshes the chosen record without claimi
   await expect(comparison.getByText("800m 기록 기준 · 200m마다 목표 30.5초")).toBeVisible()
   await expect(comparison.getByText("1세트 × (10회 × 200m) · 총 10회")).toHaveCount(1)
   await expect(comparison.getByText(/반복 사이 60초 서서 쉬기 · 총 9번/u)).toHaveCount(1)
-  await expect(comparison.getByText("같은 핵심 훈련을 날짜와 전체 일정만 다르게 배치한 계획이에요. 서로 다른 훈련 두 개가 아니에요.")).toBeVisible()
+  await expect(comparison.getByText("핵심 훈련은 같고 날짜와 전체 일정만 달라요.")).toBeVisible()
   await expect(comparison.locator(".plan-candidate-comparison__intro")).not.toContainText("같은 횟수와 RPE로")
   await showPurpose("훈련 조절")
   await picker.getByRole("group", { name: "기준 기록 선택" }).getByRole("button", { name: /2분 3.5초/u }).click()

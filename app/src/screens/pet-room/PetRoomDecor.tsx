@@ -21,7 +21,6 @@ export function PetRoomDecor({ home, onPlace, onEarn, onClose, error, onReload }
   const earnLabel: Record<CareAction, string> = { pet: '쓰다듬으러 가기', feed: '간식 주러 가기', play: '같이 놀러 가기', bed: '같이 잘 준비하기' }
   return <PetOverlay title="우리 방 꾸미기" onClose={onClose} contained>
     <div className="pet-decor-picker">
-      <p>같이 지낸 날을 소품으로 남겨 봐. 마음에 드는 걸 방에 놓자.</p>
       <div className="pet-decor-preview" aria-label="소품을 놓을 모습 미리보기">
         <img src={petRoomAsset('room.webp')} className="pet-decor-preview__room" alt="" />
         <PetSprite id={home.selected} motion="idle" className="pet-decor-preview__friend" />
@@ -44,7 +43,7 @@ export function PetRoomDecor({ home, onPlace, onEarn, onClose, error, onReload }
       {error && <div role="alert" className="pet-home__error"><p>{error}</p><button type="button" onClick={onReload}>다시 불러오기</button></div>}
       <button type="button" className="pet-primary" disabled={!!error || !allowed && !canCare} onClick={() => !allowed && choice ? onEarn(ROOM_DECOR[choice].action) : onPlace(choice)}>{!allowed && choice ? canCare ? earnLabel[ROOM_DECOR[choice].action] : '아침 인사 후에 받을 수 있어요' : choice === home.roomDecoration ? '이대로 방으로 가기' : choice ? '이 소품 놓기' : '소품 치우기'}</button>
       <button type="button" className="pet-text-button" aria-pressed={choice === null} onClick={() => setChoice(null)}>소품 없이 쓰기</button>
-      <small>고른 뒤 ‘놓기’를 눌러야 저장돼요. 받은 소품은 없어지지 않아요.</small>
+      <small>{choice && allowed && choice !== home.roomDecoration && '‘이 소품 놓기’를 눌러야 저장돼요. '}치워도 소품은 남아요.</small>
     </div>
   </PetOverlay>
 }

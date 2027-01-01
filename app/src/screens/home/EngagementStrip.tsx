@@ -39,7 +39,7 @@ export function EngagementStrip({
   if (isUntouched(summary)) {
     return (
       <section className="engagement-strip engagement-strip--untouched" aria-label="기록 습관">
-        <p>{savedCount > 0 ? `남긴 기록 ${savedCount}건` : "기록하며 모은 포인트로 일지를 꾸며보세요."}</p>
+        <p>{savedCount > 0 ? `남긴 기록 ${savedCount}건` : "포인트로 일지를 꾸며요."}</p>
         <VisitAction summary={summary} notice={notice} onRecordVisit={onRecordVisit} />
         <InfoDisclosure title="포인트는 어떻게 쌓이나요?"><p>
           {savedCount > 0

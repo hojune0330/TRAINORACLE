@@ -23,7 +23,7 @@ export function ImportedActivityMetrics({ observation }: { readonly observation:
   const summaries = observation.detail?.summary ?? []
   return <div className="imported-activity-detail__metrics-panel">
     <h4>전체 수치</h4>
-    <p>저장된 원본 정밀도와 단위로 표시해요. 평균·최대·합계는 서로 다른 값이에요.</p>
+    <p>원본 정밀도와 단위로 표시해요.</p>
     <dl className="imported-activity-detail__context">
       <div><dt>파일 전체 거리</dt><dd>{originalQuantity(observation.distanceMeters, "m")}</dd></div>
       <div><dt>{TIME[observation.durationMeaning]}</dt><dd>{originalQuantity(observation.durationSeconds, "s")}</dd></div>

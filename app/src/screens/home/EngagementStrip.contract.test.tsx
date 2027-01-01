@@ -144,7 +144,7 @@ describe("engagement empty state", () => {
     render(<EngagementStrip summary={summary({})} savedCount={0} />)
 
     expect(screen.getByLabelText("기록 습관")).toBeVisible()
-    expect(screen.getByText("기록하며 모은 포인트로 일지를 꾸며보세요.")).toBeVisible()
+    expect(screen.getByText("포인트로 일지를 꾸며요.")).toBeVisible()
     fireEvent.click(screen.getByText("포인트는 어떻게 쌓이나요?"))
     expect(screen.getByText(/남긴 날마다 4P/u)).toBeVisible()
     expect(screen.getByText(/첫 기록을 남기면 일지를 꾸밀 수 있어요/u)).toBeVisible()

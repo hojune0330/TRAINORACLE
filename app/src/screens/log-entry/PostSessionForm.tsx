@@ -441,7 +441,7 @@ function PostSessionFormEditor({ onBack, onExit, onDone, targetDate, initialEntr
         <div className="planned-session-link-note" role="status">
           <strong>계획의 DAY {planLink.sessionDay} {planLink.sessionSlot === "AM" ? "오전" : "오후"} 훈련</strong>
           <PlannedWorkoutContext entryId={entryId} date={entryDate} link={planLink} />
-          <span>이 일지를 선택한 훈련과 연결해 저장해요. 실제로 한 내용은 아래에 직접 적어 주세요.</span>
+          <span>이 훈련에 일지를 연결해요. 실제로 한 운동을 적어 주세요.</span>
         </div>
       )}
 
@@ -472,7 +472,7 @@ function PostSessionFormEditor({ onBack, onExit, onDone, targetDate, initialEntr
 
       {task === "review" && <div className="post-session-review" aria-label="저장 전 입력 확인">
         {emptyNotice && answeredReviewItems.length === 0 && <p role="alert">아직 입력한 내용이 없어요. 남길 항목 하나를 골라 주세요.</p>}
-        <p>입력한 내용만 저장해요.</p>
+        {answeredReviewItems.length > 0 && <p>입력한 내용만 저장해요.</p>}
         {memo.reviewMessage !== null && <p role="status" className="post-session-review__notice">
           {memo.reviewMessage} {accountEnabled ? "계정 저장 여부는 저장 결과에서 확인해 주세요." : "저장은 이 기기에만 됩니다."}
         </p>}
@@ -641,7 +641,6 @@ function PostSessionFormEditor({ onBack, onExit, onDone, targetDate, initialEntr
           controller={memo}
           fieldId="post-session-memo"
           label="훈련 메모 내용"
-          placeholder="오늘 어땠는지 한 줄이라도..."
           rows={4}
         />
       </FormSec>}

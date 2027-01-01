@@ -75,7 +75,7 @@ function JournalShareEditor({ card, panelId, onClose }: { readonly card: Journal
     } finally { if (revision === epoch.current) { lock.current = false; setBusy(false) } }
   }
   return <div id={panelId} className="journal-share-editor" onKeyDown={event => { if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); onClose() } }}>
-    <header><h3>꾸미고, 한 장으로 남기기</h3><button type="button" onClick={onClose} aria-label="공유 카드 닫기" title="닫기"><X size={18} aria-hidden="true" /></button></header>
+    <header><h3>공유 카드 꾸미기</h3><button type="button" onClick={onClose} aria-label="공유 카드 닫기" title="닫기"><X size={18} aria-hidden="true" /></button></header>
     <p>숫자만 담은 공유용 카드예요. 메모·통증·수면·글 스티커는 담지 않아요.</p>
     <div className="journal-share-editor__choices">
       <div className="app-choice-group" role="group" aria-label="공유 이미지 모양">

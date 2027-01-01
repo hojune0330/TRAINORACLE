@@ -55,10 +55,10 @@ export function PasswordAuthCallbackPanel({ onLoginRequired, onSignedIn, actions
   }
   return <section className="account-auth account-password" aria-label="이메일 확인과 비밀번호 재설정" aria-busy={state === "checking" || busy}>
     <h2>{state === "checking" ? "이메일 확인 중" : state === "ready" ? "새 비밀번호 설정" : "이메일 확인을 마치지 못했어요"}</h2>
-    {state === "checking" && <p role="status">이메일 링크를 안전하게 확인하고 있어요.</p>}
+    {state === "checking" && <p className="sr-only" role="status">이메일 링크를 안전하게 확인하고 있어요.</p>}
     {state === "ready" && <>
       <p><strong>변경할 계정: {recoveryEmail}</strong></p>
-      <p>새 비밀번호를 저장한 뒤 로그인 화면에서 다시 로그인해 주세요.</p>
+      <p>새 비밀번호를 저장한 뒤 다시 로그인해 주세요.</p>
       <form onSubmit={submit}>
         <div className="account-auth__field-group"><label htmlFor="recovered-password">새 비밀번호</label><input id="recovered-password" name="newPassword" type={showPassword ? "text" : "password"} autoComplete="new-password" autoCapitalize="none" spellCheck={false} minLength={PASSWORD_MIN_LENGTH} maxLength={PASSWORD_MAX_LENGTH} value={password} disabled={busy} onChange={event => setPassword(event.target.value)} required /><small>{PASSWORD_MIN_LENGTH}자 이상 입력해 주세요.</small></div>
         <label className="account-password__show"><input type="checkbox" checked={showPassword} disabled={busy} onChange={event => setShowPassword(event.target.checked)} />비밀번호 보기</label>

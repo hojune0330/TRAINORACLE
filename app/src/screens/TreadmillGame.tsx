@@ -434,7 +434,7 @@ function SoloTreadmillGame({ onBack, backLabel, initialCityId, onDefense }: { re
 
     {saved.error && !leave && <p className="treadmill-game__save-error" role="alert">{saved.error}</p>}
     {screen === "map" && saved.slot.kind === "saved" && <section className="treadmill-game__resume-card" aria-label="중간 저장한 판">
-      <h2>{savedTitle} · 이어서 달릴까요?</h2>
+      <h2>{savedTitle}</h2>
       <p>{saved.slot.run.state.stage + 1}구간 · {Math.floor(treadmillElapsed(saved.slot.run.state))}/{treadmillCourseSeconds(saved.slot.run.state)}초 · 에너지 {Math.ceil(saved.slot.run.state.energy)}</p>
       {saved.slot.run.notice && <p role="status">{saved.slot.run.notice}</p>}
       <p>{saved.slot.run.state.upgrades.length ? `강화: ${saved.slot.run.state.upgrades.map(upgradeName).join(" · ")}` : "강화 선택 전"} · 이 기기에 저장됨</p>
@@ -550,7 +550,7 @@ function SoloTreadmillGame({ onBack, backLabel, initialCityId, onDefense }: { re
 
       {ended && <div className="treadmill-game__overlay">
         <section className="treadmill-game__card treadmill-game__result" aria-labelledby="treadmill-result-title" data-result={view.mode}>
-          <span className="treadmill-game__ribbon" data-tone={view.mode === "clear" ? "gold" : "danger"}>{view.mode === "clear" ? "완주" : `${view.stage + 1}구간에서 멈춤`}</span>
+          {view.mode !== "clear" && <span className="treadmill-game__ribbon" data-tone="danger">{view.stage + 1}구간에서 멈춤</span>}
           <h2 id="treadmill-result-title">{view.mode === "clear" ? (city ? `${city.name} 완주!` : "세 구간 완주!") : view.failure === "spike" ? `${stage.name}에서 가시에 닿았어요` : `${stage.name}에서 뒤로 떨어졌어요`}</h2>
           {view.mode === "clear" ? <Stars count={stars} /> : <RunnerPortrait upgrades={view.upgrades} pose="hit" label="넘어진 러너" character={character} />}
           <div className="treadmill-game__achievement" aria-label="이번 판 성취">
@@ -626,6 +626,6 @@ function SoloTreadmillGame({ onBack, backLabel, initialCityId, onDefense }: { re
       {leave.canSave && <button type="button" className="treadmill-game__cta" onClick={() => saveAndGo(leave.action)}>저장하고 나가기</button>}
       <button type="button" className="treadmill-game__text-button" onClick={discardAndGo}>{leave.canSave ? "저장 없이 나가기" : leave.replaceSaved ? "지우고 진행하기" : "처음부터 시작하기"}</button>
     </GameLeaveDialog>}
-    {screen === "map" && <p className="treadmill-game__note">게임 에너지·완주 기록·별은 게임 안에서만 쓰여요. 실제 훈련 기록이나 포인트(P)와 연결되지 않아요. 투어 기록은 이 기기와, 로그인하면 계정에 저장돼요.</p>}
+    {screen === "map" && <p className="treadmill-game__note">게임 에너지와 완주 기록, 별은 훈련 기록과 포인트(P)에 반영되지 않아요. 투어 기록은 기기에 저장하며 로그인하면 계정에도 남아요.</p>}
   </div>
 }

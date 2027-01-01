@@ -281,6 +281,10 @@ describe("plan beta user flow", () => {
     await user.click(preview)
 
     expect(screen.getByRole("heading", { name: "아직 경기 날짜를 계획에 적용할 수 없어요" })).toBeVisible()
+    expect(screen.getByRole("status", { name: "목표 경기 반영 상태" })).toHaveTextContent("계획안을 저장하거나 시작할 수 없고")
+    expect(screen.getByText(/m 경기 날짜는 저장하지 않았어요/u)).toBeVisible()
+    expect(screen.getByText(/일반 계획안 2개/u)).toBeVisible()
+    expect(screen.queryByText("목표 경기 미리보기")).toBeNull()
     expect(screen.queryByRole("button", { name: /선택하기|계획 시작|저장/u })).not.toBeInTheDocument()
     expect(window.localStorage.getItem("trainoracle.plan-beta.v1")).toBeNull()
     expect(JSON.stringify({
@@ -494,7 +498,8 @@ describe("plan beta user flow", () => {
     await user.click(screen.getByText("다른 방법"))
     await user.click(screen.getByRole("button", { name: "훈련표 표기 읽기" }))
     expect(screen.getByRole("heading", { name: "훈련표 표기 읽기" })).toBeVisible()
-    expect(screen.getByText("훈련 표기 읽기", { selector: ".plan-eyebrow" })).toBeVisible()
+    expect(screen.queryByText("훈련 표기 읽기", { selector: ".plan-eyebrow" })).toBeNull()
+    expect(screen.getByText(/입력을 저장하거나 개인 계획을 만들지 않아요/)).toBeVisible()
 
     await user.type(
       screen.getByRole("textbox", { name: "훈련표 표기" }),

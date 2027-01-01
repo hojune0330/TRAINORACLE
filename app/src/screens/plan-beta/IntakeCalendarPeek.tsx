@@ -56,7 +56,7 @@ export function IntakeCalendarPeek({
           highlightedRange={{ start, end: isoShift(start, frameLengthDays - 1) }}
           dayDescription={date => exampleDates.has(date) ? "훈련일 배치 예시 · 아직 계획 아님" : "계획 생성 전"}
           renderDay={date => exampleDates.has(date) ? <span className="month-calendar__event">예시</span> : null} />
-        <p>훈련일 배치 예시예요. 실제 훈련과 날짜는 계획을 만든 뒤 확인해요.</p>
+        <p>실제 훈련과 날짜는 계획을 만든 뒤 확인해요.</p>
       </details>
     </figure>
   )

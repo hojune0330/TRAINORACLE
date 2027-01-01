@@ -73,14 +73,14 @@ export function FileAnalysisPanel({ entries, pendingVerificationCount = 0, onOpe
     </div>
     {!report ? <p role="alert">시작 날짜와 마지막 날짜를 확인해 주세요.</p> : <>
       <p>{report.includedSourceCount}개 운동 · 중복 사본 {report.duplicateSourceCount}개 제외 · 확인 필요 {report.excludedSourceCount}개</p>
-      {report.coverage === "NO_DATA" && <p>이 기간에 가져온 기록이 없어요. 다른 기간을 골라 주세요.</p>}
+      {report.coverage === "NO_DATA" && <p>가져온 기록이 없어요. 기간을 바꿔 보세요.</p>}
       {report.sports.map(sport => <div key={sport.sport}>
         <AppHeading as="h3" variant="section">{SPORT[sport.sport]} · {sport.sampleCount}개</AppHeading>
         <dl className="file-analysis-metrics"><div><dt>기록된 거리 · {sport.distanceMeters.sampleCount}개 사용</dt>
           <dd>{sport.distanceMeters.value === null ? "미기록" : `${number(sport.distanceMeters.value / 1000)}km`}</dd></div></dl>
         {sport.timeSummaries.map(time => <div key={time.durationMeaning}>
           <AppHeading as="h3" variant="section">{MEANING[time.durationMeaning]}</AppHeading>
-          {time.referenceOnly ? <p>시간의 뜻을 확인한 뒤 같은 종류의 시간끼리만 합계·페이스를 계산해요. 구간 원본은 아래에서 볼 수 있어요.</p> :
+          {time.referenceOnly ? <p>시간의 뜻이 같은 기록끼리만 합계와 페이스를 계산해요. 원본은 운동별 구간에서 확인하세요.</p> :
             <dl className="file-analysis-metrics"><div><dt>시간 합계 · {time.durationSeconds.sampleCount}개 사용</dt><dd>{fileDuration(time.durationSeconds.value)}</dd></div>
               <div><dt>평균 페이스 · 거리·시간이 함께 있는 {time.paceSecondsPerKm.sampleCount}개</dt><dd>{pace(time.paceSecondsPerKm.value)}</dd></div></dl>}
         </div>)}

@@ -127,7 +127,7 @@ function ConnectedComparisonSession({ ownerId, documentId, documentRevision, own
     void navigator.clipboard.writeText(invitationLink).then(() => setMessage("초대 링크를 복사했어요."), () => setMessage("복사하지 못했어요. 아래 초대 코드를 전달해 주세요."))
   }
   return <section className="oracle-friend oracle-connected" aria-label="계정 친구 비교">
-    <header className="oracle-friend__header"><button type="button" aria-label="친구 비교 닫기" title="닫기" onClick={() => { clear(); onBack() }}><ArrowLeft size={20} aria-hidden="true" /></button><span>오라클 · 친구 비교</span></header>
+    <header className="oracle-friend__header"><button type="button" aria-label="친구 비교 닫기" title="닫기" onClick={() => { clear(); onBack() }}><ArrowLeft size={20} aria-hidden="true" /></button><span>계정 초대</span></header>
     <div className="oracle-friend__body">
       {!ownProfile && <p role="status">먼저 러닝 취향 응답을 계정에 저장해 주세요.</p>}
       {stage === "start" && <><h2>응답 비교</h2><div className="oracle-connected__actions">

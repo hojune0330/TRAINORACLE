@@ -333,7 +333,7 @@ export function OracleProfileExperience(props: OracleProfileExperienceProps) {
     </div>
     {interestsOpen && <Reader title="다른 취향" onClose={() => setInterestsOpen(false)}>{(_close, leave) => <>
         <section className="oracle-v2__settings-section">
-          <AppHeading variant="screen" accent>다른 취향</AppHeading>
+          <AppHeading variant="screen" className="sr-only">다른 취향</AppHeading>
           <div className="oracle-v2__settings-rows" role="group" aria-label="추가 취향">
             {ORACLE_AXES.map(axis => <CategoryCard category="oracle" icon={Pencil} variant="row" title={axis.label} key={axis.id} disabled={blocked || dirty.current || props.hasPendingScore}
               onClick={() => leave(() => openQuestions(axis.id))} />)}
@@ -341,7 +341,7 @@ export function OracleProfileExperience(props: OracleProfileExperienceProps) {
         </section>
     </>}</Reader>}
     {settingsOpen && <Reader title="내 답" onClose={() => { setSettingsOpen(false); setConfirmDelete(false) }}>{(_close, leave) => <>
-        <AppHeading variant="screen" accent>내 답</AppHeading>
+        <AppHeading variant="screen" className="sr-only">내 답</AppHeading>
         {visibleScores.length > 0 && <section className="oracle-v2__settings-section">
           <AppHeading as="h2" variant="section">내 응답 확인·수정</AppHeading>
           <div className="oracle-v2__settings-rows" role="group" aria-label="내 응답 확인·수정">
@@ -358,7 +358,7 @@ export function OracleProfileExperience(props: OracleProfileExperienceProps) {
         </section>
         {localMessage && <p role="alert">변경을 저장하지 못했어요. 입력한 답은 그대로 남아 있어요.</p>}
     </>}</Reader>}
-    {story && <Reader title="응답 해설" onClose={() => setStoryAxis(null)} action={!blocked && storyAxis ? { label: "내 답 수정", run: () => reviewAnswers(storyAxis) } : undefined}><p className="oracle-v2__eyebrow">내 응답 기준</p><AppHeading variant="screen" accent>{story.title}</AppHeading><p>{story.reading}</p><p>{story.example}</p><AppHeading as="h2" variant="section">이렇게 활용해 볼 수 있어요</AppHeading><p>{story.use}</p><InfoDisclosure title="응답 근거와 해석 범위"><AppHeading as="h2" variant="section">함께 생각할 점</AppHeading><p>{story.watchFor}</p><AppHeading as="h2" variant="section">내가 답한 내용</AppHeading>{story.facts.map((fact, i) => <p key={i}>{fact.question}<br />{typeof fact.response === "number" ? `${fact.response}/5` : fact.response === "SKIPPED" ? "건너뜀" : nonNumeric.find(([value]) => value === fact.response)?.[1]}</p>)}<AppHeading as="h2" variant="section">아직 알 수 없는 것</AppHeading><p>{story.boundary}</p><p>{story.scope}</p></InfoDisclosure></Reader>}
+    {story && <Reader title="응답 해설" onClose={() => setStoryAxis(null)} action={!blocked && storyAxis ? { label: "내 답 수정", run: () => reviewAnswers(storyAxis) } : undefined}><p className="oracle-v2__eyebrow">내 응답 기준</p><AppHeading variant="screen" accent>{story.title}</AppHeading><p>{story.reading}</p><p>{story.example}</p><AppHeading as="h2" variant="section">활용 방법</AppHeading><p>{story.use}</p><InfoDisclosure title="응답 근거와 해석 범위"><AppHeading as="h2" variant="section">함께 생각할 점</AppHeading><p>{story.watchFor}</p><AppHeading as="h2" variant="section">내가 답한 내용</AppHeading>{story.facts.map((fact, i) => <p key={i}>{fact.question}<br />{typeof fact.response === "number" ? `${fact.response}/5` : fact.response === "SKIPPED" ? "건너뜀" : nonNumeric.find(([value]) => value === fact.response)?.[1]}</p>)}<AppHeading as="h2" variant="section">아직 알 수 없는 것</AppHeading><p>{story.boundary}</p><p>{story.scope}</p></InfoDisclosure></Reader>}
     {questionOpen && <Reader title={ORACLE_AXES.find(axis => axis.id === flow.axisId)!.label} contentKey={question?.id ?? `${flow.axisId}-result`} onClose={() => { clearFeedback(); setQuestionOpen(false) }} closeLabel={question ? null : "내 결과 보기"} initialFocusRef={questionHeading}>
       {question ? <div className="oracle-v2__question" key={question.id} data-answer-feedback={answerFeedback ? "true" : undefined} {...answerActivation}>
         {shownEditing ? <p className="oracle-v2__eyebrow">내 답 수정</p> : <div className="oracle-v2__question-progress"><p className="oracle-v2__eyebrow">{shownFlow.position + 1} / 3</p><progress aria-label="현재 질문 순서" value={shownFlow.position + 1} max={3} /></div>}

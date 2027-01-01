@@ -380,8 +380,7 @@ export function SavedStage({ outcome, saving, batch, analysisAvailable = false, 
     {((outcome.reused ?? 0) > 0 || (outcome.excluded ?? 0) > 0) && <p>기존 기록 확인 {outcome.reused ?? 0}건 · 가져오기 제외 {outcome.excluded ?? 0}건</p>}
     <p>원본 파일은 그대로 보관해 주세요.</p>
     {(outcome.pending ?? 0) > 0 && <RecordNotice kind="unknown" title="계정 저장 여부를 아직 확인하지 못했어요"><p>같은 저장 요청으로 다시 시도해요.</p></RecordNotice>}
-    {(outcome.conflicts ?? 0) > 0 && <RecordNotice kind="conflict" title="다른 수정본 확인 필요"><p>기존 일지와 다른 내용이 있어요. 원래 파일을 다시 검토해 저장할 운동과 방식을 골라 주세요.</p></RecordNotice>}
-    {needsReview && <p>아래에는 계정 저장이 확인된 일지만 표시해요.</p>}
+    {(outcome.conflicts ?? 0) > 0 && <RecordNotice kind="conflict" title="다른 수정본 확인 필요"><p>원래 파일에서 기존 일지와 다른 부분을 확인한 뒤 저장할 운동과 방식을 고르세요.</p></RecordNotice>}
     {outcome.stopReason && <p role="alert">{outcome.stopReason === "DETAIL_CAPACITY_EXCEEDED"
       ? "상세 기록이 현재 계정 저장 용량을 넘었어요. 일부 값만 줄여 저장하지 않았어요. 원본 파일을 보관하고, 원래 파일 검토 화면에서 상세를 확인해 주세요."
       : "나머지 저장을 멈췄어요. 이미 저장된 기록은 그대로 있어요. 연결·로그인·앱 업데이트 상태를 확인한 뒤 다시 시도해 주세요."}</p>}

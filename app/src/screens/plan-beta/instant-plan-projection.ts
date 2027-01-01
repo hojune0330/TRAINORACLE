@@ -31,10 +31,10 @@ export function projectInstantRecommendation(candidate: PlanCandidate, startDate
     guidanceNotice: generalMainCount > 0
       ? `주요 훈련 ${generalMainCount}회는 시간·체감 강도 안내예요. 반복·회복 구성은 아직 정하지 않았어요.` : undefined,
     reason: generalMainCount > 0
-      ? "선택한 목적과 가능한 날짜로 일정을 배치했어요. 세부 구성이 없는 주요 훈련은 아직 반복·회복까지 정한 처방이 아니에요."
+      ? "목적과 가능한 날짜에 맞췄어요. 시간과 체감 강도만 표시한 주요 훈련은 반복과 회복이 미정이에요."
       : projected.some(s => s.prescription.kind === "RPE_TIME_RANGE" && s.prescription.catalogWorkout)
       ? "날짜별로 훈련 구성과 회복을 정했어요. 저장하기 전에는 같은 목적의 다른 훈련으로 바꿀 수 있어요."
-      : "기초·회복 운동 시간은 일정에 표시했어요. 범위가 있으면 그 안에서 시간을 정할 수 있어요.",
+      : "기초와 회복 운동은 일정에 시간 범위가 있으면 그 안에서 정하세요.",
     periodLabel: periodLabel(startDate, isoShift(startDate, length - 1)),
     sessionCount: projected.filter(session => session.role !== "REST").length,
     durationLabel: candidateDurationSummary(candidate),

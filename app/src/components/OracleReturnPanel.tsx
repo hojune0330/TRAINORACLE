@@ -103,13 +103,13 @@ export function OracleReturnPanel({ currentFingerprints = {}, onOpenTopic, compa
     <div className="oracle-return-panel__heading">
       <div>
         <h2 id="oracle-return-heading">{compact ? "저장한 주제" : "관심 주제 이어보기"}</h2>
-        {!compact && <p className="oracle-return-panel__muted">저장한 주제의 근거 자료가 바뀌면 새 표시가 나타나요.</p>}
+        {!compact && savedTopics.length > 0 && <p className="oracle-return-panel__muted">근거 자료가 바뀌면 ‘새 분석 자료’로 표시해요.</p>}
       </div>
       <Bookmark size={18} aria-hidden="true" />
     </div>
 
     {savedTopics.length === 0
-      ? <p className="oracle-return-panel__empty">관심 저장한 주제가 없습니다. 둘러보다 다시 보고 싶은 주제를 저장해 보세요.</p>
+      ? <p className="oracle-return-panel__empty">저장한 관심 주제가 없어요.</p>
       : <ul className="oracle-return-panel__topics">
         {savedTopics.map(topic => {
           const fingerprint = currentFingerprints[topic.id]
@@ -136,15 +136,15 @@ export function OracleReturnPanel({ currentFingerprints = {}, onOpenTopic, compa
         </summary>
         <div className="oracle-return-panel__participation-body" aria-labelledby="oracle-participation-heading">
           <h3 id="oracle-participation-heading" className="oracle-return-panel__sr-only">기록할 요일</h3>
-          <p className="oracle-return-panel__muted">관심 주제 저장과 별개예요. 요일을 고르지 않아도 저장한 글을 다시 볼 수 있어요.</p>
+          <p className="oracle-return-panel__muted">요일을 고르지 않아도 저장한 글을 다시 볼 수 있어요.</p>
           {!state.optedIn
             ? <>
-              <p className="oracle-return-panel__muted">선택한 참여 설정을 이 기기에만 보관합니다. 운동량·보상·알림은 바꾸지 않습니다.</p>
+              <p className="oracle-return-panel__muted">참여 설정은 이 기기에만 저장해요. 운동량, 보상, 알림은 그대로예요.</p>
               <button type="button" className="oracle-return-panel__save-days" onClick={enableParticipation}>참여 기록 켜기</button>
             </>
             : <>
               <p className="oracle-return-panel__counts"><strong>{summary.streak}</strong> 연속 · <strong>{summary.cumulative}</strong> 누적</p>
-              <p className="oracle-return-panel__muted">일지를 남긴 날을 세고, 쉬는 날도 별도로 기록할 수 있어요. 추가 운동은 요구하지 않습니다.</p>
+              <p className="oracle-return-panel__muted">일지를 쓴 날을 집계해요. 운동 없이 쉬는 날도 기록할 수 있어요.</p>
               <div className="oracle-return-panel__weekdays app-choice-group" aria-label="참여 요일 선택">
                 {WEEKDAY_LABELS.map((label, day) => <button
                   key={label}

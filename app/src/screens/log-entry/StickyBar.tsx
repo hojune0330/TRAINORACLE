@@ -23,8 +23,8 @@ export function StickyBar({
           fontFamily: "var(--sans)", fontSize: "var(--fs-body-sm)", lineHeight: 1.55,
           color: "var(--ink)", letterSpacing: "0.03em",
         }}>
-          저장을 완료하지 못했어요. 현재 안내만으로는 원인을 확인할 수 없어요.<br />
-          입력 내용은 이 화면에 그대로 남아 있어요. 새로고침하거나 앱 데이터를 지우지 말고 다시 저장해 주세요.
+          저장을 완료하지 못했어요. 원인은 아직 알 수 없어요.<br />
+          입력은 화면에 남아 있어요. 새로고침하거나 앱 데이터를 지우지 말고 다시 저장해 주세요.
         </div>
       )}
       <div style={{ display: "flex", gap: 8 }}>

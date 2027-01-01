@@ -69,6 +69,7 @@ describe("compact execution review", () => {
 
   it("opens both sides together and only collapses long reasons in the journal", () => {
     render(<ExecutionReviewContent review={review} originalMethod={<h3>당시 계획한 훈련</h3>} />)
+    expect(screen.getAllByText("이렇게 안내하는 이유")).toHaveLength(1)
     expect(screen.getByText(review.summary)).toBeVisible()
     expect(screen.getByRole("heading", { name: "당시 계획한 훈련" })).toBeVisible()
     expect(screen.getByText("6분 40초/km")).toBeVisible()

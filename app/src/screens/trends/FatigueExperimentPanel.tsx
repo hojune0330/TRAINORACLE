@@ -107,8 +107,8 @@ export function FatigueExperimentPanel({ now = () => new Date().toISOString() }:
       {!allAnswered && <p className="fatigue-experiment__empty-evidence">다섯 항목을 모두 골라야 저장돼요. 모르면 건너뛰세요.</p>}
       <InfoDisclosure title="이 항목과 평균은 어떤 뜻인가요?">
         <p>직접 고른 느낌이에요. 신경계나 대사계 측정값, 검증된 설문 점수가 아니에요.</p>
-        <p className="fatigue-experiment__composite-note">입력값의 평균은 다섯 값을 단순히 평균해 보여줘요. 정확한 측정값이나 다음 훈련 지시가 아니에요.</p>
-        <p>이 실험은 이 기기의 마지막 기록 한 건을 보관해요. 새로 저장하면 이전 실험 값 대신 표시해요.</p>
+        <p className="fatigue-experiment__composite-note">다섯 값을 단순히 평균해 보여줘요. 정확한 측정값이나 다음 훈련 지시가 아니에요.</p>
+        <p>이 기기에 마지막 기록 한 건만 남아요. 새로 저장하면 이전 값을 대체해요.</p>
       </InfoDisclosure>
       <label className="fatigue-experiment__opt-in">
         <input

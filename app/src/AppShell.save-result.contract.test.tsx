@@ -45,6 +45,17 @@ function savedWithFailedReward() {
   act(() => window.dispatchEvent(new Event(ACCOUNT_REWARD_EVENT)))
 }
 
+it("reports a prior daily award without implying that a save created another entry", () => {
+  fixture.award.mockReturnValue({ kind: "ALREADY_AWARDED" })
+  render(<AppShell />)
+  fireEvent.click(screen.getByRole("button", { name: "합성 기록 시작" }))
+  fireEvent.click(screen.getByRole("button", { name: "확인된 저장 결과 전달" }))
+  expect(screen.getByRole("heading", { name: /기록을 남겼어요/ })).toBeVisible()
+  expect(screen.getByRole("status")).toHaveTextContent("이날의 4P는 이미 받았어요.")
+  expect(screen.getByRole("status")).not.toHaveTextContent("기록을 추가했어요")
+  expect(fixture.award).toHaveBeenCalledTimes(1)
+})
+
 it("retries only the reward summary without repeating a save or award", async () => {
   savedWithFailedReward()
   expect(screen.getByRole("heading", { name: /기록을 남겼어요/ })).toBeVisible()

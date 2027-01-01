@@ -67,7 +67,7 @@ function ProviderDetailSession({ ownerId, item: initialItem, documentId, transpo
   const sensorChart = observation ? <>
         {samples === null && !error ? <p>센서 자료를 확인하고 있어요.</p> : samples !== null ? <ImportedActivitySensorChart samples={chartSamples} range={null} onClearRange={() => {}}
           markers={item?.source?.lapStartOffsetsSeconds.flatMap((offset, index) => { const instant = Date.parse(observation.startedAt) + offset * 1000; return Number.isFinite(instant) && Math.abs(instant) <= 8640000000000000 ? [{ timestamp: new Date(instant).toISOString(), label: `원본 구간 ${index + 1} 시작 · 운동 시작 뒤 ${offset}초` }] : [] })}
-          timeDescription="시각은 원본 운동 시작에 제공된 표본의 경과 초를 더해 UTC로 표시해요. 원본 경과 초와 값은 표에 유지해요. 빈 값을 이어 붙이거나 걸음 수를 환산하지 않아요."
+          timeDescription="원본 운동 시작 시각에 표본의 경과 초를 더해 UTC로 표시해요. 표에는 원래 초와 값을 남겨요. 빈 값을 잇거나 걸음 수를 환산하지 않아요."
           sampleClock={sample => `운동 시작 뒤 ${sampleElapsedTime(samples[sample.sourceIndex]!.offsetSeconds)} · ${sample.timestamp ? importedSourceClock(sample.timestamp) : "시각 범위 확인 불가"}`} /> : null}
   </> : null
   return <section className="imported-activity-detail garmin-detail record-ui" aria-labelledby={titleId} aria-busy={busy || undefined}>
@@ -123,7 +123,7 @@ function ProviderDetailSession({ ownerId, item: initialItem, documentId, transpo
           <div><dt>기기 이름</dt><dd>{summary && Object.hasOwn(summary, "deviceName") ? summary.deviceName === null ? "원본 빈값(null)" : summary.deviceName === "" ? "원본 빈 문자열" : summary.deviceName : "현재 보관된 기기 이름이 없어요."}</dd></div>
           <div><dt>자료 상태</dt><dd>{item?.state === "CONFIRMED" ? "계정 일지에 반영된 원본" : "받은 원본 · 일지 저장과 별도"}</dd></div>
         </dl>
-        {item?.clock && <p>기기에 설정된 시차는 실제 지역 시간대를 확정하는 정보가 아니에요. 원본 시작 시각과 따로 표시해요.</p>}
+        {item?.clock && <p>기기 시차만으로 실제 시간대를 알 수 없어 원본 시작 시각과 따로 표시해요.</p>}
 
         <table className="imported-activity-detail__table"><caption>Garmin 원본 요약 수치 · 보관 여부 포함</caption>
           <thead><tr><th scope="col">항목</th><th scope="col">원본 값</th><th scope="col">단위</th></tr></thead>
@@ -131,7 +131,7 @@ function ProviderDetailSession({ ownerId, item: initialItem, documentId, transpo
             const [label, unit] = GARMIN_SUMMARY_METRICS[field], present = summary && Object.hasOwn(summary, field), value = summary?.[field]
             return <tr key={field}><th scope="row">{label}<small>{field}</small></th><td>{!present ? "보관된 값 없음" : value === null ? "원본 빈값(null)" : String(value)}</td><td>{unit}</td></tr>
           })}</tbody></table>
-        <p>보관된 값 없음은 전달 누락과 현재 수집 허용 범위를 구별해 확정한 상태가 아니에요. 아래 표는 원본 단위와 정밀도예요. 위 요약의 거리는 km, 시간과 페이스는 읽기 쉬운 형식으로 표시해요.</p>
+        <p>‘보관된 값 없음’은 전송 누락인지 수집 범위 밖인지 알 수 없어요. 표는 원본 단위와 정밀도를 유지해요. 요약에서는 거리를 km로, 시간과 페이스는 읽기 쉽게 표시해요.</p>
         {positions.length > 0 && <><AccessibleTrendTable caption="원본 위치 표본" rows={positions.slice(positionStart, positionStart + 20).map(({ sample, index }) => ({ key: String(index), label: `표본 ${index + 1} · 시작 뒤 ${sample.offsetSeconds}초`, value: `위도 ${originalQuantity(sample.latitude, "°")} · 경도 ${originalQuantity(sample.longitude, "°")}` }))} />
           <p>위치 표본 {positions.length}개 중 {positionStart + 1}–{Math.min(positionStart + 20, positions.length)}개</p>
           {positions.length > 20 && <div className="imported-activity-detail__pager"><RecordAction priority="secondary" disabled={positionStart === 0} onClick={() => setPositionStart(value => Math.max(0, value - 20))}>이전 위치 표본</RecordAction><RecordAction priority="secondary" disabled={positionStart + 20 >= positions.length} onClick={() => setPositionStart(value => value + 20)}>다음 위치 표본</RecordAction></div>}</>}

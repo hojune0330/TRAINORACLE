@@ -103,12 +103,12 @@ export function OracleReadingEvidence({ reading }: OracleReadingEvidenceProps) {
       <dt>{sourceLabel(source)}</dt><dd>{stateLabels[state]}</dd>
     </div>)}</dl> : <p>개인 입력 자료의 확인 상태가 제공되지 않았어요.</p>}
     {missing.length > 0 && <><h3>더 확인할 자료</h3><ul>{missing.map(label => <li key={label}>{label}</li>)}</ul>
-      <p>아직 받지 못했거나 확인할 수 없는 자료는 입력된 자료가 없는 경우와 달라요.</p></>}
+      <p>자료를 받지 못했거나 확인할 수 없을 때는 입력 여부를 알 수 없어요.</p></>}
     {revoked ? <p>철회된 풀이의 기록 출처와 식별자는 표시하지 않아요.</p> : <>
       <h3>확인한 출처</h3>
       {refs.length ? <ul aria-label="풀이에 사용한 출처">{refs.map((ref, index) => <li key={index}>
         {sourceLabel(ref.source)} · {ref.date ? <time dateTime={ref.date}>{ref.date}</time> : "날짜 미제공"} · {provenanceLabels[ref.provenance]}
-      </li>)}</ul> : <p>{reading.kind === "EDUCATION" ? "이 일반 해설에는 개인 기록의 출처 참조가 제공되지 않았어요." : "이 풀이에 표시할 기록 출처가 제공되지 않았어요."}</p>}
+      </li>)}</ul> : <p>{reading.kind === "EDUCATION" ? "이 해설에는 개인 기록의 출처가 표시되지 않아요." : "이 풀이에는 기록 출처가 제공되지 않았어요."}</p>}
     </>}
     <InfoDisclosure title="버전과 상세 출처">
       <dl><dt>풀이 계산 버전</dt><dd><code>{reading.readerVersion}</code></dd>

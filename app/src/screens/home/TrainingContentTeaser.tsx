@@ -6,7 +6,6 @@ export function TrainingContentTeaser({ onOpen }: { readonly onOpen?: () => void
   return (
     <section className="training-content-teaser" aria-labelledby="training-content-teaser-title">
       <div>
-        <span>읽을거리</span>
         <h2 id="training-content-teaser-title">요즘 주목받는 훈련법</h2>
       </div>
       <button type="button" onClick={onOpen} aria-label={`${featured.shortTitle} 읽기`}> 

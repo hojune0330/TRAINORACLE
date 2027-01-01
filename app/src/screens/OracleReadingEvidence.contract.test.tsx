@@ -100,7 +100,7 @@ describe("OracleReadingEvidence", () => {
     render(<OracleReadingEvidence reading={reading({ kind: "EDUCATION", status: "SUFFICIENT", facts: [], inputStates: {}, missingInputs: [], sourceVersions: {} })} />)
     open()
     expect(screen.getByText("개인 입력 자료의 확인 상태가 제공되지 않았어요.")).toBeVisible()
-    expect(screen.getByText("이 일반 해설에는 개인 기록의 출처 참조가 제공되지 않았어요.")).toBeVisible()
+    expect(screen.getByText("이 해설에는 개인 기록의 출처가 표시되지 않아요.")).toBeVisible()
     expect(screen.queryByText("더 확인할 자료")).toBeNull()
     expect(screen.queryByText("0")).toBeNull()
   })

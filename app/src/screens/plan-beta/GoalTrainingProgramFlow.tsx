@@ -303,7 +303,7 @@ export function GoalTrainingProgramFlow({ onClose, onOpenActive }: {
           <h3>어떤 훈련표를 사용할까요?</h3>
           <p>계정: {conflictReview.document ? `10km ${conflictReview.document.program.goalMinutes}분 · ${conflictReview.document.program.window.startDate} 시작` : "저장된 훈련표 없음"}</p>
           <p>이 기기의 초안: {conflictReview.pendingDocument ? `10km ${conflictReview.pendingDocument.program.goalMinutes}분 · ${conflictReview.pendingDocument.program.window.startDate} 시작` : "확인하지 못함"}</p>
-          <p>현재 진행 중인 훈련은 바꾸지 않아요. 초안은 파일로 따로 보관할 수 있어요.</p>
+          <p>진행 중인 훈련은 바꾸지 않아요.</p>
           <button type="button" disabled={busy || !conflictReview.pendingDocument} onClick={() => { void run(async () => {
             const raw = await exportGoalTrainingProgramConflictJSON(conflictReview)
             if (current()) downloadBackup(raw, true)
@@ -393,7 +393,7 @@ export function GoalTrainingProgramFlow({ onClose, onOpenActive }: {
       {frequencyChips}
       {timeChips}
     </details>
-    {editingSchedule && <><p>9.5일마다 {days}일씩, 한 달에 {days * 3}회 달리는 설정이에요. 목표 시간과 날짜는 유지해요.</p>
+    {editingSchedule && <><p>9.5일마다 {days}일씩, 한 달에 {days * 3}회 달려요. 목표 시간과 날짜는 그대로예요.</p>
       <button type="button" className="instant-plan__button" disabled={busy || !experience} onClick={() => makePreview()}>이 조건으로 다시 보기</button></>}
     {error && <p role="alert">{error}</p>}
   </section>

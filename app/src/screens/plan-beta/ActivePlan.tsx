@@ -566,7 +566,7 @@ export function ActivePlan({
               )}
               {isReturnedSession && returnedJournal !== undefined && (
                 <p className="active-plan__journal-return" role="status">
-                  일지를 연결했어요. 수행 결과와 계획을 함께 확인할 수 있어요.
+                  일지를 연결했어요.
                 </p>
               )}
               <div

@@ -131,8 +131,20 @@ test("opens Minji's diary as a readable page stack", async ({ page }, testInfo) 
     await expect(page.getByText(`${pageNumber} / 6`).first()).toBeVisible()
     expect(await page.evaluate(() => window.scrollY)).toBe(0)
     await expectDecoratedPaperAtReadableTop(page)
+    if (pageNumber === 2) {
+      await expect(page.getByRole("heading", { name: "3주째" })).toBeVisible()
+      await expect(page.getByText("훈련 4일", { exact: true })).toBeVisible()
+      await expect(page.getByText("휴식 3일", { exact: true })).toBeVisible()
+    }
+    if (pageNumber === 5) {
+      await expect(page.getByRole("heading", { name: "강도 비교" })).toBeVisible()
+      await expect(page.getByText("예전 힘든 정도 9/10")).toBeVisible()
+      await expect(page.getByText("오늘 힘든 정도 6/10")).toBeVisible()
+    }
     if (pageNumber === 4) {
-      await expect(page.getByText("걷기와 계단에서 느낀 오른쪽 무릎 불편함을 적었어요.")).toBeVisible()
+      await expect(page.getByText("오른쪽 무릎은 2025년 9월 7일부터 걷거나 계단을 내려갈 때 불편했어요.")).toBeVisible()
+      await expect(page.getByText("통증 2/5", { exact: true })).toBeVisible()
+      await expect(page.getByText("이 기록은 진단이나 운동 허가가 아니에요. 계속 불편하면 어른이나 전문가와 상의해요.")).toBeVisible()
     }
   }
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)

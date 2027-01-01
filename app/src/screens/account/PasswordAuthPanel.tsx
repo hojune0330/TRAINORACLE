@@ -92,7 +92,7 @@ export function PasswordAuthPanel({ mode, returnIntent = null, disabled = false,
       {step === "reset-email" ? <form onSubmit={event => { event.preventDefault(); const address = normalizeAuthEmail(email); if (!address) { setNotice("이메일 주소를 확인해 주세요."); setError(true); return }; void run(() => actions.requestRecovery(address), result => { if (result.state === "RECOVERY_EMAIL_SENT") setStep("reset-sent") }) }}>
         <div className="account-auth__field-group"><label htmlFor="password-reset-email">가입한 이메일</label><input id="password-reset-email" name="email" type="email" autoComplete="username" autoCapitalize="none" value={email} disabled={muted} onChange={event => setEmail(event.target.value)} required /></div>
         <button className="account-auth__primary" type="submit" disabled={muted}>{busy ? "보내는 중…" : "비밀번호 재설정 이메일 받기"}</button>
-      </form> : <p>해당 주소로 안내를 보낼 수 있다면 메일을 보내드려요. 받은편지함과 스팸함을 확인하고, 필요하면 이메일을 다시 입력해 주세요.</p>}
+      </form> : <p>발송 가능한 주소라면 안내 메일을 보내요. 받은편지함과 스팸함을 확인해 주세요.</p>}
       {step === "reset-sent" && <button className="account-auth__text-action" type="button" disabled={muted} onClick={() => { setStep("reset-email"); setNotice(null) }}>이메일 다시 입력</button>}
       <button className="account-auth__text-action" type="button" disabled={muted} onClick={backToEntry}>로그인으로 돌아가기</button>
     </>}

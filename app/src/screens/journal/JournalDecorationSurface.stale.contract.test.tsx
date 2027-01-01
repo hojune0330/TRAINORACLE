@@ -122,6 +122,7 @@ describe("JournalDecorationSurface stale calendar review", () => {
     renderOpenStudio()
     fireEvent.click(screen.getByRole("button", { name: /^달력$/u }))
     expect(await screen.findByRole("button", { name: "모든 달에 적용" })).toBeDisabled()
+    expect(screen.getAllByText(/원본은 보존하고 편집은 제한했어요/u)).toHaveLength(1)
     fireEvent.click(screen.getByRole("button", { name: "달력 다시 확인" }))
     await waitFor(() => expect(screen.getByRole("button", { name: "달력 다시 확인" })).toBeEnabled())
     expect(localStorage.getItem(CALENDAR_DECORATION_STORAGE_KEY)).toBe(unsupported)

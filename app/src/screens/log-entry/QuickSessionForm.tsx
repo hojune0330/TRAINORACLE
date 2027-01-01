@@ -561,7 +561,6 @@ function QuickSessionFormEditor({
         {step === "saved" && <div className="quick-log__date">{compactDate(date)} {weekdayName(date)}</div>}
         {step === "saved" && planLink !== undefined && <div className="quick-log__plan-source">계획 {planLink.sessionDay}일차 · {planLink.sessionSlot === "AM" ? "오전" : "오후"}</div>}
         <div className="quick-log__ink-stack" aria-live="polite">
-          {outcomeLabel === undefined && <span className="quick-log__empty">누르면 여기에 기록돼요.</span>}
           {outcomeLabel !== undefined && <button type="button" aria-label={`${savedDateLabel(date)} ${outcomeLabel}`} onClick={() => editAnswered(editOutcome)}><span>{savedDateLabel(date)}</span><strong>{outcomeLabel}</strong></button>}
           {slot !== null && performed(outcome) && <button type="button" aria-label={`시간 ${slotLabel}`} onClick={() => editAnswered(editSlot)}><span>시간</span><strong>{slotLabel}</strong></button>}
           {effortAnswered && performed(outcome) && <button type="button" aria-label={`힘든 정도 ${rpe > 0 ? `${rpe}/10` : "입력 안 함"}`} onClick={() => editAnswered(editEffort)}><span>힘든 정도</span><strong>{rpe > 0 ? <><EffortMark band={Math.ceil(rpe / 2)} /> {rpe}/10</> : "입력 안 함"}</strong></button>}
@@ -753,7 +752,7 @@ function QuickSessionFormEditor({
           {plannedInputs.invalidKeys.length > 0 && <p className="quick-log__error">구간 기록 {plannedInputs.invalidKeys.length}곳의 숫자를 확인해 주세요. 확인 전에는 저장되지 않아요.</p>}
           {inheritedMemo.text.trim() !== "" && <p>{inheritedMemo.needsPrivateSetup
             ? "글은 아직 저장 전이에요. 비밀 메모 보관을 먼저 준비해요."
-            : "저장 버튼을 누르면 글도 함께 저장돼요."}</p>}
+            : "글도 함께 저장돼요."}</p>}
           {performed(outcome) && painStatus === "SIGNAL_REPORTED" && painLevelsRequireReview(painSignals) && <PainReviewBanner />}
           <InfoDisclosure purpose="actions" title="더 적기" className="quick-log__more"
             defaultOpen={Boolean(inheritedMemo.text.trim() || exerciseLog.components.length > 0 || exerciseLog.plannedRepetitions || exerciseLog.plannedSegments || Object.keys(plannedInputs.values).length > 0)}>

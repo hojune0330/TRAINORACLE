@@ -193,7 +193,7 @@ export function SoloParty({ onBack, onFriends, initialMode }: { readonly onBack:
       {records.length > 0 && <details className="solo-party__history"><summary>최근 도전 기록 {Math.min(5, records.length)}판</summary>
         <ol>{records.slice(-5).reverse().map(r => <li key={r.id}><strong>{titles[r.mode]}{r.mode === 'defense' && r.version !== DEFENSE_RULES.version ? ' · 이전 규칙' : ''}</strong><span>{r.mode === 'defense' ? `막은 적 ${r.success}/48 · 놓친 적 ${r.missed}` : r.mode === 'survival' ? `점프 회피 ${r.success}` : `승점 ${r.wins}/4 · 밀어냄 ${r.success}`} · 낙하 {r.falls}회</span><small>{new Date(r.completedAt).toLocaleString('ko-KR')}</small></li>)}</ol>
       </details>}
-      <p className="solo-party__note">기록은 이 기기에 저장하고 최근 20판을 모아 보여줘요. 같은 종목·규칙끼리 비교하며 친구 순위와 훈련 기록에는 들어가지 않아요.</p>
+      <p className="solo-party__note">이 기기의 최근 20판만 표시해요. 같은 종목과 규칙끼리 비교하고 친구 순위와 훈련 기록에는 반영하지 않아요.</p>
     </div>}
     {view && view.mode !== 'defense' && ['ready', 'between'].includes(view.phase) && <div className="solo-party__panel">
       <PartyIcon id="track-island" size={80} />
@@ -209,7 +209,7 @@ export function SoloParty({ onBack, onFriends, initialMode }: { readonly onBack:
       </div>
       <h2>{preparation.wave}웨이브 준비</h2>
       <p>{preparation.wave === 1 ? '12마리 · 껍질 적 1마리' : preparation.wave === 2 ? '16마리 · 돌진 적 4마리와 껍질 적 2마리' : '20마리 · 돌진 적 4마리와 껍질 적 4마리'}<br />놓친 적을 줄이세요. 모두 처리하면 바로 다음 단계로 넘어가요.</p>
-      <p><strong>껍질은 두 번 눌러 깨세요.</strong> 껍질 적은 공 피해를 85% 막아요. 가까이에서 밀치면 껍질이 깨져 발사기가 온전히 피해를 줘요. 바람으로 늦추면 접근할 시간이 늘어나요.</p>
+      <p><strong>껍질은 두 번 눌러 깨세요.</strong> 껍질은 공 피해의 85%를 막아요. 가까이서 밀쳐 깨면 공 피해를 전부 받아요. 바람으로 늦추면 접근하기 쉬워요.</p>
       {preparation.wave > 1 && <p>지금까지 막은 적 {preparation.totals.killed} · 놓친 적 {preparation.totals.passed + preparation.totals.unresolved} · 낙하 {preparation.runner.falls}</p>}
       {preparation.wave > 1 && <DefenseRecap reviews={reviews} expected={preparation.wave - 1} />}
       <strong className="solo-party__budget">남은 예산 {preparation.budget}개{draft ? ' · 변경 미확정' : ''}</strong>
@@ -224,12 +224,12 @@ export function SoloParty({ onBack, onFriends, initialMode }: { readonly onBack:
         </button>
       })}</div>
       {draft && <button className="treadmill-game__ghost" onClick={() => setDraft(null)}><RotateCcw size={16} /> 이번 변경 취소</button>}
-      <p className="solo-party__note">첫 예산 6개 · 다음 웨이브마다 +4개. 1·2웨이브의 건설 재료는 다음 준비에서 쓸 예산 +1개이며 각 2개까지 모을 수 있어요. 마지막 웨이브에는 나오지 않아요. 보급 깃발 근처에서 손을 놓으면 밀치기에 쓸 에너지가 더 빨리 회복돼요.</p>
+      <p className="solo-party__note">첫 예산은 6개, 웨이브마다 4개씩 더 받아요. 1, 2웨이브에서 재료를 각각 2개까지 모으면 다음 예산에 개당 1개씩 더해요. 마지막에는 재료가 없어요. 보급 깃발 옆에서 손을 놓으면 밀치기 에너지가 빨리 차요.</p>
       <Controls />
       <button className="treadmill-game__cta" onClick={begin}>배치 확정하고 {preparation.wave}웨이브 시작</button>
       {preparation.facilities.every(f => !f) && <small>아무것도 설치하지 않으면 공 발사기 1개를 3예산으로 설치해요.</small>}
       <button className="treadmill-game__ghost" onClick={save}><Save size={18} /> 확정·저장하고 종목 선택으로</button>
-      <p className="solo-party__note">준비 중에는 시간 제한이 없어요. 저장하면 기존 디펜스 이어하기를 이번 준비 상태로 바꿔요.</p>
+      <p className="solo-party__note">준비 시간은 무제한이에요. 저장하면 이전 이어하기를 덮어써요.</p>
     </div>}
     {playing && view && <div className="arena-field solo-party__field">
       <canvas ref={canvas} tabIndex={0} aria-label={`${titles[view.mode]} 경기장`} data-time={time.toFixed(2)} data-state={JSON.stringify(view)}
@@ -268,7 +268,7 @@ export function SoloParty({ onBack, onFriends, initialMode }: { readonly onBack:
       <button className="treadmill-game__ghost" onClick={onFriends}>{initialMode ? '이 게임을 친구와 하기' : '친구와 할 게임 보기'}</button>
     </div>}
     {paused && <GameLeaveDialog title="잠깐 쉬는 중" onCancel={() => setPaused(false)}>
-      <p>혼자 경기는 멈춰 있어요. 나가면 진행 중인 판은 기록되지 않아요.</p>
+      <p>나가면 진행 중인 판은 기록되지 않아요.</p>
       {view?.mode === 'defense' && view.phase === 'prepare' ? <button className="treadmill-game__cta" onClick={save}>저장하고 나가기</button> : <p>{view?.mode === 'defense' ? '웨이브 준비 화면에서 저장할 수 있어요.' : '이 종목은 중간 저장 없이 두 라운드를 진행해요.'}</p>}
       {notice && <p role="alert">{notice}</p>}
       <button className="treadmill-game__ghost" onClick={menu}>{initialMode ? '이번 경기 나가기' : '저장 없이 종목 선택으로'}</button>
@@ -279,7 +279,7 @@ export function SoloParty({ onBack, onFriends, initialMode }: { readonly onBack:
 function DefenseRecap({ reviews, expected }: { readonly reviews: DefenseReview[]; readonly expected: number }) {
   return <div className="solo-party__recap" aria-label="웨이브별 결과">
     <details><summary>웨이브별 결과 살펴보기</summary>
-    {reviews.length < expected && <p className="solo-party__note">이어하기 전 웨이브는 합계만 남아 있어요. 아래는 이번에 직접 진행한 웨이브예요.</p>}
+    {reviews.length < expected && <p className="solo-party__note">이어하기 전 기록은 합계만 남아요. 이번에 진행한 웨이브만 보여요.</p>}
     <ol>{reviews.map(r => <li key={r.wave}>
       <strong>{r.wave}웨이브 · 막은 적 {r.killed}/{r.killed + r.passed + r.unresolved}</strong>
       <span>기지 통과 {r.passed} · 시간 내 미처리 {r.unresolved} · 낙하 {r.falls}회</span>

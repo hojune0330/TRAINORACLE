@@ -181,7 +181,7 @@ function PublicProfileSettingsContent({ userId }: { readonly userId: string }) {
     <div className="account-panel" aria-busy={busy}>
       <SectionLb>친구에게 보여줄 내 프로필</SectionLb>
       <p className="account-panel__body">
-        공개를 켜야 다른 사람이 볼 수 있어요. 일지, 메모, 통증, 상세 훈련 처방은 공개하지 않고 이름·소개와 내가 공유한 계획 요약만 보여줘요.
+        공개하면 이름과 소개, 직접 공유한 계획 요약만 보여요. 일지, 메모, 통증, 상세 훈련 처방은 공개하지 않아요.
       </p>
       <label className="account-panel__label" htmlFor="public-profile-handle">프로필 주소</label>
       <div className="account-panel__input-row">

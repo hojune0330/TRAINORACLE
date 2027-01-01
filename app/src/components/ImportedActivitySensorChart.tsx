@@ -78,7 +78,7 @@ export function ImportedActivitySensorChart(props: {
     && Date.parse(sample.timestamp) >= Date.parse(range.startTime) && Date.parse(sample.timestamp) <= Date.parse(range.endTime)) : allSamples, [allSamples, range])
   const graph = useMemo(() => metric ? projectChart(samples, metric) : null, [samples, metric])
   if (!metric || !graph) return <RecordNotice kind="empty" title="센서 표본이 없어요">
-    <p>이 기록에는 시간에 따른 측정값이 저장되지 않았어요. 전체 수치와 구간은 그대로 확인할 수 있어요.</p>
+    <p>전체 수치와 구간은 확인할 수 있어요.</p>
   </RecordNotice>
   const definition = ACTIVITY_DETAIL_METRICS[metric]
   const selectedIndex = Math.min(selection.context === context ? selection.index : 0, Math.max(0, samples.length - 1))
@@ -121,7 +121,7 @@ export function ImportedActivitySensorChart(props: {
       <p>{props.timeDescription ?? "차트의 시각은 UTC로 맞췄어요. 선택한 표본과 표에는 파일의 원래 시각을 표시해요."}</p>
       {!!props.markers?.length && <p>점선은 원본에 표시된 구간 시작이에요. 종료 시각이나 구간 시간을 새로 계산하지 않아요.</p>}
       {graph.plotted < graph.count && <p>화면에는 표시용 요약 {graph.plotted}점을 그려요. 각 표시 구간의 최저·최고와 단절을 유지하며, 원본 {graph.count}개는 표에서 모두 확인할 수 있어요.</p>}
-    </> : <p>값과 정확한 시각이 함께 있는 표본이 없어 차트를 그리지 않았어요. 원본 값은 아래 표에서 확인할 수 있어요.</p>}
+    </> : <p>값과 정확한 시각이 함께 있는 표본이 없어 아래 표에서만 원본 값을 볼 수 있어요.</p>}
     <p>{samples.length}개 표본 중 값·시각 미확인 {samples.length - graph.count}개. 빈 값과 다른 원본 구간 사이에는 선을 잇지 않아요. 원인이 일시정지인지는 단정하지 않아요.</p>
     {selected && <div className="imported-activity-detail__sample">
       <label>표본 선택 · {selectedIndex + 1} / {samples.length}

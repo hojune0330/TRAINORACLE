@@ -18,8 +18,8 @@ export type CreatorProgramPickerProps = {
 }
 
 const messages: Record<CreatorProgramEvaluation["kind"], string> = {
-  ELIGIBLE: "이 프로그램을 내 조건에 맞춰 확인할 수 있어요.",
-  NEEDS_INPUT: "내 기록이나 목표를 넣어 적용 가능한 계획을 확인해요.",
+  ELIGIBLE: "선택 후 내 조건에 맞는지 먼저 확인해요.",
+  NEEDS_INPUT: "기록이나 목표를 입력해 내게 맞는지 확인하세요.",
   INVALID_PROGRAM: "현재 표시할 수 없는 프로그램이에요.",
   VERSION_MISMATCH: "프로그램이 변경됐어요. 최신 원본을 확인해 주세요.",
   WITHDRAWN: "새로 시작할 수 없는 프로그램이에요.",
@@ -52,7 +52,6 @@ export function CreatorProgramPicker({
   return (
     <section className="instant-plan" aria-labelledby={headingId}>
       <AppHeading as="h2" variant="section" id={headingId} className="instant-plan__heading">제작자의 프로그램</AppHeading>
-      <p className="instant-plan__hint">프로그램을 고르면 내 조건에 맞는지 확인한 뒤 시작해요.</p>
       {selectionNotice && <p role="alert" className="instant-plan__status">{selectionNotice}</p>}
       {visible.length === 0 ? (
         <p className="instant-plan__status" role="status">

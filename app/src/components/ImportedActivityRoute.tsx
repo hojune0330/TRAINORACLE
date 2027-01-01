@@ -59,7 +59,7 @@ export function ImportedActivityRoute({ samples, sampleClock }: { readonly sampl
   const clock = sampleClock ?? ((sample: ActivityDetailSample) => sample.timestamp ? importedSourceClock(sample.timestamp) : sample.localTimestamp ? `${sample.localTimestamp} · 시간대 미확인` : "시각 미기록")
   return <section className="imported-activity-detail__route" aria-label="원본 위치 경로 개요">
     <h4>위치 경로 개요</h4>
-    <p>외부 지도를 부르지 않고 원본 경도·위도를 그려요. 거리·방향을 계산하는 지도는 아니에요. 시각·좌표가 없거나 원본 구간이 바뀌면 선을 끊어요.</p>
+    <p>외부 지도 없이 원본 좌표를 그려요. 거리와 방향은 계산하지 않아요. 시각이나 좌표가 없거나 구간이 바뀌면 선을 끊어요.</p>
     <svg viewBox="0 0 360 360" role="img" aria-label={`위치 표본 ${route.points.length}개, 분리된 경로 ${route.segmentCount}개. ${route.stationary ? "모든 좌표가 같은 위치예요." : "원본 좌표는 아래 표에서 확인할 수 있어요."}`}>
       <path data-testid="activity-route-path" d={route.path} className="imported-activity-detail__trace" vectorEffect="non-scaling-stroke" />
       <circle cx={route.x(selected.longitude)} cy={route.y(selected.latitude)} r="4" className="imported-activity-detail__route-selected" />

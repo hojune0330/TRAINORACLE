@@ -150,7 +150,7 @@ export function OracleReport({ report, view, selection, onSelectionChange, readS
     ? "기록이 없는 달은 0으로 채우거나 선으로 잇지 않아요."
     : mix ? "일지에서 직접 선택한 주된 목적의 횟수예요. 실제 에너지 기여율이나 권장 비율은 아니에요."
       : view === "summary" ? "훈련 종류는 직접 고른 기록만 반영해요."
-        : topDistance ? `${report.period.currentMonthPartial && completedDistanceMonths.length > 0 ? "완료된 달 중 " : ""}${monthText(topDistance.label)}의 기록 거리 합계가 ${km(topDistance.distance.totalKm)}로 가장 많아요. 기록하지 않은 운동은 포함하지 않아요.`
+        : topDistance ? `${report.period.currentMonthPartial && completedDistanceMonths.length > 0 ? "완료된 달 중 " : ""}${monthText(topDistance.label)}에 기록한 거리가 ${km(topDistance.distance.totalKm)}로 가장 많아요. 미기록 운동은 제외해요.`
         : "훈련 완료 표시만으로는 거리를 합산하지 않아요."
   const missingMetric = monthly ? metricMonths.length === 0 : mix ? report.energy.coverage === "MISSING" : report.distance.totalKm === null
 
@@ -293,8 +293,9 @@ export function OracleReport({ report, view, selection, onSelectionChange, readS
       <p>훈련 종류: 반영 {report.energy.includedSourceCount}건 · 제외 {report.energy.excludedSourceCount}건 · 중복 {report.energy.duplicateSourceCount}건 · 충돌 {report.energy.conflictingSourceCount}건</p>
       {monthly && <p>{metricName}: 반영 {report.metricCoverage[selection.metric].included}건 · 제외 {report.metricCoverage[selection.metric].excluded}건</p>}
       <p>월 누적 거리는 합계, 월별 변화는 운동 1회 또는 하루 기록의 중앙값이에요. 기록이 없는 값은 0으로 채우지 않아요.</p>
-      {report.exclusions.excludedImported > 0 && <p data-testid="trends-excluded-imported">가져온 일지 {report.exclusions.excludedImported}개의 외부 수치 중 확인되지 않은 값은 분석에서 제외했어요. 일지에는 그대로 남아 있어요. 같은 일지의 직접 기록은 항목별 기준으로 사용하며, 같은 값을 다시 입력할 필요는 없어요.</p>}
-      {report.exclusions.excludedNoProvenance > 0 && <p data-testid="trends-excluded-no-provenance">일지 {report.exclusions.excludedNoProvenance}개는 값의 출처가 없어 일부 수치를 분석에 넣지 못했어요. 일지 내용은 그대로 남아 있어요. 같은 내용을 다시 입력할 필요는 없어요.</p>}
+      {report.exclusions.excludedImported > 0 && <p data-testid="trends-excluded-imported">가져온 일지 {report.exclusions.excludedImported}개의 외부 수치 중 확인되지 않은 값은 분석에서 제외했어요. 같은 일지에 직접 적은 값은 항목별 기준에 따라 분석해요.</p>}
+      {report.exclusions.excludedNoProvenance > 0 && <p data-testid="trends-excluded-no-provenance">일지 {report.exclusions.excludedNoProvenance}개는 값의 출처가 없어 일부 수치를 분석에 넣지 못했어요.</p>}
+      {(report.exclusions.excludedImported > 0 || report.exclusions.excludedNoProvenance > 0) && <p>일지에는 그대로 남아 있어요. 같은 내용을 다시 입력할 필요는 없어요.</p>}
       {report.notices.map(notice => <p key={notice}>{notice}</p>)}
       <p>확인된 구조화 기록만 읽어요. 개인 메모를 읽거나 계획·포인트를 바꾸지 않아요.</p>
     </details>

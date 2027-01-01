@@ -29,12 +29,12 @@ export type InstantPlanTodayViewProps = {
 }
 
 const stateMessages: Record<InstantPlanToday["state"], string> = {
-  BEFORE_START: "아직 시작일 전이에요. 아래에서 첫 일정을 확인해요.",
-  SCHEDULED: "오늘 예정된 훈련이에요. 수행 후 기록을 남길 수 있어요.",
-  PARTLY_RECORDED: "일부 세션에 남긴 기록이 있어요. 다른 세션도 나누어 확인해요.",
+  BEFORE_START: "아직 시작일 전이에요.",
+  SCHEDULED: "오늘 훈련을 마치면 기록을 남길 수 있어요.",
+  PARTLY_RECORDED: "일부 세션에만 기록이 있어요.",
   RECORDED: "오늘 남긴 기록과 다음 일정을 확인해요.",
   REST: "오늘은 계획에 정해진 휴식일이에요.",
-  RETURN_AFTER_GAP: "이어서 시작하기 전에 필요한 내용을 확인해요. 기록이 없다고 미수행으로 판단하지 않아요.",
+  RETURN_AFTER_GAP: "기록이 없다고 미수행으로 판단하지 않아요.",
   COMPLETED: "계획 기간이 끝났어요. 실제 수행 여부는 남긴 기록에서 확인해요.",
   UNAVAILABLE: "훈련을 불러올 수 없어요.",
 }

@@ -632,7 +632,7 @@ function JournalDecorationSurfaceSession({
   /* 컬렉션 일괄 구매 — 개별 구매와 같이 undo 스택 밖에서 저장한다. */
   const purchaseBundle = (collection: DecorationCollection): void => {
     if (accountDecorationsEnabled()) {
-      showNotice("계정에서는 재료를 하나씩 받을 수 있어요. 묶음 받기는 서버 검증을 준비하고 있어요.", true)
+      showNotice("계정에서는 재료를 하나씩만 받을 수 있어요.", true)
       return
     }
     const result = purchaseCollectionBundle(earnedPoints, canonical, collection.id, today, storageVersion)
@@ -721,7 +721,7 @@ function JournalDecorationSurfaceSession({
       showNotice(`복제할 자리가 없어요. 한 페이지에 ${MAX_DECORATION_ITEMS_PER_PAGE}개까지예요.`, true)
       return
     }
-    if (await commit(next, "복제했어요. 새 장식을 옮겨 보세요.")) {
+    if (await commit(next, "복제했어요.")) {
       setSelectedIndex(pageItems.length)
     }
   }
@@ -870,7 +870,7 @@ function JournalDecorationSurfaceSession({
     const currentDraft = calendarRef.current?.getDraft()
     if (currentDraft && JSON.stringify(currentDraft) !== JSON.stringify(calendarReview.draft)) {
       setCalendarReview({ ...calendarReview, serialized, state: loadCalendarDecorationState(), draft: currentDraft })
-      setCalendarNotice("내 변경 내용이 바뀌었어요. 새 내용을 확인하고 선택해 주세요.")
+      setCalendarNotice("편집한 내용이 달라졌어요. 다시 확인하고 선택해 주세요.")
       return null
     }
     if (serialized !== calendarReview.serialized) {
@@ -900,6 +900,13 @@ function JournalDecorationSurfaceSession({
       : "이 버전에서 읽을 수 없는 달력 꾸밈이에요. 원본은 보존하고 편집은 제한했어요."
       : "저장된 달력 꾸밈을 확인한 뒤 편집할 수 있어요." : undefined
 
+  // 편집을 막는 사유는 달력 편집기가, 적용 범위는 적용 버튼이 안내한다.
+  const calendarMessage = calendarChecking ? "달력 저장 상태를 확인하고 있어요." : calendarNotice || (
+    calendarStatus === "OWNERSHIP_STATE_CHANGED" ? "재료 보유 상태가 바뀌었어요. 재료를 확인하고 다시 적용해 주세요."
+      : calendarStatus === "PENDING" ? "동기화 대기 중"
+        : !calendarDisabled && calendarDirty ? "아직 저장하지 않은 변경이 있어요." : ""
+  )
+  const canRecheckCalendar = ["FAILED", "UNSUPPORTED", "AUTH_REQUIRED", "OWNERSHIP_STATE_CHANGED"].includes(calendarStatus)
   const selected = selectedIndex === null ? undefined : pageItems[selectedIndex]
   const selectedText = selected && isTextStickerPageItem(selected) ? selected : undefined
   const hovered = tryingSample && previewItemId && items.find(item => item.id === previewItemId)
@@ -1009,8 +1016,8 @@ function JournalDecorationSurfaceSession({
         onPaste={pasteCopied}
         onOpenTextSticker={hasEntries ? () => openTextSheetForCreate() : undefined}
       />}
-      {open && target === "CALENDAR" ? <><div role="status" className="account-storage-status calendar-decoration-storage-status">{calendarChecking ? "달력 저장 상태를 확인하고 있어요." : calendarNotice || (calendarStatus === "OWNERSHIP_STATE_CHANGED" ? "재료 보유 상태가 바뀌었어요. 재료를 확인하고 다시 적용해 주세요." : calendarStatus === "PENDING" ? "동기화 대기 중" : calendarDisabled || (calendarDirty ? "아직 저장하지 않은 변경이 있어요." : "모든 달에 공통으로 적용돼요."))}
-        {["FAILED", "UNSUPPORTED", "AUTH_REQUIRED", "OWNERSHIP_STATE_CHANGED"].includes(calendarStatus) && <button type="button" disabled={calendarChecking || calendarSaving} onClick={() => void recheckCalendar()}>달력 다시 확인</button>}
+      {open && target === "CALENDAR" ? <><div role="status" className={calendarMessage || canRecheckCalendar ? "account-storage-status calendar-decoration-storage-status" : "sr-only"}>{calendarMessage}
+        {canRecheckCalendar && <button type="button" disabled={calendarChecking || calendarSaving} onClick={() => void recheckCalendar()}>달력 다시 확인</button>}
       </div>
       {accountDecorationsEnabled() && activeLocalAccount() && <AccountCalendarDecorationConflictPanel onBeforeResolve={requestLeave} onResolved={() => { setCalendar(loadCalendarDecorationState()); calendarBase.current = readCalendarDecorationStateSerialized(); setCalendarNotice("") }} />}
       {calendarReview && CALENDAR_REVIEWABLE_STATUSES.includes(calendarStatus) && <section className="calendar-decoration-review" aria-label="달력 변경 확인">
@@ -1086,7 +1093,7 @@ function CalendarLeaveDialog({ onKeep, onDiscard, onApply }: { onKeep: () => voi
       if (event.shiftKey && document.activeElement === buttons[0]) { event.preventDefault(); buttons.at(-1)?.focus() }
       else if (!event.shiftKey && document.activeElement === buttons.at(-1)) { event.preventDefault(); buttons[0]?.focus() }
     }
-  }}><h2 id="calendar-leave-heading">달력 변경을 적용할까요?</h2><p id="calendar-leave-description">아직 적용하지 않은 꾸밈이 있어요. 구매한 재료는 어떤 선택을 해도 남아요.</p><div className="calendar-decoration-leave__actions">
+  }}><h2 id="calendar-leave-heading">달력 변경을 적용할까요?</h2><p id="calendar-leave-description">변경을 버려도 구매한 재료는 남아요.</p><div className="calendar-decoration-leave__actions">
     <button type="button" disabled={busy} onClick={() => { setBusy(true); void onApply().finally(() => setBusy(false)) }}>적용하고 나가기</button>
     <button type="button" data-keep disabled={busy} onClick={onKeep}>계속 편집</button>
     <button type="button" disabled={busy} onClick={onDiscard}>변경 버리기</button>

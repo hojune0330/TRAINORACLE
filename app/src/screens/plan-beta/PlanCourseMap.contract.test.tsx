@@ -52,7 +52,8 @@ it("previews another day with its stored prescription without saving or changing
   const rest = candidate.sessions.find(session => session.role === "REST" && session.day <= 9)!
   fireEvent.click(days[rest.day - 1]!)
   const panel = screen.getByRole("region", { name: "쉬는 날" })
-  expect(panel).toHaveTextContent("휴식도 훈련 일정이에요.")
+  expect(panel).toHaveTextContent(/(오전|오후) 휴식/u)
+  expect(panel).not.toHaveTextContent("휴식도 훈련 일정이에요.")
   expect(panel).not.toHaveTextContent(/분|힘든 정도/)
   expect(JSON.stringify(candidate)).toBe(original)
   expect(save).not.toHaveBeenCalled()

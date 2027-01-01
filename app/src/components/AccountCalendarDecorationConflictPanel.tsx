@@ -90,7 +90,7 @@ function OwnerPanel({ owner, onBeforeResolve, onResolved }: {
       onResolved?.()
       setMessage(accountCalendarDecorationStatus() === "PENDING"
         ? "선택한 달력 꾸밈을 기기에 보관했어요. 계정 저장은 연결 대기 중이에요."
-        : "선택한 달력 꾸밈을 반영했어요. 필요하면 다시 최신 내용을 확인해 주세요.")
+        : "선택한 달력 꾸밈을 반영했어요.")
     })
     if (onBeforeResolve) onBeforeResolve(action)
     else action()
@@ -111,7 +111,7 @@ function OwnerPanel({ owner, onBeforeResolve, onResolved }: {
       <p>기기 수정본 {review.localSequence} · 계정 수정본 {review.remoteRevision}. 날짜 배치나 일지 내용은 이 달력 꾸밈과 별도로 보관돼요.</p>
       <VersionSummary title="이 기기에 보관된 달력 꾸밈" state={review.local} />
       <VersionSummary title="계정에 저장된 달력 꾸밈" state={review.remote} />
-      <p>한쪽을 선택하면 전역 달력 테마와 여백 장식 전체를 적용해요. 일부 장식만 합치거나 자동으로 최신 시각을 선택하지 않아요.</p>
+      <p>모든 달에 선택한 테마와 여백 장식 전체를 적용해요. 일부만 합치거나 최신 버전을 자동으로 고르지 않아요.</p>
       <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
         <button type="button" style={actionStyle} disabled={busy || review.remote === null} onClick={() => resolve("LOCAL")}>
           기기 꾸밈 다시 적용

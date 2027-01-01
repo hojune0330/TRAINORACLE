@@ -41,7 +41,7 @@ it("does not describe a partially bound plan as fully detailed", () => {
   const projected = projectInstantRecommendation(partial, "2026-09-20")!
   expect(projected.guidanceNotice).toContain(`주요 훈련 ${count}회`)
   expect(projected.reason).not.toContain("날짜별로 훈련 구성과 회복을 정했어요")
-  expect(projected.reason).toContain("아직 반복·회복까지 정한 처방이 아니에요")
+  expect(projected.reason).toContain("시간과 체감 강도만 표시한 주요 훈련은 반복과 회복이 미정이에요")
   const noMain = projectInstantRecommendation({ ...partial, sessions: partial.sessions.filter(session => session.role !== "QUALITY") }, "2026-09-20")!
   expect(noMain.guidanceNotice).toBeUndefined()
 })

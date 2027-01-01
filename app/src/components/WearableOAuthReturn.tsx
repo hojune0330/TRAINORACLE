@@ -40,6 +40,6 @@ export function WearableOAuthReturn({ result }: { result: Captured }) {
     </> : status === "failed" ? <>
       <p>인터넷 연결을 확인하고 이 화면에서 다시 시도해 주세요.</p>
       <button type="button" onClick={() => setRetry(n => n + 1)}>다시 전달하기</button>
-    </> : <p>잠시만 기다려 주세요.</p>}
+    </> : null}
   </main>
 }

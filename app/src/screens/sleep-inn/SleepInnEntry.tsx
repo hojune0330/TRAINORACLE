@@ -197,7 +197,9 @@ function SleepInnEntryScoped({ date, entryId, draft, sourceJournal, startWithJou
     onCancel={event => { event.preventDefault(); if (reading) readerExit.current?.(); else if (editing) editorExit.current?.(); else close() }}>
     <div hidden={editing !== null || reading}>
       {morningChoice && morningDate && <section className="pet-home pet-morning-journal-choice" aria-label="아침 수면 기록 고르기">
-        <h2>어느 수면 기록을 볼까요?</h2><p>{morningDate} · {morningSelectedId && !morningSelected ? '고른 기록을 찾을 수 없어요. 다른 기록을 골라 주세요.' : '아침 인사에 연결할 기록을 골라 주세요.'}</p>
+        <h2>아침 인사에 연결할 기록</h2>
+        <p>{morningDate}</p>
+        {morningSelectedId && !morningSelected && <p>고른 기록을 찾을 수 없어요. 다른 기록을 골라 주세요.</p>}
         <label htmlFor="pet-morning-journal">아침 수면 기록</label>
         <select ref={morningSelect} id="pet-morning-journal" value={morningSelected?.id ?? ''} onChange={event => setMorningSelectedId(event.target.value || undefined)}>
           <option value="">기록 고르기</option>{morningSnapshot.entries.map((entry, index) => <option key={entry.id} value={entry.id}>{index + 1}번째 기록 · {entry.sleepH > 0 ? `${entry.sleepH}시간` : '시간 미입력'}</option>)}

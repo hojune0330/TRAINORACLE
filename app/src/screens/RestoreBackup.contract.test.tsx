@@ -270,8 +270,8 @@ describe("RestoreBackup — 검토 단계", () => {
     await waitFor(() => {
       expect(screen.getByTestId("restore-summary").textContent).toMatch(/메모 제외 백업/u)
     })
-    expect(screen.getByText(/메모 원문이 들어 있지 않아요/u)).toBeTruthy()
-    expect(screen.getByText(/없는 내용을 만들어 채우지 않아요/u)).toBeTruthy()
+    expect(screen.getByText(/백업에 메모 원문이 없어/u)).toBeTruthy()
+    expect(screen.getByText(/복원한 일지의 메모는 비어 있어요/u)).toBeTruthy()
   })
 })
 

@@ -56,10 +56,10 @@ function LearningContent({ destination, onBack }: OracleLearningReaderProps) {
   }, [index])
   const go = (next: number) => { pageChanged.current = true; setIndex(next) }
   return <article className="oracle-learning" aria-label={ORACLE_LEARNING_TITLES[destination]}>
-    <header><p className="oracle-learning__meta">{complete ? "퀴즈 마침" : `${index + 1} / ${length} · ${isQuiz ? "학습 퀴즈" : page?.category}`}</p>
+    <header>{!complete && <p className="oracle-learning__meta">{`${index + 1} / ${length} · ${isQuiz ? "학습 퀴즈" : page?.category}`}</p>}
       <AppHeading as="h2" variant="screen" accent ref={heading} tabIndex={-1}>{complete ? allChecked ? "문제 풀이를 마쳤어요" : "퀴즈를 둘러봤어요" : quiz?.question ?? page?.title}</AppHeading></header>
     {(isQuiz || destination === "EXAMPLE") && <p className="oracle-learning__notice">{ORACLE_SYNTHETIC_NOTICE}</p>}
-    {isQuiz ? complete ? <><p>답 확인 {checkedCount} / {length}문제{allChecked ? " · 모든 문제의 해설을 확인했어요." : " · 이전으로 돌아가 남은 답을 확인할 수 있어요."}</p>
+    {isQuiz ? complete ? <><p>답 확인 {checkedCount} / {length}문제{!allChecked && ". 이전으로 돌아가 남은 답을 확인하세요."}</p>
       <p>답과 정답 수는 저장하지 않아요. 체력이나 훈련 수준을 평가하지 않아요.</p>
       <button type="button" onClick={() => { setAnswers({}); go(0) }}><RotateCcw size={16} aria-hidden="true" />다시 풀기</button></> : quiz && <>
       <fieldset disabled={answer?.checked}><legend>답 선택</legend>{quiz.choices.map((choice, choiceIndex) => <label key={choice}>

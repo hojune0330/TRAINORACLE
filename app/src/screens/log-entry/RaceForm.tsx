@@ -215,9 +215,9 @@ function RaceFormEditor({ onBack, onExit, onDone, targetDate, initialEntry }: En
   const reviewContext = input
     ? isEditing
       ? "저장되지 않은 수정 내용을 불러왔어요. 저장하면 이 기록을 교체해요."
-      : "저장되지 않은 입력 내용을 불러왔어요. 기록으로 남기려면 저장해 주세요."
+      : "초안을 불러왔어요. 기록으로 남기려면 저장해 주세요."
     : isEditing
-      ? "기존 기록을 확인해요. 바꿀 항목만 고친 뒤 저장할 수 있어요."
+      ? "기존 기록에서 바꿀 항목만 수정하세요."
       : "입력한 내용만 저장해요."
 
   return (
@@ -301,7 +301,6 @@ function RaceFormEditor({ onBack, onExit, onDone, targetDate, initialEntry }: En
             controller={memo}
             fieldId="race-memo"
             label="경기 메모"
-            placeholder={stage === "pre" ? "레이스 전에 자신에게..." : "경기를 마치고 남길 말..."}
           />
         </FormSec>}
       </TaskFlowStep>

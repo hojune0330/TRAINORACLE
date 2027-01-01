@@ -139,7 +139,7 @@ export function TrainingContent({ onBack, backOwner = "screen" }: {
                 : compatibility.evidence.map((item) => <p key={item}>{item}</p>)}
             </details>
             <p className="training-content-article__compatibility-boundary">
-              내 기록과 훈련법의 조건을 비교한 설명이에요. 훈련 계획이나 몸 상태의 안전 판단을 바꾸지 않아요.
+              비교 결과가 훈련 계획이나 몸 상태의 안전 판단을 바꾸지 않아요.
             </p>
             </InfoDisclosure>
           </section>

@@ -241,7 +241,7 @@ export function MonthCalendar({ month, today, selectedDate, onMonthChange, onSel
           <li key={label}><span className="calendar-color-guide__swatch" data-tone={tone} aria-hidden="true"><CalendarRoleIcon tone={tone} /></span><span><strong>{label}</strong><small>{description}</small></span></li>)}
       </ul>}
       {!pictures && <p>색은 훈련의 역할을 나타내요. 주요 훈련이 모두 고강도인 것은 아니며, 플라이오도 부담이 클 수 있어요.</p>}
-      <p>빈 칸은 쉰 날이 아니라 아무것도 남기지 않은 날이에요.</p>
+      <p>빈칸은 기록을 남기지 않은 날이에요. 휴식은 따로 표시해요.</p>
       <label className="calendar-motion-choice"><input type="checkbox" checked={motion.chosen} onChange={event => motion.setReduced(event.target.checked)} />달력 움직임 줄이기</label>
     </details>}
   </section>

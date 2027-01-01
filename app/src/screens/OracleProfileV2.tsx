@@ -164,7 +164,7 @@ function OracleProfileV2ForOwner({ owner, today, onBack, onOpenTraining, onOpenL
   const status = !owner || store.status === "EMPTY" ? "READY" : ["MIGRATION_REQUIRED", "LEGACY_DRAFT"].includes(store.status) ? "LOADING" : store.status
   const accountActions = <>
     {store.status === "DELETED" && <section><p>이전 응답은 삭제됐어요. 새 질문에 답해 다시 시작할 수 있어요.</p><button type="button" onClick={() => { void enqueue(next => next.restartProfile(oracleV2EditToken(next.snapshot()), "START_NEW_ORACLE_V2")).then(ok => { if (!ok) setNotice("새 프로필을 시작하지 못했어요. 연결을 확인한 뒤 다시 시도해 주세요.") }) }}>빈 프로필로 새로 시작</button></section>}
-    {store.status === "MIGRATION_REQUIRED" && <section><AppHeading as="h2" variant="section">이전 응답을 보관하고 새 프로필 시작</AppHeading><p>기존 답은 그대로 보관해요. 새 점수는 새 질문에 답한 내용으로만 계산해요.</p><button type="button" onClick={() => { void enqueue(next => next.migrateV1(oracleV2EditToken(next.snapshot()))) }}>이전 응답 보관하고 시작</button></section>}
+    {store.status === "MIGRATION_REQUIRED" && <section><AppHeading as="h2" variant="section">이전 응답을 보관하고 새 프로필 시작</AppHeading><p>새 점수는 새 질문에 답한 내용으로만 계산해요.</p><button type="button" onClick={() => { void enqueue(next => next.migrateV1(oracleV2EditToken(next.snapshot()))) }}>이전 응답 보관하고 시작</button></section>}
     {store.status === "LEGACY_DRAFT" && <p role="alert">이전 화면에 아직 계정으로 보내지 않은 응답이 있어요. 기존 프로필에서 먼저 저장해 주세요.</p>}
     {store.status === "CONFLICT" && <section><p role="alert">다른 곳에서 응답이 바뀌었어요. 어떤 응답을 사용할까요?</p><button type="button" onClick={() => { void resolveConflict("REMOTE") }}>계정의 응답 사용</button><button type="button" onClick={() => { void resolveConflict("LOCAL") }}>이 화면의 응답 사용</button></section>}
   </>
@@ -194,11 +194,11 @@ function OracleProfileV2ForOwner({ owner, today, onBack, onOpenTraining, onOpenL
       onDelete={async () => { if (!owner) { setGuestSession(null); setContextDraft(undefined); unsafe.current = false; scoreUnsafe.current = false; return true }
         const ok = await enqueue(next => next.deleteProfile(oracleV2EditToken(next.snapshot()))); if (ok) { unsafe.current = false; scoreUnsafe.current = false }; return ok }}
       renderTopicControls={id => <>
-        {["B04", "F02", "F08"].includes(id) && sources.fileOptions.length > 0 && <label>어느 운동의 구간을 볼까요?
+        {["B04", "F02", "F08"].includes(id) && sources.fileOptions.length > 0 && <label>구간을 볼 운동
           <select value={sources.selectedFileKey ?? ""} onChange={event => sources.setSelectedFileKey(event.target.value || null)}>
             <option value="">기록 선택</option>{sources.fileOptions.map(item => <option key={item.key} value={item.key}>{item.label}</option>)}
           </select></label>}
-        {["D01", "D06"].includes(id) && sources.methodOptions.length > 0 && <label>어느 훈련을 살펴볼까요?
+        {["D01", "D06"].includes(id) && sources.methodOptions.length > 0 && <label>살펴볼 훈련
           <select value={sources.selectedMethodKey ?? ""} onChange={event => sources.setSelectedMethodKey(event.target.value || null)}>
             <option value="">계획의 훈련 선택</option>{sources.methodOptions.map(item => <option key={item.key} value={item.key}>{item.label}</option>)}
           </select></label>}

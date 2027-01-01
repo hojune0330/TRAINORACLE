@@ -62,13 +62,13 @@ export function TowerDefense({onBack,entry,mapId='starlight',onRun}:{onBack:()=>
   <header className="treadmill-game__header"><button className="treadmill-game__icon" aria-label="디펜스 나가기" onClick={back}><ArrowLeft size={20}/></button><div className="treadmill-game__title"><span>{getTDMap(mapId).name} · 혼자 도전</span><h1>타워 디펜스</h1></div><button className="treadmill-game__icon" aria-label={sound?'게임 소리 끄기':'게임 소리 켜기'} aria-pressed={sound} onClick={()=>setSound(!sound)}>{sound?<Volume2 size={19}/>:<VolumeX size={19}/>}</button>{view&&!finished&&<button className="treadmill-game__icon" aria-label="디펜스 일시정지" onClick={()=>setPaused(true)}><Pause size={20}/></button>}</header>
   {!view?<div className="td-panel td-intro">
    <div className="td-intro-art" aria-hidden="true">{(Object.keys(TD_TOWERS) as TowerKind[]).map(kind=><TDArtwork key={kind} id={tdTowerArtwork(kind)} size={80} fallbackTile={TD_TOWERS[kind].tile}/>)}</div>
-   <h2>길목을 지키고, 6웨이브를 막으세요</h2><p>기지 체력 20 · 시작 골드 180. 적이 출구에 도착하면 기지 체력을 잃어요. 체력이 0이면 패배합니다.</p>
-   <ol><li>번호가 있는 건설 지점을 누르고 타워를 선택하세요.</li><li>지도를 드래그하거나 두 손가락으로 확대해 길목을 살펴보세요.</li><li>웨이브를 시작하면 타워가 자동으로 공격해요.</li><li>처치 골드와 웨이브 보상 40으로 새 타워를 짓거나 강화하세요.</li></ol>
-   <p>연사탑은 빠른 적, 포격탑은 장갑과 무리, 냉각탑은 감속을 맡아요. 같은 타워도 길을 오래 바라보는 자리에 놓으면 더 많이 공격해요.</p>
+   <h2>6웨이브를 막으세요</h2><p>기지 체력 20, 시작 골드 180. 적이 출구에 닿으면 체력이 줄고 0이 되면 져요.</p>
+   <ol><li>건설 지점 번호를 누르고 타워를 고르세요.</li><li>웨이브가 시작되면 자동으로 공격해요.</li><li>처치 골드와 웨이브 보상 40골드로 건설하거나 강화하세요.</li></ol>
+   <p>빠른 적은 연사탑, 장갑병과 무리는 포격탑, 감속은 냉각탑이 맡아요. 적이 사거리 안에 오래 머물수록 더 많이 공격해요.</p>
    {best>0&&<strong>최고 완주 · 기지 체력 {best}/20</strong>}
    {saved&&<button className="treadmill-game__cta" onClick={()=>start(saved.state,saved.id)}>{saved.state.wave+1}웨이브 준비 이어하기</button>}
    <button className={saved?'treadmill-game__ghost':'treadmill-game__cta'} onClick={()=>start()}>새 방어전 시작</button>
-   {saved&&<small>새 판은 별도로 시작해요. 저장하고 나가기를 누르면 이전 이어하기가 새 판으로 바뀝니다.</small>}
+   {saved&&<small>새 판을 시작해도 이전 기록은 남아요. 저장하고 나가면 이어하기가 새 판으로 바뀌어요.</small>}
    <small>바탕·대체 에셋: <a href="https://kenney.nl/assets/tower-defense-top-down" target="_blank" rel="noreferrer">Kenney · CC0</a> · <a href={`${import.meta.env.BASE_URL}game/kenney-td/License.txt`} target="_blank" rel="noreferrer">라이선스</a></small>
   </div>:<>
    <div className="td-hud"><strong><Shield size={17}/> 기지 {view.lives}/20</strong><strong><Coins size={17}/> 골드 {view.gold}</strong><span>{view.wave}/6 웨이브</span><button aria-label={`전투 속도 ${speed}배`} onClick={()=>setSpeed(speed===1?2:1)} disabled={finished}>{speed}×</button></div>
@@ -99,14 +99,14 @@ export function TowerDefense({onBack,entry,mapId='starlight',onRun}:{onBack:()=>
          <span className="td-upgrade-budget">{preview.affordable?`강화 후 ${preview.remaining}골드`:`${-preview.remaining}골드 더 필요`}</span>
         </button>
        })}</div>
-      </>:<div className="td-max-level"><Check size={18}/><div><strong>최대 레벨 · 최종 단계 완료</strong><p>{tdBranchName(tower.branch)} Lv.3 · 이 타워의 강화를 모두 마쳤어요.</p></div></div>}
+      </>:<div className="td-max-level"><Check size={18}/><div><strong>최대 레벨</strong><p>{tdBranchName(tower.branch)}</p></div></div>}
       <button className="treadmill-game__ghost" onClick={()=>act(s=>sellTower(s,selected),'타워를 판매했어요.')}>판매 · {sellValue(tower)}골드 회수 (70%)</button>
      </>}
     </div>
    </>}
   </>}
   {notice&&<p className="td-notice" role="status">{notice}</p>}
-  <dialog ref={dialog} className="td-dialog treadmill-game" onCancel={e=>{e.preventDefault();setPaused(false)}}><h2>잠깐 쉬는 중</h2><p>전투와 적의 이동이 멈췄어요.</p><button autoFocus className="treadmill-game__cta" onClick={()=>setPaused(false)}>디펜스 계속하기</button>{view?.phase==='prepare'?<><button className="treadmill-game__ghost" onClick={save}>저장하고 나가기</button><small>현재 준비 상태로 이전 이어하기를 바꿔요.</small></>:<p>웨이브를 마친 준비 화면에서 저장할 수 있어요.</p>}<button className="treadmill-game__ghost" onClick={onBack}>이번 진행을 저장하지 않고 나가기</button>{paused&&notice&&<p role="status">{notice}</p>}</dialog>
+  <dialog ref={dialog} className="td-dialog treadmill-game" onCancel={e=>{e.preventDefault();setPaused(false)}}><h2>전투 일시정지</h2><button autoFocus className="treadmill-game__cta" onClick={()=>setPaused(false)}>디펜스 계속하기</button>{view?.phase==='prepare'?<><button className="treadmill-game__ghost" onClick={save}>저장하고 나가기</button><small>현재 준비 상태로 이전 이어하기를 바꿔요.</small></>:<p>웨이브를 마친 준비 화면에서 저장할 수 있어요.</p>}<button className="treadmill-game__ghost" onClick={onBack}>이번 진행을 저장하지 않고 나가기</button>{paused&&notice&&<p role="status">{notice}</p>}</dialog>
  </section></div>
 }
 

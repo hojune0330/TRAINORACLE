@@ -368,10 +368,10 @@ export function PlanAdaptationFlow({
               )}
               {availability.kind === "available" && <PlanChoice
                 title="현재 기준 유지"
-                detail="아무것도 바꾸지 않아요."
+                detail=""
                 selected={false}
                 onClick={() => {
-                  setMessage("현재 기준을 유지해요. 강도·양·횟수와 훈련법은 바꾸지 않았습니다.")
+                  setMessage("강도와 양, 횟수, 훈련법은 그대로예요.")
                   setStep("result")
                 }}
               />}
@@ -455,7 +455,7 @@ export function PlanAdaptationFlow({
                 detail="새 계획안을 만들지 않아요."
                 selected={false}
                 onClick={() => {
-                  setMessage("같은 기준을 선택했어요. 새 계획안은 만들지 않았고 현재 계획도 그대로예요.")
+                  setMessage("새 계획안은 만들지 않았고 현재 계획도 그대로예요.")
                   setStep("result")
                 }}
               />

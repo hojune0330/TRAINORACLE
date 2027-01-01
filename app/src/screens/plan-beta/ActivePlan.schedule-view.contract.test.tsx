@@ -180,7 +180,7 @@ it("keeps the chosen view across remount, separates a new plan, and resets on an
 })
 
 it.each([
-  ["2026-08-28", "아직 시작일 전이에요. 아래에서 첫 일정을 확인해요."],
+  ["2026-08-28", "아직 시작일 전이에요."],
   ["2026-08-01", "계획 기간이 끝났어요"],
 ])("keeps the date context when today is outside the plan starting %s", (startDate, message) => {
   render(<ActivePlan state={plan(startDate)} {...callbacks} />)

@@ -136,7 +136,7 @@ function ConnectedPanel({ ownerId, transport, navigate, onOpenStorageSettings, o
       const uncertain = () => {
         setSubmitted(true)
         setRecheck({ rows, individual })
-        setNotice("저장 결과를 확인하지 못했어요. 저장 상태를 다시 확인해 주세요.")
+        setNotice("저장 여부를 알 수 없어요. 저장 상태를 다시 확인하세요.")
       }
       try {
         const { saveCorosRows, checkDeviceRows } = await import("../domain/import/coros-journal")
@@ -147,7 +147,7 @@ function ConnectedPanel({ ownerId, transport, navigate, onOpenStorageSettings, o
         if (!current()) return
         if (!result) { uncertain(); return }
         if (result.notStarted) {
-          setNotice(recheck ? "저장 상태를 확인하지 못했어요. 다시 확인해 주세요."
+          setNotice(recheck ? "아직 저장 여부를 알 수 없어요. 다시 확인하세요."
             : "일지를 읽지 못해 저장을 시작하지 않았어요. 다시 시도해 주세요.")
           return
         }
@@ -241,7 +241,7 @@ function ConnectedPanel({ ownerId, transport, navigate, onOpenStorageSettings, o
         if (navigate) navigate(safe)
         else await openCorosMcpAuthorization(safe, ownerId, () => isCurrent() && currentStorageConsentRevision(ownerId) === result.revision)
       } else if (request.action === "complete") {
-        setNotice(result.data.connected ? "코로스 계정을 연결했어요. 이제 운동을 불러올 수 있어요." : "코로스 연결을 완료하지 않았어요.")
+        setNotice(result.data.connected ? "코로스 계정을 연결했어요." : "코로스 연결을 완료하지 않았어요.")
       } else if (request.action === "disconnect") {
         forgetCorosMcpAttempt(ownerId)
         setDisconnectReview(false)
@@ -321,7 +321,7 @@ function ConnectedPanel({ ownerId, transport, navigate, onOpenStorageSettings, o
         : <RecordAction priority="secondary" disabled={busy} onClick={() => void send({ action: "status" })}>연결 상태 다시 확인</RecordAction>}
     </RecordNotice>}
     {status?.connected ? <>
-      <p>최근 7일 운동을 불러옵니다. 새로고침만으로는 일지에 저장되지 않아요.</p>
+      <p>최근 7일 운동을 불러와요. 새로고침만으로는 저장되지 않아요.</p>
       {lastRead && records && <p role="status">{timeFormat.format(lastRead.at)} 확인, 운동 {records.length}건</p>}
       {lastRead && <label><input type="checkbox" checked={autoRefresh} disabled={busy || disconnectReview || !!recheck}
         onChange={event => setAutoRefresh(event.target.checked)} />이 화면에 돌아오면 새로고침</label>}
@@ -342,9 +342,9 @@ function ConnectedPanel({ ownerId, transport, navigate, onOpenStorageSettings, o
         <RecordAction disabled={busy || disconnectReview} priority="secondary" onClick={() => void send({ action: "status" })}>현재 상태 확인</RecordAction>
       </div>
     </> : status ? <>
-      <p>{status.reauthRequired ? "코로스 계정에 다시 로그인해 주세요." : "내 코로스 계정의 운동 기록을 이 화면에서 확인할 수 있어요."}</p>
+      {status.reauthRequired && <p>코로스 계정에 다시 로그인해 주세요.</p>}
       <label htmlFor={id + "-region"}>코로스 계정 지역</label>
-      <p>지금 있는 곳이 아니라 코로스 계정을 등록한 지역을 골라 주세요.</p>
+      <p>현재 위치와 달라도 계정을 등록한 지역을 고르세요.</p>
       <select id={id + "-region"} value={region} disabled={busy} onChange={event => {
         const value = event.target.value
         if (value === "" || value === "us" || value === "eu" || value === "cn") { setRegion(value); setConfirmed(false) }

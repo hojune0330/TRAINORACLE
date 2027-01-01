@@ -97,7 +97,7 @@ it("does not claim unconfirmed account records are absent", () => {
 
 it("labels saved goals separately from achieved performances", () => {
   render(<Harness initial="result" request={{ record: { ...record, purpose: "RACE_GOAL", achievedOn: null } }} />)
-  expect(screen.getByText("저장한 목표 · 아직 달성하지 않음 · 미래 목표")).toBeVisible()
+  expect(screen.getByText("저장한 목표 (아직 달성하지 않음)")).toBeVisible()
   expect(screen.queryByText(/저장한 경기 기록 ·/)).toBeNull()
 })
 

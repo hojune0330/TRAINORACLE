@@ -505,7 +505,7 @@ function LogDetailJournal({ date, onBack, onAddEntry, onEditEntry, onJournalSave
       )}
 
       {!snapshot.complete && <p role="status">
-        기록을 아직 모두 확인하지 못했어요. {entries.length > 0 ? "현재 불러온 내용만 표시해요." : "기록이 없는 상태로 표시하지 않아요."}
+        기록을 아직 모두 확인하지 못했어요. {entries.length > 0 && "현재 불러온 내용만 표시해요."}
       </p>}
       {snapshot.complete && initialEntryId !== undefined && targetKey === undefined && !justDeleted && <p role="alert">
         선택한 일지를 찾지 못했어요. 삭제되었거나 지금 계정에서 볼 수 없는 기록일 수 있어요.
@@ -513,7 +513,7 @@ function LogDetailJournal({ date, onBack, onAddEntry, onEditEntry, onJournalSave
       {snapshot.complete && entries.length === 0 && !justDeleted && (
         <div className="journal-empty-state">
           <div className="hand" style={{ fontSize: 22, color: "var(--pencil)", lineHeight: 1.35 }}>
-            이 날의 일지는 아직 비어 있어요.
+            이날은 일지가 없어요.
           </div>
           {!readOnly && onAddEntry !== undefined && (
             <button type="button" className="journal-empty-state__add" onClick={() => onAddEntry(date)}>

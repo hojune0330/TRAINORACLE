@@ -27,7 +27,7 @@ export function RecoveryCompare() {
     <Reps count={4} rest="60초" />
     <strong>400m 2회씩 2세트</strong>
     <span className="article-picture__sets"><Reps count={2} rest="?" /><em>세트 사이 회복 ?</em><Reps count={2} rest="?" /></span>
-    <span className="article-picture__note">?는 회복 시간이 없어요</span>
+    <span className="article-picture__note">?는 회복 시간이 표시되지 않았다는 뜻이에요</span>
   </Picture>
 }
 

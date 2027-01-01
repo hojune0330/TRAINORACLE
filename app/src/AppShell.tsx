@@ -96,7 +96,7 @@ const RunBtiAccountPanel = React.lazy(() => import("./screens/RunBtiAccountPanel
 const ImportedRecords = React.lazy(() => import("./screens/ImportedRecords").then(module => ({ default: module.ImportedRecords })))
 const JOURNAL_REWARD_MESSAGE = {
   AWARDED: "기록한 날 +4P가 반영됐어요.",
-  ALREADY_AWARDED: "오늘의 다른 기록도 함께 모였어요. 이 날짜의 4P는 이미 반영돼 있어요.",
+  ALREADY_AWARDED: "이날의 4P는 이미 받았어요.",
   INELIGIBLE: "기록은 저장됐어요. 포인트는 훈련·회복 항목을 남긴 날에만 쌓여요.",
   SAVE_FAILED: "기록은 저장됐지만 포인트는 이 기기에 반영하지 못했어요.",
   PENDING: "기록은 보관됐어요. 계정 포인트를 확인하고 있어요.",
@@ -719,7 +719,7 @@ export function AppShell({ multiPlanRuntime, systemStatus }: {
       const rewardMessage = !summary ? "기록은 보관됐어요. 포인트 확인만 다시 해 주세요."
         : summary.today === pending.date && summary.journalRecordedToday
           ? "오늘 기록 포인트가 계정에 반영돼 있어요."
-          : "계정 기록을 확인했어요. 현재 추가 적립된 기록 포인트는 없어요."
+          : "계정 확인 결과 추가 적립된 기록 포인트는 없어요."
       if (confirmedSaveEffects.current?.scope === localJournalScopeGeneration()) {
         confirmedSaveEffects.current = { ...confirmedSaveEffects.current, rewardMessage, rewardRetry: !summary }
       }

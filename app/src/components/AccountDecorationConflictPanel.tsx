@@ -101,7 +101,7 @@ function OwnerPanel({ owner }: { owner: string }) {
       {!migration.state ? <p>원본 형식을 확인해야 해요. 일부 항목을 버리고 이전하지 않습니다.</p> : <>
         <VersionSummary title="이전할 기기 꾸미기" state={migration.state} />
         <VersionSummary title="현재 계정 꾸미기" state={migration.current} />
-        <p>최초 이전의 기존 기기 재료는 구매 증빙 미검증 보존본(UNVERIFIED_LEGACY)으로 이전합니다. 새 포인트를 지급하거나 기존 사용액을 환급하지 않습니다. 최초 이전만 서버의 계정·기간·개수 조건 확인 후 반영됩니다.</p>
+        <p>기존 재료는 구매 증빙 미검증 보존본으로 옮겨요. 포인트 지급이나 환급은 없어요. 서버에서 계정, 기간, 개수 조건을 확인한 뒤 최초 한 번만 반영해요.</p>
         <button type="button" style={actionStyle} disabled={busy || !migration.current} onClick={() => void run(async () => {
           const accepted = await migrateAccountDecorations(migration)
           if (current()) setMessage(accepted ? "기존 재료의 계정 보존을 확인했어요. 구매 증빙 검증이나 포인트 지급은 아니며 기기 원본도 유지했어요."

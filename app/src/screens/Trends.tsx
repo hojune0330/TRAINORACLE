@@ -330,10 +330,8 @@ function AnalysisExclusionNotice({ summary }: {
       ].filter(Boolean).join(" · ") + " · 분석 제외 안내"}>
       {excludedImported > 0 && (
         <div data-testid="trends-excluded-imported">
-          워치·앱에서 <b>가져온 일지 {excludedImported}개</b>에 포함된 외부 수치는 아직 분석에 넣지 않았어요.
-          같은 일지에 직접 남긴 값은 항목별 기준에 따라 사용할 수 있어요.
-          <br />
-          일지에는 그대로 남아 있어요. 외부 수치를 분석에 연결할 준비 중이며, 같은 값을 다시 입력할 필요는 없어요.
+          워치나 앱에서 <b>가져온 일지 {excludedImported}개</b>의 외부 수치는 아직 분석하지 않아요.
+          직접 적은 값은 항목별 기준에 따라 쓸 수 있어요.
         </div>
       )}
       {excludedNoProvenance > 0 && (
@@ -341,13 +339,10 @@ function AnalysisExclusionNotice({ summary }: {
           data-testid="trends-excluded-no-provenance"
           style={{ marginTop: excludedImported > 0 ? 8 : 0 }}
         >
-          <b>일지 {excludedNoProvenance}개</b>는 수치가 어디서 왔는지(직접 적은 값인지)
-          기록이 없어서 추이에 넣지 못했어요. 예전 버전에서 저장했거나, 그 정보가 없는
-          백업 파일에서 되돌린 일지예요.
-          <br />
-          일지 내용은 그대로 남아 있어요. 같은 내용을 다시 입력할 필요는 없어요.
+          예전 버전이나 백업에서 온 <b>일지 {excludedNoProvenance}개</b>는 직접 적은 수치인지 알 수 없어 추이에서 뺐어요.
         </div>
       )}
+      <p>일지에는 그대로 남아 있어요. 같은 내용을 다시 입력할 필요는 없어요.</p>
       </InfoDisclosure>
     </div>
   )

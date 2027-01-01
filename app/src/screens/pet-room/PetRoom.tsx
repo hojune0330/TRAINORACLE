@@ -244,7 +244,7 @@ function PetRoomSession({ journal, persistenceScope, onBack, onOpenJournal, jour
   function wake() {
     const before = saved.current.home
     const next = wakeTogether(before, careDay())
-    if (next === before && observationNight && careDay() < observationNight.wakeDate) { setMessage(`${observationNight.wakeDate}에 아침 장면을 볼 수 있어요. 지금은 그대로 쉬게 둘게요.`); return }
+    if (next === before && observationNight && careDay() < observationNight.wakeDate) { setMessage(`${observationNight.wakeDate}에 아침 장면을 볼 수 있어요.`); return }
     if (next !== before && commit(next, '밤에 놓아 둔 물건을 살펴봐요.')) {
       setReaction(null); setStirred(false); setSpeech(null)
     }
@@ -337,11 +337,11 @@ function PetRoomSession({ journal, persistenceScope, onBack, onOpenJournal, jour
     {journalError && <div role="alert" className="pet-home__error"><p>{journalError}</p><button type="button" onClick={() => { void retryPetJournalSave(persistenceScope).then(() => { if (sessionAlive.current) { setJournalError(pendingPetJournalError(persistenceScope)); reload() } }) }}>날짜 반영 다시 시도</button></div>}
     {tab === 'room' ? <>
       {greetingDate && !sleeping && !morning && <PetMorningGreeting id={home.selected} wakeDate={greetingDate} journal={morningJournal} onRecord={onOpenMorningJournal ? () => onOpenMorningJournal(greetingDate) : undefined} onRest={() => beginActivity({ kind: 'rest' })} onDismiss={() => setGreetingDate(null)} />}
-      {!sleeping && !morning && <div className="pet-bedtime-entry"><button type="button" disabled={!!error} className="pet-primary" onClick={() => beginActivity({ kind: 'setup' })}><ActionArt frame={3} /><span>같이 자기<small>물건을 놓고, 아침에 어떻게 잤는지 봐요</small></span></button>
+      {!sleeping && !morning && <div className="pet-bedtime-entry"><button type="button" disabled={!!error} className="pet-primary" onClick={() => beginActivity({ kind: 'setup' })}><ActionArt frame={3} /><span>같이 자기<small>아침에 누가 뭘 썼는지 봐요</small></span></button>
         {observationState(home).nights.length > 0 && <button type="button" className="pet-secondary" disabled={!!error} onClick={() => startSleep(nextWakeDate(saved.current.home))}>그대로 재우기 · {nextWakeDate(home).slice(5).replace('-', '/')} 아침에 보기</button>}
       </div>}
       {morning && (observationNight?.observedOn ? <PetMorningObservation home={home} onPhotograph={savePhoto} onFinish={greetMorning} onRest={backToSleep} onOpenAlbum={() => beginActivity({ kind: 'album' })} error={error} />
-        : <section className="pet-morning" aria-label="함께 잔 친구들과 아침 인사"><PetSprite id={home.selected} pose="waking" /><h2>잘 쉬었니?</h2><p>같이 잠들었던 친구들이 여기 있어요.</p><button type="button" className="pet-primary" disabled={!!error} onClick={greetMorning}>나도 일어났어</button><button type="button" className="pet-secondary" disabled={!!error} onClick={backToSleep}>조금 더 같이 쉬기</button></section>)}
+        : <section className="pet-morning" aria-label="함께 잔 친구들과 아침 인사"><PetSprite id={home.selected} pose="waking" /><h2>잘 쉬었니?</h2><button type="button" className="pet-primary" disabled={!!error} onClick={greetMorning}>나도 일어났어</button><button type="button" className="pet-secondary" disabled={!!error} onClick={backToSleep}>조금 더 같이 쉬기</button></section>)}
       {!morning && <section className="pet-scene" data-companions={scenePets.length} aria-label={sleeping ? '친구들이 함께 자는 방' : '동물 친구들이 놀러 온 방'}>
         <img className="pet-scene__background" src={sleeping ? petRoomAsset('room-sleep-v2.webp') : `${asset}room.webp`} alt="" draggable={false} />
         <div className="pet-scene__badge">{sleeping ? <><Moon size={14} /> {stirred ? '눈을 떴어요' : '새근새근 자는 중'}</> : <><Sun size={14} /> {morning ? '다시 만났네' : bond.adoptedOn ? '우리 집에서 함께' : '오늘 놀러 온 친구들'}</>}</div>
@@ -366,7 +366,7 @@ function PetRoomSession({ journal, persistenceScope, onBack, onOpenJournal, jour
           <button type="button" className="pet-story-entry" disabled={!!error} onClick={() => beginActivity({ kind: 'story', id: selected.id })}><ActionArt frame={5} /><span><strong>{selected.name} 이야기</strong><small>{stories[stories.length - 1]!.copy[0]} · {stories.length}/4장</small></span><ChevronRight size={18} /></button>
         </> : sleeping ? <div className="pet-sleep-actions">
           {stirred && <button type="button" className="pet-primary" onClick={() => setStirred(false)}><Moon size={20} /> 다시 같이 자기</button>}
-          <p>폰을 내려놓고 쉬어요. 방은 이대로 남아 있어요.</p>
+          <p>방은 이대로 남아요.</p>
           <button type="button" className="pet-secondary" disabled={!!error} onClick={wake}><Sun size={18} />{observationNight && careDay() < observationNight.wakeDate ? `${observationNight.wakeDate.slice(5).replace('-', '/')}에 아침 보기` : '다 잤어, 일어나자'}</button>
           <small>이 화면 밖의 폰 사용이나 실제 수면은 측정하지 않아요.</small>
         </div> : null}
@@ -375,10 +375,10 @@ function PetRoomSession({ journal, persistenceScope, onBack, onOpenJournal, jour
       {!sleeping && !morning && <section className="pet-housemates" aria-label="방에 있는 친구 선택"><h2>같이 있는 친구 <span>{present.length}</span></h2><div>{present.map(id => <button key={id} type="button" disabled={!!error} aria-pressed={selected.id === id} onClick={() => select(id)}><PetSprite id={id} /><span>{petById(id).name}</span><small>{home.pets[id]?.adoptedOn ? '우리 집' : '놀러 왔어요'}</small></button>)}</div></section>}
       {!sleeping && <button type="button" className="pet-secondary" onClick={() => beginActivity({ kind: 'album' })}><BookOpen size={18} />우리 아침 사진첩 · {observationState(home).photos.length}장</button>}
     </> : <section className="pet-friends">
-      <div className="pet-friends__intro"><h2>다시 만나고 싶은 친구가 있나요?</h2><p>한 번 만난 친구는 언제든 초대해요.<br />못 온 날이 있어도 함께한 날은 사라지지 않아요.</p></div>
+      <div className="pet-friends__intro"><p>만난 친구는 언제든 초대할 수 있어요. 쉬어도 함께한 날은 남아요.</p></div>
       <div className="pet-friends__count"><strong>우리 집 식구 {myPets.length}</strong><span>만난 친구 {Object.keys(home.pets).length} / {PETS.length}</span></div>
       <div className="pet-filters" role="group" aria-label="친구 목록 고르기">{([['all', '모두'], ['known', '만난 친구'], ['ready', '입양 가능'], ['family', '우리 집']] as const).map(([value, label]) => <button key={value} type="button" aria-pressed={filter === value} onClick={() => { setFilter(value); setFriendsPage(0) }}>{label}</button>)}</div>
-      {!filteredPets.length && <p className="pet-friends__empty">{filter === 'ready' ? '돌봄 미션으로 바로 입양할 친구는 아직 없어요. 만난 친구의 입양 조건을 확인해 봐요.' : '아직 우리 집 식구가 없어요. 친해진 친구를 입양하면 여기 모여요.'}</p>}
+      {!filteredPets.length && <p className="pet-friends__empty">{filter === 'ready' ? '돌봄 미션으로 입양할 친구가 없어요. 만난 친구의 입양 조건을 확인하세요.' : '입양한 친구가 여기에 모여요.'}</p>}
       <div className="pet-friends__grid">{filteredPets.slice(friendsPage * 12, (friendsPage + 1) * 12).map(pet => {
         const record = home.pets[pet.id]
         return <button key={pet.id} type="button" className={`pet-friend${!record ? ' pet-friend--new' : ''}`} onClick={() => openDetails(pet.id)} style={{ '--pet-accent': pet.accent } as CSSProperties}>
@@ -386,7 +386,7 @@ function PetRoomSession({ journal, persistenceScope, onBack, onOpenJournal, jour
         </button>
       })}</div>
       <FriendPages page={friendsPage} count={filteredPets.length} onChange={setFriendsPage} />
-      <p className="pet-small">하루에 최대 3명이 무작위로 놀러 와요. 아직 못 만난 친구부터 와요. 새로고침해도 오늘 친구는 같아요.</p>
+      <p className="pet-small">하루 최대 3명이 무작위로 찾아와요. 처음 만나는 친구가 먼저 오고, 새로고침해도 바뀌지 않아요.</p>
     </section>}
     {!sleeping && !morning && <PetJournalProgress home={home} unavailable={!!error} pendingError={null} onMeet={() => beginActivity({ kind: 'journal' })} onRetry={() => { void retryPetJournalSave(persistenceScope).then(() => { if (sessionAlive.current) { setJournalError(pendingPetJournalError(persistenceScope)); reload() } }) }} />}
     <section className="pet-journal-link"><div><BookOpen size={20} /><div><strong>{journalLinkLabel ? '연결된 일지' : '내 수면 일지'}</strong><span>{journalLinkLabel ? `${journal.date} · 읽고 나서 이 방으로 돌아와요` : journal.status === 'recorded' ? `${journal.date} · ${journal.sleepH ? `${journal.sleepH}시간 기록했어요` : '기록이 있어요'}` : journal.status === 'draft' ? '작성 중인 일지로 돌아가요' : '얼마나 잤는지는 일지에 직접 적어요'}</span></div></div><button type="button" onClick={onOpenJournal}>{journalLinkLabel ?? '일지 열기'}<ChevronRight size={16} /></button></section>
@@ -407,15 +407,15 @@ function PetRoomSession({ journal, persistenceScope, onBack, onOpenJournal, jour
         <PetSprite id={detailPet.id} pose={adopted === detailPet.id || detailBond?.adoptedOn ? 'happy' : 'awake'} motion={adopted === detailPet.id ? 'hello' : 'idle'} className="pet-detail__portrait" />
         <span className="pet-eyebrow">{detailPet.animal}</span><h2 id="pet-detail-title" ref={detailHeading} tabIndex={-1}>{adopted === detailPet.id ? `${detailPet.name}, 우리 집에 온 걸 환영해!` : detailPet.name}</h2><p>{detailBond?.adoptedOn ? PET_VOICES[detailPet.id].adopted : detailPet.hello}</p>
         <div className="pet-detail__favorite">좋아하는 것 · {detailPet.favorite}</div>
-        {!detailBond ? <><p>아직 만나지 못했어요.<br />새 친구가 놀러 오면 여기서 돌볼 수 있어요.</p><button className="pet-primary" type="button" onClick={closeDetails}>기다려 볼게</button></> : detailBond.adoptedOn ? <>
+        {!detailBond ? <><p>아직 못 만났어요. 놀러 오면 돌볼 수 있어요.</p><button className="pet-primary" type="button" onClick={closeDetails}>기다려 볼게</button></> : detailBond.adoptedOn ? <>
           <div className="pet-adoption-receipt"><ActionArt frame={4} /><strong>우리 집 식구가 됐어요</strong><span>{detailBond.adoptedOn}부터 함께해요</span><small>며칠 쉬어도 떠나지 않아요.</small></div>
           <MemoryAlbum id={detailPet.id} bond={detailBond} />
           <button className="pet-primary" type="button" disabled={!sleeping && !morning && !!error} onClick={() => returnToRoom(detailPet.id)}>{sleeping ? '잠든 방으로 돌아가기' : morning ? '아침 방으로 돌아가기' : '함께 방으로 가기'}</button>
         </> : <>
-          <div className="pet-adoption-path"><strong>30일 돌보기 <span>{detailBond.caredDays.length} / 30일</span></strong><progress max={30} value={detailBond.caredDays.length} aria-label={`${detailPet.name} 돌본 날`} /><small>연속으로 안 와도 돼요. 하루에 한 번 기록해요.</small></div>
+          <div className="pet-adoption-path"><strong>30일 돌보기 <span>{detailBond.caredDays.length} / 30일</span></strong><progress max={30} value={detailBond.caredDays.length} aria-label={`${detailPet.name} 돌본 날`} /><small>연속으로 돌보지 않아도 돼요.</small></div>
           <p className="pet-or">또는 아래 미션 3개를 모두 끝내기</p>
           <ul className="pet-missions">{detailPet.missions.map(mission => { const count = Math.min(mission.days, detailBond.actions[mission.action].length); return <li key={mission.action}><span>{CARE_LABEL[mission.action]}</span><strong>{count >= mission.days && <Check size={15} />}{count} / {mission.days}일</strong></li> })}</ul>
-          <p className="pet-small">미션도 같은 날은 한 번만 세어요. 입양에 결제나 실패 추첨은 없어요.</p>
+          <p className="pet-small">돌봄과 각 미션은 하루 한 번만 세요. 결제나 추첨 없이 입양해요.</p>
           {sleeping || morning ? <><button type="button" className="pet-primary" onClick={() => returnToRoom(detailPet.id)}>{sleeping ? '잠든 방으로 돌아가기' : '아침 방으로 돌아가기'}</button><p className="pet-small">아침 인사를 나눈 뒤에 초대하거나 입양해요.</p></> : canAdopt(home, detailPet.id) ? <button type="button" disabled={!!error} className="pet-primary" onClick={() => adopt(detailPet.id)}><ActionArt frame={4} />우리 집으로 입양하기</button> : <button type="button" disabled={!!error} className="pet-primary" onClick={() => returnToRoom(detailPet.id)}>{present.includes(detailPet.id) ? `${detailPet.name} 돌보러 가기` : '지금 방으로 초대하기'}</button>}
           <MemoryAlbum id={detailPet.id} bond={detailBond} />
         </>}

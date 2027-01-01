@@ -72,8 +72,7 @@ export function FeedbackBoard({
       ) : (
         <>
           <section className="feedback-board__intro">
-            <h2>댓글처럼 남기고 답변을 확인해요.</h2>
-            <p>이 기기에서 남긴 문의만 보여요. 브라우저 데이터를 지우면 이전 문의와 답변을 다시 볼 수 없어요.</p>
+            <p>이 기기에서 남긴 문의만 보여요. 브라우저 데이터를 지우면 문의와 답변을 다시 볼 수 없어요.</p>
             <p>일지·통증·메모·오류 정보는 자동으로 붙지 않으며, 문의는 마지막 활동 후 180일 동안 보관해요.</p>
             <button type="button" onClick={() => { setNotice(""); setWriting(true) }}>
               <MessageSquarePlus aria-hidden="true" size={18} />새 문의 쓰기
@@ -135,8 +134,8 @@ function FeedbackComposer({ gateway, onCancel, onSent }: {
       <button className="feedback-composer__back" type="button" onClick={onCancel}>
         <ArrowLeft aria-hidden="true" size={17} />내 문의로
       </button>
-      <h2>무엇을 알려주실 건가요?</h2>
-      <p>이름·연락처·일지 원문은 적지 마세요. 필요한 내용만 직접 적어 주세요.</p>
+      <h2>새 문의</h2>
+      <p>필요한 내용만 적고 이름, 연락처, 일지 원문은 빼주세요.</p>
       <label>종류
         <select value={category} onChange={(event) => setCategory(categoryValue(event.target.value))}>
           <option value="BUG">잘 안 돼요</option>

@@ -785,7 +785,7 @@ export function PlanCandidates({
             onSelectionDetailsChange?.()
             reveal("result")
           }} />}
-        workoutLabel={instantAdjustment ? "거리·시간·반복·회복을 확인하고 조절해요" : workoutSummary}
+        workoutLabel={instantAdjustment ? "거리, 시간, 반복 횟수, 회복 조절" : workoutSummary}
         workoutLabelTitle={instantAdjustment ? "상세 훈련" : undefined}
         conditionReviewLabel={conditionReview && hasValidStartDate
           ? `${isoShift(startDate, conditionReview.day - 1)} ${conditionReview.slot === "AM" ? "오전" : "오후"} · 공간 확인하고 상세 훈련 보기` : undefined}

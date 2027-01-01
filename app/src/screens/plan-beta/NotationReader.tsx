@@ -52,14 +52,12 @@ export function NotationReader({ onBack }: { readonly onBack: () => void }) {
         <ArrowLeft aria-hidden="true" size={17} />
         계획 시작으로 돌아가기
       </button>
-      <div className="plan-eyebrow">훈련 표기 읽기</div>
       <div className="plan-heading-row">
         <h1 id="notation-reader-title">훈련표 표기 읽기</h1>
         <TermHelp term="training-notation" />
       </div>
       <p className="plan-copy">
-        세트, 반복, 거리, 회복 시간을 숫자로 풀어 보여줘요. 입력한 내용은 저장하지 않고,
-        이 화면만으로 개인별 훈련 계획을 만들지 않아요.
+        세트 수와 반복 횟수, 거리, 회복 시간을 보여줘요. 입력을 저장하거나 개인 계획을 만들지 않아요.
       </p>
 
       <label className="plan-notation-field" htmlFor="plan-notation-input">

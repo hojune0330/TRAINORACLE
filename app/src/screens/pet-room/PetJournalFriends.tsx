@@ -19,7 +19,7 @@ export function PetJournalProgress({ home, unavailable, onMeet, pendingError, on
       {allOwned ? <p>모든 친구와 함께해요. 남은 만남 {credits}번은 보관돼요.</p> : credits > 0 ? <><button className="pet-primary" type="button" disabled={!!home.sleeping || !!home.morning} onClick={onMeet}>친구 만나기<ChevronRight size={18} /></button>{(home.sleeping || home.morning) && <p>아침 인사를 나눈 뒤에 친구를 만나요.</p>}</> : <p>연속이 아니어도 괜찮아요. 하루 한 번 쌓여요.</p>}</>}
     {unavailable && <p>저장된 친구 기록을 다시 불러온 뒤에 진행을 확인해요.</p>}
     {pendingError && <div role="alert"><p>{pendingError}</p><button type="button" className="pet-secondary" onClick={onRetry}>날짜 반영 다시 시도</button></div>}
-    <details><summary>어떻게 만나나요?</summary><p>이 기능 적용 후, 당일 날짜의 일지를 저장한 날부터 세어요. 7일마다 원하는 친구를 고르거나 랜덤으로 제안받을 수 있어요. 이전 날짜·미래 날짜를 적은 기록은 쌓이지 않아요.</p><p>훈련·휴식·컨디션·경기 기록을 똑같이 세며, 하루에 여러 번 또는 길게 적어도 하루예요. 운동량·통증·메모 내용은 사용하지 않아요. 못 쓴 날이나 지운 날 때문에 입양한 친구가 떠나지 않아요.</p><p>랜덤 제안은 다시 열어도 같고, 원하는 친구로 바꿔 골라도 기회가 사라지지 않아요. 마지막 입양 버튼으로 저장을 마칠 때만 한 번 사용해요. 만남과 친구는 이 브라우저에만 보관돼요.</p><p>날짜 반영에 실패한 뒤 앱을 새로 열었다면, 오늘 같은 일지를 다시 저장해 주세요. 다른 날의 기록을 소급해서 쌓지는 않아요.</p></details>
+    <details><summary>어떻게 만나나요?</summary><p>기능 적용 후 당일 일지를 저장한 날만 세요. 7일마다 친구를 직접 고르거나 랜덤으로 추천받아요. 과거나 미래 날짜는 제외해요.</p><p>훈련, 휴식, 컨디션, 경기를 여러 번 적어도 하루로 세요. 운동량, 통증, 메모 내용은 쓰지 않아요. 일지를 거르거나 지워도 입양한 친구는 남아요.</p><p>다시 열어도 같은 친구를 추천해요. 직접 고르기로 바꿔도 입양을 저장해야 기회가 한 번 줄어요. 만남과 친구는 이 브라우저에만 저장돼요.</p><p>날짜 반영에 실패한 뒤 앱을 다시 열었다면 오늘 같은 일지를 다시 저장하세요. 지난 날짜는 반영할 수 없어요.</p></details>
   </section>
 }
 
@@ -47,7 +47,7 @@ export function PetJournalMeeting({ home, commit, onClose, onGoToRoom, error, on
   return <PetOverlay title="일지로 친구 만나기" onClose={onClose} contained>
     <div className="pet-meeting">
       {error && <div role="alert" className="pet-home__error"><p>{error}</p><button type="button" onClick={onReload}>다시 불러오기</button></div>}
-      {mode === 'done' && adopted ? <><PetSprite id={adopted} pose="happy" motion="hello" className="pet-meeting__portrait" /><h3 ref={title} tabIndex={-1}>{petById(adopted).name}, 우리 집에 온 걸 환영해!</h3><p>{petById(adopted).hello}</p><p>우리 집 식구가 됐어요. 쉬어 간 날에도 여기 남아요.</p><button type="button" className="pet-primary" onClick={onGoToRoom ?? onClose}>친구와 방으로 가기</button></> : <>
+      {mode === 'done' && adopted ? <><PetSprite id={adopted} pose="happy" motion="hello" className="pet-meeting__portrait" /><h3 ref={title} tabIndex={-1}>{petById(adopted).name}, 우리 집에 온 걸 환영해!</h3><p>{petById(adopted).hello}</p><p>쉬어 간 날에도 여기 남아요.</p><button type="button" className="pet-primary" onClick={onGoToRoom ?? onClose}>친구와 방으로 가기</button></> : <>
         <h3 ref={title} tabIndex={-1}>{mode === 'menu' ? '어떤 만남이 좋을까요?' : mode === 'choose' ? '함께 지낼 친구를 골라요' : '이 친구가 인사하러 왔어요'}</h3>
         <p>남은 만남 {journalFriendCredits(home)}번 · 입양을 마칠 때만 사용해요.</p>
         {mode === 'menu' ? <div className="pet-meeting__modes"><button type="button" className="pet-secondary" disabled={!!error || !choices.length} onClick={() => transition('choose')}><Check size={18} />직접 고르기</button><button type="button" className="pet-secondary" disabled={!!error || !choices.length} onClick={random}><Shuffle size={18} />{home.journal.pending ? '랜덤 친구 다시 보기' : '랜덤 친구 만나기'}</button></div> : mode === 'choose' ? <>

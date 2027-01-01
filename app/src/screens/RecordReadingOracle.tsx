@@ -210,8 +210,8 @@ export function RecordReadingOracle({ stage, today, onStageChange, onBack, onClo
           </>}
           {isPair && chapter === 1 && <ol className="record-reading__ways">{pair.ways.map((way, index) => <li key={way.title}><span>{index + 1}</span><div><h2>{way.title}</h2><p>{way.body}</p></div></li>)}</ol>}
           {isPair && chapter === 2 && <>
-            <p className="record-reading__story">{pair.sameEvent ? `${pair.own.event.label}의 두 최고기록을 같은 거리 위에서 비교했어요. 총 시간의 차이는 ${readingTime(pair.gapSeconds!)}예요.` : "다른 종목은 거리가 달라 시간 차이를 비교하지 않았어요. 각자의 기록은 그대로 두었어요."}</p>
-            <p>러닝 궁합은 누가 더 좋은 선수인지가 아니라, 두 사람이 어떻게 함께 달릴지에 관한 풀이예요. 타고난 재능·회복력·미래 기록은 이 입력만으로 알 수 없어요.</p>
+            <p className="record-reading__story">{pair.sameEvent ? `${pair.own.event.label} 두 최고기록의 차이는 ${readingTime(pair.gapSeconds!)}예요.` : "종목마다 거리가 달라 시간 차이를 비교하지 않았어요."}</p>
+            <p>러닝 궁합은 순위 대신 함께 달리는 방법을 알려 줘요. 기록만으로 재능이나 회복력, 앞으로의 기록은 알 수 없어요.</p>
           </>}
         </section>
         <div className="record-reading__pager">

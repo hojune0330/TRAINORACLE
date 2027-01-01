@@ -10,7 +10,7 @@ export function CatalogScheduleReview({ conditions, disabled, onConfirm }: {
   const requirements = [...new Set(conditions.flatMap(condition => condition.requirements))]
   return <fieldset className="catalog-workout-picker__required catalog-schedule-review" disabled={disabled}>
     <legend>이 날짜에도 운동할 환경이 갖춰져 있나요?</legend>
-    <p>훈련 내용은 그대로예요. 아래 날짜에 사용할 장소·장비만 다시 확인해 주세요.</p>
+    <p>훈련 내용은 그대로예요. 장소와 장비만 다시 확인하세요.</p>
     {requirements.map(requirement => {
       const dates = [...new Set(conditions.filter(condition => condition.requirements.includes(requirement))
         .map(condition => `${condition.date} ${condition.slot === "AM" ? "오전" : "오후"}`))]

@@ -62,7 +62,7 @@ export function OracleFriendComparisonV2({ today, ownProfile, records, onBack }:
   const selected = (field: OracleFriendField) => snapshot.fields.includes(field)
 
   return <section className="oracle-friend" aria-label="오라클 친구 비교">
-    <header className="oracle-friend__header"><button type="button" title="뒤로" aria-label="뒤로" onClick={() => { revoke(); onBack() }}><ArrowLeft size={20} aria-hidden="true" /></button><span>오라클 · 친구와 비교</span>
+    <header className="oracle-friend__header"><button type="button" title="뒤로" aria-label="뒤로" onClick={() => { revoke(); onBack() }}><ArrowLeft size={20} aria-hidden="true" /></button><span>직접 입력</span>
       {snapshot.comparisonAllowed && <button type="button" onClick={revoke}><X size={18} aria-hidden="true" />동의 철회</button>}
     </header>
     <div className="oracle-friend__body">

@@ -106,7 +106,7 @@ export function MultiAdjustedPlanApplyReviewV3({ seed, readReview, locks, isCurr
     <button type="button" disabled={saving} onClick={() => { valid.current = false; onCancel() }}><ArrowLeft size={18} aria-hidden="true" />후보로 돌아가기</button>
     <h1 ref={heading} tabIndex={-1} id={`${id}-title`}>{opened.expectedPredecessorFingerprint === undefined ? "고른 훈련들로 계획을 저장할까요?" : "고른 훈련들로 다음 계획을 저장할까요?"}</h1>
     <p>{opened.expectedPredecessorFingerprint === undefined ? "아직 저장하지 않았어요. 날짜와 훈련 방법을 확인해 주세요."
-      : "아직 이전 계획을 유지하고 있어요. 저장하면 이전 원본과 일지 연결은 보관하고 다음 일정으로 전환해요."}</p>
+      : "저장해야 다음 일정으로 바뀌어요. 이전 원본과 일지 연결은 남아요."}</p>
     {prepared.kind === "prepared" ? <>
       <MultiPlanLayoutSummaryV3 before={opened.request.preparations[0]!.candidate.sessions}
         after={prepared.candidate.sessions} startDate={prepared.candidate.startDate} />

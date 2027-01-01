@@ -113,8 +113,8 @@ describe("cumulative distance panel", () => {
     expect(screen.queryByRole("list", { name: /날짜별 거리/u })).toBeNull()
     expect(screen.getByRole("button", { name: period })).toBeVisible()
     expect(screen.getByText(series === "주간 거리"
-      ? /선택한 주간에 집계할 기록이 없어요. 기간을 넓혀 확인할 수 있어요/u
-      : /선택한 월에 집계할 기록이 없어요. 기간을 넓혀 확인할 수 있어요/u)).toBeVisible()
+      ? /이 기간에 기록이 없어요. 12주로 늘려 보세요/u
+      : /이 기간에 기록이 없어요. 12개월로 늘려 보세요/u)).toBeVisible()
     fireEvent.click(screen.getByRole("button", { name: period }))
     expect(screen.getByRole("img", { name: new RegExp(series) })).toHaveAccessibleName(/7킬로미터/u)
     expect(screen.getByRole("table", { name: series })).toBeInTheDocument()

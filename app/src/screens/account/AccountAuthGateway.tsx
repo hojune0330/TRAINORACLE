@@ -354,7 +354,7 @@ export function AccountAuthGateway({
         <>
           <StepHeader
             step={emailCallbackAttemptId === null ? "1 / 2" : "가입 확인"}
-            title={emailCallbackAttemptId === null ? `${actionLabel} 전 확인` : "이메일 확인 전에 두 가지만 다시 확인해요"}
+            title={emailCallbackAttemptId === null ? `${actionLabel} 전 확인` : "이메일 확인 전 필수 항목"}
             onBack={resetMethod}
             disabled={busy}
           />
@@ -427,7 +427,7 @@ export function AccountAuthGateway({
 
       {step === "email" && (
         <>
-          <StepHeader step="2 / 2" title="확인 링크를 받을 이메일을 적어 주세요" onBack={() => { clearPendingAccountSetup(); setStep("eligibility") }} />
+          <StepHeader step="2 / 2" title="확인 링크를 받을 이메일" onBack={() => { clearPendingAccountSetup(); setStep("eligibility") }} />
           <div className="account-auth__field-group">
             <label htmlFor="account-email">이메일</label>
             <input
@@ -453,7 +453,7 @@ export function AccountAuthGateway({
           <div className="account-auth__under14" role="status">
             <span className="account-auth__trust">확인 이메일 전송</span>
             <h2>{email}</h2>
-            <p>메일 안의 확인 버튼을 누르면 TrainOracle로 돌아와 가입이 이어져요. 같은 기기에서 열면 가장 빠르게 마칠 수 있어요.</p>
+            <p>링크를 열면 TrainOracle에서 가입을 이어가요. 이 기기에서 열면 더 빨라요.</p>
           </div>
           <button className="account-auth__primary" type="button" disabled={busy} onClick={() => void sendEmailLink()}>
             {busy ? "보내는 중..." : "확인 이메일 다시 받기"}
@@ -464,7 +464,7 @@ export function AccountAuthGateway({
 
       {step === "phone" && (
         <>
-          <StepHeader step="2 / 2" title="인증번호를 받을 휴대전화 번호를 적어 주세요" onBack={() => { clearPendingAccountSetup(); setStep("eligibility") }} />
+          <StepHeader step="2 / 2" title="인증번호를 받을 휴대전화 번호" onBack={() => { clearPendingAccountSetup(); setStep("eligibility") }} />
           <div className="account-auth__field-group">
             <label htmlFor="account-phone">휴대전화 번호</label>
             <input
@@ -509,7 +509,6 @@ export function AccountAuthGateway({
 
       {step === "under14" && (
         <div className="account-auth__under14" role="status">
-          <span className="account-auth__trust">온라인 계정 안내</span>
           <h2>온라인 계정은 만 14세부터 만들 수 있어요</h2>
           <p>그전에도 이 기기에서 일지를 쓰고 훈련 계획을 만들 수 있어요.</p>
           <button className="account-auth__primary" type="button" onClick={resetMethod}>생년월일 다시 확인</button>

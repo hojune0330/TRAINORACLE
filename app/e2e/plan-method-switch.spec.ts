@@ -97,7 +97,7 @@ test("switches method in place and saves only the reconfirmed prescription", asy
   await showPurpose("일정·운동 시간")
   const mainComparison = page.locator(".plan-main-comparison")
   await mainComparison.locator("summary").click()
-  await expect(mainComparison.getByText("같은 핵심 훈련을 날짜와 전체 일정만 다르게 배치한 계획이에요. 서로 다른 훈련 두 개가 아니에요.")).toBeVisible()
+  await expect(mainComparison.getByText("핵심 훈련은 같고 날짜와 전체 일정만 달라요.")).toBeVisible()
   await expect(mainComparison.getByText(/^다른 부분:/u)).toHaveCount(0)
   await mainComparison.locator("section").first().scrollIntoViewIfNeeded()
   await page.screenshot({ path: testInfo.outputPath("main-method-comparison.png") })

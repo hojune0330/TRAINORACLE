@@ -33,19 +33,19 @@ export function AccountPlanLegacyRecovery({ service, view }: {
   }
   return <section className="account-plan-legacy-recovery" aria-label="이전 저장 대기 계획 복구">
     <h2>아직 계정에 반영되지 않은 계획이 있어요</h2>
-    <p>이 기기의 이전 저장 방식에 계획 {view.legacyPendingCount}개가 남아 있어요. 새 계획을 쓰기 전에 이 자료부터 확인해 주세요.</p>
+    <p>새 계획을 쓰기 전에 이 기기에 예전 방식으로 저장한 계획 {view.legacyPendingCount}개를 확인하세요.</p>
     <details><summary>저장 대기 원본 확인</summary>
       {view.legacyPendingPlans.map(plan => plan.packet
         ? <AccountPlanHistoricalView key={plan.planId} packet={plan.packet} verificationPending />
         : <p key={plan.planId}>이 원본을 표시하지 못했어요. 저장된 자료는 변경하지 않았어요.</p>)}
     </details>
-    <p>‘계획 원본으로 보관’은 현재 훈련으로 선택하지 않고 계정의 과거 계획에 보관해요. 기기 원본도 그대로 남겨요.</p>
+    <p>원본은 계정의 과거 계획에만 추가해요. 현재 훈련과 기기 원본은 그대로예요.</p>
     <div className="account-plan-recovery-actions">
     <button type="button" disabled={busy} aria-busy={busy} onClick={() => { void recover("HISTORY") }}><Archive size={16} aria-hidden="true" />계획 원본으로 보관</button>
     <button type="button" disabled={busy} onClick={() => { void recover() }}><RefreshCw size={16} aria-hidden="true" />기존 저장 다시 확인</button>
     </div>
     {view.totalPlans > 0 && <>
-      <p>계정 계획을 먼저 보면 기기의 대기본은 따로 보존해요. 이 선택만으로 대기본이 온라인에 복사되는 것은 아니에요.</p>
+      <p>계정 계획을 봐도 기기 대기본은 온라인에 복사되지 않아요.</p>
       <button type="button" disabled={busy} onClick={() => { void recover("SERVER") }}>기기 대기본 남기고 계정 계획 보기</button>
     </>}
     {message && <p role="status">{message}</p>}

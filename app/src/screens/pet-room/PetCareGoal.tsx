@@ -15,7 +15,7 @@ export function PetCareGoal({ home, id, today, disabled, onCare, onAdopt }: {
   const ready = canAdopt(home, id)
   const finished = missions.filter(item => bond.actions[item.action].length >= item.days).length
   return <section className="pet-care-goal" aria-label="입양 미션 진행">
-    <div className="pet-care-goal__title"><h3>{ready ? '이제 우리 집으로 데려올 수 있어요!' : '입양 미션'}</h3><span>{finished}/{missions.length} 완료</span></div>
+    <div className="pet-care-goal__title"><h3>{ready ? '입양할 수 있어요' : '입양 미션'}</h3><span>{finished}/{missions.length} 완료</span></div>
     <ul>{missions.map(item => {
       const done = Math.min(item.days, bond.actions[item.action].length)
       return <li key={item.action}><span>{CARE_LABEL[item.action]}</span><progress max={item.days} value={done} aria-label={`${CARE_LABEL[item.action]} 미션`} /><strong>{done === item.days && <Check size={12} />}{done}/{item.days}일</strong></li>

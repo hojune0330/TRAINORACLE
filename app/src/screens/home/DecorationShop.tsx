@@ -39,7 +39,6 @@ export function DecorationShop({
     <section className="decoration-shop" aria-labelledby="decoration-shop-title">
       <header className="decoration-shop__header decoration-shop__header--compact">
         <span>
-          <small>{hasJournalEntries ? "내 기록에 꾸미기" : "첫 기록 뒤 시작"}</small>
           <h3 id="decoration-shop-title">꾸미기 보관함 · 사용 가능 {available}P</h3>
         </span>
         {onDecorateToday !== undefined && (
@@ -56,8 +55,8 @@ export function DecorationShop({
       </div>
       <p>
         {hasJournalEntries
-          ? "오늘 일지 위에서 바로 꾸며요. 베타 포인트는 꾸미기에만 써요 — 현금으로 바꾸거나 다른 사람에게 보낼 수 없어요."
-          : "일지를 하나 남기면 그 페이지 위에서 바로 꾸밀 수 있어요. 베타 포인트는 꾸미기에만 써요."}
+          ? "오늘 일지를 꾸며요. 베타 포인트는 꾸미기에만 써요. 현금으로 바꾸거나 다른 사람에게 보낼 수 없어요."
+          : "첫 일지부터 꾸밀 수 있어요. 베타 포인트는 꾸미기에만 써요."}
       </p>
     </section>
   )
