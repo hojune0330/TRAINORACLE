@@ -128,3 +128,19 @@ describe("watch connection outside account settings", () => {
     expect(requestGarminIntegration).not.toHaveBeenCalled()
   })
 })
+
+it.each(["ACTIVE", "DISCONNECTED"] as const)("keeps past file import available with Garmin %s", async state => {
+  if (state === "ACTIVE") {
+    vi.mocked(requestGarminIntegration)
+      .mockResolvedValueOnce({ ok: true, data: { ...syntheticGarminStatus, pendingCount: 0 } })
+      .mockResolvedValue({ ok: true, data: { schemaVersion: syntheticGarminStatus.schemaVersion, items: [], nextCursor: null } })
+  }
+  const open = vi.fn()
+  await act(async () => {
+    render(<DeviceConnections ownerId={owner} storageReadiness="ready" onOpenImport={open} />)
+  })
+  expect(vi.mocked(requestGarminIntegration).mock.calls[0]?.[1].action).toBe("status")
+  expect(screen.getByText(/이전에 내보낸 운동 파일이나 자동연동을 지원하지 않는 기기의 기록을 가져오세요/)).toBeVisible()
+  fireEvent.click(screen.getByRole("button", { name: "워치 파일 가져오기" }))
+  expect(open).toHaveBeenCalledOnce()
+})
