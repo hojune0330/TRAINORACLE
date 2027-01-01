@@ -1,0 +1,58 @@
+﻿번호,화면 묶음,확인 방식,대표 화면,관련 코드,이전 검사 경로 식별자
+1,홈,브라우저,states/01-home.png,"Home.tsx, home/TrainingHome.tsx, components/ErrorBoundary.tsx",home
+2,일지,브라우저,states/02-journal.png,"JournalArchive.tsx, home/DeviceJournal.tsx, components/CanonicalJournalBoundary.tsx",journal
+3,기록하기,브라우저,states/03-manual.png,"log-entry/EveningCheckin.tsx, PostSessionForm.tsx, RaceForm.tsx, shared.tsx","manual, check, metrics, postbody, slot, racememo"
+4,훈련,브라우저,states/04-training.png,"PlanBeta.tsx, components/instant-plan/InstantPlanEntryForm.tsx","training, event"
+5,오라클,브라우저,states/05-oracle.png,"OracleExplore.tsx, Trends.tsx","oracle, other"
+6,더보기,브라우저,states/06-more.png,More.tsx,"more, manage"
+7,앱 소개,브라우저,states/07-intro.png,AppIntroduction.tsx,intro
+8,훈련 배우기,단독 렌더,states/08-learning.png,"More.tsx, Guide.tsx",앱 메뉴 진입 없음
+9,기록 보관,브라우저,states/09-storage.png,"More.tsx, components/InstallShortcut.tsx","storage, install, how"
+10,백업과 휴지통,브라우저,states/10-backup.png,"account/EraseLocalData.tsx, RestoreBackup.tsx","backup, trash"
+11,앱 정보,브라우저,states/11-about.png,More.tsx,about
+12,기기 연동 상태,브라우저,states/12-providers.png,DeviceConnections.tsx,"providers, linkinfo"
+13,페이스 계산기,브라우저,states/13-pace.png,PaceCalculator.tsx,"pace, pace-empty, pace-invalid, pace-result, evidence, table"
+14,문의 게시판,브라우저,states/14-feedback.png,FeedbackBoard.tsx,feedback
+15,훈련 용어,브라우저,states/15-guide.png,"TrainingLexicon.tsx, Guide.tsx, faq/EasyFaq.tsx","guide, faq"
+16,가져온 기록,브라우저,states/16-5513-390-chart.png,ImportedRecords.tsx,"imported, imported-detail"
+17,러닝 취향,브라우저,states/17-friendform.png,"RunningProfile.tsx, OracleProfileExperience.tsx, OracleProfileV2.tsx","profile, question"
+18,최고기록 풀이,브라우저,states/18-best.png,RecordReadingOracle.tsx,"best, reading"
+19,경기 기록 관리,브라우저,states/19-race.png,AthleteRecords.tsx,"race, pace-saved"
+20,오라클 읽을거리,브라우저,states/20-library.png,OracleLearningReader.tsx,library
+21,자동연동,브라우저,states/21-watch.png,"ImportActivities.tsx, DeviceConnections.tsx","watch, providers"
+22,파일 가져오기,브라우저,states/22-pick.png,import-activities/ImportStages.tsx,"pick, prepare, coros, invalid, cancel, empty-tcx"
+23,가져올 운동 검토,브라우저,states/23-draft.png,import-activities/ImportStages.tsx,"draft, review, partial"
+24,저장 결과,브라우저,states/24-receipt.png,import-activities/ImportStages.tsx,receipt
+25,몸 기록,브라우저,states/25-body.png,BodyHistory.tsx,body
+26,몸 부위 상세,브라우저,states/26-knee.png,BodyHistory.tsx,body detail
+27,주기 보관함,브라우저,states/27-init-cycle.png,CycleArchive.tsx,cycle
+28,일지 상세,브라우저,states/28-init-read.png,LogDetail.tsx,"detail, imported-detail"
+29,일지 편집,브라우저,states/29-init-edit.png,log-entry/PostSessionForm.tsx,journal editing
+30,계획 문진,브라우저,states/30-intake.png,"plan-beta/PlanIntake.tsx, PrecisionPlanIntake.tsx, PlanIntakeMode.tsx","intake, reference, target, chapters, record"
+31,진단과 추천,브라우저,states/31-5513-320-A.png,"plan-beta/PlanCandidates.tsx, components/instant-plan/InstantPlanRecommendationView.tsx",plan-candidate-purpose
+32,처방과 근거,브라우저,states/32-explanation-bound-200pct.png,"plan-beta/SessionExplanation.tsx, PlanMethodPicker.tsx","session-explanation, personalized-auto-prescription"
+33,훈련 실행,브라우저,states/33-replan-comparison-375.png,plan-review/ExecutionReplan.tsx,execution-replan
+34,주간 회고,"설계 시안, 앱 경로 없음",states/34-weekly.png,design_handoff_plan_beta_extension/18 Weekly Wrap.html,앱 메뉴 진입 없음
+35,다음 계획,브라우저,states/35-decision.png,"plan-beta/AdjustedPlanNextFlow.tsx, AdjustedPlanNextFlowV3.tsx, MultiAdjustedPlanNextFlowV3.tsx",next
+36,훈련 요약,브라우저,states/36-oracleex.png,"Trends.tsx, trends/OracleReport.tsx",summary
+37,훈련량,브라우저,states/37-volume.png,"trends/CumulativeDistancePanel.tsx, OracleReport.tsx","volume, dist, dist-example"
+38,훈련 구성,브라우저,states/38-composition.png,"trends/EnergySystemLedgerPanel.tsx, OracleReport.tsx","composition, mix-example"
+39,월별 변화,브라우저,states/39-months.png,"trends/MonthlyTrendSection.tsx, OracleReport.tsx","months, month-example"
+40,파일 분석,합성 서비스,states/40-stale-ack-analysis-excluded.png,"trends/FileAnalysisPanel.tsx, FileObservationCorrection.tsx, FilePlanComparison.tsx",file-analysis-flow
+41,로그인과 계정,합성 서비스,states/41-login.png,"account/AccountAuthGateway.tsx, Account.tsx, account/BetaAccountSettings.tsx","login, signup"
+42,백업 복원,브라우저,states/42-safe-review.png,RestoreBackup.tsx,"restore, restore-error"
+43,일지 예시,브라우저,states/43-min1.png,"Guide.tsx, minji/MinjiJournal.tsx",example
+44,훈련법,브라우저,states/44-methods.png,TrainingContent.tsx,methods
+45,일지 꾸미기,브라우저,states/45-calendar-ready.png,"AppShell.tsx, AppIntroduction.tsx, journal/JournalDecorationToolbar.tsx, JournalDecorationSurface.tsx",rewards
+46,게임 라운지,브라우저,states/46-statswait.png,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx","game, gameinfo"
+47,공개 프로필,합성 서비스,states/47-public-summary.png,PublicProfilePage.tsx,unpublished
+48,PC 작업 화면,브라우저,states/48-desktop.png,DesktopWorkspace.tsx,desktop
+49,문의 전용 주소,브라우저,states/49-feedbacklink.png,"main.tsx, FeedbackBoard.tsx",feedbacklink
+50,용어집 전용 주소,브라우저,states/50-termlink.png,"main.tsx, TrainingLexicon.tsx",termlink
+51,도움말,브라우저,states/51-support.png,public/support.html,support
+52,개인정보처리방침,브라우저,states/52-privacy.png,public/legal/privacy.html,privacy
+53,이용약관,브라우저,states/53-terms.png,public/legal/terms.html,terms
+54,기기 연동 개인정보 안내,브라우저,states/54-devices.png,public/legal/device-integrations.html,devices
+55,오픈소스 출처,브라우저,states/55-opensource.png,public/legal/open-source.html,opensource
+56,제3자 고지,브라우저,states/56-notices.png,public/legal/third-party-notices.html,notices
+57,런비티아이,브라우저,states/57-bti.png,"public/run-bti/rb-pairs-ui.js, RunBtiAccountPanel.tsx",bti

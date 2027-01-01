@@ -1,0 +1,89 @@
+모든 실행은 격리된 로컬 환경에서 합성 입력을 사용했다.
+여러 단계의 실행 요약이다. 재실행이 겹치므로 합산하지 않는다.
+
+후보 재검토 결과
+A Counter({'보존': 2702, '축약': 242, '비표시': 32, '통합': 23, '삭제': 4}) errors 0 missing 0 []
+B Counter({'보존': 2780, '축약': 98, '비표시': 89, '삭제': 10, '통합': 4}) errors 0 missing 0 []
+C Counter({'보존': 2484, '축약': 290, '통합': 6, '비표시': 4, '삭제': 3}) errors 0 missing 0 []
+D Counter({'보존': 3041, '축약': 270, '비표시': 10, '삭제': 9, '통합': 5}) errors 0 missing 0 []
+Counter({'보존': 11007, '축약': 900, '비표시': 135, '통합': 38, '삭제': 26})
+
+변경 파일 형식 검사
+445 files 0 errors
+5개 mjs 파일 node --check 통과
+로컬 웹 빌드
+✓ built in 1m 39s
+
+관련 검사 실행별 요약
+a-first    Tests  12 failed | 234 passed (246)
+a-second    Tests  11 failed | 295 passed (306)
+a-third    Tests  79 passed (79)
+a-four    Tests  215 passed (215)
+a-time    Tests  no tests
+a-time2    Tests  7 passed | 12 skipped (19)
+B1    Tests  121 passed (121)
+B2    Tests  2 failed | 323 passed (325)
+B3    Tests  2 failed | 398 passed (400)
+B4    Tests  79 passed (79)
+B5    Tests  27 passed (27)
+C-vitest    Tests  19 failed | 208 passed | 1 skipped (228)
+C-vitest2    Tests  119 passed (119)
+C-vfail    Tests  5 failed | 7 passed | 71 skipped (83)
+C-vlast    Tests  1 failed | 5 passed | 34 skipped (40)
+C-time    Tests  1 failed | 38 skipped (39)
+C-final    Tests  1 passed | 38 skipped (39)
+D-first    Tests  1 failed | 101 passed (102)
+D-second    Tests  1 failed | 101 passed (102)
+D-inn    Tests  7 failed | 67 passed (74)
+D-inn2    Tests  74 passed (74)
+D-game    Tests  4 failed | 74 passed (78)
+D-trends    Tests  12 failed | 193 passed (205)
+D-trends2    Tests  43 passed (43)
+D-last    Tests  1 failed | 38 passed (39)
+D-toast    Tests  21 passed (21)
+
+C-new/extra
+✓  1 [mobile-chromium] › e2e/execution-replan.spec.ts:5:32 › remaining schedule selection and persisted original at 375px (30.5s)
+✓  2 [mobile-chromium] › e2e/session-explanation.spec.ts:27:1 › exact linked observations survive reload without implying prescription adherence (22.8s)
+✓  3 [mobile-chromium] › e2e/session-explanation.spec.ts:64:3 › version-bound explanation is readable and returns to the same session (18.8s)
+3 passed (1.6m)
+
+C-new/next
+✓  1 [mobile-chromium] › next.spec.ts:79:5 › quick running plan uses the athlete's actual answers, keeps the amount after two hard days and previews the next plan (1.8m)
+1 passed (2.1m)
+
+e2e-final
+✓  1 [mobile-chromium] › e2e/minji-journal.spec.ts:4:1 › previews, decorates and downloads the same example image without saving a journal (4.3s)
+✓  2 [mobile-chromium] › e2e/minji-journal.spec.ts:90:1 › opens Minji's diary as a readable page stack (3.4s)
+✓  3 [mobile-chromium] › e2e/task-orientation.spec.ts:12:1 › analysis has a clear reading start and meaningful choices on a narrow phone (4.0s)
+✓  4 [mobile-chromium] › e2e/task-orientation.spec.ts:33:1 › pace title and event actions fit at 320px and input keeps its original value on Back (3.2s)
+✓  5 [mobile-chromium] › e2e/task-orientation.spec.ts:53:1 › record result retains its numbers and actions when artwork fails and text is enlarged (3.9s)
+5 passed (21.7s)
+
+saved5510
+edit 5→6 km, count 1 unchanged
+PASS archive
+{"done":["init-cycle","init-day","init-read","init-edit","init-edited"],"errors":[],"blocks":[]}
+
+saved5515
+edit 5→6 km, count 1 unchanged
+PASS archive
+{"done":["init-cycle","init-day","init-read","init-edit","init-edited"],"errors":[],"blocks":[]}
+
+화면 중복 제외 후 비교
+390 96 11395 10312 Counter({'less': 76, 'same': 18, 'more': 2})
+more [('coros', 259, 261), ('towerdetails', 112, 118)]
+320 48 4792 4313 Counter({'less': 39, 'same': 9})
+more []
+1366 1 117 110 Counter({'less': 1})
+more []
+same ['rpe', 'pain', 'reference', 'target', 'body', 'storage', 'how', 'feedback', 'race', 'profile', 'interests', 'quiz', 'library', 'cruise', 'rewards', 'cal', 'game', 'tourstart'] issues []
+
+전후 비교 파일 이미지 불러오기와 탐색 검사
+verified 83
+번호별 원문 검색
+#1 1행 1 / 1
+#12696 1행 1 / 1
+#12828 1행 1 / 1
+RPE 155행 1 / 4
+통증 550행 1 / 11
