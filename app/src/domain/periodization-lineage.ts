@@ -43,6 +43,11 @@ export const periodizationContextSchema = z.object({
 export type PeriodizationContext = z.infer<typeof periodizationContextSchema>
 export type PeriodizationPhase = z.infer<typeof periodizationPhaseSchema>
 
+/** Position in the whole run of cycles, from 1. Which workout comes up depends on this, never on the calendar date. */
+export function cycleNumber(context: Pick<PeriodizationContext, "macrocycleOrdinal" | "frameOrdinal">): number {
+  return (context.macrocycleOrdinal - 1) * PERIODIZATION_FRAME_COUNT + context.frameOrdinal
+}
+
 export function createInitialPeriodizationContext(
   candidateId: string,
   startedAt: string,

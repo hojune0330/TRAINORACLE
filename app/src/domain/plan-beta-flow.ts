@@ -90,7 +90,7 @@ import {
   bindDetailedPrescriptionCandidates,
   type CandidatePrescriptionBinding,
 } from "./plan-candidate-prescription"
-import { createInitialPeriodizationContext } from "./periodization-lineage"
+import { createInitialPeriodizationContext, cycleNumber } from "./periodization-lineage"
 import type { PlanSessionTarget } from "./plan-session-target"
 import type { VersionedStoredPlanSession } from "./plan-session-schema"
 
@@ -363,7 +363,8 @@ export function generatePlanFromDraft(
     return { kind: "rejected", code: "CYCLE_START_OVERLAP" }
   }
   const result = generatePlanDraftWithContinuity(draft, currentCheck, prescriptionSelection,
-    detailedSessionTarget, candidateSessionTargets, loadPreviousContinuity(predecessor), startDate, predecessor)
+    detailedSessionTarget, candidateSessionTargets, loadPreviousContinuity(predecessor), startDate, predecessor,
+    predecessor?.periodization ? cycleNumber(predecessor.periodization) + 1 : 1)
   if (result.kind !== "generated") return result
   if (predecessor?.intake.trainingFocus !== result.intake.trainingFocus) {
     const code = archivedFocusReview(result.intake)
@@ -568,7 +569,8 @@ export function generateAdjustedNextFrameFromDraft(input: {
     if (prepared.kind !== "prepared") return prepared
     const draft = generatePlanDraftWithContinuity({ ...input.draft, startDate: nextStartDate },
       input.currentCheck, input.prescriptionSelection, input.detailedSessionTarget,
-      input.candidateSessionTargets, prepared.context.continuity, nextStartDate)
+      input.candidateSessionTargets, prepared.context.continuity, nextStartDate, undefined,
+      cycleNumber(prepared.context.periodization))
     if (draft.kind !== "generated") return draft
     if (draft.intake.eventDistanceM !== previous.state.selection.activePlan.eventDistanceM) return reject("SUCCESSOR_EVENT_CHANGED")
     const current = readPlanBetaStateFromStorage(retained)
@@ -607,7 +609,8 @@ export function generateAdjustedNextFrameV3FromDraft(input: Parameters<typeof ge
     if (prepared.kind !== "prepared") return prepared
     const draft = generatePlanDraftWithContinuity({ ...input.draft, startDate: nextStartDate },
       input.currentCheck, input.prescriptionSelection, input.detailedSessionTarget,
-      input.candidateSessionTargets, prepared.context.continuity, nextStartDate)
+      input.candidateSessionTargets, prepared.context.continuity, nextStartDate, undefined,
+      cycleNumber(prepared.context.periodization))
     if (draft.kind !== "generated") return draft
     if (draft.intake.eventDistanceM !== previous.state.selection.activePlan.eventDistanceM) return reject("SUCCESSOR_EVENT_CHANGED")
     const current = readPlanBetaStateFromStorage([], retained)
@@ -643,7 +646,8 @@ export function generateMultiAdjustedNextFrameV3FromDraft(input: Parameters<type
     if (prepared.kind !== "prepared") return prepared
     const draft = generatePlanDraftWithContinuity({ ...input.draft, startDate: nextStartDate },
       input.currentCheck, input.prescriptionSelection, input.detailedSessionTarget,
-      input.candidateSessionTargets, prepared.context.continuity, nextStartDate)
+      input.candidateSessionTargets, prepared.context.continuity, nextStartDate, undefined,
+      cycleNumber(prepared.context.periodization))
     if (draft.kind !== "generated") return draft
     if (draft.intake.eventDistanceM !== previous.state.selection.activePlan.eventDistanceM) return reject("SUCCESSOR_EVENT_CHANGED")
     const current = readPlanBetaStateFromStorage([], [], retained)
@@ -673,6 +677,7 @@ function generatePlanDraftWithContinuity(
   continuity: PlanContinuityInput | undefined,
   formationStartDate?: string,
   previous?: import("./plan-beta-store").PlanBetaStateV3,
+  cycle = 1,
 ): PlanDraftGeneration {
   if (!hasCanonicalJsonTree(draft)
       || !Reflect.ownKeys(draft).every((key) => typeof key === "string" && PLAN_DRAFT_KEYS.has(key))) {
@@ -777,7 +782,6 @@ function generatePlanDraftWithContinuity(
               candidateSessionTargets,
             )
       const sourceCandidates = binding.generated.candidates
-      const seed = Number(planStart.replaceAll("-", ""))
       const schedule = intake.personalSchedule
       const firstDayLimits = schedule && !continuity && !formationStartDate && !schedule.otherTrainingDates
         && !intake.firstQualityOnly && intake.secondSessionMode === "SINGLE_SESSION_ONLY"
@@ -789,7 +793,7 @@ function generatePlanDraftWithContinuity(
           return minutes === undefined ? [] : [[day, minutes * 60] as const]
         })) : undefined
       let bound = sourceCandidates.map(candidate => ({ ...candidate,
-        sessions: bindDefaultCatalogSessions(candidate.sessions, effectiveIntake.eventDistanceM, effectiveIntake.experienceBand, seed, firstDayLimits),
+        sessions: bindDefaultCatalogSessions(candidate.sessions, effectiveIntake.eventDistanceM, effectiveIntake.experienceBand, cycle, firstDayLimits),
       }))
       if (intake.firstQualityOnly) {
         // Compare against the exact original pair, not another runner or a fixed time limit.
@@ -797,7 +801,7 @@ function generatePlanDraftWithContinuity(
         const original = generatePlanCandidates({ ...request, profile })
         if (original.kind !== "generated") return { kind: "rejected", code: "PERSONAL_SCHEDULE_CONFLICT" }
         const limited = bound.map((candidate, index) =>
-          limitReplacementRun(candidate, original.candidates[index]!, intake, seed))
+          limitReplacementRun(candidate, original.candidates[index]!, intake, cycle))
         if (!limited[0] || !limited[1]) return { kind: "rejected", code: "PERSONAL_SCHEDULE_CONFLICT" }
         bound = [limited[0], limited[1]]
       }
