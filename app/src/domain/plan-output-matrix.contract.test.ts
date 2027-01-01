@@ -47,6 +47,11 @@ function first(draft: PlanBetaIntake) {
   const plan = generatePlanFromDraft(draft, "NO_KNOWN_RISK")
   return plan.kind === "generated" ? show(plan.generated.candidates[0].sessions) : `거절 ${plan.code}`
 }
+it("never lets the start date choose the workout", () => {
+  for (const experienceBand of EXPERIENCE) for (const trainingFocus of FOCUS)
+    expect(new Set(STARTS.map(start => first(intake(start, { experienceBand, trainingFocus })))).size, `${experienceBand} ${trainingFocus}`).toBe(1)
+})
+
 /** Rows with the same result share one line, so an input that changes nothing is visible as such. */
 function grouped(rows: readonly (readonly [string, string])[]) {
   const groups = new Map<string, string[]>()
