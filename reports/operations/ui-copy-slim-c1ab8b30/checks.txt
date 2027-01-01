@@ -1,0 +1,116 @@
+검수 기준 c1ab8b30, 합성 환경 Chromium
+변경 전 소스 17125ad3과 c1ab8b30의 app 트리는 같다.
+
+원본 HTML 보존 검사
+index.html  제목과 메타데이터 27개 일치
+support.html  제목과 메타데이터 4개 일치  파일 전체 동일
+legal/privacy.html  제목과 메타데이터 4개 일치  파일 전체 동일
+legal/terms.html  제목과 메타데이터 4개 일치  파일 전체 동일
+legal/device-integrations.html  제목과 메타데이터 4개 일치  파일 전체 동일
+legal/open-source.html  제목과 메타데이터 4개 일치  파일 전체 동일
+legal/third-party-notices.html  제목과 메타데이터 3개 일치  파일 전체 동일
+run-bti/index.html  제목과 메타데이터 5개 일치  파일 전체 동일
+
+합성 앱 경로 실행
+✓   1 [mobile-chromium] › e2e/athlete-records.spec.ts:87:1 › rejects invalid records and never migrates a legacy race note (17.7s)
+✓   2 [mobile-chromium] › e2e/athlete-records.spec.ts:157:1 › reports a record save failure when the browser silently drops the write (9.0s)
+✓   3 [mobile-chromium] › e2e/calendar-record-details.spec.ts:5:1 › same real calendar in journal and cycle, health details on demand, no record mutation (14.3s)
+✓   4 [mobile-chromium] › e2e/device-import.spec.ts:32:1 › imports a watch TCX file into the local journal and marks its source (12.2s)
+✓   5 [mobile-chromium] › e2e/device-import.spec.ts:172:1 › reconciles a detailed continuation and keeps subjective editing available (33.9s)
+✓   6 [mobile-chromium] › e2e/device-import.spec.ts:224:1 › surfaces an unreadable file instead of failing silently (6.8s)
+✓   7 [mobile-chromium] › e2e/execution-replan.spec.ts:5:32 › remaining schedule selection and persisted original at 375px (25.9s)
+✓   8 [mobile-chromium] › e2e/navigation-origin.spec.ts:13:1 › training content returns focus to its More entry (14.5s)
+✓   9 [mobile-chromium] › e2e/personalized-auto-prescription.spec.ts:381:1 › keeps missing evidence RPE-only (52.7s)
+✓  10 [mobile-chromium] › e2e/plan-candidate-purpose.spec.ts:12:1 › explains the easy-session time difference while keeping the selected purpose identical (28.5s)
+✓  11 [mobile-chromium] › e2e/plan-record-return.spec.ts:7:1 › missing-record journey resumes the same choices and explicitly binds a non-divisible record (51.6s)
+✓  12 [mobile-chromium] › e2e/session-explanation.spec.ts:64:3 › version-bound explanation is readable and returns to the same session (23.9s)
+12 passed (5.1m)
+✓  1 [mobile-chromium] › next.spec.ts:79:5 › quick running plan uses the athlete's actual answers, keeps the amount after two hard days and previews the next plan (1.2m)
+1 passed (1.4m)
+✓  1 [mobile-chromium] › ../profile.spec.ts:92:5 › unavailable profile and return to app (31.9s)
+1 passed (50.8s)
+✓  1 [mobile-chromium] › e2e/file-analysis-flow.spec.ts:617:1 › persisted ACK cache stays displayable but cannot authorize file analysis after failed hydration (1.2m)
+1 passed (1.6m)
+
+종료된 합성 문의 삭제 실패와 재시도
+before {"alerts":[],"retry":true,"width":0}
+after {"alerts":["문의를 삭제하지 못했어요. 잠시 뒤 다시 시도해 주세요."],"retry":true,"width":0}
+
+최근 빌드에서 다시 연 화면과 가로 초과 px, 본문 길이
+body            0  60
+faq             0  583
+feedback        0  69
+feedbacklink    0  69
+home            0  146
+journal         0  281
+more            0  125
+oracle          0  92
+pick            0  260
+providers       0  197
+termlink        0  197
+training        0  71
+
+소개 카드의 Chromium 접근성 트리
+[{"name":"훈련 계획 받아보기","description":"먼저 목표를 골라요.","ignored":false},{"name":"러닝 일지 쓰기","description":"거리와 느낌을 남겨요.","ignored":false}]
+
+복원과 선택 변경
+390 restore  초과 0px  포커스 BODY
+390 restore-error  초과 0px  포커스 BODY
+390 review  초과 0px  포커스 BUTTON
+390 partial  초과 0px  포커스 INPUT
+1280 restore  초과 0px  포커스 BODY
+1280 restore-error  초과 0px  포커스 BODY
+1280 review  초과 0px  포커스 BUTTON
+1280 partial  초과 0px  포커스 INPUT
+320 restore  초과 0px  포커스 BODY
+320 restore-error  초과 0px  포커스 BODY
+320 review  초과 0px  포커스 BODY
+320 partial  초과 0px  포커스 INPUT
+4/5, private memo absent, original preserved, no overflow and returned
+
+375px 훈련 전후 대조. 기록 입력은 보완 후 재확인 값 사용
+event 71 71 [0,"H2",[]]
+choice 55 55 [0,"H2",[]]
+record 164 140 [0,"H2",[]]
+more 139 139 [0,"SUMMARY",[]]
+precision 179 167 [0,"BUTTON",[]]
+exp 148 137 [0,"H1",[]]
+chapters 211 163 [0,"BODY",[]]
+review 299 299 [0,"BODY",[]]
+pace 89 89 [0,"H1",[]]
+pace5 144 136 [0,"H1",[]]
+evidence 261 237 [0,"H1",[]]
+table 237 240 [0,"H1",[]]
+
+단위 검사 발췌. 재시도는 같은 검사를 포함하므로 합산하지 않는다.
+slimA/tests  Test Files  13 passed (13)  Tests  117 passed (117)
+slimA/forms  Test Files  1 failed | 6 passed (7)  Tests  1 failed | 96 passed (97)
+slimA/retest  Test Files  2 passed (2)  Tests  37 passed (37)
+slim-B/intake  Test Files  9 passed (9)  Tests  144 passed | 1 skipped (145)
+slim-B/main  Test Files  1 passed (1)  Tests  1 passed | 38 skipped (39)
+slim-B/next  Test Files  1 failed | 6 passed | 1 skipped (8)  Tests  2 failed | 109 passed | 3 skipped (114)
+slim-B/retry-plan  Test Files  1 passed (1)  Tests  2 passed | 11 skipped (13)
+slim-B/retest  Test Files  2 passed (2)  Tests  71 passed | 1 skipped (72)
+slim-C-unit1  Test Files  2 failed | 16 passed (18)  Tests  5 failed | 254 passed (259)
+slim-C-unit2  Test Files  6 failed | 22 passed (28)  Tests  14 failed | 177 passed (191)
+slim-C-fixed  Test Files  3 passed (3)  Tests  75 passed (75)
+slim-C-fixed2  Test Files  4 passed (4)  Tests  53 passed (53)
+slim-C-fixed3  Test Files  1 passed (1)  Tests  7 passed (7)
+first-vitest  Test Files  1 failed | 9 passed (10)  Tests  1 failed | 93 passed (94)
+second-vitest  Test Files  3 failed | 18 passed (21)  Tests  6 failed | 196 passed | 31 skipped (233)
+retest  Test Files  3 failed | 5 passed (8)  Tests  12 failed | 115 passed (127)
+archive-retry  Test Files  1 passed (1)  Tests  12 passed (12)
+navigation-retry  Test Files  1 failed (1)  Tests  4 failed | 27 skipped (31)
+nav-final  Test Files  1 failed (1)  Tests  2 failed | 2 passed | 27 skipped (31)
+forward  Test Files  1 passed (1)  Tests  2 passed | 29 skipped (31)
+additional  Test Files  9 passed (9)  Tests  82 passed (82)
+device-final  Test Files  5 passed (5)  Tests  40 passed (40)
+fail-alert  Test Files  1 failed (1)  Tests  1 failed | 5 skipped (6)
+recovery  Test Files  4 passed (4)  Tests  24 passed (24)
+
+종료된 문의 오류는 fail-alert에서 먼저 실패하고 recovery에서 통과했다.
+이전 탐색 묶음의 보관함 12건은 archive-retry에서 통과했다. 나머지 탐색은 nav-final 두 건과 forward 두 건이 통과했다.
+공개 프로필의 비교 설명 검사와 계정, 펫, 꾸미기는 additional에서 통과했다.
+133 files 0 errors
+✓ built in 2m 1s
+전후 사진 검증 verified 44

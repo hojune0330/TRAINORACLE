@@ -1,0 +1,1684 @@
+﻿화면 묶음,상태,행 비교,변경 전,변경 후,위치,화면별 판단 근거
+앱 정보,about,유지,앱 정보·개인정보·문의,앱 정보·개인정보·문의,More.tsx,동일한 줄
+앱 정보,about,유지,문의,문의,More.tsx,동일한 줄
+앱 정보,about,유지,문의 게시판,문의 게시판,More.tsx,동일한 줄
+앱 정보,about,유지,준비 중,준비 중,More.tsx,동일한 줄
+앱 정보,about,유지,개인정보와 이용 안내,개인정보와 이용 안내,More.tsx,동일한 줄
+앱 정보,about,유지,개인정보처리방침,개인정보처리방침,More.tsx,동일한 줄
+앱 정보,about,유지,이용약관,이용약관,More.tsx,동일한 줄
+앱 정보,about,유지,출처와 라이선스,출처와 라이선스,More.tsx,동일한 줄
+앱 정보,about,유지,스티커·오픈소스 출처,스티커·오픈소스 출처,More.tsx,동일한 줄
+앱 정보,about,유지,오픈소스 소프트웨어 고지,오픈소스 소프트웨어 고지,More.tsx,동일한 줄
+앱 정보,about,유지,홈,홈,More.tsx,동일한 줄
+앱 정보,about,유지,일지,일지,More.tsx,동일한 줄
+앱 정보,about,유지,기록,기록,More.tsx,동일한 줄
+앱 정보,about,유지,훈련,훈련,More.tsx,동일한 줄
+앱 정보,about,유지,오라클,오라클,More.tsx,동일한 줄
+백업과 휴지통,backup,유지,백업·복원·휴지통,백업·복원·휴지통,"account/EraseLocalData.tsx, RestoreBackup.tsx",동일한 줄
+백업과 휴지통,backup,유지,일지 백업,일지 백업,"account/EraseLocalData.tsx, RestoreBackup.tsx",동일한 줄
+백업과 휴지통,backup,유지,메모 원문·목적을 제외한 JSON · 파일은 이 기기에만 저장돼요,메모 원문·목적을 제외한 JSON · 파일은 이 기기에만 저장돼요,"account/EraseLocalData.tsx, RestoreBackup.tsx",동일한 줄
+백업과 휴지통,backup,유지,메모까지 백업,메모까지 백업,"account/EraseLocalData.tsx, RestoreBackup.tsx",동일한 줄
+백업과 휴지통,backup,유지,메모 원문·목적을 포함한 JSON,메모 원문·목적을 포함한 JSON,"account/EraseLocalData.tsx, RestoreBackup.tsx",동일한 줄
+백업과 휴지통,backup,유지,백업 복원,백업 복원,"account/EraseLocalData.tsx, RestoreBackup.tsx",동일한 줄
+백업과 휴지통,backup,통합,지금 있는 일지는 그대로 두고 백업에 있는 것만 더해요,기본 설정에서는 새 일지만 추가해요,"account/EraseLocalData.tsx, RestoreBackup.tsx",먼저 백업하라는 경고와 지운 일지가 돌아오지 않게 남기는 정보 세 가지는 유지했다.
+백업과 휴지통,backup,유지,휴지통 · 0개,휴지통 · 0개,"account/EraseLocalData.tsx, RestoreBackup.tsx",동일한 줄
+백업과 휴지통,backup,유지,이 기기 데이터 지우기,이 기기 데이터 지우기,"account/EraseLocalData.tsx, RestoreBackup.tsx",동일한 줄
+백업과 휴지통,backup,유지,"이 기기에 저장한 일지, 계획, 포인트와 로그인 정보를 지워요. 되돌릴 수 없으니 필요한 기록은 먼저 백업해 주세요.","이 기기에 저장한 일지, 계획, 포인트와 로그인 정보를 지워요. 되돌릴 수 없으니 필요한 기록은 먼저 백업해 주세요.","account/EraseLocalData.tsx, RestoreBackup.tsx",동일한 줄
+백업과 휴지통,backup,통합,"어느 계정에서 어떤 일지를 지웠는지는 남아요. 일지 내용이 아닌 계정 식별자, 일지 ID, 삭제 시각만 보관해요. 이 표시까지 지우면 다시 로그인해 동기화할 때 지운 일지가 되살아나기 때문이에요.","동기화할 때 지운 일지가 되살아나지 않도록 계정 식별자, 일지 ID, 삭제 시각만 남아요. 일지 내용은 지워져요.","account/EraseLocalData.tsx, RestoreBackup.tsx",먼저 백업하라는 경고와 지운 일지가 돌아오지 않게 남기는 정보 세 가지는 유지했다.
+백업과 휴지통,backup,유지,이 기기 데이터 전부 지우기,이 기기 데이터 전부 지우기,"account/EraseLocalData.tsx, RestoreBackup.tsx",동일한 줄
+백업과 휴지통,backup,유지,홈,홈,"account/EraseLocalData.tsx, RestoreBackup.tsx",동일한 줄
+백업과 휴지통,backup,유지,일지,일지,"account/EraseLocalData.tsx, RestoreBackup.tsx",동일한 줄
+백업과 휴지통,backup,유지,기록,기록,"account/EraseLocalData.tsx, RestoreBackup.tsx",동일한 줄
+백업과 휴지통,backup,유지,훈련,훈련,"account/EraseLocalData.tsx, RestoreBackup.tsx",동일한 줄
+백업과 휴지통,backup,유지,오라클,오라클,"account/EraseLocalData.tsx, RestoreBackup.tsx",동일한 줄
+최고기록 풀이,best,유지,오라클 · 기록 풀이,오라클 · 기록 풀이,RecordReadingOracle.tsx,동일한 줄
+최고기록 풀이,best,통합,나의 최고기록 · 1 / 2,1 / 2,RecordReadingOracle.tsx,"종목과 입력에 집중하도록 풀이 예고를 뺐다. 계정과 서버 저장 여부, 입력 소멸 시점은 유지했다."
+최고기록 풀이,best,유지,어떤 기록을 살펴볼까요?,어떤 기록을 살펴볼까요?,RecordReadingOracle.tsx,동일한 줄
+최고기록 풀이,best,통합,최고기록을 1km·400m 평균 시간으로 살펴봐요.,최고기록의 1km와 400m 평균 시간,RecordReadingOracle.tsx,"종목과 입력에 집중하도록 풀이 예고를 뺐다. 계정과 서버 저장 여부, 입력 소멸 시점은 유지했다."
+최고기록 풀이,best,유지,내 기록,내 기록,RecordReadingOracle.tsx,동일한 줄
+최고기록 풀이,best,유지,친구 기록,친구 기록,RecordReadingOracle.tsx,동일한 줄
+최고기록 풀이,best,유지,800m,800m,RecordReadingOracle.tsx,동일한 줄
+최고기록 풀이,best,유지,1500m,1500m,RecordReadingOracle.tsx,동일한 줄
+최고기록 풀이,best,유지,3000m,3000m,RecordReadingOracle.tsx,동일한 줄
+최고기록 풀이,best,유지,5000m,5000m,RecordReadingOracle.tsx,동일한 줄
+최고기록 풀이,best,유지,10km,10km,RecordReadingOracle.tsx,동일한 줄
+최고기록 풀이,best,유지,하프,하프,RecordReadingOracle.tsx,동일한 줄
+최고기록 풀이,best,유지,마라톤,마라톤,RecordReadingOracle.tsx,동일한 줄
+최고기록 풀이,best,통합,"입력은 이 풀이에서만 사용해요. 닫거나 새로고침하면 사라지며, 계정이나 서버에 저장하지 않아요.","이 풀이에서만 써요. 계정이나 서버에 저장하지 않고, 닫거나 새로고침하면 사라져요.",RecordReadingOracle.tsx,"종목과 입력에 집중하도록 풀이 예고를 뺐다. 계정과 서버 저장 여부, 입력 소멸 시점은 유지했다."
+몸 기록,body,유지,일지,일지,BodyHistory.tsx,동일한 줄
+몸 기록,body,유지,몸 기록,몸 기록,BodyHistory.tsx,동일한 줄
+몸 기록,body,유지,몸 기록,몸 기록,BodyHistory.tsx,동일한 줄
+몸 기록,body,유지,기록,기록,BodyHistory.tsx,동일한 줄
+몸 기록,body,통합,오늘 몸은 어때요? / 불편했던 곳을 남기면 부위별로 모아 볼 수 있어요.,불편한 부위별로 기록을 모아 봐요.,BodyHistory.tsx,오늘 상태를 묻는 표현은 행동 버튼으로 충분하다. 부위별로 모아 볼 수 있다는 안내는 남겼다.
+몸 기록,body,유지,오늘 상태 남기기,오늘 상태 남기기,BodyHistory.tsx,동일한 줄
+몸 기록,body,유지,홈,홈,BodyHistory.tsx,동일한 줄
+몸 기록,body,유지,일지,일지,BodyHistory.tsx,동일한 줄
+몸 기록,body,유지,기록,기록,BodyHistory.tsx,동일한 줄
+몸 기록,body,유지,훈련,훈련,BodyHistory.tsx,동일한 줄
+몸 기록,body,유지,오라클,오라클,BodyHistory.tsx,동일한 줄
+런비티아이,bti,유지,런비티아이,런비티아이,"public/run-bti/rb-pairs-ui.js, RunBtiAccountPanel.tsx",동일한 줄
+런비티아이,bti,유지,내 보관함,내 보관함,"public/run-bti/rb-pairs-ui.js, RunBtiAccountPanel.tsx",동일한 줄
+런비티아이,bti,유지,달릴 때 나는,달릴 때 나는,"public/run-bti/rb-pairs-ui.js, RunBtiAccountPanel.tsx",동일한 줄
+런비티아이,bti,유지,어떤 러너일까?,어떤 러너일까?,"public/run-bti/rb-pairs-ui.js, RunBtiAccountPanel.tsx",동일한 줄
+런비티아이,bti,삭제,내 달리기 스타일 찾기,,"public/run-bti/rb-pairs-ui.js, RunBtiAccountPanel.tsx","첫 질문과 시작 버튼 사이의 달리기 스타일 찾기 소개를 뺐다. 소요 시간, 문항 수와 계정 연결 범위는 남겼다."
+런비티아이,bti,유지,내 러닝 성향 알아보기,내 러닝 성향 알아보기,"public/run-bti/rb-pairs-ui.js, RunBtiAccountPanel.tsx",동일한 줄
+런비티아이,bti,유지,"15단계, 총 31문항 / 약 4분","15단계, 총 31문항 / 약 4분","public/run-bti/rb-pairs-ui.js, RunBtiAccountPanel.tsx",동일한 줄
+런비티아이,bti,유지,테스트 홈,테스트 홈,"public/run-bti/rb-pairs-ui.js, RunBtiAccountPanel.tsx",동일한 줄
+일지 꾸미기,cal,유지,달력 꾸미기,달력 꾸미기,"AppShell.tsx, AppIntroduction.tsx, journal/JournalDecorationToolbar.tsx, JournalDecorationSurface.tsx",동일한 줄
+일지 꾸미기,cal,유지,완료,완료,"AppShell.tsx, AppIntroduction.tsx, journal/JournalDecorationToolbar.tsx, JournalDecorationSurface.tsx",동일한 줄
+일지 꾸미기,cal,유지,일지,일지,"AppShell.tsx, AppIntroduction.tsx, journal/JournalDecorationToolbar.tsx, JournalDecorationSurface.tsx",동일한 줄
+일지 꾸미기,cal,유지,달력,달력,"AppShell.tsx, AppIntroduction.tsx, journal/JournalDecorationToolbar.tsx, JournalDecorationSurface.tsx",동일한 줄
+일지 꾸미기,cal,유지,모든 달에 공통으로 적용돼요.,모든 달에 공통으로 적용돼요.,"AppShell.tsx, AppIntroduction.tsx, journal/JournalDecorationToolbar.tsx, JournalDecorationSurface.tsx",동일한 줄
+일지 꾸미기,cal,유지,여백 배치,여백 배치,"AppShell.tsx, AppIntroduction.tsx, journal/JournalDecorationToolbar.tsx, JournalDecorationSurface.tsx",동일한 줄
+일지 꾸미기,cal,유지,0/6 장식,0/6 장식,"AppShell.tsx, AppIntroduction.tsx, journal/JournalDecorationToolbar.tsx, JournalDecorationSurface.tsx",동일한 줄
+일지 꾸미기,cal,유지,달력 초기화,달력 초기화,"AppShell.tsx, AppIntroduction.tsx, journal/JournalDecorationToolbar.tsx, JournalDecorationSurface.tsx",동일한 줄
+일지 꾸미기,cal,유지,위쪽 여백,위쪽 여백,"AppShell.tsx, AppIntroduction.tsx, journal/JournalDecorationToolbar.tsx, JournalDecorationSurface.tsx",동일한 줄
+일지 꾸미기,cal,유지,0/3,0/3,"AppShell.tsx, AppIntroduction.tsx, journal/JournalDecorationToolbar.tsx, JournalDecorationSurface.tsx",동일한 줄
+일지 꾸미기,cal,유지,아래쪽 여백,아래쪽 여백,"AppShell.tsx, AppIntroduction.tsx, journal/JournalDecorationToolbar.tsx, JournalDecorationSurface.tsx",동일한 줄
+일지 꾸미기,cal,유지,0/3,0/3,"AppShell.tsx, AppIntroduction.tsx, journal/JournalDecorationToolbar.tsx, JournalDecorationSurface.tsx",동일한 줄
+일지 꾸미기,cal,유지,취소,취소,"AppShell.tsx, AppIntroduction.tsx, journal/JournalDecorationToolbar.tsx, JournalDecorationSurface.tsx",동일한 줄
+일지 꾸미기,cal,유지,재료,재료,"AppShell.tsx, AppIntroduction.tsx, journal/JournalDecorationToolbar.tsx, JournalDecorationSurface.tsx",동일한 줄
+일지 꾸미기,cal,유지,모든 달에 적용,모든 달에 적용,"AppShell.tsx, AppIntroduction.tsx, journal/JournalDecorationToolbar.tsx, JournalDecorationSurface.tsx",동일한 줄
+일지 꾸미기,cal,유지,2027년 1월,2027년 1월,"AppShell.tsx, AppIntroduction.tsx, journal/JournalDecorationToolbar.tsx, JournalDecorationSurface.tsx",동일한 줄
+일지 꾸미기,cal,유지,오늘,오늘,"AppShell.tsx, AppIntroduction.tsx, journal/JournalDecorationToolbar.tsx, JournalDecorationSurface.tsx",동일한 줄
+일지 꾸미기,cal,유지,일 월 화 수 목 금 토,일 월 화 수 목 금 토,"AppShell.tsx, AppIntroduction.tsx, journal/JournalDecorationToolbar.tsx, JournalDecorationSurface.tsx",동일한 줄
+일지 꾸미기,cal,유지,27,27,"AppShell.tsx, AppIntroduction.tsx, journal/JournalDecorationToolbar.tsx, JournalDecorationSurface.tsx",동일한 줄
+일지 꾸미기,cal,유지,28,28,"AppShell.tsx, AppIntroduction.tsx, journal/JournalDecorationToolbar.tsx, JournalDecorationSurface.tsx",동일한 줄
+일지 꾸미기,cal,유지,29,29,"AppShell.tsx, AppIntroduction.tsx, journal/JournalDecorationToolbar.tsx, JournalDecorationSurface.tsx",동일한 줄
+일지 꾸미기,cal,유지,30,30,"AppShell.tsx, AppIntroduction.tsx, journal/JournalDecorationToolbar.tsx, JournalDecorationSurface.tsx",동일한 줄
+일지 꾸미기,cal,유지,31,31,"AppShell.tsx, AppIntroduction.tsx, journal/JournalDecorationToolbar.tsx, JournalDecorationSurface.tsx",동일한 줄
+일지 꾸미기,cal,유지,1,1,"AppShell.tsx, AppIntroduction.tsx, journal/JournalDecorationToolbar.tsx, JournalDecorationSurface.tsx",동일한 줄
+일지 꾸미기,cal,유지,2,2,"AppShell.tsx, AppIntroduction.tsx, journal/JournalDecorationToolbar.tsx, JournalDecorationSurface.tsx",동일한 줄
+일지 꾸미기,cal,유지,3,3,"AppShell.tsx, AppIntroduction.tsx, journal/JournalDecorationToolbar.tsx, JournalDecorationSurface.tsx",동일한 줄
+일지 꾸미기,cal,유지,4,4,"AppShell.tsx, AppIntroduction.tsx, journal/JournalDecorationToolbar.tsx, JournalDecorationSurface.tsx",동일한 줄
+일지 꾸미기,cal,유지,5,5,"AppShell.tsx, AppIntroduction.tsx, journal/JournalDecorationToolbar.tsx, JournalDecorationSurface.tsx",동일한 줄
+일지 꾸미기,cal,유지,6,6,"AppShell.tsx, AppIntroduction.tsx, journal/JournalDecorationToolbar.tsx, JournalDecorationSurface.tsx",동일한 줄
+일지 꾸미기,cal,유지,7,7,"AppShell.tsx, AppIntroduction.tsx, journal/JournalDecorationToolbar.tsx, JournalDecorationSurface.tsx",동일한 줄
+일지 꾸미기,cal,유지,8,8,"AppShell.tsx, AppIntroduction.tsx, journal/JournalDecorationToolbar.tsx, JournalDecorationSurface.tsx",동일한 줄
+일지 꾸미기,cal,유지,9,9,"AppShell.tsx, AppIntroduction.tsx, journal/JournalDecorationToolbar.tsx, JournalDecorationSurface.tsx",동일한 줄
+일지 꾸미기,cal,유지,10,10,"AppShell.tsx, AppIntroduction.tsx, journal/JournalDecorationToolbar.tsx, JournalDecorationSurface.tsx",동일한 줄
+일지 꾸미기,cal,유지,11,11,"AppShell.tsx, AppIntroduction.tsx, journal/JournalDecorationToolbar.tsx, JournalDecorationSurface.tsx",동일한 줄
+일지 꾸미기,cal,유지,12,12,"AppShell.tsx, AppIntroduction.tsx, journal/JournalDecorationToolbar.tsx, JournalDecorationSurface.tsx",동일한 줄
+일지 꾸미기,cal,유지,13,13,"AppShell.tsx, AppIntroduction.tsx, journal/JournalDecorationToolbar.tsx, JournalDecorationSurface.tsx",동일한 줄
+일지 꾸미기,cal,유지,14,14,"AppShell.tsx, AppIntroduction.tsx, journal/JournalDecorationToolbar.tsx, JournalDecorationSurface.tsx",동일한 줄
+일지 꾸미기,cal,유지,15,15,"AppShell.tsx, AppIntroduction.tsx, journal/JournalDecorationToolbar.tsx, JournalDecorationSurface.tsx",동일한 줄
+일지 꾸미기,cal,유지,16,16,"AppShell.tsx, AppIntroduction.tsx, journal/JournalDecorationToolbar.tsx, JournalDecorationSurface.tsx",동일한 줄
+일지 꾸미기,cal,유지,17,17,"AppShell.tsx, AppIntroduction.tsx, journal/JournalDecorationToolbar.tsx, JournalDecorationSurface.tsx",동일한 줄
+일지 꾸미기,cal,유지,18,18,"AppShell.tsx, AppIntroduction.tsx, journal/JournalDecorationToolbar.tsx, JournalDecorationSurface.tsx",동일한 줄
+일지 꾸미기,cal,유지,19,19,"AppShell.tsx, AppIntroduction.tsx, journal/JournalDecorationToolbar.tsx, JournalDecorationSurface.tsx",동일한 줄
+일지 꾸미기,cal,유지,20,20,"AppShell.tsx, AppIntroduction.tsx, journal/JournalDecorationToolbar.tsx, JournalDecorationSurface.tsx",동일한 줄
+일지 꾸미기,cal,유지,21,21,"AppShell.tsx, AppIntroduction.tsx, journal/JournalDecorationToolbar.tsx, JournalDecorationSurface.tsx",동일한 줄
+일지 꾸미기,cal,유지,22,22,"AppShell.tsx, AppIntroduction.tsx, journal/JournalDecorationToolbar.tsx, JournalDecorationSurface.tsx",동일한 줄
+일지 꾸미기,cal,유지,23,23,"AppShell.tsx, AppIntroduction.tsx, journal/JournalDecorationToolbar.tsx, JournalDecorationSurface.tsx",동일한 줄
+일지 꾸미기,cal,유지,24,24,"AppShell.tsx, AppIntroduction.tsx, journal/JournalDecorationToolbar.tsx, JournalDecorationSurface.tsx",동일한 줄
+일지 꾸미기,cal,유지,25,25,"AppShell.tsx, AppIntroduction.tsx, journal/JournalDecorationToolbar.tsx, JournalDecorationSurface.tsx",동일한 줄
+일지 꾸미기,cal,유지,26,26,"AppShell.tsx, AppIntroduction.tsx, journal/JournalDecorationToolbar.tsx, JournalDecorationSurface.tsx",동일한 줄
+일지 꾸미기,cal,유지,27,27,"AppShell.tsx, AppIntroduction.tsx, journal/JournalDecorationToolbar.tsx, JournalDecorationSurface.tsx",동일한 줄
+일지 꾸미기,cal,유지,28,28,"AppShell.tsx, AppIntroduction.tsx, journal/JournalDecorationToolbar.tsx, JournalDecorationSurface.tsx",동일한 줄
+일지 꾸미기,cal,유지,29,29,"AppShell.tsx, AppIntroduction.tsx, journal/JournalDecorationToolbar.tsx, JournalDecorationSurface.tsx",동일한 줄
+일지 꾸미기,cal,유지,30,30,"AppShell.tsx, AppIntroduction.tsx, journal/JournalDecorationToolbar.tsx, JournalDecorationSurface.tsx",동일한 줄
+일지 꾸미기,cal,유지,31,31,"AppShell.tsx, AppIntroduction.tsx, journal/JournalDecorationToolbar.tsx, JournalDecorationSurface.tsx",동일한 줄
+일지 꾸미기,cal,유지,1,1,"AppShell.tsx, AppIntroduction.tsx, journal/JournalDecorationToolbar.tsx, JournalDecorationSurface.tsx",동일한 줄
+일지 꾸미기,cal,유지,2,2,"AppShell.tsx, AppIntroduction.tsx, journal/JournalDecorationToolbar.tsx, JournalDecorationSurface.tsx",동일한 줄
+일지 꾸미기,cal,유지,3,3,"AppShell.tsx, AppIntroduction.tsx, journal/JournalDecorationToolbar.tsx, JournalDecorationSurface.tsx",동일한 줄
+일지 꾸미기,cal,유지,4,4,"AppShell.tsx, AppIntroduction.tsx, journal/JournalDecorationToolbar.tsx, JournalDecorationSurface.tsx",동일한 줄
+일지 꾸미기,cal,유지,5,5,"AppShell.tsx, AppIntroduction.tsx, journal/JournalDecorationToolbar.tsx, JournalDecorationSurface.tsx",동일한 줄
+일지 꾸미기,cal,유지,6,6,"AppShell.tsx, AppIntroduction.tsx, journal/JournalDecorationToolbar.tsx, JournalDecorationSurface.tsx",동일한 줄
+기록하기,check,유지,컨디션·메모,컨디션·메모,"log-entry/EveningCheckin.tsx, PostSessionForm.tsx, RaceForm.tsx, shared.tsx",동일한 줄
+기록하기,check,유지,오늘,오늘,"log-entry/EveningCheckin.tsx, PostSessionForm.tsx, RaceForm.tsx, shared.tsx",동일한 줄
+기록하기,check,유지,펫과 함께 자기,펫과 함께 자기,"log-entry/EveningCheckin.tsx, PostSessionForm.tsx, RaceForm.tsx, shared.tsx",동일한 줄
+기록하기,check,유지,무엇을 남길까요?,무엇을 남길까요?,"log-entry/EveningCheckin.tsx, PostSessionForm.tsx, RaceForm.tsx, shared.tsx",동일한 줄
+기록하기,check,유지,몸 상태,몸 상태,"log-entry/EveningCheckin.tsx, PostSessionForm.tsx, RaceForm.tsx, shared.tsx",동일한 줄
+기록하기,check,유지,기분,기분,"log-entry/EveningCheckin.tsx, PostSessionForm.tsx, RaceForm.tsx, shared.tsx",동일한 줄
+기록하기,check,유지,수면,수면,"log-entry/EveningCheckin.tsx, PostSessionForm.tsx, RaceForm.tsx, shared.tsx",동일한 줄
+기록하기,check,유지,체중·심박,체중·심박,"log-entry/EveningCheckin.tsx, PostSessionForm.tsx, RaceForm.tsx, shared.tsx",동일한 줄
+기록하기,check,유지,메모 쓰기,메모 쓰기,"log-entry/EveningCheckin.tsx, PostSessionForm.tsx, RaceForm.tsx, shared.tsx",동일한 줄
+훈련 구성,composition,유지,분석,분석,"trends/EnergySystemLedgerPanel.tsx, OracleReport.tsx",동일한 줄
+훈련 구성,composition,유지,취향,취향,"trends/EnergySystemLedgerPanel.tsx, OracleReport.tsx",동일한 줄
+훈련 구성,composition,유지,읽을거리,읽을거리,"trends/EnergySystemLedgerPanel.tsx, OracleReport.tsx",동일한 줄
+훈련 구성,composition,유지,오라클,오라클,"trends/EnergySystemLedgerPanel.tsx, OracleReport.tsx",동일한 줄
+훈련 구성,composition,유지,기록,기록,"trends/EnergySystemLedgerPanel.tsx, OracleReport.tsx",동일한 줄
+훈련 구성,composition,유지,내 훈련,내 훈련,"trends/EnergySystemLedgerPanel.tsx, OracleReport.tsx",동일한 줄
+훈련 구성,composition,유지,요약,요약,"trends/EnergySystemLedgerPanel.tsx, OracleReport.tsx",동일한 줄
+훈련 구성,composition,유지,남긴 운동과 계획,남긴 운동과 계획,"trends/EnergySystemLedgerPanel.tsx, OracleReport.tsx",동일한 줄
+훈련 구성,composition,유지,훈련량,훈련량,"trends/EnergySystemLedgerPanel.tsx, OracleReport.tsx",동일한 줄
+훈련 구성,composition,유지,달린 거리 합계,달린 거리 합계,"trends/EnergySystemLedgerPanel.tsx, OracleReport.tsx",동일한 줄
+훈련 구성,composition,유지,구성,구성,"trends/EnergySystemLedgerPanel.tsx, OracleReport.tsx",동일한 줄
+훈련 구성,composition,유지,직접 고른 훈련 종류,직접 고른 훈련 종류,"trends/EnergySystemLedgerPanel.tsx, OracleReport.tsx",동일한 줄
+훈련 구성,composition,유지,월별,월별,"trends/EnergySystemLedgerPanel.tsx, OracleReport.tsx",동일한 줄
+훈련 구성,composition,유지,거리·페이스·기분·통증,거리·페이스·기분·통증,"trends/EnergySystemLedgerPanel.tsx, OracleReport.tsx",동일한 줄
+훈련 구성,composition,유지,내 기록,내 기록,"trends/EnergySystemLedgerPanel.tsx, OracleReport.tsx",동일한 줄
+훈련 구성,composition,유지,예시,예시,"trends/EnergySystemLedgerPanel.tsx, OracleReport.tsx",동일한 줄
+훈련 구성,composition,유지,3개월,3개월,"trends/EnergySystemLedgerPanel.tsx, OracleReport.tsx",동일한 줄
+훈련 구성,composition,유지,6개월,6개월,"trends/EnergySystemLedgerPanel.tsx, OracleReport.tsx",동일한 줄
+훈련 구성,composition,유지,2026.11.01 – 2027.01.01,2026.11.01 – 2027.01.01,"trends/EnergySystemLedgerPanel.tsx, OracleReport.tsx",동일한 줄
+훈련 구성,composition,통합,이번 달은 오늘까지의 기록이에요. / 아직 이 기간에 남긴 기록이 없어요 / 운동과 몸 상태를 남기면 같은 화면에서 내 변화를 볼 수 있어요.,이 기간에 남긴 기록이 없어요,"trends/EnergySystemLedgerPanel.tsx, OracleReport.tsx",빈 결과에서 같은 행동을 권하는 문장을 뺐다. 직접 고른 훈련 종류와 분류 기준은 남겼다.
+훈련 구성,composition,유지,예시 결과 보기,예시 결과 보기,"trends/EnergySystemLedgerPanel.tsx, OracleReport.tsx",동일한 줄
+훈련 구성,composition,유지,운동 기록 쓰기,운동 기록 쓰기,"trends/EnergySystemLedgerPanel.tsx, OracleReport.tsx",동일한 줄
+훈련 구성,composition,유지,경기·계획·훈련 비교하기,경기·계획·훈련 비교하기,"trends/EnergySystemLedgerPanel.tsx, OracleReport.tsx",동일한 줄
+훈련 구성,composition,유지,페이스 계산,페이스 계산,"trends/EnergySystemLedgerPanel.tsx, OracleReport.tsx",동일한 줄
+훈련 구성,composition,유지,기록 풀이,기록 풀이,"trends/EnergySystemLedgerPanel.tsx, OracleReport.tsx",동일한 줄
+훈련 구성,composition,유지,홈,홈,"trends/EnergySystemLedgerPanel.tsx, OracleReport.tsx",동일한 줄
+훈련 구성,composition,유지,일지,일지,"trends/EnergySystemLedgerPanel.tsx, OracleReport.tsx",동일한 줄
+훈련 구성,composition,유지,기록,기록,"trends/EnergySystemLedgerPanel.tsx, OracleReport.tsx",동일한 줄
+훈련 구성,composition,유지,훈련,훈련,"trends/EnergySystemLedgerPanel.tsx, OracleReport.tsx",동일한 줄
+훈련 구성,composition,유지,오라클,오라클,"trends/EnergySystemLedgerPanel.tsx, OracleReport.tsx",동일한 줄
+파일 가져오기,coros,유지,운동 가져오기,운동 가져오기,import-activities/ImportStages.tsx,동일한 줄
+파일 가져오기,coros,유지,자동연동,자동연동,import-activities/ImportStages.tsx,동일한 줄
+파일 가져오기,coros,유지,파일 가져오기,파일 가져오기,import-activities/ImportStages.tsx,동일한 줄
+파일 가져오기,coros,유지,1,1,import-activities/ImportStages.tsx,동일한 줄
+파일 가져오기,coros,유지,파일 선택,파일 선택,import-activities/ImportStages.tsx,동일한 줄
+파일 가져오기,coros,유지,2,2,import-activities/ImportStages.tsx,동일한 줄
+파일 가져오기,coros,유지,운동 확인,운동 확인,import-activities/ImportStages.tsx,동일한 줄
+파일 가져오기,coros,유지,3,3,import-activities/ImportStages.tsx,동일한 줄
+파일 가져오기,coros,유지,저장 결과,저장 결과,import-activities/ImportStages.tsx,동일한 줄
+파일 가져오기,coros,유지,운동 파일 바로 선택,운동 파일 바로 선택,import-activities/ImportStages.tsx,동일한 줄
+파일 가져오기,coros,통합,"Garmin에서 받은 ZIP을 그대로 선택하세요. FIT, TCX, GPX 파일은 여러 개를 한 번에 고를 수 있어요.","Garmin ZIP은 그대로 선택하세요. FIT, TCX, GPX는 여러 개도 가능해요.",import-activities/ImportStages.tsx,"지원 형식, 용량과 건수 상한, 전송 대상과 동의 조건, 취소와 읽기 실패를 구분한다."
+파일 가져오기,coros,유지,파일 준비하기,파일 준비하기,import-activities/ImportStages.tsx,동일한 줄
+파일 가져오기,coros,유지,다른 기록 위치,다른 기록 위치,import-activities/ImportStages.tsx,동일한 줄
+파일 가져오기,coros,유지,COROS 파일 준비,COROS 파일 준비,import-activities/ImportStages.tsx,동일한 줄
+파일 가져오기,coros,유지,"COROS에서 운동 기록을 열고 FIT, TCX 또는 GPX 파일로 내보내세요.","COROS에서 운동 기록을 열고 FIT, TCX 또는 GPX 파일로 내보내세요.",import-activities/ImportStages.tsx,동일한 줄
+파일 가져오기,coros,통합,위에서 파일을 선택하세요. ZIP 안에서는 운동 파일만 읽어요. / 날짜와 거리를 확인한 뒤 원하는 기록만 저장하세요.,ZIP에서는 운동 파일만 읽어요. / 날짜와 거리를 확인한 뒤 저장하세요.,import-activities/ImportStages.tsx,"지원 형식, 용량과 건수 상한, 전송 대상과 동의 조건, 취소와 읽기 실패를 구분한다."
+파일 가져오기,coros,유지,준비 안내 닫기,준비 안내 닫기,import-activities/ImportStages.tsx,동일한 줄
+파일 가져오기,coros,통합,"계정 자동 연결 대신 파일을 가져와요. 원본 기록은 바뀌지 않아요. / 파일은 이 기기에서만 읽어요 / 고른 파일은 서버로 올라가지 않아요. 이 화면에서 내용을 읽어 일지 초안만 만들고, 저장을 누른 것만 이 브라우저의 일지에 들어가요. / ZIP 최대 2GB, 운동 파일은 개당 10MB, 한 번에 최대 1,000건이에요. CSV와 JSON은 하나씩 선택하세요. / 새 운동을 자동으로 가져오고 싶어요","원본은 바꾸지 않고 이 기기에서만 읽어요 / 파일은 서버로 올라가지 않아요. 저장을 눌러야 이 브라우저에 일지가 생겨요. / ZIP 최대 2GB, 운동 파일당 최대 10MB, 한 번에 최대 1,000건. CSV와 JSON은 한 파일씩만 가능해요. / 자동연동 안내",import-activities/ImportStages.tsx,"지원 형식, 용량과 건수 상한, 전송 대상과 동의 조건, 취소와 읽기 실패를 구분한다."
+일지 꾸미기,deco,유지,일지 꾸미기,일지 꾸미기,"AppShell.tsx, AppIntroduction.tsx, journal/JournalDecorationToolbar.tsx, JournalDecorationSurface.tsx",동일한 줄
+일지 꾸미기,deco,유지,완료,완료,"AppShell.tsx, AppIntroduction.tsx, journal/JournalDecorationToolbar.tsx, JournalDecorationSurface.tsx",동일한 줄
+일지 꾸미기,deco,유지,일지,일지,"AppShell.tsx, AppIntroduction.tsx, journal/JournalDecorationToolbar.tsx, JournalDecorationSurface.tsx",동일한 줄
+일지 꾸미기,deco,유지,달력,달력,"AppShell.tsx, AppIntroduction.tsx, journal/JournalDecorationToolbar.tsx, JournalDecorationSurface.tsx",동일한 줄
+일지 꾸미기,deco,유지,전체,전체,"AppShell.tsx, AppIntroduction.tsx, journal/JournalDecorationToolbar.tsx, JournalDecorationSurface.tsx",동일한 줄
+일지 꾸미기,deco,유지,재료,재료,"AppShell.tsx, AppIntroduction.tsx, journal/JournalDecorationToolbar.tsx, JournalDecorationSurface.tsx",동일한 줄
+일지 꾸미기,deco,유지,이모지,이모지,"AppShell.tsx, AppIntroduction.tsx, journal/JournalDecorationToolbar.tsx, JournalDecorationSurface.tsx",동일한 줄
+일지 꾸미기,deco,유지,테마,테마,"AppShell.tsx, AppIntroduction.tsx, journal/JournalDecorationToolbar.tsx, JournalDecorationSurface.tsx",동일한 줄
+일지 꾸미기,deco,유지,글자색,글자색,"AppShell.tsx, AppIntroduction.tsx, journal/JournalDecorationToolbar.tsx, JournalDecorationSurface.tsx",동일한 줄
+일지 꾸미기,deco,유지,예시 꾸미기,예시 꾸미기,"AppShell.tsx, AppIntroduction.tsx, journal/JournalDecorationToolbar.tsx, JournalDecorationSurface.tsx",동일한 줄
+일지 꾸미기,deco,유지,접기,접기,"AppShell.tsx, AppIntroduction.tsx, journal/JournalDecorationToolbar.tsx, JournalDecorationSurface.tsx",동일한 줄
+일지 꾸미기,deco,유지,기본 · 트랙 노트,기본 · 트랙 노트,"AppShell.tsx, AppIntroduction.tsx, journal/JournalDecorationToolbar.tsx, JournalDecorationSurface.tsx",동일한 줄
+일지 꾸미기,deco,유지,모눈 연습장,모눈 연습장,"AppShell.tsx, AppIntroduction.tsx, journal/JournalDecorationToolbar.tsx, JournalDecorationSurface.tsx",동일한 줄
+일지 꾸미기,deco,유지,하늘 일지 테마,하늘 일지 테마,"AppShell.tsx, AppIntroduction.tsx, journal/JournalDecorationToolbar.tsx, JournalDecorationSurface.tsx",동일한 줄
+일지 꾸미기,deco,유지,12P,12P,"AppShell.tsx, AppIntroduction.tsx, journal/JournalDecorationToolbar.tsx, JournalDecorationSurface.tsx",동일한 줄
+일지 꾸미기,deco,유지,새벽 러닝,새벽 러닝,"AppShell.tsx, AppIntroduction.tsx, journal/JournalDecorationToolbar.tsx, JournalDecorationSurface.tsx",동일한 줄
+일지 꾸미기,deco,유지,12P,12P,"AppShell.tsx, AppIntroduction.tsx, journal/JournalDecorationToolbar.tsx, JournalDecorationSurface.tsx",동일한 줄
+일지 꾸미기,deco,유지,숲길 트레일,숲길 트레일,"AppShell.tsx, AppIntroduction.tsx, journal/JournalDecorationToolbar.tsx, JournalDecorationSurface.tsx",동일한 줄
+일지 꾸미기,deco,유지,12P,12P,"AppShell.tsx, AppIntroduction.tsx, journal/JournalDecorationToolbar.tsx, JournalDecorationSurface.tsx",동일한 줄
+일지 꾸미기,deco,유지,레이스 데이,레이스 데이,"AppShell.tsx, AppIntroduction.tsx, journal/JournalDecorationToolbar.tsx, JournalDecorationSurface.tsx",동일한 줄
+일지 꾸미기,deco,유지,12P,12P,"AppShell.tsx, AppIntroduction.tsx, journal/JournalDecorationToolbar.tsx, JournalDecorationSurface.tsx",동일한 줄
+일지 꾸미기,deco,유지,포인트와 활동 보상,포인트와 활동 보상,"AppShell.tsx, AppIntroduction.tsx, journal/JournalDecorationToolbar.tsx, JournalDecorationSurface.tsx",동일한 줄
+일지 꾸미기,deco,유지,예시 일지,예시 일지,"AppShell.tsx, AppIntroduction.tsx, journal/JournalDecorationToolbar.tsx, JournalDecorationSurface.tsx",동일한 줄
+일지 꾸미기,deco,유지,아침 조깅,아침 조깅,"AppShell.tsx, AppIntroduction.tsx, journal/JournalDecorationToolbar.tsx, JournalDecorationSurface.tsx",동일한 줄
+일지 꾸미기,deco,유지,5.0 km,5.0 km,"AppShell.tsx, AppIntroduction.tsx, journal/JournalDecorationToolbar.tsx, JournalDecorationSurface.tsx",동일한 줄
+일지 꾸미기,deco,유지,"30분 / 6'00""/km","30분 / 6'00""/km","AppShell.tsx, AppIntroduction.tsx, journal/JournalDecorationToolbar.tsx, JournalDecorationSurface.tsx",동일한 줄
+일지 꾸미기,deco,유지,한 바퀴 더 뛰고 싶었다.,한 바퀴 더 뛰고 싶었다.,"AppShell.tsx, AppIntroduction.tsx, journal/JournalDecorationToolbar.tsx, JournalDecorationSurface.tsx",동일한 줄
+기기 연동 개인정보 안내,devices,유지,TrainOracle,본문 전체 일치,public/legal/device-integrations.html,연동별 처리 항목과 동의 및 해제 조건을 보존했다.
+페이스 계산기,empty,유지,페이스 계산기,페이스 계산기,PaceCalculator.tsx,동일한 줄
+페이스 계산기,empty,유지,어떤 기록을 기준으로 볼까요?,어떤 기록을 기준으로 볼까요?,PaceCalculator.tsx,동일한 줄
+페이스 계산기,empty,유지,지금 선택할 수 있는 경기 기록이 없어요.,지금 선택할 수 있는 경기 기록이 없어요.,PaceCalculator.tsx,동일한 줄
+페이스 계산기,empty,유지,기록 직접 입력,기록 직접 입력,PaceCalculator.tsx,동일한 줄
+페이스 계산기,empty,유지,저장되지 않는 계산이에요.,저장되지 않는 계산이에요.,PaceCalculator.tsx,동일한 줄
+훈련,event,유지,이전,이전,"PlanBeta.tsx, components/instant-plan/InstantPlanEntryForm.tsx",동일한 줄
+훈련,event,유지,5km 기록이 있나요?,5km 기록이 있나요?,"PlanBeta.tsx, components/instant-plan/InstantPlanEntryForm.tsx",동일한 줄
+훈련,event,유지,내 기록,내 기록,"PlanBeta.tsx, components/instant-plan/InstantPlanEntryForm.tsx",동일한 줄
+훈련,event,유지,목표만 있어요,목표만 있어요,"PlanBeta.tsx, components/instant-plan/InstantPlanEntryForm.tsx",동일한 줄
+훈련,event,유지,기록 없이,기록 없이,"PlanBeta.tsx, components/instant-plan/InstantPlanEntryForm.tsx",동일한 줄
+훈련,event,유지,다른 방법,다른 방법,"PlanBeta.tsx, components/instant-plan/InstantPlanEntryForm.tsx",동일한 줄
+훈련,event,유지,홈,홈,"PlanBeta.tsx, components/instant-plan/InstantPlanEntryForm.tsx",동일한 줄
+훈련,event,유지,일지,일지,"PlanBeta.tsx, components/instant-plan/InstantPlanEntryForm.tsx",동일한 줄
+훈련,event,유지,기록,기록,"PlanBeta.tsx, components/instant-plan/InstantPlanEntryForm.tsx",동일한 줄
+훈련,event,유지,훈련,훈련,"PlanBeta.tsx, components/instant-plan/InstantPlanEntryForm.tsx",동일한 줄
+훈련,event,유지,오라클,오라클,"PlanBeta.tsx, components/instant-plan/InstantPlanEntryForm.tsx",동일한 줄
+일지 예시,example,유지,더보기로 돌아가기,더보기로 돌아가기,"Guide.tsx, minji/MinjiJournal.tsx",동일한 줄
+일지 예시,example,유지,민지의 일지,민지의 일지,"Guide.tsx, minji/MinjiJournal.tsx",동일한 줄
+일지 예시,example,삭제,"짧게 남긴 오늘도, 간직하고 싶은 한 장이 돼요.",,"Guide.tsx, minji/MinjiJournal.tsx",꾸미기를 권하는 장식용 문장을 삭제했다. 가상 기록 표시와 실제 기록으로 가는 버튼은 유지했다.
+일지 예시,example,유지,예시 · 가상 기록,예시 · 가상 기록,"Guide.tsx, minji/MinjiJournal.tsx",동일한 줄
+일지 예시,example,유지,오늘을 남긴 한 페이지,오늘을 남긴 한 페이지,"Guide.tsx, minji/MinjiJournal.tsx",동일한 줄
+일지 예시,example,유지,거리,거리,"Guide.tsx, minji/MinjiJournal.tsx",동일한 줄
+일지 예시,example,유지,4.6 km,4.6 km,"Guide.tsx, minji/MinjiJournal.tsx",동일한 줄
+일지 예시,example,유지,시간,시간,"Guide.tsx, minji/MinjiJournal.tsx",동일한 줄
+일지 예시,example,유지,30분,30분,"Guide.tsx, minji/MinjiJournal.tsx",동일한 줄
+일지 예시,example,유지,TRAINORACLE,TRAINORACLE,"Guide.tsx, minji/MinjiJournal.tsx",동일한 줄
+일지 예시,example,유지,내 일지 쓰기,내 일지 쓰기,"Guide.tsx, minji/MinjiJournal.tsx",동일한 줄
+일지 예시,example,유지,예시 꾸미고 공유해 보기,예시 꾸미고 공유해 보기,"Guide.tsx, minji/MinjiJournal.tsx",동일한 줄
+일지 예시,example,통합,내 일지도 이렇게 꾸밀 수 있나요? / 다른 날은 어떻게 적었을까?,일지 꾸미는 법 / 다른 날의 일지,"Guide.tsx, minji/MinjiJournal.tsx",꾸미기를 권하는 장식용 문장을 삭제했다. 가상 기록 표시와 실제 기록으로 가는 버튼은 유지했다.
+일지 예시,example,유지,첫날,첫날,"Guide.tsx, minji/MinjiJournal.tsx",동일한 줄
+일지 예시,example,유지,4.6km를 달린 첫 기록,4.6km를 달린 첫 기록,"Guide.tsx, minji/MinjiJournal.tsx",동일한 줄
+일지 예시,example,유지,3주,3주,"Guide.tsx, minji/MinjiJournal.tsx",동일한 줄
+일지 예시,example,유지,훈련 4일과 휴식 3일,훈련 4일과 휴식 3일,"Guide.tsx, minji/MinjiJournal.tsx",동일한 줄
+일지 예시,example,유지,2개월,2개월,"Guide.tsx, minji/MinjiJournal.tsx",동일한 줄
+일지 예시,example,유지,"5시간 잔 다음 날, 힘든 정도 8","5시간 잔 다음 날, 힘든 정도 8","Guide.tsx, minji/MinjiJournal.tsx",동일한 줄
+일지 예시,example,유지,6개월,6개월,"Guide.tsx, minji/MinjiJournal.tsx",동일한 줄
+일지 예시,example,유지,오른쪽 무릎이 불편해 쉰 날,오른쪽 무릎이 불편해 쉰 날,"Guide.tsx, minji/MinjiJournal.tsx",동일한 줄
+일지 예시,example,유지,10개월,10개월,"Guide.tsx, minji/MinjiJournal.tsx",동일한 줄
+일지 예시,example,유지,"같은 1000m 반복, 힘든 정도 9에서 6","같은 1000m 반복, 힘든 정도 9에서 6","Guide.tsx, minji/MinjiJournal.tsx",동일한 줄
+일지 예시,example,유지,14개월,14개월,"Guide.tsx, minji/MinjiJournal.tsx",동일한 줄
+일지 예시,example,유지,경기 전 확인한 세 경기 기록,경기 전 확인한 세 경기 기록,"Guide.tsx, minji/MinjiJournal.tsx",동일한 줄
+일지 예시,example,유지,홈,홈,"Guide.tsx, minji/MinjiJournal.tsx",동일한 줄
+일지 예시,example,유지,일지,일지,"Guide.tsx, minji/MinjiJournal.tsx",동일한 줄
+일지 예시,example,유지,기록,기록,"Guide.tsx, minji/MinjiJournal.tsx",동일한 줄
+일지 예시,example,유지,훈련,훈련,"Guide.tsx, minji/MinjiJournal.tsx",동일한 줄
+일지 예시,example,유지,오라클,오라클,"Guide.tsx, minji/MinjiJournal.tsx",동일한 줄
+훈련 용어,faq,유지,더보기로 돌아가기,더보기로 돌아가기,"TrainingLexicon.tsx, Guide.tsx, faq/EasyFaq.tsx",동일한 줄
+훈련 용어,faq,유지,훈련 용어,훈련 용어,"TrainingLexicon.tsx, Guide.tsx, faq/EasyFaq.tsx",동일한 줄
+훈련 용어,faq,유지,앱 이용 안내,앱 이용 안내,"TrainingLexicon.tsx, Guide.tsx, faq/EasyFaq.tsx",동일한 줄
+훈련 용어,faq,통합,FAQ · 쉬운 안내 / 궁금한 점을 쉽게 풀어드려요,자주 묻는 질문,"TrainingLexicon.tsx, Guide.tsx, faq/EasyFaq.tsx",용어 선택을 다시 권하는 문장을 뺐다. 검색 대안과 의학적 해석의 한계는 남겼다.
+훈련 용어,faq,유지,TrainOracle 베타는 현재 무료입니다. 서비스 운영을 위해 나중에 월 구독이나 광고가 포함된 선택 상품이 생길 수 있습니다. 가격이나 무료 기능이 바뀌기 전에는 앱에서 먼저 알려드립니다.,TrainOracle 베타는 현재 무료입니다. 서비스 운영을 위해 나중에 월 구독이나 광고가 포함된 선택 상품이 생길 수 있습니다. 가격이나 무료 기능이 바뀌기 전에는 앱에서 먼저 알려드립니다.,"TrainingLexicon.tsx, Guide.tsx, faq/EasyFaq.tsx",동일한 줄
+훈련 용어,faq,통합,이 페이지는 쉬운 설명이에요. 개인정보 처리방침이나 이용 약관을 대신하지 않아요. 정식 문서는 계정·공유 기능을 열기 전에 함께 제공해요.,이 안내는 개인정보 처리방침이나 이용 약관을 대신하지 않아요. 정식 문서는 계정과 공유 기능을 열기 전에 제공해요.,"TrainingLexicon.tsx, Guide.tsx, faq/EasyFaq.tsx",용어 선택을 다시 권하는 문장을 뺐다. 검색 대안과 의학적 해석의 한계는 남겼다.
+훈련 용어,faq,유지,지금 무료인가요?,지금 무료인가요?,"TrainingLexicon.tsx, Guide.tsx, faq/EasyFaq.tsx",동일한 줄
+훈련 용어,faq,유지,지금 무엇을 할 수 있나요?,지금 무엇을 할 수 있나요?,"TrainingLexicon.tsx, Guide.tsx, faq/EasyFaq.tsx",동일한 줄
+훈련 용어,faq,유지,아직 준비 중인 기능은 무엇인가요?,아직 준비 중인 기능은 무엇인가요?,"TrainingLexicon.tsx, Guide.tsx, faq/EasyFaq.tsx",동일한 줄
+훈련 용어,faq,유지,나중에도 계속 무료인가요?,나중에도 계속 무료인가요?,"TrainingLexicon.tsx, Guide.tsx, faq/EasyFaq.tsx",동일한 줄
+훈련 용어,faq,유지,나중에 월 구독이나 광고가 생길 수 있나요?,나중에 월 구독이나 광고가 생길 수 있나요?,"TrainingLexicon.tsx, Guide.tsx, faq/EasyFaq.tsx",동일한 줄
+훈련 용어,faq,삭제,무료 기능이 갑자기 사라지나요?,,"TrainingLexicon.tsx, Guide.tsx, faq/EasyFaq.tsx",용어 선택을 다시 권하는 문장을 뺐다. 검색 대안과 의학적 해석의 한계는 남겼다.
+훈련 용어,faq,유지,내 일지와 메모는 누가 볼 수 있나요?,내 일지와 메모는 누가 볼 수 있나요?,"TrainingLexicon.tsx, Guide.tsx, faq/EasyFaq.tsx",동일한 줄
+훈련 용어,faq,유지,나만의 메모는 서비스 운영자도 볼 수 없나요?,나만의 메모는 서비스 운영자도 볼 수 없나요?,"TrainingLexicon.tsx, Guide.tsx, faq/EasyFaq.tsx",동일한 줄
+훈련 용어,faq,유지,코치는 무엇을 볼 수 있나요?,코치는 무엇을 볼 수 있나요?,"TrainingLexicon.tsx, Guide.tsx, faq/EasyFaq.tsx",동일한 줄
+훈련 용어,faq,유지,코치는 실제 자격을 확인한 사람인가요?,코치는 실제 자격을 확인한 사람인가요?,"TrainingLexicon.tsx, Guide.tsx, faq/EasyFaq.tsx",동일한 줄
+훈련 용어,faq,유지,훈련계획은 자동으로 바뀌나요?,훈련계획은 자동으로 바뀌나요?,"TrainingLexicon.tsx, Guide.tsx, faq/EasyFaq.tsx",동일한 줄
+훈련 용어,faq,유지,위험 경고가 뜨면 운동하면 안 되나요?,위험 경고가 뜨면 운동하면 안 되나요?,"TrainingLexicon.tsx, Guide.tsx, faq/EasyFaq.tsx",동일한 줄
+훈련 용어,faq,유지,만 14세 미만도 사용할 수 있나요?,만 14세 미만도 사용할 수 있나요?,"TrainingLexicon.tsx, Guide.tsx, faq/EasyFaq.tsx",동일한 줄
+훈련 용어,faq,유지,계정을 삭제하면 데이터도 없어지나요?,계정을 삭제하면 데이터도 없어지나요?,"TrainingLexicon.tsx, Guide.tsx, faq/EasyFaq.tsx",동일한 줄
+훈련 용어,faq,유지,문제가 생기면 앱 전체가 멈추나요?,문제가 생기면 앱 전체가 멈추나요?,"TrainingLexicon.tsx, Guide.tsx, faq/EasyFaq.tsx",동일한 줄
+훈련 용어,faq,유지,포인트를 돈으로 바꿀 수 있나요?,포인트를 돈으로 바꿀 수 있나요?,"TrainingLexicon.tsx, Guide.tsx, faq/EasyFaq.tsx",동일한 줄
+훈련 용어,faq,유지,불편한 점이 있었나요?,불편한 점이 있었나요?,"TrainingLexicon.tsx, Guide.tsx, faq/EasyFaq.tsx",동일한 줄
+훈련 용어,faq,유지,문의 게시판은 지금 준비 중이에요. 열리면 앱 안에서 알려드릴게요.,문의 게시판은 지금 준비 중이에요. 열리면 앱 안에서 알려드릴게요.,"TrainingLexicon.tsx, Guide.tsx, faq/EasyFaq.tsx",동일한 줄
+훈련 용어,faq,유지,문의 게시판 상태 보기,문의 게시판 상태 보기,"TrainingLexicon.tsx, Guide.tsx, faq/EasyFaq.tsx",동일한 줄
+훈련 용어,faq,유지,홈,홈,"TrainingLexicon.tsx, Guide.tsx, faq/EasyFaq.tsx",동일한 줄
+훈련 용어,faq,유지,일지,일지,"TrainingLexicon.tsx, Guide.tsx, faq/EasyFaq.tsx",동일한 줄
+훈련 용어,faq,유지,기록,기록,"TrainingLexicon.tsx, Guide.tsx, faq/EasyFaq.tsx",동일한 줄
+훈련 용어,faq,유지,훈련,훈련,"TrainingLexicon.tsx, Guide.tsx, faq/EasyFaq.tsx",동일한 줄
+훈련 용어,faq,유지,오라클,오라클,"TrainingLexicon.tsx, Guide.tsx, faq/EasyFaq.tsx",동일한 줄
+문의 게시판,feedback,유지,TRAINORACLE,TRAINORACLE,FeedbackBoard.tsx,동일한 줄
+문의 게시판,feedback,유지,문의 게시판,문의 게시판,FeedbackBoard.tsx,동일한 줄
+문의 게시판,feedback,통합,문의 게시판을 지금 사용할 수 없어요. / 일지는 그대로 쓸 수 있어요. 게시판을 다시 열면 앱 안에서 알려드릴게요.,게시판이 잠시 닫혔어요. / 일지는 계속 쓸 수 있어요. 게시판이 열리면 앱에서 알려드려요.,FeedbackBoard.tsx,게시판을 쓸 수 없을 때도 일지를 쓸 수 있고 다시 열리면 앱에서 알린다는 점을 남겼다. 댓글을 쓸 수 없는 종료 상태에서도 삭제 실패 경고와 재시도 안내가 보이게 했다.
+문의 전용 주소,feedbacklink,유지,TRAINORACLE,TRAINORACLE,"main.tsx, FeedbackBoard.tsx",동일한 줄
+문의 전용 주소,feedbacklink,유지,문의 게시판,문의 게시판,"main.tsx, FeedbackBoard.tsx",동일한 줄
+문의 전용 주소,feedbacklink,통합,문의 게시판을 지금 사용할 수 없어요. / 일지는 그대로 쓸 수 있어요. 게시판을 다시 열면 앱 안에서 알려드릴게요.,게시판이 잠시 닫혔어요. / 일지는 계속 쓸 수 있어요. 게시판이 열리면 앱에서 알려드려요.,"main.tsx, FeedbackBoard.tsx",전용 주소에도 앱 안과 같은 게시판 상태와 재개 안내가 나온다.
+게임 라운지,game,유지,게임 라운지,게임 라운지,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,game,유지,게임 고르기,게임 고르기,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,game,유지,우리 집 친구들,우리 집 친구들,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,game,유지,게임 검색,게임 검색,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,game,유지,전체,전체,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,game,유지,혼자,혼자,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,game,유지,친구와,친구와,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,game,유지,러닝 투어,러닝 투어,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,game,유지,밀어내기,밀어내기,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,game,유지,친구와,친구와,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,game,유지,장애물 생존,장애물 생존,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,game,유지,친구와,친구와,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,game,유지,타워 디펜스,타워 디펜스,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,game,유지,훈련과 포인트에는 반영되지 않아요.,훈련과 포인트에는 반영되지 않아요.,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,game,유지,나가기,나가기,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,game,유지,게임,게임,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,game,유지,내 기록,내 기록,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,gameinfo,유지,게임 소개,게임 소개,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,gameinfo,유지,대결,대결,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,gameinfo,유지,밀어내기,밀어내기,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,gameinfo,유지,대시로 상대를 트랙 밖으로!,대시로 상대를 트랙 밖으로!,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,gameinfo,유지,누구와 할까요?,누구와 할까요?,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,gameinfo,유지,혼자 하기,혼자 하기,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,gameinfo,유지,친구와 하기,친구와 하기,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,gameinfo,유지,꾹 눌러 달리고 두 번 눌러 밀쳐요.,꾹 눌러 달리고 두 번 눌러 밀쳐요.,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,gameinfo,유지,위로 쓸면 점프해요.,위로 쓸면 점프해요.,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,gameinfo,유지,자세한 방법,자세한 방법,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,gameinfo,유지,컴퓨터와 시작하기,컴퓨터와 시작하기,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,gameinfo,유지,나가기,나가기,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,gameinfo,유지,게임,게임,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,gameinfo,유지,내 기록,내 기록,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+훈련 용어,guide,유지,더보기로 돌아가기,더보기로 돌아가기,"TrainingLexicon.tsx, Guide.tsx, faq/EasyFaq.tsx",동일한 줄
+훈련 용어,guide,유지,훈련 용어,훈련 용어,"TrainingLexicon.tsx, Guide.tsx, faq/EasyFaq.tsx",동일한 줄
+훈련 용어,guide,유지,앱 이용 안내,앱 이용 안내,"TrainingLexicon.tsx, Guide.tsx, faq/EasyFaq.tsx",동일한 줄
+훈련 용어,guide,유지,훈련 용어집,훈련 용어집,"TrainingLexicon.tsx, Guide.tsx, faq/EasyFaq.tsx",동일한 줄
+훈련 용어,guide,삭제,궁금한 용어를 골라 보세요.,,"TrainingLexicon.tsx, Guide.tsx, faq/EasyFaq.tsx",용어 선택을 다시 권하는 문장을 뺐다. 검색 대안과 의학적 해석의 한계는 남겼다.
+훈련 용어,guide,유지,용어 검색,용어 검색,"TrainingLexicon.tsx, Guide.tsx, faq/EasyFaq.tsx",동일한 줄
+훈련 용어,guide,유지,자주 보는 용어,자주 보는 용어,"TrainingLexicon.tsx, Guide.tsx, faq/EasyFaq.tsx",동일한 줄
+훈련 용어,guide,유지,운동 자각도,운동 자각도,"TrainingLexicon.tsx, Guide.tsx, faq/EasyFaq.tsx",동일한 줄
+훈련 용어,guide,유지,RPE,RPE,"TrainingLexicon.tsx, Guide.tsx, faq/EasyFaq.tsx",동일한 줄
+훈련 용어,guide,유지,기초 지구력,기초 지구력,"TrainingLexicon.tsx, Guide.tsx, faq/EasyFaq.tsx",동일한 줄
+훈련 용어,guide,유지,BASE,BASE,"TrainingLexicon.tsx, Guide.tsx, faq/EasyFaq.tsx",동일한 줄
+훈련 용어,guide,유지,지속 페이스,지속 페이스,"TrainingLexicon.tsx, Guide.tsx, faq/EasyFaq.tsx",동일한 줄
+훈련 용어,guide,유지,LT,LT,"TrainingLexicon.tsx, Guide.tsx, faq/EasyFaq.tsx",동일한 줄
+훈련 용어,guide,유지,강한 유산소 반복,강한 유산소 반복,"TrainingLexicon.tsx, Guide.tsx, faq/EasyFaq.tsx",동일한 줄
+훈련 용어,guide,유지,VO₂,VO₂,"TrainingLexicon.tsx, Guide.tsx, faq/EasyFaq.tsx",동일한 줄
+훈련 용어,guide,유지,짧은 고강도 반복,짧은 고강도 반복,"TrainingLexicon.tsx, Guide.tsx, faq/EasyFaq.tsx",동일한 줄
+훈련 용어,guide,유지,GLY,GLY,"TrainingLexicon.tsx, Guide.tsx, faq/EasyFaq.tsx",동일한 줄
+훈련 용어,guide,유지,스피드·가속,스피드·가속,"TrainingLexicon.tsx, Guide.tsx, faq/EasyFaq.tsx",동일한 줄
+훈련 용어,guide,유지,ATP-PC,ATP-PC,"TrainingLexicon.tsx, Guide.tsx, faq/EasyFaq.tsx",동일한 줄
+훈련 용어,guide,유지,훈련표 읽는 법,훈련표 읽는 법,"TrainingLexicon.tsx, Guide.tsx, faq/EasyFaq.tsx",동일한 줄
+훈련 용어,guide,유지,분류로 찾기,분류로 찾기,"TrainingLexicon.tsx, Guide.tsx, faq/EasyFaq.tsx",동일한 줄
+훈련 용어,guide,유지,일정에서 맡는 역할,일정에서 맡는 역할,"TrainingLexicon.tsx, Guide.tsx, faq/EasyFaq.tsx",동일한 줄
+훈련 용어,guide,유지,훈련 목적,훈련 목적,"TrainingLexicon.tsx, Guide.tsx, faq/EasyFaq.tsx",동일한 줄
+훈련 용어,guide,유지,몸이 에너지를 만드는 경로,몸이 에너지를 만드는 경로,"TrainingLexicon.tsx, Guide.tsx, faq/EasyFaq.tsx",동일한 줄
+훈련 용어,guide,유지,연료와 몸의 반응,연료와 몸의 반응,"TrainingLexicon.tsx, Guide.tsx, faq/EasyFaq.tsx",동일한 줄
+훈련 용어,guide,유지,강도와 기록,강도와 기록,"TrainingLexicon.tsx, Guide.tsx, faq/EasyFaq.tsx",동일한 줄
+훈련 용어,guide,유지,훈련 구성,훈련 구성,"TrainingLexicon.tsx, Guide.tsx, faq/EasyFaq.tsx",동일한 줄
+훈련 용어,guide,유지,훈련 주기,훈련 주기,"TrainingLexicon.tsx, Guide.tsx, faq/EasyFaq.tsx",동일한 줄
+훈련 용어,guide,유지,앱 사용과 안전 표시,앱 사용과 안전 표시,"TrainingLexicon.tsx, Guide.tsx, faq/EasyFaq.tsx",동일한 줄
+훈련 용어,guide,유지,전체 용어 보기,전체 용어 보기,"TrainingLexicon.tsx, Guide.tsx, faq/EasyFaq.tsx",동일한 줄
+훈련 용어,guide,유지,홈,홈,"TrainingLexicon.tsx, Guide.tsx, faq/EasyFaq.tsx",동일한 줄
+훈련 용어,guide,유지,일지,일지,"TrainingLexicon.tsx, Guide.tsx, faq/EasyFaq.tsx",동일한 줄
+훈련 용어,guide,유지,기록,기록,"TrainingLexicon.tsx, Guide.tsx, faq/EasyFaq.tsx",동일한 줄
+훈련 용어,guide,유지,훈련,훈련,"TrainingLexicon.tsx, Guide.tsx, faq/EasyFaq.tsx",동일한 줄
+훈련 용어,guide,유지,오라클,오라클,"TrainingLexicon.tsx, Guide.tsx, faq/EasyFaq.tsx",동일한 줄
+홈,home,유지,TRAINORACLE,TRAINORACLE,"Home.tsx, home/TrainingHome.tsx, components/ErrorBoundary.tsx",동일한 줄
+홈,home,유지,훈련과 기록,훈련과 기록,"Home.tsx, home/TrainingHome.tsx, components/ErrorBoundary.tsx",동일한 줄
+홈,home,유지,훈련 계획,훈련 계획,"Home.tsx, home/TrainingHome.tsx, components/ErrorBoundary.tsx",동일한 줄
+홈,home,유지,예시,예시,"Home.tsx, home/TrainingHome.tsx, components/ErrorBoundary.tsx",동일한 줄
+홈,home,유지,변속주,변속주,"Home.tsx, home/TrainingHome.tsx, components/ErrorBoundary.tsx",동일한 줄
+홈,home,유지,2분씩 6회,2분씩 6회,"Home.tsx, home/TrainingHome.tsx, components/ErrorBoundary.tsx",동일한 줄
+홈,home,유지,준비,준비,"Home.tsx, home/TrainingHome.tsx, components/ErrorBoundary.tsx",동일한 줄
+홈,home,유지,정리,정리,"Home.tsx, home/TrainingHome.tsx, components/ErrorBoundary.tsx",동일한 줄
+홈,home,유지,1,1,"Home.tsx, home/TrainingHome.tsx, components/ErrorBoundary.tsx",동일한 줄
+홈,home,유지,2,2,"Home.tsx, home/TrainingHome.tsx, components/ErrorBoundary.tsx",동일한 줄
+홈,home,유지,3,3,"Home.tsx, home/TrainingHome.tsx, components/ErrorBoundary.tsx",동일한 줄
+홈,home,유지,4,4,"Home.tsx, home/TrainingHome.tsx, components/ErrorBoundary.tsx",동일한 줄
+홈,home,유지,5,5,"Home.tsx, home/TrainingHome.tsx, components/ErrorBoundary.tsx",동일한 줄
+홈,home,유지,6,6,"Home.tsx, home/TrainingHome.tsx, components/ErrorBoundary.tsx",동일한 줄
+홈,home,유지,7,7,"Home.tsx, home/TrainingHome.tsx, components/ErrorBoundary.tsx",동일한 줄
+홈,home,유지,8,8,"Home.tsx, home/TrainingHome.tsx, components/ErrorBoundary.tsx",동일한 줄
+홈,home,유지,9,9,"Home.tsx, home/TrainingHome.tsx, components/ErrorBoundary.tsx",동일한 줄
+홈,home,유지,10,10,"Home.tsx, home/TrainingHome.tsx, components/ErrorBoundary.tsx",동일한 줄
+홈,home,유지,어떤 종목을 준비하세요?,어떤 종목을 준비하세요?,"Home.tsx, home/TrainingHome.tsx, components/ErrorBoundary.tsx",동일한 줄
+홈,home,유지,5km,5km,"Home.tsx, home/TrainingHome.tsx, components/ErrorBoundary.tsx",동일한 줄
+홈,home,유지,10km,10km,"Home.tsx, home/TrainingHome.tsx, components/ErrorBoundary.tsx",동일한 줄
+홈,home,유지,하프,하프,"Home.tsx, home/TrainingHome.tsx, components/ErrorBoundary.tsx",동일한 줄
+홈,home,유지,마라톤,마라톤,"Home.tsx, home/TrainingHome.tsx, components/ErrorBoundary.tsx",동일한 줄
+홈,home,유지,800m,800m,"Home.tsx, home/TrainingHome.tsx, components/ErrorBoundary.tsx",동일한 줄
+홈,home,유지,1500m,1500m,"Home.tsx, home/TrainingHome.tsx, components/ErrorBoundary.tsx",동일한 줄
+홈,home,유지,3000m,3000m,"Home.tsx, home/TrainingHome.tsx, components/ErrorBoundary.tsx",동일한 줄
+홈,home,유지,오늘의 기록,오늘의 기록,"Home.tsx, home/TrainingHome.tsx, components/ErrorBoundary.tsx",동일한 줄
+홈,home,유지,운동 기록하기,운동 기록하기,"Home.tsx, home/TrainingHome.tsx, components/ErrorBoundary.tsx",동일한 줄
+홈,home,유지,홈,홈,"Home.tsx, home/TrainingHome.tsx, components/ErrorBoundary.tsx",동일한 줄
+홈,home,유지,일지,일지,"Home.tsx, home/TrainingHome.tsx, components/ErrorBoundary.tsx",동일한 줄
+홈,home,유지,기록,기록,"Home.tsx, home/TrainingHome.tsx, components/ErrorBoundary.tsx",동일한 줄
+홈,home,유지,훈련,훈련,"Home.tsx, home/TrainingHome.tsx, components/ErrorBoundary.tsx",동일한 줄
+홈,home,유지,오라클,오라클,"Home.tsx, home/TrainingHome.tsx, components/ErrorBoundary.tsx",동일한 줄
+기록 보관,how,유지,기록 보관,기록 보관,"More.tsx, components/InstallShortcut.tsx",동일한 줄
+기록 보관,how,유지,앱,앱,"More.tsx, components/InstallShortcut.tsx",동일한 줄
+기록 보관,how,유지,앱 바로가기 만들기,앱 바로가기 만들기,"More.tsx, components/InstallShortcut.tsx",동일한 줄
+기록 보관,how,유지,내 일지는 어디에 보관되나요?,내 일지는 어디에 보관되나요?,"More.tsx, components/InstallShortcut.tsx",동일한 줄
+기록 보관,how,유지,로그인하지 않은 기록은 이 기기에 남아요. 브라우저 데이터 정리·기기 변경·앱 삭제 때 지워질 수 있어요. 백업·복원에서 사본을 보관해 주세요.,로그인하지 않은 기록은 이 기기에 남아요. 브라우저 데이터 정리·기기 변경·앱 삭제 때 지워질 수 있어요. 백업·복원에서 사본을 보관해 주세요.,"More.tsx, components/InstallShortcut.tsx",동일한 줄
+기록 보관,how,유지,홈,홈,"More.tsx, components/InstallShortcut.tsx",동일한 줄
+기록 보관,how,유지,일지,일지,"More.tsx, components/InstallShortcut.tsx",동일한 줄
+기록 보관,how,유지,기록,기록,"More.tsx, components/InstallShortcut.tsx",동일한 줄
+기록 보관,how,유지,훈련,훈련,"More.tsx, components/InstallShortcut.tsx",동일한 줄
+기록 보관,how,유지,오라클,오라클,"More.tsx, components/InstallShortcut.tsx",동일한 줄
+기록 보관,install,유지,기록 보관,기록 보관,"More.tsx, components/InstallShortcut.tsx",동일한 줄
+기록 보관,install,유지,앱,앱,"More.tsx, components/InstallShortcut.tsx",동일한 줄
+기록 보관,install,유지,앱 바로가기 만들기,앱 바로가기 만들기,"More.tsx, components/InstallShortcut.tsx",동일한 줄
+기록 보관,install,유지,내 일지는 어디에 보관되나요?,내 일지는 어디에 보관되나요?,"More.tsx, components/InstallShortcut.tsx",동일한 줄
+기록 보관,install,유지,홈,홈,"More.tsx, components/InstallShortcut.tsx",동일한 줄
+기록 보관,install,유지,일지,일지,"More.tsx, components/InstallShortcut.tsx",동일한 줄
+기록 보관,install,유지,기록,기록,"More.tsx, components/InstallShortcut.tsx",동일한 줄
+기록 보관,install,유지,훈련,훈련,"More.tsx, components/InstallShortcut.tsx",동일한 줄
+기록 보관,install,유지,오라클,오라클,"More.tsx, components/InstallShortcut.tsx",동일한 줄
+기록 보관,install,유지,앱 바로가기 만들기,앱 바로가기 만들기,"More.tsx, components/InstallShortcut.tsx",동일한 줄
+기록 보관,install,유지,이미 추가했어요,이미 추가했어요,"More.tsx, components/InstallShortcut.tsx",동일한 줄
+기록 보관,install,유지,설치 여부를 확인하지 않고 이 브라우저에서 안내만 숨겨요.,설치 여부를 확인하지 않고 이 브라우저에서 안내만 숨겨요.,"More.tsx, components/InstallShortcut.tsx",동일한 줄
+기록 보관,install,유지,Chrome에서 앱 바로가기 만들기,Chrome에서 앱 바로가기 만들기,"More.tsx, components/InstallShortcut.tsx",동일한 줄
+기록 보관,install,통합,주소창의 설치 아이콘이나 브라우저 메뉴에서 앱 설치 항목을 확인해 주세요.,주소창이나 브라우저 메뉴에서 시작하세요.,"More.tsx, components/InstallShortcut.tsx",설치 위치와 운영체제별 조작은 남긴다. 단일 메뉴의 분류명은 눈에 보이는 목록에서 뺐다.
+기록 보관,install,유지,주소창 오른쪽의 설치 아이콘 선택,주소창 오른쪽의 설치 아이콘 선택,"More.tsx, components/InstallShortcut.tsx",동일한 줄
+기록 보관,install,유지,아이콘이 없으면 브라우저 메뉴에서 설치 항목 확인,아이콘이 없으면 브라우저 메뉴에서 설치 항목 확인,"More.tsx, components/InstallShortcut.tsx",동일한 줄
+기록 보관,install,유지,표시되는 확인 화면에서 설치 선택,표시되는 확인 화면에서 설치 선택,"More.tsx, components/InstallShortcut.tsx",동일한 줄
+기록 보관,install,유지,바로가기는 로그인이나 데이터 동기화가 아니에요.,바로가기는 로그인이나 데이터 동기화가 아니에요.,"More.tsx, components/InstallShortcut.tsx",동일한 줄
+기록 보관,install,유지,설치된 앱에서 보이는 데이터는 브라우저 환경에 따라 다를 수 있어요.,설치된 앱에서 보이는 데이터는 브라우저 환경에 따라 다를 수 있어요.,"More.tsx, components/InstallShortcut.tsx",동일한 줄
+기록 보관,install,유지,확인,확인,"More.tsx, components/InstallShortcut.tsx",동일한 줄
+계획 문진,intake,유지,이전,이전,"plan-beta/PlanIntake.tsx, PrecisionPlanIntake.tsx, PlanIntakeMode.tsx",동일한 줄
+계획 문진,intake,유지,직접 설정,직접 설정,"plan-beta/PlanIntake.tsx, PrecisionPlanIntake.tsx, PlanIntakeMode.tsx",동일한 줄
+계획 문진,intake,유지,지금까지 어떻게 달려왔나요?,지금까지 어떻게 달려왔나요?,"plan-beta/PlanIntake.tsx, PrecisionPlanIntake.tsx, PlanIntakeMode.tsx",동일한 줄
+계획 문진,intake,유지,질문 1/3,질문 1/3,"plan-beta/PlanIntake.tsx, PrecisionPlanIntake.tsx, PlanIntakeMode.tsx",동일한 줄
+계획 문진,intake,유지,달리기를 막 시작했어요,달리기를 막 시작했어요,"plan-beta/PlanIntake.tsx, PrecisionPlanIntake.tsx, PlanIntakeMode.tsx",동일한 줄
+계획 문진,intake,유지,훈련 계획에 맞춰 달려 본 경험이 있어요,훈련 계획에 맞춰 달려 본 경험이 있어요,"plan-beta/PlanIntake.tsx, PrecisionPlanIntake.tsx, PlanIntakeMode.tsx",동일한 줄
+계획 문진,intake,유지,빠른 훈련과 쉬운 훈련을 나눠 꾸준히 해왔어요,빠른 훈련과 쉬운 훈련을 나눠 꾸준히 해왔어요,"plan-beta/PlanIntake.tsx, PrecisionPlanIntake.tsx, PlanIntakeMode.tsx",동일한 줄
+계획 문진,intake,유지,고른 답,고른 답,"plan-beta/PlanIntake.tsx, PrecisionPlanIntake.tsx, PlanIntakeMode.tsx",동일한 줄
+계획 문진,intake,유지,홈,홈,"plan-beta/PlanIntake.tsx, PrecisionPlanIntake.tsx, PlanIntakeMode.tsx",동일한 줄
+계획 문진,intake,유지,일지,일지,"plan-beta/PlanIntake.tsx, PrecisionPlanIntake.tsx, PlanIntakeMode.tsx",동일한 줄
+계획 문진,intake,유지,기록,기록,"plan-beta/PlanIntake.tsx, PrecisionPlanIntake.tsx, PlanIntakeMode.tsx",동일한 줄
+계획 문진,intake,유지,훈련,훈련,"plan-beta/PlanIntake.tsx, PrecisionPlanIntake.tsx, PlanIntakeMode.tsx",동일한 줄
+계획 문진,intake,유지,오라클,오라클,"plan-beta/PlanIntake.tsx, PrecisionPlanIntake.tsx, PlanIntakeMode.tsx",동일한 줄
+앱 소개,intro,유지,앱 소개,앱 소개,AppIntroduction.tsx,동일한 줄
+앱 소개,intro,유지,"훈련 계획을 받아보고,","훈련 계획을 받아보고,",AppIntroduction.tsx,동일한 줄
+앱 소개,intro,유지,러닝 일지를 꾸며요,러닝 일지를 꾸며요,AppIntroduction.tsx,동일한 줄
+앱 소개,intro,유지,훈련 계획 받아보기,훈련 계획 받아보기,AppIntroduction.tsx,동일한 줄
+앱 소개,intro,통합,목표를 고르고 훈련 내용을 살펴요.,먼저 목표를 골라요.,AppIntroduction.tsx,두 버튼이 소개하는 기능을 다시 말하는 제목은 두 버튼이 있을 때만 눈에 안 보이게 한다. 버튼 설명과 접근성 이름은 남긴다.
+앱 소개,intro,유지,러닝 일지 쓰기,러닝 일지 쓰기,AppIntroduction.tsx,동일한 줄
+앱 소개,intro,통합,달린 거리와 오늘의 느낌을 남겨요. / 일지도 내 취향대로 / 스티커와 글씨로 꾸며요.,거리와 느낌을 남겨요. / 스티커와 글씨로 일지 꾸미기,AppIntroduction.tsx,두 버튼이 소개하는 기능을 다시 말하는 제목은 두 버튼이 있을 때만 눈에 안 보이게 한다. 버튼 설명과 접근성 이름은 남긴다.
+앱 소개,intro,유지,꾸미기 둘러보기,꾸미기 둘러보기,AppIntroduction.tsx,동일한 줄
+앱 소개,intro,유지,다른 기능,다른 기능,AppIntroduction.tsx,동일한 줄
+앱 소개,intro,유지,운동 분석,운동 분석,AppIntroduction.tsx,동일한 줄
+앱 소개,intro,유지,페이스 계산기,페이스 계산기,AppIntroduction.tsx,동일한 줄
+앱 소개,intro,유지,게임 라운지,게임 라운지,AppIntroduction.tsx,동일한 줄
+앱 소개,intro,유지,홈,홈,AppIntroduction.tsx,동일한 줄
+앱 소개,intro,유지,일지,일지,AppIntroduction.tsx,동일한 줄
+앱 소개,intro,유지,기록,기록,AppIntroduction.tsx,동일한 줄
+앱 소개,intro,유지,훈련,훈련,AppIntroduction.tsx,동일한 줄
+앱 소개,intro,유지,오라클,오라클,AppIntroduction.tsx,동일한 줄
+일지,journal,유지,일지,일지,"JournalArchive.tsx, home/DeviceJournal.tsx, components/CanonicalJournalBoundary.tsx",동일한 줄
+일지,journal,유지,몸 기록,몸 기록,"JournalArchive.tsx, home/DeviceJournal.tsx, components/CanonicalJournalBoundary.tsx",동일한 줄
+일지,journal,유지,지난 일지,지난 일지,"JournalArchive.tsx, home/DeviceJournal.tsx, components/CanonicalJournalBoundary.tsx",동일한 줄
+일지,journal,유지,기록,기록,"JournalArchive.tsx, home/DeviceJournal.tsx, components/CanonicalJournalBoundary.tsx",동일한 줄
+일지,journal,유지,달력,달력,"JournalArchive.tsx, home/DeviceJournal.tsx, components/CanonicalJournalBoundary.tsx",동일한 줄
+일지,journal,유지,묶음,묶음,"JournalArchive.tsx, home/DeviceJournal.tsx, components/CanonicalJournalBoundary.tsx",동일한 줄
+일지,journal,유지,아직 남긴 일지가 없어요.,아직 남긴 일지가 없어요.,"JournalArchive.tsx, home/DeviceJournal.tsx, components/CanonicalJournalBoundary.tsx",동일한 줄
+일지,journal,유지,일지 예시,일지 예시,"JournalArchive.tsx, home/DeviceJournal.tsx, components/CanonicalJournalBoundary.tsx",동일한 줄
+일지,journal,유지,2027년,2027년,"JournalArchive.tsx, home/DeviceJournal.tsx, components/CanonicalJournalBoundary.tsx",동일한 줄
+일지,journal,유지,1,1,"JournalArchive.tsx, home/DeviceJournal.tsx, components/CanonicalJournalBoundary.tsx",동일한 줄
+일지,journal,유지,월,월,"JournalArchive.tsx, home/DeviceJournal.tsx, components/CanonicalJournalBoundary.tsx",동일한 줄
+일지,journal,유지,오늘,오늘,"JournalArchive.tsx, home/DeviceJournal.tsx, components/CanonicalJournalBoundary.tsx",동일한 줄
+일지,journal,유지,일 월 화 수 목 금 토,일 월 화 수 목 금 토,"JournalArchive.tsx, home/DeviceJournal.tsx, components/CanonicalJournalBoundary.tsx",동일한 줄
+일지,journal,유지,27,27,"JournalArchive.tsx, home/DeviceJournal.tsx, components/CanonicalJournalBoundary.tsx",동일한 줄
+일지,journal,유지,28,28,"JournalArchive.tsx, home/DeviceJournal.tsx, components/CanonicalJournalBoundary.tsx",동일한 줄
+일지,journal,유지,29,29,"JournalArchive.tsx, home/DeviceJournal.tsx, components/CanonicalJournalBoundary.tsx",동일한 줄
+일지,journal,유지,30,30,"JournalArchive.tsx, home/DeviceJournal.tsx, components/CanonicalJournalBoundary.tsx",동일한 줄
+일지,journal,유지,31,31,"JournalArchive.tsx, home/DeviceJournal.tsx, components/CanonicalJournalBoundary.tsx",동일한 줄
+일지,journal,유지,1,1,"JournalArchive.tsx, home/DeviceJournal.tsx, components/CanonicalJournalBoundary.tsx",동일한 줄
+일지,journal,유지,2,2,"JournalArchive.tsx, home/DeviceJournal.tsx, components/CanonicalJournalBoundary.tsx",동일한 줄
+일지,journal,유지,3,3,"JournalArchive.tsx, home/DeviceJournal.tsx, components/CanonicalJournalBoundary.tsx",동일한 줄
+일지,journal,유지,4,4,"JournalArchive.tsx, home/DeviceJournal.tsx, components/CanonicalJournalBoundary.tsx",동일한 줄
+일지,journal,유지,5,5,"JournalArchive.tsx, home/DeviceJournal.tsx, components/CanonicalJournalBoundary.tsx",동일한 줄
+일지,journal,유지,6,6,"JournalArchive.tsx, home/DeviceJournal.tsx, components/CanonicalJournalBoundary.tsx",동일한 줄
+일지,journal,유지,7,7,"JournalArchive.tsx, home/DeviceJournal.tsx, components/CanonicalJournalBoundary.tsx",동일한 줄
+일지,journal,유지,8,8,"JournalArchive.tsx, home/DeviceJournal.tsx, components/CanonicalJournalBoundary.tsx",동일한 줄
+일지,journal,유지,9,9,"JournalArchive.tsx, home/DeviceJournal.tsx, components/CanonicalJournalBoundary.tsx",동일한 줄
+일지,journal,유지,10,10,"JournalArchive.tsx, home/DeviceJournal.tsx, components/CanonicalJournalBoundary.tsx",동일한 줄
+일지,journal,유지,11,11,"JournalArchive.tsx, home/DeviceJournal.tsx, components/CanonicalJournalBoundary.tsx",동일한 줄
+일지,journal,유지,12,12,"JournalArchive.tsx, home/DeviceJournal.tsx, components/CanonicalJournalBoundary.tsx",동일한 줄
+일지,journal,유지,13,13,"JournalArchive.tsx, home/DeviceJournal.tsx, components/CanonicalJournalBoundary.tsx",동일한 줄
+일지,journal,유지,14,14,"JournalArchive.tsx, home/DeviceJournal.tsx, components/CanonicalJournalBoundary.tsx",동일한 줄
+일지,journal,유지,15,15,"JournalArchive.tsx, home/DeviceJournal.tsx, components/CanonicalJournalBoundary.tsx",동일한 줄
+일지,journal,유지,16,16,"JournalArchive.tsx, home/DeviceJournal.tsx, components/CanonicalJournalBoundary.tsx",동일한 줄
+일지,journal,유지,17,17,"JournalArchive.tsx, home/DeviceJournal.tsx, components/CanonicalJournalBoundary.tsx",동일한 줄
+일지,journal,유지,18,18,"JournalArchive.tsx, home/DeviceJournal.tsx, components/CanonicalJournalBoundary.tsx",동일한 줄
+일지,journal,유지,19,19,"JournalArchive.tsx, home/DeviceJournal.tsx, components/CanonicalJournalBoundary.tsx",동일한 줄
+일지,journal,유지,20,20,"JournalArchive.tsx, home/DeviceJournal.tsx, components/CanonicalJournalBoundary.tsx",동일한 줄
+일지,journal,유지,21,21,"JournalArchive.tsx, home/DeviceJournal.tsx, components/CanonicalJournalBoundary.tsx",동일한 줄
+일지,journal,유지,22,22,"JournalArchive.tsx, home/DeviceJournal.tsx, components/CanonicalJournalBoundary.tsx",동일한 줄
+일지,journal,유지,23,23,"JournalArchive.tsx, home/DeviceJournal.tsx, components/CanonicalJournalBoundary.tsx",동일한 줄
+일지,journal,유지,24,24,"JournalArchive.tsx, home/DeviceJournal.tsx, components/CanonicalJournalBoundary.tsx",동일한 줄
+일지,journal,유지,25,25,"JournalArchive.tsx, home/DeviceJournal.tsx, components/CanonicalJournalBoundary.tsx",동일한 줄
+일지,journal,유지,26,26,"JournalArchive.tsx, home/DeviceJournal.tsx, components/CanonicalJournalBoundary.tsx",동일한 줄
+일지,journal,유지,27,27,"JournalArchive.tsx, home/DeviceJournal.tsx, components/CanonicalJournalBoundary.tsx",동일한 줄
+일지,journal,유지,28,28,"JournalArchive.tsx, home/DeviceJournal.tsx, components/CanonicalJournalBoundary.tsx",동일한 줄
+일지,journal,유지,29,29,"JournalArchive.tsx, home/DeviceJournal.tsx, components/CanonicalJournalBoundary.tsx",동일한 줄
+일지,journal,유지,30,30,"JournalArchive.tsx, home/DeviceJournal.tsx, components/CanonicalJournalBoundary.tsx",동일한 줄
+일지,journal,유지,31,31,"JournalArchive.tsx, home/DeviceJournal.tsx, components/CanonicalJournalBoundary.tsx",동일한 줄
+일지,journal,유지,1,1,"JournalArchive.tsx, home/DeviceJournal.tsx, components/CanonicalJournalBoundary.tsx",동일한 줄
+일지,journal,유지,2,2,"JournalArchive.tsx, home/DeviceJournal.tsx, components/CanonicalJournalBoundary.tsx",동일한 줄
+일지,journal,유지,3,3,"JournalArchive.tsx, home/DeviceJournal.tsx, components/CanonicalJournalBoundary.tsx",동일한 줄
+일지,journal,유지,4,4,"JournalArchive.tsx, home/DeviceJournal.tsx, components/CanonicalJournalBoundary.tsx",동일한 줄
+일지,journal,유지,5,5,"JournalArchive.tsx, home/DeviceJournal.tsx, components/CanonicalJournalBoundary.tsx",동일한 줄
+일지,journal,유지,6,6,"JournalArchive.tsx, home/DeviceJournal.tsx, components/CanonicalJournalBoundary.tsx",동일한 줄
+일지,journal,유지,홈,홈,"JournalArchive.tsx, home/DeviceJournal.tsx, components/CanonicalJournalBoundary.tsx",동일한 줄
+일지,journal,유지,일지,일지,"JournalArchive.tsx, home/DeviceJournal.tsx, components/CanonicalJournalBoundary.tsx",동일한 줄
+일지,journal,유지,기록,기록,"JournalArchive.tsx, home/DeviceJournal.tsx, components/CanonicalJournalBoundary.tsx",동일한 줄
+일지,journal,유지,훈련,훈련,"JournalArchive.tsx, home/DeviceJournal.tsx, components/CanonicalJournalBoundary.tsx",동일한 줄
+일지,journal,유지,오라클,오라클,"JournalArchive.tsx, home/DeviceJournal.tsx, components/CanonicalJournalBoundary.tsx",동일한 줄
+오라클 읽을거리,library,유지,분석,분석,OracleLearningReader.tsx,동일한 줄
+오라클 읽을거리,library,유지,취향,취향,OracleLearningReader.tsx,동일한 줄
+오라클 읽을거리,library,유지,읽을거리,읽을거리,OracleLearningReader.tsx,동일한 줄
+오라클 읽을거리,library,유지,오라클,오라클,OracleLearningReader.tsx,동일한 줄
+오라클 읽을거리,library,유지,기록,기록,OracleLearningReader.tsx,동일한 줄
+오라클 읽을거리,library,통합,주제 골라 읽기,읽을 주제,OracleLearningReader.tsx,주제를 고르는 제목을 짧게 썼다. 원리와 근거 본문은 남겼다.
+오라클 읽을거리,library,유지,취향,취향,OracleLearningReader.tsx,동일한 줄
+오라클 읽을거리,library,유지,경기 기록,경기 기록,OracleLearningReader.tsx,동일한 줄
+오라클 읽을거리,library,유지,훈련,훈련,OracleLearningReader.tsx,동일한 줄
+오라클 읽을거리,library,유지,훈련법,훈련법,OracleLearningReader.tsx,동일한 줄
+오라클 읽을거리,library,유지,함께,함께,OracleLearningReader.tsx,동일한 줄
+오라클 읽을거리,library,유지,대회,대회,OracleLearningReader.tsx,동일한 줄
+오라클 읽을거리,library,유지,돌아보기,돌아보기,OracleLearningReader.tsx,동일한 줄
+오라클 읽을거리,library,유지,배우기,배우기,OracleLearningReader.tsx,동일한 줄
+오라클 읽을거리,library,유지,내가 달리는 이유,내가 달리는 이유,OracleLearningReader.tsx,동일한 줄
+오라클 읽을거리,library,유지,좋아하는 달리기 강도,좋아하는 달리기 강도,OracleLearningReader.tsx,동일한 줄
+오라클 읽을거리,library,유지,계획이 편한 순간,계획이 편한 순간,OracleLearningReader.tsx,동일한 줄
+오라클 읽을거리,library,유지,"이어 달릴까, 나눠 달릴까","이어 달릴까, 나눠 달릴까",OracleLearningReader.tsx,동일한 줄
+오라클 읽을거리,library,유지,글 4개 더 보기,글 4개 더 보기,OracleLearningReader.tsx,동일한 줄
+오라클 읽을거리,library,유지,홈,홈,OracleLearningReader.tsx,동일한 줄
+오라클 읽을거리,library,유지,일지,일지,OracleLearningReader.tsx,동일한 줄
+오라클 읽을거리,library,유지,기록,기록,OracleLearningReader.tsx,동일한 줄
+오라클 읽을거리,library,유지,훈련,훈련,OracleLearningReader.tsx,동일한 줄
+오라클 읽을거리,library,유지,오라클,오라클,OracleLearningReader.tsx,동일한 줄
+기기 연동 상태,linkinfo,유지,운동 가져오기,운동 가져오기,DeviceConnections.tsx,동일한 줄
+기기 연동 상태,linkinfo,유지,자동연동,자동연동,DeviceConnections.tsx,동일한 줄
+기기 연동 상태,linkinfo,유지,파일 가져오기,파일 가져오기,DeviceConnections.tsx,동일한 줄
+기기 연동 상태,linkinfo,유지,워치 연결,워치 연결,DeviceConnections.tsx,동일한 줄
+기기 연동 상태,linkinfo,유지,Garmin,Garmin,DeviceConnections.tsx,동일한 줄
+기기 연동 상태,linkinfo,유지,로그인이 필요해요,로그인이 필요해요,DeviceConnections.tsx,동일한 줄
+기기 연동 상태,linkinfo,유지,"COROS, 애플, 삼성","COROS, 애플, 삼성",DeviceConnections.tsx,동일한 줄
+기기 연동 상태,linkinfo,유지,가져오는 내용,가져오는 내용,DeviceConnections.tsx,동일한 줄
+기기 연동 상태,linkinfo,유지,Garmin 운동,Garmin 운동,DeviceConnections.tsx,동일한 줄
+기기 연동 상태,linkinfo,유지,권한을 허용한 뒤 Garmin Connect에 새로 올라오는 운동의 거리·원본 시간을 보여줘요. 이전 기록은 파일로 가져올 수 있어요.,권한을 허용한 뒤 Garmin Connect에 새로 올라오는 운동의 거리·원본 시간을 보여줘요. 이전 기록은 파일로 가져올 수 있어요.,DeviceConnections.tsx,동일한 줄
+기기 연동 상태,linkinfo,유지,운동 중 심박·경로·구간,운동 중 심박·경로·구간,DeviceConnections.tsx,동일한 줄
+기기 연동 상태,linkinfo,통합,해당 운동에서 실제로 받은 세부 자료만 보여줘요. 없는 값은 0으로 채우지 않아요.,받은 값만 표시해요. 빠진 값은 0으로 채우지 않아요.,DeviceConnections.tsx,"기기별 준비 여부가 있어 공통 설명을 뺐다. 사용 권한, 동의와 별도 저장, 전체 백업 미지원은 구분한다."
+기기 연동 상태,linkinfo,유지,수면·하루 심박·HRV,수면·하루 심박·HRV,DeviceConnections.tsx,동일한 줄
+기기 연동 상태,linkinfo,유지,자동 수집 준비 중이에요. 현재 홈의 수면·안정시 심박은 내 일지에 적은 값이에요.,자동 수집 준비 중이에요. 현재 홈의 수면·안정시 심박은 내 일지에 적은 값이에요.,DeviceConnections.tsx,동일한 줄
+기기 연동 상태,linkinfo,유지,제조사 운동부하·회복 점수,제조사 운동부하·회복 점수,DeviceConnections.tsx,동일한 줄
+기기 연동 상태,linkinfo,유지,자동 수집 준비 중이에요. 다른 회사의 점수를 합쳐 하나의 점수로 표시하지 않아요.,자동 수집 준비 중이에요. 다른 회사의 점수를 합쳐 하나의 점수로 표시하지 않아요.,DeviceConnections.tsx,동일한 줄
+기록하기,log,유지,새 일지,새 일지,"log-entry/EveningCheckin.tsx, PostSessionForm.tsx, RaceForm.tsx, shared.tsx",동일한 줄
+기록하기,log,유지,무엇을 기록할까요?,무엇을 기록할까요?,"log-entry/EveningCheckin.tsx, PostSessionForm.tsx, RaceForm.tsx, shared.tsx",동일한 줄
+기록하기,log,유지,운동 가져오기,운동 가져오기,"log-entry/EveningCheckin.tsx, PostSessionForm.tsx, RaceForm.tsx, shared.tsx",동일한 줄
+기록하기,log,유지,직접 기록하기,직접 기록하기,"log-entry/EveningCheckin.tsx, PostSessionForm.tsx, RaceForm.tsx, shared.tsx",동일한 줄
+기록하기,log,유지,컨디션 메모,컨디션 메모,"log-entry/EveningCheckin.tsx, PostSessionForm.tsx, RaceForm.tsx, shared.tsx",동일한 줄
+더보기,manage,유지,더보기,더보기,More.tsx,동일한 줄
+더보기,manage,유지,운동 가져오기,운동 가져오기,More.tsx,동일한 줄
+더보기,manage,유지,훈련,훈련,More.tsx,동일한 줄
+더보기,manage,유지,훈련 계획,훈련 계획,More.tsx,동일한 줄
+더보기,manage,유지,경기 기록,경기 기록,More.tsx,동일한 줄
+더보기,manage,유지,페이스 계산기,페이스 계산기,More.tsx,동일한 줄
+더보기,manage,유지,일지 예시,일지 예시,More.tsx,동일한 줄
+더보기,manage,유지,분석,분석,More.tsx,동일한 줄
+더보기,manage,유지,운동 분석,운동 분석,More.tsx,동일한 줄
+더보기,manage,유지,최고기록 풀이,최고기록 풀이,More.tsx,동일한 줄
+더보기,manage,유지,러닝 취향,러닝 취향,More.tsx,동일한 줄
+더보기,manage,유지,읽을거리,읽을거리,More.tsx,동일한 줄
+더보기,manage,유지,놀이,놀이,More.tsx,동일한 줄
+더보기,manage,유지,런비티아이 해보기,런비티아이 해보기,More.tsx,동일한 줄
+더보기,manage,유지,일지 꾸미기,일지 꾸미기,More.tsx,동일한 줄
+더보기,manage,유지,게임 라운지,게임 라운지,More.tsx,동일한 줄
+더보기,manage,유지,배우기,배우기,More.tsx,동일한 줄
+더보기,manage,유지,용어집,용어집,More.tsx,동일한 줄
+더보기,manage,유지,훈련법,훈련법,More.tsx,동일한 줄
+더보기,manage,유지,관리,관리,More.tsx,동일한 줄
+더보기,manage,유지,앱 소개,앱 소개,More.tsx,동일한 줄
+더보기,manage,유지,기록 보관,기록 보관,More.tsx,동일한 줄
+더보기,manage,유지,백업,백업,More.tsx,동일한 줄
+더보기,manage,유지,앱 바로가기 만들기,앱 바로가기 만들기,More.tsx,동일한 줄
+더보기,manage,유지,개인정보,개인정보,More.tsx,동일한 줄
+더보기,manage,유지,홈,홈,More.tsx,동일한 줄
+더보기,manage,유지,일지,일지,More.tsx,동일한 줄
+더보기,manage,유지,기록,기록,More.tsx,동일한 줄
+더보기,manage,유지,훈련,훈련,More.tsx,동일한 줄
+더보기,manage,유지,오라클,오라클,More.tsx,동일한 줄
+기록하기,manual,유지,직접 기록하기,직접 기록하기,"log-entry/EveningCheckin.tsx, PostSessionForm.tsx, RaceForm.tsx, shared.tsx",동일한 줄
+기록하기,manual,유지,어떻게 기록할까요?,어떻게 기록할까요?,"log-entry/EveningCheckin.tsx, PostSessionForm.tsx, RaceForm.tsx, shared.tsx",동일한 줄
+기록하기,manual,유지,빠르게 기록,빠르게 기록,"log-entry/EveningCheckin.tsx, PostSessionForm.tsx, RaceForm.tsx, shared.tsx",동일한 줄
+기록하기,manual,유지,자세히 기록,자세히 기록,"log-entry/EveningCheckin.tsx, PostSessionForm.tsx, RaceForm.tsx, shared.tsx",동일한 줄
+기록하기,manual,유지,대회 기록,대회 기록,"log-entry/EveningCheckin.tsx, PostSessionForm.tsx, RaceForm.tsx, shared.tsx",동일한 줄
+훈련법,methods,유지,훈련 방법 배우기,훈련 방법 배우기,TrainingContent.tsx,동일한 줄
+훈련법,methods,통합,어떤 훈련이 궁금한가요?,훈련 용어와 사례,TrainingContent.tsx,읽을 주제를 고르는 질문을 구체적인 제목으로 바꿨다. 선수 사례의 맥락과 과학적 근거는 남겼다.
+훈련법,methods,유지,훈련 용어,훈련 용어,TrainingContent.tsx,동일한 줄
+훈련법,methods,유지,선수들의 훈련 사례,선수들의 훈련 사례,TrainingContent.tsx,동일한 줄
+훈련법,methods,유지,추가 검토 중인 기사,추가 검토 중인 기사,TrainingContent.tsx,동일한 줄
+훈련법,methods,유지,"노르웨이식 더블 스레숄드, 왜 자주 들릴까요?","노르웨이식 더블 스레숄드, 왜 자주 들릴까요?",TrainingContent.tsx,동일한 줄
+훈련법,methods,유지,크루즈 인터벌은 지속주와 무엇이 다를까요?,크루즈 인터벌은 지속주와 무엇이 다를까요?,TrainingContent.tsx,동일한 줄
+훈련법,methods,유지,엘리트 마라톤 한 주를 그대로 따라 하면 안 되는 이유,엘리트 마라톤 한 주를 그대로 따라 하면 안 되는 이유,TrainingContent.tsx,동일한 줄
+훈련법,methods,유지,자료 안내,자료 안내,TrainingContent.tsx,동일한 줄
+훈련법,methods,유지,홈,홈,TrainingContent.tsx,동일한 줄
+훈련법,methods,유지,일지,일지,TrainingContent.tsx,동일한 줄
+훈련법,methods,유지,기록,기록,TrainingContent.tsx,동일한 줄
+훈련법,methods,유지,훈련,훈련,TrainingContent.tsx,동일한 줄
+훈련법,methods,유지,오라클,오라클,TrainingContent.tsx,동일한 줄
+월별 변화,months,유지,분석,분석,"trends/MonthlyTrendSection.tsx, OracleReport.tsx",동일한 줄
+월별 변화,months,유지,취향,취향,"trends/MonthlyTrendSection.tsx, OracleReport.tsx",동일한 줄
+월별 변화,months,유지,읽을거리,읽을거리,"trends/MonthlyTrendSection.tsx, OracleReport.tsx",동일한 줄
+월별 변화,months,유지,오라클,오라클,"trends/MonthlyTrendSection.tsx, OracleReport.tsx",동일한 줄
+월별 변화,months,유지,기록,기록,"trends/MonthlyTrendSection.tsx, OracleReport.tsx",동일한 줄
+월별 변화,months,유지,내 훈련,내 훈련,"trends/MonthlyTrendSection.tsx, OracleReport.tsx",동일한 줄
+월별 변화,months,유지,요약,요약,"trends/MonthlyTrendSection.tsx, OracleReport.tsx",동일한 줄
+월별 변화,months,유지,남긴 운동과 계획,남긴 운동과 계획,"trends/MonthlyTrendSection.tsx, OracleReport.tsx",동일한 줄
+월별 변화,months,유지,훈련량,훈련량,"trends/MonthlyTrendSection.tsx, OracleReport.tsx",동일한 줄
+월별 변화,months,유지,달린 거리 합계,달린 거리 합계,"trends/MonthlyTrendSection.tsx, OracleReport.tsx",동일한 줄
+월별 변화,months,유지,구성,구성,"trends/MonthlyTrendSection.tsx, OracleReport.tsx",동일한 줄
+월별 변화,months,유지,직접 고른 훈련 종류,직접 고른 훈련 종류,"trends/MonthlyTrendSection.tsx, OracleReport.tsx",동일한 줄
+월별 변화,months,유지,월별,월별,"trends/MonthlyTrendSection.tsx, OracleReport.tsx",동일한 줄
+월별 변화,months,유지,거리·페이스·기분·통증,거리·페이스·기분·통증,"trends/MonthlyTrendSection.tsx, OracleReport.tsx",동일한 줄
+월별 변화,months,유지,내 기록,내 기록,"trends/MonthlyTrendSection.tsx, OracleReport.tsx",동일한 줄
+월별 변화,months,유지,예시,예시,"trends/MonthlyTrendSection.tsx, OracleReport.tsx",동일한 줄
+월별 변화,months,유지,3개월,3개월,"trends/MonthlyTrendSection.tsx, OracleReport.tsx",동일한 줄
+월별 변화,months,유지,6개월,6개월,"trends/MonthlyTrendSection.tsx, OracleReport.tsx",동일한 줄
+월별 변화,months,유지,2026.11.01 – 2027.01.01,2026.11.01 – 2027.01.01,"trends/MonthlyTrendSection.tsx, OracleReport.tsx",동일한 줄
+월별 변화,months,삭제,이번 달은 오늘까지의 기록이에요.,,"trends/MonthlyTrendSection.tsx, OracleReport.tsx",기간과 중복된 안내를 덜고 월별 중앙값의 의미와 통증 지표를 남겼다.
+월별 변화,months,유지,거리,거리,"trends/MonthlyTrendSection.tsx, OracleReport.tsx",동일한 줄
+월별 변화,months,통합,운동 1회 거리 · 월 합계와 달라요 / 아직 이 기간에 남긴 기록이 없어요 / 운동과 몸 상태를 남기면 같은 화면에서 내 변화를 볼 수 있어요.,운동 1회 거리 (월 합계 제외) / 이 기간에 남긴 기록이 없어요,"trends/MonthlyTrendSection.tsx, OracleReport.tsx",기간과 중복된 안내를 덜고 월별 중앙값의 의미와 통증 지표를 남겼다.
+월별 변화,months,유지,예시 결과 보기,예시 결과 보기,"trends/MonthlyTrendSection.tsx, OracleReport.tsx",동일한 줄
+월별 변화,months,유지,운동 기록 쓰기,운동 기록 쓰기,"trends/MonthlyTrendSection.tsx, OracleReport.tsx",동일한 줄
+월별 변화,months,유지,운동 파일 가져오기,운동 파일 가져오기,"trends/MonthlyTrendSection.tsx, OracleReport.tsx",동일한 줄
+월별 변화,months,유지,경기·계획·훈련 비교하기,경기·계획·훈련 비교하기,"trends/MonthlyTrendSection.tsx, OracleReport.tsx",동일한 줄
+월별 변화,months,유지,페이스 계산,페이스 계산,"trends/MonthlyTrendSection.tsx, OracleReport.tsx",동일한 줄
+월별 변화,months,유지,기록 풀이,기록 풀이,"trends/MonthlyTrendSection.tsx, OracleReport.tsx",동일한 줄
+월별 변화,months,유지,홈,홈,"trends/MonthlyTrendSection.tsx, OracleReport.tsx",동일한 줄
+월별 변화,months,유지,일지,일지,"trends/MonthlyTrendSection.tsx, OracleReport.tsx",동일한 줄
+월별 변화,months,유지,기록,기록,"trends/MonthlyTrendSection.tsx, OracleReport.tsx",동일한 줄
+월별 변화,months,유지,훈련,훈련,"trends/MonthlyTrendSection.tsx, OracleReport.tsx",동일한 줄
+월별 변화,months,유지,오라클,오라클,"trends/MonthlyTrendSection.tsx, OracleReport.tsx",동일한 줄
+더보기,more,유지,더보기,더보기,More.tsx,동일한 줄
+더보기,more,유지,운동 가져오기,운동 가져오기,More.tsx,동일한 줄
+더보기,more,유지,훈련,훈련,More.tsx,동일한 줄
+더보기,more,유지,훈련 계획,훈련 계획,More.tsx,동일한 줄
+더보기,more,유지,경기 기록,경기 기록,More.tsx,동일한 줄
+더보기,more,유지,페이스 계산기,페이스 계산기,More.tsx,동일한 줄
+더보기,more,유지,일지 예시,일지 예시,More.tsx,동일한 줄
+더보기,more,유지,분석,분석,More.tsx,동일한 줄
+더보기,more,유지,운동 분석,운동 분석,More.tsx,동일한 줄
+더보기,more,유지,최고기록 풀이,최고기록 풀이,More.tsx,동일한 줄
+더보기,more,유지,러닝 취향,러닝 취향,More.tsx,동일한 줄
+더보기,more,유지,읽을거리,읽을거리,More.tsx,동일한 줄
+더보기,more,유지,놀이,놀이,More.tsx,동일한 줄
+더보기,more,유지,런비티아이 해보기,런비티아이 해보기,More.tsx,동일한 줄
+더보기,more,유지,일지 꾸미기,일지 꾸미기,More.tsx,동일한 줄
+더보기,more,유지,게임 라운지,게임 라운지,More.tsx,동일한 줄
+더보기,more,유지,배우기,배우기,More.tsx,동일한 줄
+더보기,more,유지,용어집,용어집,More.tsx,동일한 줄
+더보기,more,유지,훈련법,훈련법,More.tsx,동일한 줄
+더보기,more,유지,관리,관리,More.tsx,동일한 줄
+더보기,more,유지,홈,홈,More.tsx,동일한 줄
+더보기,more,유지,일지,일지,More.tsx,동일한 줄
+더보기,more,유지,기록,기록,More.tsx,동일한 줄
+더보기,more,유지,훈련,훈련,More.tsx,동일한 줄
+더보기,more,유지,오라클,오라클,More.tsx,동일한 줄
+제3자 고지,notices,유지,TRAINORACLE,본문 전체 일치,public/legal/third-party-notices.html,제3자 고지와 원문의 조건을 보존했다.
+오픈소스 출처,opensource,유지,TRAINORACLE,본문 전체 일치,public/legal/open-source.html,사용한 구성 요소의 출처와 라이선스 표시를 보존했다.
+오라클,oracle,유지,분석,분석,"OracleExplore.tsx, Trends.tsx",동일한 줄
+오라클,oracle,유지,취향,취향,"OracleExplore.tsx, Trends.tsx",동일한 줄
+오라클,oracle,유지,읽을거리,읽을거리,"OracleExplore.tsx, Trends.tsx",동일한 줄
+오라클,oracle,유지,오라클,오라클,"OracleExplore.tsx, Trends.tsx",동일한 줄
+오라클,oracle,유지,기록,기록,"OracleExplore.tsx, Trends.tsx",동일한 줄
+오라클,oracle,유지,첫 운동을 남겨 보세요,첫 운동을 남겨 보세요,"OracleExplore.tsx, Trends.tsx",동일한 줄
+오라클,oracle,유지,운동 파일 가져오기,운동 파일 가져오기,"OracleExplore.tsx, Trends.tsx",동일한 줄
+오라클,oracle,유지,운동 기록 쓰기,운동 기록 쓰기,"OracleExplore.tsx, Trends.tsx",동일한 줄
+오라클,oracle,유지,예시 결과 보기,예시 결과 보기,"OracleExplore.tsx, Trends.tsx",동일한 줄
+오라클,oracle,유지,러닝 취향 보기,러닝 취향 보기,"OracleExplore.tsx, Trends.tsx",동일한 줄
+오라클,oracle,유지,다른 분석 보기,다른 분석 보기,"OracleExplore.tsx, Trends.tsx",동일한 줄
+오라클,oracle,유지,홈,홈,"OracleExplore.tsx, Trends.tsx",동일한 줄
+오라클,oracle,유지,일지,일지,"OracleExplore.tsx, Trends.tsx",동일한 줄
+오라클,oracle,유지,기록,기록,"OracleExplore.tsx, Trends.tsx",동일한 줄
+오라클,oracle,유지,훈련,훈련,"OracleExplore.tsx, Trends.tsx",동일한 줄
+오라클,oracle,유지,오라클,오라클,"OracleExplore.tsx, Trends.tsx",동일한 줄
+오라클,other,유지,분석,분석,"OracleExplore.tsx, Trends.tsx",동일한 줄
+오라클,other,유지,취향,취향,"OracleExplore.tsx, Trends.tsx",동일한 줄
+오라클,other,유지,읽을거리,읽을거리,"OracleExplore.tsx, Trends.tsx",동일한 줄
+오라클,other,유지,오라클,오라클,"OracleExplore.tsx, Trends.tsx",동일한 줄
+오라클,other,유지,기록,기록,"OracleExplore.tsx, Trends.tsx",동일한 줄
+오라클,other,유지,첫 운동을 남겨 보세요,첫 운동을 남겨 보세요,"OracleExplore.tsx, Trends.tsx",동일한 줄
+오라클,other,유지,운동 파일 가져오기,운동 파일 가져오기,"OracleExplore.tsx, Trends.tsx",동일한 줄
+오라클,other,유지,운동 기록 쓰기,운동 기록 쓰기,"OracleExplore.tsx, Trends.tsx",동일한 줄
+오라클,other,유지,예시 결과 보기,예시 결과 보기,"OracleExplore.tsx, Trends.tsx",동일한 줄
+오라클,other,유지,러닝 취향 보기,러닝 취향 보기,"OracleExplore.tsx, Trends.tsx",동일한 줄
+오라클,other,유지,다른 분석 보기,다른 분석 보기,"OracleExplore.tsx, Trends.tsx",동일한 줄
+오라클,other,유지,요약,요약,"OracleExplore.tsx, Trends.tsx",동일한 줄
+오라클,other,유지,남긴 운동과 계획,남긴 운동과 계획,"OracleExplore.tsx, Trends.tsx",동일한 줄
+오라클,other,유지,훈련량,훈련량,"OracleExplore.tsx, Trends.tsx",동일한 줄
+오라클,other,유지,달린 거리 합계,달린 거리 합계,"OracleExplore.tsx, Trends.tsx",동일한 줄
+오라클,other,유지,구성,구성,"OracleExplore.tsx, Trends.tsx",동일한 줄
+오라클,other,유지,직접 고른 훈련 종류,직접 고른 훈련 종류,"OracleExplore.tsx, Trends.tsx",동일한 줄
+오라클,other,유지,월별,월별,"OracleExplore.tsx, Trends.tsx",동일한 줄
+오라클,other,유지,거리·페이스·기분·통증,거리·페이스·기분·통증,"OracleExplore.tsx, Trends.tsx",동일한 줄
+오라클,other,유지,경기·계획·훈련 비교하기,경기·계획·훈련 비교하기,"OracleExplore.tsx, Trends.tsx",동일한 줄
+오라클,other,유지,최고기록 남기기,최고기록 남기기,"OracleExplore.tsx, Trends.tsx",동일한 줄
+오라클,other,유지,몸 상태·회복 기록,몸 상태·회복 기록,"OracleExplore.tsx, Trends.tsx",동일한 줄
+오라클,other,유지,페이스 계산,페이스 계산,"OracleExplore.tsx, Trends.tsx",동일한 줄
+오라클,other,유지,기록 풀이,기록 풀이,"OracleExplore.tsx, Trends.tsx",동일한 줄
+오라클,other,유지,홈,홈,"OracleExplore.tsx, Trends.tsx",동일한 줄
+오라클,other,유지,일지,일지,"OracleExplore.tsx, Trends.tsx",동일한 줄
+오라클,other,유지,기록,기록,"OracleExplore.tsx, Trends.tsx",동일한 줄
+오라클,other,유지,훈련,훈련,"OracleExplore.tsx, Trends.tsx",동일한 줄
+오라클,other,유지,오라클,오라클,"OracleExplore.tsx, Trends.tsx",동일한 줄
+페이스 계산기,pace,유지,페이스 계산기,페이스 계산기,PaceCalculator.tsx,동일한 줄
+페이스 계산기,pace,유지,어떤 종목의 기록인가요?,어떤 종목의 기록인가요?,PaceCalculator.tsx,동일한 줄
+페이스 계산기,pace,유지,내 기록 사용,내 기록 사용,PaceCalculator.tsx,동일한 줄
+페이스 계산기,pace,유지,직접 입력할 종목,직접 입력할 종목,PaceCalculator.tsx,동일한 줄
+페이스 계산기,pace,유지,800m,800m,PaceCalculator.tsx,동일한 줄
+페이스 계산기,pace,유지,1500m,1500m,PaceCalculator.tsx,동일한 줄
+페이스 계산기,pace,유지,3000m,3000m,PaceCalculator.tsx,동일한 줄
+페이스 계산기,pace,유지,5000m,5000m,PaceCalculator.tsx,동일한 줄
+페이스 계산기,pace,유지,10km,10km,PaceCalculator.tsx,동일한 줄
+페이스 계산기,pace,유지,하프,하프,PaceCalculator.tsx,동일한 줄
+페이스 계산기,pace,유지,마라톤,마라톤,PaceCalculator.tsx,동일한 줄
+페이스 계산기,pace,유지,저장되지 않는 계산이에요.,저장되지 않는 계산이에요.,PaceCalculator.tsx,동일한 줄
+게임 라운지,pet,유지,게임 라운지,게임 라운지,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,pet,유지,게임 고르기,게임 고르기,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,pet,유지,우리 집 친구들,우리 집 친구들,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,pet,삭제,내 펫과 함께 쉬는 방,,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",게임 선택과 재개 안내에서 반복되는 지시를 뺐다. 이전 판을 덮어쓰는 시점과 선택 효과는 남겼다. 펫 방 소개와 시설 선택 지시를 덜었다. 2명이 준비된 방장에게만 출발 지시를 생략한다.
+게임 라운지,pet,유지,우리 집 친구들,우리 집 친구들,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,pet,유지,우리 방,우리 방,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,pet,유지,친구들,친구들,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,pet,유지,3/48,3/48,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,pet,유지,같이 자기,같이 자기,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,pet,유지,"물건을 놓고, 아침에 어떻게 잤는지 봐요","물건을 놓고, 아침에 어떻게 잤는지 봐요","TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,pet,유지,오늘 놀러 온 친구들,오늘 놀러 온 친구들,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,pet,통합,소복소복. 발자국은 작게 남길게. / 소복 / 돌싹 / 단풍 / 눈 요정 · 방문 친구 / 소복,쿠션 두 개를 쌓으면 더 편할까? / 차곡 / 새봄 / 몽글 / 비버 · 방문 친구 / 차곡,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",게임 선택과 재개 안내에서 반복되는 지시를 뺐다. 이전 판을 덮어쓰는 시점과 선택 효과는 남겼다. 펫 방 소개와 시설 선택 지시를 덜었다. 2명이 준비된 방장에게만 출발 지시를 생략한다.
+게임 라운지,pet,유지,0일 돌봤어요,0일 돌봤어요,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,pet,유지,입양 조건,입양 조건,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,pet,유지,쓰다듬기,쓰다듬기,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,pet,유지,간식 주기,간식 주기,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,pet,유지,같이 놀기,같이 놀기,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,pet,통합,좋아하는 것 · 차분하게 공 굴려 보기,좋아하는 것 · 공 놀이 뒤 제자리 정리,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",게임 선택과 재개 안내에서 반복되는 지시를 뺐다. 이전 판을 덮어쓰는 시점과 선택 효과는 남겼다. 펫 방 소개와 시설 선택 지시를 덜었다. 2명이 준비된 방장에게만 출발 지시를 생략한다.
+게임 라운지,pet,유지,방 꾸미기,방 꾸미기,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,pet,유지,받은 소품 0개,받은 소품 0개,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,pet,유지,입양 미션,입양 미션,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,pet,유지,0/3 완료,0/3 완료,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,pet,유지,공놀이 하기,공놀이 하기,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,pet,유지,0/7일,0/7일,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,pet,유지,쓰다듬기,쓰다듬기,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,pet,유지,0/5일,0/5일,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,pet,유지,잠자리 준비하기,잠자리 준비하기,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,pet,유지,0/5일,0/5일,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,pet,유지,미션을 모두 끝내거나 30일 돌보면 입양해요. 같은 날은 한 번만 세어요.,미션을 모두 끝내거나 30일 돌보면 입양해요. 같은 날은 한 번만 세어요.,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,pet,유지,같이 놀러 가기,같이 놀러 가기,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,pet,통합,소복 이야기 / 작고 하얀 발자국 · 1/4장,차곡 이야기 / 쿠션을 재는 눈 · 1/4장,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",게임 선택과 재개 안내에서 반복되는 지시를 뺐다. 이전 판을 덮어쓰는 시점과 선택 효과는 남겼다. 펫 방 소개와 시설 선택 지시를 덜었다. 2명이 준비된 방장에게만 출발 지시를 생략한다.
+게임 라운지,pet,유지,같이 있는 친구 3,같이 있는 친구 3,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,pet,통합,소복,차곡,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",게임 선택과 재개 안내에서 반복되는 지시를 뺐다. 이전 판을 덮어쓰는 시점과 선택 효과는 남겼다. 펫 방 소개와 시설 선택 지시를 덜었다. 2명이 준비된 방장에게만 출발 지시를 생략한다.
+게임 라운지,pet,유지,놀러 왔어요,놀러 왔어요,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,pet,통합,돌싹,새봄,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",게임 선택과 재개 안내에서 반복되는 지시를 뺐다. 이전 판을 덮어쓰는 시점과 선택 효과는 남겼다. 펫 방 소개와 시설 선택 지시를 덜었다. 2명이 준비된 방장에게만 출발 지시를 생략한다.
+게임 라운지,pet,유지,놀러 왔어요,놀러 왔어요,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,pet,통합,단풍,몽글,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",게임 선택과 재개 안내에서 반복되는 지시를 뺐다. 이전 판을 덮어쓰는 시점과 선택 효과는 남겼다. 펫 방 소개와 시설 선택 지시를 덜었다. 2명이 준비된 방장에게만 출발 지시를 생략한다.
+게임 라운지,pet,유지,놀러 왔어요,놀러 왔어요,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,pet,유지,우리 아침 사진첩 · 0장,우리 아침 사진첩 · 0장,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,pet,유지,일지로 만나는 친구,일지로 만나는 친구,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,pet,유지,일지 쓴 날 0 / 7일,일지 쓴 날 0 / 7일,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,pet,유지,연속이 아니어도 괜찮아요. 하루 한 번 쌓여요.,연속이 아니어도 괜찮아요. 하루 한 번 쌓여요.,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,pet,유지,어떻게 만나나요?,어떻게 만나나요?,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,pet,유지,내 수면 일지,내 수면 일지,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,pet,유지,얼마나 잤는지는 일지에 직접 적어요,얼마나 잤는지는 일지에 직접 적어요,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,pet,유지,일지 열기,일지 열기,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,pet,유지,펫 기록은 이 브라우저에 저장돼요. 다른 기기에는 이어지지 않아요.,펫 기록은 이 브라우저에 저장돼요. 다른 기기에는 이어지지 않아요.,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,pet,유지,다른 게임 보기,다른 게임 보기,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,pet,유지,예전 여관 퍼즐 열기,예전 여관 퍼즐 열기,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,pet,유지,게임 검색,게임 검색,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,pet,유지,전체,전체,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,pet,유지,혼자,혼자,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,pet,유지,친구와,친구와,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,pet,유지,러닝 투어,러닝 투어,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,pet,유지,밀어내기,밀어내기,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,pet,유지,친구와,친구와,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,pet,유지,장애물 생존,장애물 생존,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,pet,유지,친구와,친구와,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,pet,유지,타워 디펜스,타워 디펜스,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,pet,유지,훈련과 포인트에는 반영되지 않아요.,훈련과 포인트에는 반영되지 않아요.,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,petcare,유지,게임 라운지,게임 라운지,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,petcare,유지,게임 고르기,게임 고르기,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,petcare,유지,우리 집 친구들,우리 집 친구들,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,petcare,삭제,내 펫과 함께 쉬는 방,,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",게임 선택과 재개 안내에서 반복되는 지시를 뺐다. 이전 판을 덮어쓰는 시점과 선택 효과는 남겼다. 펫 방 소개와 시설 선택 지시를 덜었다. 2명이 준비된 방장에게만 출발 지시를 생략한다.
+게임 라운지,petcare,유지,우리 집 친구들,우리 집 친구들,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,petcare,유지,우리 방,우리 방,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,petcare,유지,친구들,친구들,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,petcare,유지,3/48,3/48,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,petcare,유지,같이 자기,같이 자기,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,petcare,유지,"물건을 놓고, 아침에 어떻게 잤는지 봐요","물건을 놓고, 아침에 어떻게 잤는지 봐요","TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,petcare,유지,오늘 놀러 온 친구들,오늘 놀러 온 친구들,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,petcare,통합,돌처럼 보여도 인사는 할 수 있어. / 돌싹,긴 쿠션인 줄 알았지? 나야!,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",게임 선택과 재개 안내에서 반복되는 지시를 뺐다. 이전 판을 덮어쓰는 시점과 선택 효과는 남겼다. 펫 방 소개와 시설 선택 지시를 덜었다. 2명이 준비된 방장에게만 출발 지시를 생략한다.
+게임 라운지,petcare,유지,쪼롱,쪼롱,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,petcare,통합,단풍 / 조약돌 새싹 · 방문 친구 / 돌싹,주섬 / 동글 / 페럿 · 방문 친구 / 쪼롱,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",게임 선택과 재개 안내에서 반복되는 지시를 뺐다. 이전 판을 덮어쓰는 시점과 선택 효과는 남겼다. 펫 방 소개와 시설 선택 지시를 덜었다. 2명이 준비된 방장에게만 출발 지시를 생략한다.
+게임 라운지,petcare,유지,0일 돌봤어요,0일 돌봤어요,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,petcare,유지,입양 조건,입양 조건,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,petcare,유지,쓰다듬기,쓰다듬기,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,petcare,유지,간식 주기,간식 주기,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,petcare,유지,같이 놀기,같이 놀기,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,petcare,통합,좋아하는 것 · 싹 옆을 조심조심 쓰다듬기,좋아하는 것 · 쿠션 사이 공 찾기,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",게임 선택과 재개 안내에서 반복되는 지시를 뺐다. 이전 판을 덮어쓰는 시점과 선택 효과는 남겼다. 펫 방 소개와 시설 선택 지시를 덜었다. 2명이 준비된 방장에게만 출발 지시를 생략한다.
+게임 라운지,petcare,유지,방 꾸미기,방 꾸미기,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,petcare,유지,받은 소품 0개,받은 소품 0개,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,petcare,유지,입양 미션,입양 미션,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,petcare,유지,0/3 완료,0/3 완료,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,petcare,추가 또는 위치 변경,,공놀이 하기 / 0/7일,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",게임 선택과 재개 안내에서 반복되는 지시를 뺐다. 이전 판을 덮어쓰는 시점과 선택 효과는 남겼다. 펫 방 소개와 시설 선택 지시를 덜었다. 2명이 준비된 방장에게만 출발 지시를 생략한다.
+게임 라운지,petcare,유지,쓰다듬기,쓰다듬기,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,petcare,삭제,0/7일 / 간식 주기,,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",게임 선택과 재개 안내에서 반복되는 지시를 뺐다. 이전 판을 덮어쓰는 시점과 선택 효과는 남겼다. 펫 방 소개와 시설 선택 지시를 덜었다. 2명이 준비된 방장에게만 출발 지시를 생략한다.
+게임 라운지,petcare,유지,0/5일,0/5일,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,petcare,유지,잠자리 준비하기,잠자리 준비하기,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,petcare,유지,0/5일,0/5일,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,petcare,유지,미션을 모두 끝내거나 30일 돌보면 입양해요. 같은 날은 한 번만 세어요.,미션을 모두 끝내거나 30일 돌보면 입양해요. 같은 날은 한 번만 세어요.,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,petcare,통합,쓰다듬으러 가기 / 돌싹 이야기 / 돌이 건넨 꾸벅 인사 · 1/4장,같이 놀러 가기 / 쪼롱 이야기 / 길쭉한 빼꼼 인사 · 1/4장,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",게임 선택과 재개 안내에서 반복되는 지시를 뺐다. 이전 판을 덮어쓰는 시점과 선택 효과는 남겼다. 펫 방 소개와 시설 선택 지시를 덜었다. 2명이 준비된 방장에게만 출발 지시를 생략한다.
+게임 라운지,petcare,유지,같이 있는 친구 3,같이 있는 친구 3,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,petcare,삭제,돌싹 / 놀러 왔어요,,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",게임 선택과 재개 안내에서 반복되는 지시를 뺐다. 이전 판을 덮어쓰는 시점과 선택 효과는 남겼다. 펫 방 소개와 시설 선택 지시를 덜었다. 2명이 준비된 방장에게만 출발 지시를 생략한다.
+게임 라운지,petcare,유지,쪼롱,쪼롱,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,petcare,유지,놀러 왔어요,놀러 왔어요,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,petcare,통합,단풍,주섬 / 놀러 왔어요 / 동글,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",게임 선택과 재개 안내에서 반복되는 지시를 뺐다. 이전 판을 덮어쓰는 시점과 선택 효과는 남겼다. 펫 방 소개와 시설 선택 지시를 덜었다. 2명이 준비된 방장에게만 출발 지시를 생략한다.
+게임 라운지,petcare,유지,놀러 왔어요,놀러 왔어요,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,petcare,유지,우리 아침 사진첩 · 0장,우리 아침 사진첩 · 0장,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,petcare,유지,일지로 만나는 친구,일지로 만나는 친구,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,petcare,유지,일지 쓴 날 0 / 7일,일지 쓴 날 0 / 7일,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,petcare,유지,연속이 아니어도 괜찮아요. 하루 한 번 쌓여요.,연속이 아니어도 괜찮아요. 하루 한 번 쌓여요.,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,petcare,유지,어떻게 만나나요?,어떻게 만나나요?,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,petcare,유지,내 수면 일지,내 수면 일지,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,petcare,유지,얼마나 잤는지는 일지에 직접 적어요,얼마나 잤는지는 일지에 직접 적어요,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,petcare,유지,일지 열기,일지 열기,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,petcare,유지,펫 기록은 이 브라우저에 저장돼요. 다른 기기에는 이어지지 않아요.,펫 기록은 이 브라우저에 저장돼요. 다른 기기에는 이어지지 않아요.,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,petcare,유지,다른 게임 보기,다른 게임 보기,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,petcare,유지,예전 여관 퍼즐 열기,예전 여관 퍼즐 열기,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,petcare,통합,돌싹 쓰다듬기 / 작은 싹을 피해 옆을 살살 쓸어 줘 / 돌싹,쪼롱 쓰다듬기 / 긴 등을 천천히 쓸어 줘 / 쪼롱,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",게임 선택과 재개 안내에서 반복되는 지시를 뺐다. 이전 판을 덮어쓰는 시점과 선택 효과는 남겼다. 펫 방 소개와 시설 선택 지시를 덜었다. 2명이 준비된 방장에게만 출발 지시를 생략한다.
+게임 라운지,petcare,유지,↔,↔,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,petcare,유지,손을 좌우로 움직이거나 친구를 톡톡 눌러 줘. 0/3,손을 좌우로 움직이거나 친구를 톡톡 눌러 줘. 0/3,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,petcare,유지,살살 한 번 더,살살 한 번 더,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,petcare,유지,그만하고 방으로,그만하고 방으로,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,petcare,유지,게임 검색,게임 검색,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,petcare,유지,전체,전체,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,petcare,유지,혼자,혼자,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,petcare,유지,친구와,친구와,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,petcare,유지,러닝 투어,러닝 투어,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,petcare,유지,밀어내기,밀어내기,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,petcare,유지,친구와,친구와,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,petcare,유지,장애물 생존,장애물 생존,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,petcare,유지,친구와,친구와,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,petcare,유지,타워 디펜스,타워 디펜스,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,petcare,유지,훈련과 포인트에는 반영되지 않아요.,훈련과 포인트에는 반영되지 않아요.,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+파일 가져오기,pick,유지,운동 가져오기,운동 가져오기,import-activities/ImportStages.tsx,동일한 줄
+파일 가져오기,pick,유지,자동연동,자동연동,import-activities/ImportStages.tsx,동일한 줄
+파일 가져오기,pick,유지,파일 가져오기,파일 가져오기,import-activities/ImportStages.tsx,동일한 줄
+파일 가져오기,pick,유지,1,1,import-activities/ImportStages.tsx,동일한 줄
+파일 가져오기,pick,유지,파일 선택,파일 선택,import-activities/ImportStages.tsx,동일한 줄
+파일 가져오기,pick,유지,2,2,import-activities/ImportStages.tsx,동일한 줄
+파일 가져오기,pick,유지,운동 확인,운동 확인,import-activities/ImportStages.tsx,동일한 줄
+파일 가져오기,pick,유지,3,3,import-activities/ImportStages.tsx,동일한 줄
+파일 가져오기,pick,유지,저장 결과,저장 결과,import-activities/ImportStages.tsx,동일한 줄
+파일 가져오기,pick,유지,운동 파일 바로 선택,운동 파일 바로 선택,import-activities/ImportStages.tsx,동일한 줄
+파일 가져오기,pick,통합,"Garmin에서 받은 ZIP을 그대로 선택하세요. FIT, TCX, GPX 파일은 여러 개를 한 번에 고를 수 있어요.","Garmin ZIP은 그대로 선택하세요. FIT, TCX, GPX는 여러 개도 가능해요.",import-activities/ImportStages.tsx,"지원 형식, 용량과 건수 상한, 전송 대상과 동의 조건, 취소와 읽기 실패를 구분한다."
+파일 가져오기,pick,유지,파일 준비하기,파일 준비하기,import-activities/ImportStages.tsx,동일한 줄
+파일 가져오기,pick,통합,"계정 자동 연결 대신 파일을 가져와요. 원본 기록은 바뀌지 않아요. / 파일은 이 기기에서만 읽어요 / 고른 파일은 서버로 올라가지 않아요. 이 화면에서 내용을 읽어 일지 초안만 만들고, 저장을 누른 것만 이 브라우저의 일지에 들어가요. / ZIP 최대 2GB, 운동 파일은 개당 10MB, 한 번에 최대 1,000건이에요. CSV와 JSON은 하나씩 선택하세요. / 새 운동을 자동으로 가져오고 싶어요","원본은 바꾸지 않고 이 기기에서만 읽어요 / 파일은 서버로 올라가지 않아요. 저장을 눌러야 이 브라우저에 일지가 생겨요. / ZIP 최대 2GB, 운동 파일당 최대 10MB, 한 번에 최대 1,000건. CSV와 JSON은 한 파일씩만 가능해요. / 자동연동 안내",import-activities/ImportStages.tsx,"지원 형식, 용량과 건수 상한, 전송 대상과 동의 조건, 취소와 읽기 실패를 구분한다."
+파일 가져오기,prepare,유지,운동 가져오기,운동 가져오기,import-activities/ImportStages.tsx,동일한 줄
+파일 가져오기,prepare,유지,자동연동,자동연동,import-activities/ImportStages.tsx,동일한 줄
+파일 가져오기,prepare,유지,파일 가져오기,파일 가져오기,import-activities/ImportStages.tsx,동일한 줄
+파일 가져오기,prepare,유지,1,1,import-activities/ImportStages.tsx,동일한 줄
+파일 가져오기,prepare,유지,파일 선택,파일 선택,import-activities/ImportStages.tsx,동일한 줄
+파일 가져오기,prepare,유지,2,2,import-activities/ImportStages.tsx,동일한 줄
+파일 가져오기,prepare,유지,운동 확인,운동 확인,import-activities/ImportStages.tsx,동일한 줄
+파일 가져오기,prepare,유지,3,3,import-activities/ImportStages.tsx,동일한 줄
+파일 가져오기,prepare,유지,저장 결과,저장 결과,import-activities/ImportStages.tsx,동일한 줄
+파일 가져오기,prepare,유지,운동 파일 바로 선택,운동 파일 바로 선택,import-activities/ImportStages.tsx,동일한 줄
+파일 가져오기,prepare,통합,"Garmin에서 받은 ZIP을 그대로 선택하세요. FIT, TCX, GPX 파일은 여러 개를 한 번에 고를 수 있어요.","Garmin ZIP은 그대로 선택하세요. FIT, TCX, GPX는 여러 개도 가능해요.",import-activities/ImportStages.tsx,"지원 형식, 용량과 건수 상한, 전송 대상과 동의 조건, 취소와 읽기 실패를 구분한다."
+파일 가져오기,prepare,유지,파일 준비하기,파일 준비하기,import-activities/ImportStages.tsx,동일한 줄
+파일 가져오기,prepare,유지,어디에 기록이 있나요?,어디에 기록이 있나요?,import-activities/ImportStages.tsx,동일한 줄
+파일 가져오기,prepare,유지,Garmin · 가민,Garmin · 가민,import-activities/ImportStages.tsx,동일한 줄
+파일 가져오기,prepare,유지,COROS · 코로스,COROS · 코로스,import-activities/ImportStages.tsx,동일한 줄
+파일 가져오기,prepare,유지,애플 건강·삼성 헬스,애플 건강·삼성 헬스,import-activities/ImportStages.tsx,동일한 줄
+파일 가져오기,prepare,유지,준비 안내 닫기,준비 안내 닫기,import-activities/ImportStages.tsx,동일한 줄
+파일 가져오기,prepare,통합,"계정 자동 연결 대신 파일을 가져와요. 원본 기록은 바뀌지 않아요. / 파일은 이 기기에서만 읽어요 / 고른 파일은 서버로 올라가지 않아요. 이 화면에서 내용을 읽어 일지 초안만 만들고, 저장을 누른 것만 이 브라우저의 일지에 들어가요. / ZIP 최대 2GB, 운동 파일은 개당 10MB, 한 번에 최대 1,000건이에요. CSV와 JSON은 하나씩 선택하세요. / 새 운동을 자동으로 가져오고 싶어요","원본은 바꾸지 않고 이 기기에서만 읽어요 / 파일은 서버로 올라가지 않아요. 저장을 눌러야 이 브라우저에 일지가 생겨요. / ZIP 최대 2GB, 운동 파일당 최대 10MB, 한 번에 최대 1,000건. CSV와 JSON은 한 파일씩만 가능해요. / 자동연동 안내",import-activities/ImportStages.tsx,"지원 형식, 용량과 건수 상한, 전송 대상과 동의 조건, 취소와 읽기 실패를 구분한다."
+개인정보처리방침,privacy,유지,TRAINORACLE,본문 전체 일치,public/legal/privacy.html,"수집, 보관, 삭제와 권리 행사 조건을 보존했다."
+러닝 취향,profile,유지,분석,분석,"RunningProfile.tsx, OracleProfileExperience.tsx, OracleProfileV2.tsx",동일한 줄
+러닝 취향,profile,유지,취향,취향,"RunningProfile.tsx, OracleProfileExperience.tsx, OracleProfileV2.tsx",동일한 줄
+러닝 취향,profile,유지,읽을거리,읽을거리,"RunningProfile.tsx, OracleProfileExperience.tsx, OracleProfileV2.tsx",동일한 줄
+러닝 취향,profile,유지,오라클,오라클,"RunningProfile.tsx, OracleProfileExperience.tsx, OracleProfileV2.tsx",동일한 줄
+러닝 취향,profile,유지,기록,기록,"RunningProfile.tsx, OracleProfileExperience.tsx, OracleProfileV2.tsx",동일한 줄
+러닝 취향,profile,통합,나는 어떤 달리기를 좋아할까요?,내 러닝 취향,"RunningProfile.tsx, OracleProfileExperience.tsx, OracleProfileV2.tsx","답을 고르라는 지시를 빼고 질문과 보기, 선택 상태를 남겼다."
+러닝 취향,profile,유지,답변 팁,답변 팁,"RunningProfile.tsx, OracleProfileExperience.tsx, OracleProfileV2.tsx",동일한 줄
+러닝 취향,profile,유지,실력 평가는 아니에요.,실력 평가는 아니에요.,"RunningProfile.tsx, OracleProfileExperience.tsx, OracleProfileV2.tsx",동일한 줄
+러닝 취향,profile,유지,질문 3개 답하기,질문 3개 답하기,"RunningProfile.tsx, OracleProfileExperience.tsx, OracleProfileV2.tsx",동일한 줄
+러닝 취향,profile,유지,더보기,더보기,"RunningProfile.tsx, OracleProfileExperience.tsx, OracleProfileV2.tsx",동일한 줄
+러닝 취향,profile,유지,홈,홈,"RunningProfile.tsx, OracleProfileExperience.tsx, OracleProfileV2.tsx",동일한 줄
+러닝 취향,profile,유지,일지,일지,"RunningProfile.tsx, OracleProfileExperience.tsx, OracleProfileV2.tsx",동일한 줄
+러닝 취향,profile,유지,기록,기록,"RunningProfile.tsx, OracleProfileExperience.tsx, OracleProfileV2.tsx",동일한 줄
+러닝 취향,profile,유지,훈련,훈련,"RunningProfile.tsx, OracleProfileExperience.tsx, OracleProfileV2.tsx",동일한 줄
+러닝 취향,profile,유지,오라클,오라클,"RunningProfile.tsx, OracleProfileExperience.tsx, OracleProfileV2.tsx",동일한 줄
+자동연동,providers,유지,운동 가져오기,운동 가져오기,"ImportActivities.tsx, DeviceConnections.tsx",동일한 줄
+자동연동,providers,유지,자동연동,자동연동,"ImportActivities.tsx, DeviceConnections.tsx",동일한 줄
+자동연동,providers,유지,파일 가져오기,파일 가져오기,"ImportActivities.tsx, DeviceConnections.tsx",동일한 줄
+자동연동,providers,유지,워치 연결,워치 연결,"ImportActivities.tsx, DeviceConnections.tsx",동일한 줄
+자동연동,providers,유지,Garmin,Garmin,"ImportActivities.tsx, DeviceConnections.tsx",동일한 줄
+자동연동,providers,유지,로그인이 필요해요,로그인이 필요해요,"ImportActivities.tsx, DeviceConnections.tsx",동일한 줄
+자동연동,providers,유지,"COROS, 애플, 삼성","COROS, 애플, 삼성","ImportActivities.tsx, DeviceConnections.tsx",동일한 줄
+자동연동,providers,삭제,자동 연결은 아직 준비 중이에요. 개별 운동 파일이 있으면 파일 가져오기를 이용해 주세요.,,"ImportActivities.tsx, DeviceConnections.tsx",이전에 내보낸 파일과 자동연동 미지원 기기의 기록 모두 가져올 수 있다. 지원 상태와 원본 보존을 남겼다.
+자동연동,providers,유지,COROS,COROS,"ImportActivities.tsx, DeviceConnections.tsx",동일한 줄
+자동연동,providers,유지,자동 연결 준비 중,자동 연결 준비 중,"ImportActivities.tsx, DeviceConnections.tsx",동일한 줄
+자동연동,providers,유지,Apple 건강,Apple 건강,"ImportActivities.tsx, DeviceConnections.tsx",동일한 줄
+자동연동,providers,유지,iOS 앱 연결 준비 중,iOS 앱 연결 준비 중,"ImportActivities.tsx, DeviceConnections.tsx",동일한 줄
+자동연동,providers,유지,삼성 헬스와 Health Connect,삼성 헬스와 Health Connect,"ImportActivities.tsx, DeviceConnections.tsx",동일한 줄
+자동연동,providers,유지,Android 앱 연결 준비 중,Android 앱 연결 준비 중,"ImportActivities.tsx, DeviceConnections.tsx",동일한 줄
+자동연동,providers,통합,건강앱 전체 백업 파일은 아직 읽지 못해요. 파일 가져오기에서 지원 형식과 준비 방법을 확인할 수 있어요.,건강앱 전체 백업은 읽지 못해요. 파일 가져오기에서 개별 운동의 지원 형식을 확인하세요.,"ImportActivities.tsx, DeviceConnections.tsx",이전에 내보낸 파일과 자동연동 미지원 기기의 기록 모두 가져올 수 있다. 지원 상태와 원본 보존을 남겼다.
+자동연동,providers,유지,가져오는 내용,가져오는 내용,"ImportActivities.tsx, DeviceConnections.tsx",동일한 줄
+경기 기록 관리,race,유지,더보기로,더보기로,AthleteRecords.tsx,동일한 줄
+경기 기록 관리,race,유지,종목 1/3,종목 1/3,AthleteRecords.tsx,동일한 줄
+경기 기록 관리,race,유지,내 경기 기록,내 경기 기록,AthleteRecords.tsx,동일한 줄
+경기 기록 관리,race,유지,종목,종목,AthleteRecords.tsx,동일한 줄
+경기 기록 관리,race,유지,800m,800m,AthleteRecords.tsx,동일한 줄
+경기 기록 관리,race,유지,1500m,1500m,AthleteRecords.tsx,동일한 줄
+경기 기록 관리,race,유지,3000m,3000m,AthleteRecords.tsx,동일한 줄
+경기 기록 관리,race,유지,5000m,5000m,AthleteRecords.tsx,동일한 줄
+경기 기록 관리,race,유지,10km,10km,AthleteRecords.tsx,동일한 줄
+경기 기록 관리,race,유지,하프마라톤,하프마라톤,AthleteRecords.tsx,동일한 줄
+경기 기록 관리,race,유지,마라톤,마라톤,AthleteRecords.tsx,동일한 줄
+경기 기록 관리,race,유지,직접 입력,직접 입력,AthleteRecords.tsx,동일한 줄
+경기 기록 관리,race,유지,기록 구분,기록 구분,AthleteRecords.tsx,동일한 줄
+경기 기록 관리,race,유지,개인 최고,개인 최고,AthleteRecords.tsx,동일한 줄
+경기 기록 관리,race,유지,최근 경기,최근 경기,AthleteRecords.tsx,동일한 줄
+경기 기록 관리,race,유지,경기 목표,경기 목표,AthleteRecords.tsx,동일한 줄
+경기 기록 관리,race,유지,시간 입력,시간 입력,AthleteRecords.tsx,동일한 줄
+경기 기록 관리,race,유지,저장한 기록,저장한 기록,AthleteRecords.tsx,동일한 줄
+경기 기록 관리,race,유지,0개,0개,AthleteRecords.tsx,동일한 줄
+경기 기록 관리,race,삭제,저장한 기록이 아직 없어요.,,AthleteRecords.tsx,달성일을 모르면 비워 두라는 안내만 남겼다. 첫 입력에서 이미 보이는 빈 상태를 반복하지 않는다. 저장 오류와 종목은 남겼다.
+계획 문진,reference,유지,기준 다시 선택,기준 다시 선택,"plan-beta/PlanIntake.tsx, PrecisionPlanIntake.tsx, PlanIntakeMode.tsx",동일한 줄
+계획 문진,reference,유지,5km,5km,"plan-beta/PlanIntake.tsx, PrecisionPlanIntake.tsx, PlanIntakeMode.tsx",동일한 줄
+계획 문진,reference,유지,5km를 달린 전체 시간,5km를 달린 전체 시간,"plan-beta/PlanIntake.tsx, PrecisionPlanIntake.tsx, PlanIntakeMode.tsx",동일한 줄
+계획 문진,reference,유지,분,분,"plan-beta/PlanIntake.tsx, PrecisionPlanIntake.tsx, PlanIntakeMode.tsx",동일한 줄
+계획 문진,reference,유지,초,초,"plan-beta/PlanIntake.tsx, PrecisionPlanIntake.tsx, PlanIntakeMode.tsx",동일한 줄
+계획 문진,reference,통합,초는 소수까지 입력할 수 있어요. 빈칸은 0으로 계산해요.,초는 소수로도 입력할 수 있어요. 빈칸은 0이에요.,"plan-beta/PlanIntake.tsx, PrecisionPlanIntake.tsx, PlanIntakeMode.tsx","설정할 항목만 간결하게 나열한다. 기본값, 재생성, 목표와 현재 실력, 빈칸의 차이를 남겼다."
+계획 문진,reference,유지,기록 날짜 추가,기록 날짜 추가,"plan-beta/PlanIntake.tsx, PrecisionPlanIntake.tsx, PlanIntakeMode.tsx",동일한 줄
+계획 문진,reference,유지,선택,선택,"plan-beta/PlanIntake.tsx, PrecisionPlanIntake.tsx, PlanIntakeMode.tsx",동일한 줄
+계획 문진,reference,통합,개인 페이스에는 기록 날짜가 필요해요. 모르면 비워 두세요. / 입력한 현재 기록은 내 기록에도 남아요.,개인 페이스를 계산하려면 날짜가 필요해요. / 내 기록에도 저장돼요.,"plan-beta/PlanIntake.tsx, PrecisionPlanIntake.tsx, PlanIntakeMode.tsx","설정할 항목만 간결하게 나열한다. 기본값, 재생성, 목표와 현재 실력, 빈칸의 차이를 남겼다."
+계획 문진,reference,유지,기록 저장하고 계속,기록 저장하고 계속,"plan-beta/PlanIntake.tsx, PrecisionPlanIntake.tsx, PlanIntakeMode.tsx",동일한 줄
+계획 문진,reference,유지,다른 방법,다른 방법,"plan-beta/PlanIntake.tsx, PrecisionPlanIntake.tsx, PlanIntakeMode.tsx",동일한 줄
+계획 문진,reference,유지,홈,홈,"plan-beta/PlanIntake.tsx, PrecisionPlanIntake.tsx, PlanIntakeMode.tsx",동일한 줄
+계획 문진,reference,유지,일지,일지,"plan-beta/PlanIntake.tsx, PrecisionPlanIntake.tsx, PlanIntakeMode.tsx",동일한 줄
+계획 문진,reference,유지,기록,기록,"plan-beta/PlanIntake.tsx, PrecisionPlanIntake.tsx, PlanIntakeMode.tsx",동일한 줄
+계획 문진,reference,유지,훈련,훈련,"plan-beta/PlanIntake.tsx, PrecisionPlanIntake.tsx, PlanIntakeMode.tsx",동일한 줄
+계획 문진,reference,유지,오라클,오라클,"plan-beta/PlanIntake.tsx, PrecisionPlanIntake.tsx, PlanIntakeMode.tsx",동일한 줄
+백업 복원,restore,유지,백업 복원,백업 복원,RestoreBackup.tsx,동일한 줄
+백업 복원,restore,유지,기본 설정에서는 새 일지만 추가해요,기본 설정에서는 새 일지만 추가해요,RestoreBackup.tsx,동일한 줄
+백업 복원,restore,통합,일지가 겹치면 지금 내용을 유지할지 백업으로 바꿀지 고를 수 있어요. 파일은 이 기기에서만 읽고 어디로도 올리지 않아요.,겹치는 일지는 지금 내용을 유지하거나 백업으로 바꿀 수 있어요. 파일은 이 기기에서만 읽고 어디로도 올리지 않아요.,RestoreBackup.tsx,"새 일지만 추가하는 기본값, 중복 시 선택, 잘못된 파일 오류와 복원 범위를 남겼다."
+백업 복원,restore,유지,"JSON 파일, 32MB 이하","JSON 파일, 32MB 이하",RestoreBackup.tsx,동일한 줄
+백업 복원,restore,유지,백업 파일 고르기,백업 파일 고르기,RestoreBackup.tsx,동일한 줄
+백업 복원,restore,유지,홈,홈,RestoreBackup.tsx,동일한 줄
+백업 복원,restore,유지,일지,일지,RestoreBackup.tsx,동일한 줄
+백업 복원,restore,유지,기록,기록,RestoreBackup.tsx,동일한 줄
+백업 복원,restore,유지,훈련,훈련,RestoreBackup.tsx,동일한 줄
+백업 복원,restore,유지,오라클,오라클,RestoreBackup.tsx,동일한 줄
+일지 꾸미기,rewards,유지,일지 꾸미기,일지 꾸미기,"AppShell.tsx, AppIntroduction.tsx, journal/JournalDecorationToolbar.tsx, JournalDecorationSurface.tsx",동일한 줄
+일지 꾸미기,rewards,유지,완료,완료,"AppShell.tsx, AppIntroduction.tsx, journal/JournalDecorationToolbar.tsx, JournalDecorationSurface.tsx",동일한 줄
+일지 꾸미기,rewards,유지,일지,일지,"AppShell.tsx, AppIntroduction.tsx, journal/JournalDecorationToolbar.tsx, JournalDecorationSurface.tsx",동일한 줄
+일지 꾸미기,rewards,유지,달력,달력,"AppShell.tsx, AppIntroduction.tsx, journal/JournalDecorationToolbar.tsx, JournalDecorationSurface.tsx",동일한 줄
+일지 꾸미기,rewards,유지,전체,전체,"AppShell.tsx, AppIntroduction.tsx, journal/JournalDecorationToolbar.tsx, JournalDecorationSurface.tsx",동일한 줄
+일지 꾸미기,rewards,유지,재료,재료,"AppShell.tsx, AppIntroduction.tsx, journal/JournalDecorationToolbar.tsx, JournalDecorationSurface.tsx",동일한 줄
+일지 꾸미기,rewards,유지,이모지,이모지,"AppShell.tsx, AppIntroduction.tsx, journal/JournalDecorationToolbar.tsx, JournalDecorationSurface.tsx",동일한 줄
+일지 꾸미기,rewards,유지,테마,테마,"AppShell.tsx, AppIntroduction.tsx, journal/JournalDecorationToolbar.tsx, JournalDecorationSurface.tsx",동일한 줄
+일지 꾸미기,rewards,유지,글자색,글자색,"AppShell.tsx, AppIntroduction.tsx, journal/JournalDecorationToolbar.tsx, JournalDecorationSurface.tsx",동일한 줄
+일지 꾸미기,rewards,유지,예시 일지,예시 일지,"AppShell.tsx, AppIntroduction.tsx, journal/JournalDecorationToolbar.tsx, JournalDecorationSurface.tsx",동일한 줄
+일지 꾸미기,rewards,유지,아침 조깅,아침 조깅,"AppShell.tsx, AppIntroduction.tsx, journal/JournalDecorationToolbar.tsx, JournalDecorationSurface.tsx",동일한 줄
+일지 꾸미기,rewards,유지,5.0 km,5.0 km,"AppShell.tsx, AppIntroduction.tsx, journal/JournalDecorationToolbar.tsx, JournalDecorationSurface.tsx",동일한 줄
+일지 꾸미기,rewards,유지,"30분 / 6'00""/km","30분 / 6'00""/km","AppShell.tsx, AppIntroduction.tsx, journal/JournalDecorationToolbar.tsx, JournalDecorationSurface.tsx",동일한 줄
+일지 꾸미기,rewards,유지,한 바퀴 더 뛰고 싶었다.,한 바퀴 더 뛰고 싶었다.,"AppShell.tsx, AppIntroduction.tsx, journal/JournalDecorationToolbar.tsx, JournalDecorationSurface.tsx",동일한 줄
+일지 꾸미기,rewards,유지,종이,종이,"AppShell.tsx, AppIntroduction.tsx, journal/JournalDecorationToolbar.tsx, JournalDecorationSurface.tsx",동일한 줄
+일지 꾸미기,rewards,유지,트랙 노트,트랙 노트,"AppShell.tsx, AppIntroduction.tsx, journal/JournalDecorationToolbar.tsx, JournalDecorationSurface.tsx",동일한 줄
+일지 꾸미기,rewards,유지,오늘 일지 쓰기,오늘 일지 쓰기,"AppShell.tsx, AppIntroduction.tsx, journal/JournalDecorationToolbar.tsx, JournalDecorationSurface.tsx",동일한 줄
+일지 꾸미기,rewards,유지,달력부터 꾸미기,달력부터 꾸미기,"AppShell.tsx, AppIntroduction.tsx, journal/JournalDecorationToolbar.tsx, JournalDecorationSurface.tsx",동일한 줄
+게임 라운지,sleep,유지,컨디션·메모,컨디션·메모,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,sleep,삭제,내 펫과 함께 쉬는 방,,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",게임 선택과 재개 안내에서 반복되는 지시를 뺐다. 이전 판을 덮어쓰는 시점과 선택 효과는 남겼다. 펫 방 소개와 시설 선택 지시를 덜었다. 2명이 준비된 방장에게만 출발 지시를 생략한다.
+게임 라운지,sleep,유지,우리 집 친구들,우리 집 친구들,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,sleep,유지,우리 방,우리 방,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,sleep,유지,친구들,친구들,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,sleep,유지,3/48,3/48,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,sleep,유지,같이 자기,같이 자기,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,sleep,유지,"물건을 놓고, 아침에 어떻게 잤는지 봐요","물건을 놓고, 아침에 어떻게 잤는지 봐요","TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,sleep,유지,오늘 놀러 온 친구들,오늘 놀러 온 친구들,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,sleep,통합,왔어? 나 꼬리 흔들면서 기다렸어! / 두부 / 도토 / 유유 / 강아지 · 방문 친구 / 두부,긴 쿠션인 줄 알았지? 나야! / 쪼롱 / 주섬 / 동글 / 페럿 · 방문 친구 / 쪼롱,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",게임 선택과 재개 안내에서 반복되는 지시를 뺐다. 이전 판을 덮어쓰는 시점과 선택 효과는 남겼다. 펫 방 소개와 시설 선택 지시를 덜었다. 2명이 준비된 방장에게만 출발 지시를 생략한다.
+게임 라운지,sleep,유지,0일 돌봤어요,0일 돌봤어요,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,sleep,유지,입양 조건,입양 조건,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,sleep,유지,쓰다듬기,쓰다듬기,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,sleep,유지,간식 주기,간식 주기,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,sleep,유지,같이 놀기,같이 놀기,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,sleep,통합,좋아하는 것 · 공 물고 오기,좋아하는 것 · 쿠션 사이 공 찾기,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",게임 선택과 재개 안내에서 반복되는 지시를 뺐다. 이전 판을 덮어쓰는 시점과 선택 효과는 남겼다. 펫 방 소개와 시설 선택 지시를 덜었다. 2명이 준비된 방장에게만 출발 지시를 생략한다.
+게임 라운지,sleep,유지,방 꾸미기,방 꾸미기,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,sleep,유지,받은 소품 0개,받은 소품 0개,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,sleep,유지,입양 미션,입양 미션,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,sleep,유지,0/3 완료,0/3 완료,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,sleep,유지,공놀이 하기,공놀이 하기,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,sleep,유지,0/7일,0/7일,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,sleep,유지,쓰다듬기,쓰다듬기,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,sleep,통합,0/7일,0/5일,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",게임 선택과 재개 안내에서 반복되는 지시를 뺐다. 이전 판을 덮어쓰는 시점과 선택 효과는 남겼다. 펫 방 소개와 시설 선택 지시를 덜었다. 2명이 준비된 방장에게만 출발 지시를 생략한다.
+게임 라운지,sleep,유지,잠자리 준비하기,잠자리 준비하기,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,sleep,유지,0/5일,0/5일,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,sleep,유지,미션을 모두 끝내거나 30일 돌보면 입양해요. 같은 날은 한 번만 세어요.,미션을 모두 끝내거나 30일 돌보면 입양해요. 같은 날은 한 번만 세어요.,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,sleep,유지,같이 놀러 가기,같이 놀러 가기,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,sleep,통합,두부 이야기 / 꼬리가 먼저 인사해 · 1/4장,쪼롱 이야기 / 길쭉한 빼꼼 인사 · 1/4장,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",게임 선택과 재개 안내에서 반복되는 지시를 뺐다. 이전 판을 덮어쓰는 시점과 선택 효과는 남겼다. 펫 방 소개와 시설 선택 지시를 덜었다. 2명이 준비된 방장에게만 출발 지시를 생략한다.
+게임 라운지,sleep,유지,같이 있는 친구 3,같이 있는 친구 3,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,sleep,통합,두부,쪼롱,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",게임 선택과 재개 안내에서 반복되는 지시를 뺐다. 이전 판을 덮어쓰는 시점과 선택 효과는 남겼다. 펫 방 소개와 시설 선택 지시를 덜었다. 2명이 준비된 방장에게만 출발 지시를 생략한다.
+게임 라운지,sleep,유지,놀러 왔어요,놀러 왔어요,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,sleep,통합,도토,주섬,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",게임 선택과 재개 안내에서 반복되는 지시를 뺐다. 이전 판을 덮어쓰는 시점과 선택 효과는 남겼다. 펫 방 소개와 시설 선택 지시를 덜었다. 2명이 준비된 방장에게만 출발 지시를 생략한다.
+게임 라운지,sleep,유지,놀러 왔어요,놀러 왔어요,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,sleep,통합,유유,동글,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",게임 선택과 재개 안내에서 반복되는 지시를 뺐다. 이전 판을 덮어쓰는 시점과 선택 효과는 남겼다. 펫 방 소개와 시설 선택 지시를 덜었다. 2명이 준비된 방장에게만 출발 지시를 생략한다.
+게임 라운지,sleep,유지,놀러 왔어요,놀러 왔어요,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,sleep,유지,우리 아침 사진첩 · 0장,우리 아침 사진첩 · 0장,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,sleep,유지,일지로 만나는 친구,일지로 만나는 친구,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,sleep,유지,일지 쓴 날 0 / 7일,일지 쓴 날 0 / 7일,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,sleep,유지,연속이 아니어도 괜찮아요. 하루 한 번 쌓여요.,연속이 아니어도 괜찮아요. 하루 한 번 쌓여요.,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,sleep,유지,어떻게 만나나요?,어떻게 만나나요?,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,sleep,유지,내 수면 일지,내 수면 일지,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,sleep,유지,작성 중인 일지로 돌아가요,작성 중인 일지로 돌아가요,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,sleep,유지,일지 열기,일지 열기,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,sleep,유지,펫 기록은 이 브라우저에 저장돼요. 다른 기기에는 이어지지 않아요.,펫 기록은 이 브라우저에 저장돼요. 다른 기기에는 이어지지 않아요.,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,sleep,유지,작성 중인 일지로 돌아가기,작성 중인 일지로 돌아가기,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,sleep,유지,예전 여관 퍼즐 열기,예전 여관 퍼즐 열기,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,sleep,유지,오늘,오늘,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,sleep,유지,펫과 함께 자기,펫과 함께 자기,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,sleep,유지,무엇을 남길까요?,무엇을 남길까요?,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,sleep,유지,몸 상태,몸 상태,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,sleep,유지,기분,기분,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,sleep,유지,수면,수면,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,sleep,유지,체중·심박,체중·심박,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,sleep,유지,메모 쓰기,메모 쓰기,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,sleeplog,유지,컨디션·메모,컨디션·메모,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,sleeplog,삭제,내 펫과 함께 쉬는 방,,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",게임 선택과 재개 안내에서 반복되는 지시를 뺐다. 이전 판을 덮어쓰는 시점과 선택 효과는 남겼다. 펫 방 소개와 시설 선택 지시를 덜었다. 2명이 준비된 방장에게만 출발 지시를 생략한다.
+게임 라운지,sleeplog,유지,우리 집 친구들,우리 집 친구들,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,sleeplog,유지,우리 방,우리 방,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,sleeplog,유지,친구들,친구들,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,sleeplog,유지,3/48,3/48,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,sleeplog,유지,같이 자기,같이 자기,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,sleeplog,유지,"물건을 놓고, 아침에 어떻게 잤는지 봐요","물건을 놓고, 아침에 어떻게 잤는지 봐요","TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,sleeplog,유지,오늘 놀러 온 친구들,오늘 놀러 온 친구들,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,sleeplog,통합,바람 타고 왔는데 여긴 조용하네. / 잎새 / 참참,쿠션 두 개를 쌓으면 더 편할까? / 차곡,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",게임 선택과 재개 안내에서 반복되는 지시를 뺐다. 이전 판을 덮어쓰는 시점과 선택 효과는 남겼다. 펫 방 소개와 시설 선택 지시를 덜었다. 2명이 준비된 방장에게만 출발 지시를 생략한다.
+게임 라운지,sleeplog,유지,새봄,새봄,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,sleeplog,통합,나뭇잎 요정 · 방문 친구 / 잎새,몽글 / 비버 · 방문 친구 / 차곡,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",게임 선택과 재개 안내에서 반복되는 지시를 뺐다. 이전 판을 덮어쓰는 시점과 선택 효과는 남겼다. 펫 방 소개와 시설 선택 지시를 덜었다. 2명이 준비된 방장에게만 출발 지시를 생략한다.
+게임 라운지,sleeplog,유지,0일 돌봤어요,0일 돌봤어요,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,sleeplog,유지,입양 조건,입양 조건,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,sleeplog,유지,쓰다듬기,쓰다듬기,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,sleeplog,유지,간식 주기,간식 주기,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,sleeplog,유지,같이 놀기,같이 놀기,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,sleeplog,통합,좋아하는 것 · 잎 끝을 살짝 쓰다듬기,좋아하는 것 · 공 놀이 뒤 제자리 정리,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",게임 선택과 재개 안내에서 반복되는 지시를 뺐다. 이전 판을 덮어쓰는 시점과 선택 효과는 남겼다. 펫 방 소개와 시설 선택 지시를 덜었다. 2명이 준비된 방장에게만 출발 지시를 생략한다.
+게임 라운지,sleeplog,유지,방 꾸미기,방 꾸미기,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,sleeplog,유지,받은 소품 0개,받은 소품 0개,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,sleeplog,유지,입양 미션,입양 미션,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,sleeplog,유지,0/3 완료,0/3 완료,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,sleeplog,추가 또는 위치 변경,,공놀이 하기 / 0/7일,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",게임 선택과 재개 안내에서 반복되는 지시를 뺐다. 이전 판을 덮어쓰는 시점과 선택 효과는 남겼다. 펫 방 소개와 시설 선택 지시를 덜었다. 2명이 준비된 방장에게만 출발 지시를 생략한다.
+게임 라운지,sleeplog,유지,쓰다듬기,쓰다듬기,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,sleeplog,삭제,0/7일 / 간식 주기,,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",게임 선택과 재개 안내에서 반복되는 지시를 뺐다. 이전 판을 덮어쓰는 시점과 선택 효과는 남겼다. 펫 방 소개와 시설 선택 지시를 덜었다. 2명이 준비된 방장에게만 출발 지시를 생략한다.
+게임 라운지,sleeplog,유지,0/5일,0/5일,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,sleeplog,유지,잠자리 준비하기,잠자리 준비하기,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,sleeplog,유지,0/5일,0/5일,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,sleeplog,유지,미션을 모두 끝내거나 30일 돌보면 입양해요. 같은 날은 한 번만 세어요.,미션을 모두 끝내거나 30일 돌보면 입양해요. 같은 날은 한 번만 세어요.,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,sleeplog,통합,쓰다듬으러 가기 / 잎새 이야기 / 문틈의 초록 바람 · 1/4장,같이 놀러 가기 / 차곡 이야기 / 쿠션을 재는 눈 · 1/4장,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",게임 선택과 재개 안내에서 반복되는 지시를 뺐다. 이전 판을 덮어쓰는 시점과 선택 효과는 남겼다. 펫 방 소개와 시설 선택 지시를 덜었다. 2명이 준비된 방장에게만 출발 지시를 생략한다.
+게임 라운지,sleeplog,유지,같이 있는 친구 3,같이 있는 친구 3,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,sleeplog,통합,잎새 / 놀러 왔어요 / 참참,차곡,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",게임 선택과 재개 안내에서 반복되는 지시를 뺐다. 이전 판을 덮어쓰는 시점과 선택 효과는 남겼다. 펫 방 소개와 시설 선택 지시를 덜었다. 2명이 준비된 방장에게만 출발 지시를 생략한다.
+게임 라운지,sleeplog,유지,놀러 왔어요,놀러 왔어요,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,sleeplog,유지,새봄,새봄,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,sleeplog,추가 또는 위치 변경,,놀러 왔어요 / 몽글,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",게임 선택과 재개 안내에서 반복되는 지시를 뺐다. 이전 판을 덮어쓰는 시점과 선택 효과는 남겼다. 펫 방 소개와 시설 선택 지시를 덜었다. 2명이 준비된 방장에게만 출발 지시를 생략한다.
+게임 라운지,sleeplog,유지,놀러 왔어요,놀러 왔어요,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,sleeplog,유지,우리 아침 사진첩 · 0장,우리 아침 사진첩 · 0장,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,sleeplog,유지,일지로 만나는 친구,일지로 만나는 친구,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,sleeplog,유지,일지 쓴 날 0 / 7일,일지 쓴 날 0 / 7일,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,sleeplog,유지,연속이 아니어도 괜찮아요. 하루 한 번 쌓여요.,연속이 아니어도 괜찮아요. 하루 한 번 쌓여요.,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,sleeplog,유지,어떻게 만나나요?,어떻게 만나나요?,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,sleeplog,유지,내 수면 일지,내 수면 일지,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,sleeplog,유지,작성 중인 일지로 돌아가요,작성 중인 일지로 돌아가요,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,sleeplog,유지,일지 열기,일지 열기,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,sleeplog,유지,펫 기록은 이 브라우저에 저장돼요. 다른 기기에는 이어지지 않아요.,펫 기록은 이 브라우저에 저장돼요. 다른 기기에는 이어지지 않아요.,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,sleeplog,유지,작성 중인 일지로 돌아가기,작성 중인 일지로 돌아가기,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,sleeplog,유지,예전 여관 퍼즐 열기,예전 여관 퍼즐 열기,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,sleeplog,유지,오늘은 뭘 놓아 둘까?,오늘은 뭘 놓아 둘까?,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,sleeplog,유지,물건을 놓고 같이 자요. 아침에 누가 썼는지 볼까요?,물건을 놓고 같이 자요. 아침에 누가 썼는지 볼까요?,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,sleeplog,유지,침대 옆,침대 옆,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,sleeplog,유지,창가,창가,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,sleeplog,유지,방 구석,방 구석,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,sleeplog,유지,함께 자기 7일,함께 자기 7일,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,sleeplog,유지,침대 옆에 놓을 물건,침대 옆에 놓을 물건,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,sleeplog,유지,2/2개,2/2개,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,sleeplog,유지,작은 공,작은 공,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,sleeplog,유지,놓여 있어요,놓여 있어요,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,sleeplog,유지,종이 상자,종이 상자,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,sleeplog,유지,창가에서 옮기기,창가에서 옮기기,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,sleeplog,유지,낮은 쿠션,낮은 쿠션,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,sleeplog,유지,놓기,놓기,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,sleeplog,유지,작은 인형,작은 인형,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,sleeplog,유지,함께 자기 3일,함께 자기 3일,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,sleeplog,유지,큰 이불,큰 이불,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,sleeplog,유지,함께 자기 7일,함께 자기 7일,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,sleeplog,유지,작은 천막,작은 천막,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,sleeplog,유지,함께 자기 14일,함께 자기 14일,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,sleeplog,유지,한 번 놓은 물건은 다음에도 그대로 있어요.,한 번 놓은 물건은 다음에도 그대로 있어요.,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,sleeplog,유지,치우기,치우기,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,sleeplog,통합,잎새 / 참참,차곡,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",게임 선택과 재개 안내에서 반복되는 지시를 뺐다. 이전 판을 덮어쓰는 시점과 선택 효과는 남겼다. 펫 방 소개와 시설 선택 지시를 덜었다. 2명이 준비된 방장에게만 출발 지시를 생략한다.
+게임 라운지,sleeplog,유지,새봄,새봄,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,sleeplog,추가 또는 위치 변경,,몽글,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",게임 선택과 재개 안내에서 반복되는 지시를 뺐다. 이전 판을 덮어쓰는 시점과 선택 효과는 남겼다. 펫 방 소개와 시설 선택 지시를 덜었다. 2명이 준비된 방장에게만 출발 지시를 생략한다.
+게임 라운지,sleeplog,유지,일어날 날짜,일어날 날짜,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,sleeplog,유지,오늘이나 내일 중 일어날 날짜를 골라 주세요. 그 날짜부터 아침 모습을 볼 수 있어요.,오늘이나 내일 중 일어날 날짜를 골라 주세요. 그 날짜부터 아침 모습을 볼 수 있어요.,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,sleeplog,유지,이대로 잠자리 준비,이대로 잠자리 준비,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,sleeplog,유지,마음에 드는 물건이어도 안 쓰는 날이 있어요.,마음에 드는 물건이어도 안 쓰는 날이 있어요.,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,sleeplog,유지,오늘,오늘,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,sleeplog,유지,펫과 함께 자기,펫과 함께 자기,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,sleeplog,유지,무엇을 남길까요?,무엇을 남길까요?,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,sleeplog,유지,몸 상태,몸 상태,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,sleeplog,유지,기분,기분,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,sleeplog,유지,수면,수면,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,sleeplog,유지,체중·심박,체중·심박,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,sleeplog,유지,메모 쓰기,메모 쓰기,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+기록 보관,storage,유지,기록 보관,기록 보관,"More.tsx, components/InstallShortcut.tsx",동일한 줄
+기록 보관,storage,유지,앱,앱,"More.tsx, components/InstallShortcut.tsx",동일한 줄
+기록 보관,storage,유지,앱 바로가기 만들기,앱 바로가기 만들기,"More.tsx, components/InstallShortcut.tsx",동일한 줄
+기록 보관,storage,유지,내 일지는 어디에 보관되나요?,내 일지는 어디에 보관되나요?,"More.tsx, components/InstallShortcut.tsx",동일한 줄
+기록 보관,storage,유지,홈,홈,"More.tsx, components/InstallShortcut.tsx",동일한 줄
+기록 보관,storage,유지,일지,일지,"More.tsx, components/InstallShortcut.tsx",동일한 줄
+기록 보관,storage,유지,기록,기록,"More.tsx, components/InstallShortcut.tsx",동일한 줄
+기록 보관,storage,유지,훈련,훈련,"More.tsx, components/InstallShortcut.tsx",동일한 줄
+기록 보관,storage,유지,오라클,오라클,"More.tsx, components/InstallShortcut.tsx",동일한 줄
+훈련 요약,summary,유지,분석,분석,"Trends.tsx, trends/OracleReport.tsx",동일한 줄
+훈련 요약,summary,유지,취향,취향,"Trends.tsx, trends/OracleReport.tsx",동일한 줄
+훈련 요약,summary,유지,읽을거리,읽을거리,"Trends.tsx, trends/OracleReport.tsx",동일한 줄
+훈련 요약,summary,유지,오라클,오라클,"Trends.tsx, trends/OracleReport.tsx",동일한 줄
+훈련 요약,summary,유지,기록,기록,"Trends.tsx, trends/OracleReport.tsx",동일한 줄
+훈련 요약,summary,유지,첫 운동을 남겨 보세요,첫 운동을 남겨 보세요,"Trends.tsx, trends/OracleReport.tsx",동일한 줄
+훈련 요약,summary,유지,운동 파일 가져오기,운동 파일 가져오기,"Trends.tsx, trends/OracleReport.tsx",동일한 줄
+훈련 요약,summary,유지,운동 기록 쓰기,운동 기록 쓰기,"Trends.tsx, trends/OracleReport.tsx",동일한 줄
+훈련 요약,summary,유지,예시 결과 보기,예시 결과 보기,"Trends.tsx, trends/OracleReport.tsx",동일한 줄
+훈련 요약,summary,유지,러닝 취향 보기,러닝 취향 보기,"Trends.tsx, trends/OracleReport.tsx",동일한 줄
+훈련 요약,summary,유지,다른 분석 보기,다른 분석 보기,"Trends.tsx, trends/OracleReport.tsx",동일한 줄
+훈련 요약,summary,유지,요약,요약,"Trends.tsx, trends/OracleReport.tsx",동일한 줄
+훈련 요약,summary,유지,남긴 운동과 계획,남긴 운동과 계획,"Trends.tsx, trends/OracleReport.tsx",동일한 줄
+훈련 요약,summary,유지,훈련량,훈련량,"Trends.tsx, trends/OracleReport.tsx",동일한 줄
+훈련 요약,summary,유지,달린 거리 합계,달린 거리 합계,"Trends.tsx, trends/OracleReport.tsx",동일한 줄
+훈련 요약,summary,유지,구성,구성,"Trends.tsx, trends/OracleReport.tsx",동일한 줄
+훈련 요약,summary,유지,직접 고른 훈련 종류,직접 고른 훈련 종류,"Trends.tsx, trends/OracleReport.tsx",동일한 줄
+훈련 요약,summary,유지,월별,월별,"Trends.tsx, trends/OracleReport.tsx",동일한 줄
+훈련 요약,summary,유지,거리·페이스·기분·통증,거리·페이스·기분·통증,"Trends.tsx, trends/OracleReport.tsx",동일한 줄
+훈련 요약,summary,유지,경기·계획·훈련 비교하기,경기·계획·훈련 비교하기,"Trends.tsx, trends/OracleReport.tsx",동일한 줄
+훈련 요약,summary,유지,최고기록 남기기,최고기록 남기기,"Trends.tsx, trends/OracleReport.tsx",동일한 줄
+훈련 요약,summary,유지,몸 상태·회복 기록,몸 상태·회복 기록,"Trends.tsx, trends/OracleReport.tsx",동일한 줄
+훈련 요약,summary,유지,페이스 계산,페이스 계산,"Trends.tsx, trends/OracleReport.tsx",동일한 줄
+훈련 요약,summary,유지,기록 풀이,기록 풀이,"Trends.tsx, trends/OracleReport.tsx",동일한 줄
+훈련 요약,summary,유지,홈,홈,"Trends.tsx, trends/OracleReport.tsx",동일한 줄
+훈련 요약,summary,유지,일지,일지,"Trends.tsx, trends/OracleReport.tsx",동일한 줄
+훈련 요약,summary,유지,기록,기록,"Trends.tsx, trends/OracleReport.tsx",동일한 줄
+훈련 요약,summary,유지,훈련,훈련,"Trends.tsx, trends/OracleReport.tsx",동일한 줄
+훈련 요약,summary,유지,오라클,오라클,"Trends.tsx, trends/OracleReport.tsx",동일한 줄
+도움말,support,유지,TrainOracle,본문 전체 일치,public/support.html,기기 연동 조건과 지원 경로를 검색과 직접 방문에 모두 제공한다.
+계획 문진,target,유지,기준 다시 선택,기준 다시 선택,"plan-beta/PlanIntake.tsx, PrecisionPlanIntake.tsx, PlanIntakeMode.tsx",동일한 줄
+계획 문진,target,유지,5km,5km,"plan-beta/PlanIntake.tsx, PrecisionPlanIntake.tsx, PlanIntakeMode.tsx",동일한 줄
+계획 문진,target,유지,5km 목표 전체 시간,5km 목표 전체 시간,"plan-beta/PlanIntake.tsx, PrecisionPlanIntake.tsx, PlanIntakeMode.tsx",동일한 줄
+계획 문진,target,유지,분,분,"plan-beta/PlanIntake.tsx, PrecisionPlanIntake.tsx, PlanIntakeMode.tsx",동일한 줄
+계획 문진,target,유지,초,초,"plan-beta/PlanIntake.tsx, PrecisionPlanIntake.tsx, PlanIntakeMode.tsx",동일한 줄
+계획 문진,target,통합,초는 소수까지 입력할 수 있어요. 빈칸은 0으로 계산해요. / 목표는 현재 실력과 구분해서 사용해요.,초는 소수로도 입력할 수 있어요. 빈칸은 0이에요. / 목표는 현재 실력과 구분해요.,"plan-beta/PlanIntake.tsx, PrecisionPlanIntake.tsx, PlanIntakeMode.tsx","설정할 항목만 간결하게 나열한다. 기본값, 재생성, 목표와 현재 실력, 빈칸의 차이를 남겼다."
+계획 문진,target,유지,목표 저장하고 계속,목표 저장하고 계속,"plan-beta/PlanIntake.tsx, PrecisionPlanIntake.tsx, PlanIntakeMode.tsx",동일한 줄
+계획 문진,target,유지,다른 방법,다른 방법,"plan-beta/PlanIntake.tsx, PrecisionPlanIntake.tsx, PlanIntakeMode.tsx",동일한 줄
+계획 문진,target,유지,홈,홈,"plan-beta/PlanIntake.tsx, PrecisionPlanIntake.tsx, PlanIntakeMode.tsx",동일한 줄
+계획 문진,target,유지,일지,일지,"plan-beta/PlanIntake.tsx, PrecisionPlanIntake.tsx, PlanIntakeMode.tsx",동일한 줄
+계획 문진,target,유지,기록,기록,"plan-beta/PlanIntake.tsx, PrecisionPlanIntake.tsx, PlanIntakeMode.tsx",동일한 줄
+계획 문진,target,유지,훈련,훈련,"plan-beta/PlanIntake.tsx, PrecisionPlanIntake.tsx, PlanIntakeMode.tsx",동일한 줄
+계획 문진,target,유지,오라클,오라클,"plan-beta/PlanIntake.tsx, PrecisionPlanIntake.tsx, PlanIntakeMode.tsx",동일한 줄
+용어집 전용 주소,termlink,유지,앱으로 돌아가기,앱으로 돌아가기,"main.tsx, TrainingLexicon.tsx",동일한 줄
+용어집 전용 주소,termlink,유지,훈련 용어집,훈련 용어집,"main.tsx, TrainingLexicon.tsx",동일한 줄
+용어집 전용 주소,termlink,삭제,궁금한 용어를 골라 보세요.,,"main.tsx, TrainingLexicon.tsx","용어 선택 지시만 뺐다. 앱 복귀, 제목과 검색, 쉬운 설명은 남겼다."
+용어집 전용 주소,termlink,유지,용어 검색,용어 검색,"main.tsx, TrainingLexicon.tsx",동일한 줄
+용어집 전용 주소,termlink,유지,자주 보는 용어,자주 보는 용어,"main.tsx, TrainingLexicon.tsx",동일한 줄
+용어집 전용 주소,termlink,유지,운동 자각도RPE,운동 자각도RPE,"main.tsx, TrainingLexicon.tsx",동일한 줄
+용어집 전용 주소,termlink,유지,기초 지구력BASE,기초 지구력BASE,"main.tsx, TrainingLexicon.tsx",동일한 줄
+용어집 전용 주소,termlink,유지,지속 페이스LT,지속 페이스LT,"main.tsx, TrainingLexicon.tsx",동일한 줄
+용어집 전용 주소,termlink,유지,강한 유산소 반복VO₂,강한 유산소 반복VO₂,"main.tsx, TrainingLexicon.tsx",동일한 줄
+용어집 전용 주소,termlink,유지,짧은 고강도 반복GLY,짧은 고강도 반복GLY,"main.tsx, TrainingLexicon.tsx",동일한 줄
+용어집 전용 주소,termlink,유지,스피드·가속ATP-PC,스피드·가속ATP-PC,"main.tsx, TrainingLexicon.tsx",동일한 줄
+용어집 전용 주소,termlink,유지,훈련표 읽는 법,훈련표 읽는 법,"main.tsx, TrainingLexicon.tsx",동일한 줄
+용어집 전용 주소,termlink,유지,분류로 찾기,분류로 찾기,"main.tsx, TrainingLexicon.tsx",동일한 줄
+용어집 전용 주소,termlink,유지,일정에서 맡는 역할,일정에서 맡는 역할,"main.tsx, TrainingLexicon.tsx",동일한 줄
+용어집 전용 주소,termlink,유지,훈련 목적,훈련 목적,"main.tsx, TrainingLexicon.tsx",동일한 줄
+용어집 전용 주소,termlink,유지,몸이 에너지를 만드는 경로,몸이 에너지를 만드는 경로,"main.tsx, TrainingLexicon.tsx",동일한 줄
+용어집 전용 주소,termlink,유지,연료와 몸의 반응,연료와 몸의 반응,"main.tsx, TrainingLexicon.tsx",동일한 줄
+용어집 전용 주소,termlink,유지,강도와 기록,강도와 기록,"main.tsx, TrainingLexicon.tsx",동일한 줄
+용어집 전용 주소,termlink,유지,훈련 구성,훈련 구성,"main.tsx, TrainingLexicon.tsx",동일한 줄
+용어집 전용 주소,termlink,유지,훈련 주기,훈련 주기,"main.tsx, TrainingLexicon.tsx",동일한 줄
+용어집 전용 주소,termlink,유지,앱 사용과 안전 표시,앱 사용과 안전 표시,"main.tsx, TrainingLexicon.tsx",동일한 줄
+용어집 전용 주소,termlink,유지,전체 용어 보기,전체 용어 보기,"main.tsx, TrainingLexicon.tsx",동일한 줄
+이용약관,terms,유지,TRAINORACLE,본문 전체 일치,public/legal/terms.html,"이용 조건과 책임 범위, 고지와 시행일을 보존했다."
+게임 라운지,tour,유지,게임 소개,게임 소개,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,tour,유지,달리기,달리기,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,tour,유지,러닝 투어,러닝 투어,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,tour,유지,장애물을 넘고 도시를 완주해요,장애물을 넘고 도시를 완주해요,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,tour,유지,꾹 눌러 달려요.,꾹 눌러 달려요.,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,tour,유지,"위로 쓸면 점프, 두 번 누르면 대시예요.","위로 쓸면 점프, 두 번 누르면 대시예요.","TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,tour,유지,자세한 방법,자세한 방법,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,tour,유지,별빛 릴레이 숲,별빛 릴레이 숲,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,tour,유지,판타지 러닝 코스,판타지 러닝 코스,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,tour,유지,도시 고르기,도시 고르기,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,tour,유지,나가기,나가기,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,tour,유지,게임,게임,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,tour,유지,내 기록,내 기록,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,tower,유지,게임 소개,게임 소개,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,tower,유지,전략,전략,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,tower,유지,타워 디펜스,타워 디펜스,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,tower,유지,타워를 배치해 몰려오는 적을 막아요,타워를 배치해 몰려오는 적을 막아요,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,tower,유지,방어할 지역,방어할 지역,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,tower,유지,별빛 릴레이 숲,별빛 릴레이 숲,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,tower,유지,넓은 전장 · 이동과 확대 · 14지점,넓은 전장 · 이동과 확대 · 14지점,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,tower,유지,기존 숲길 관문,기존 숲길 관문,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,tower,유지,첫 지도 · 8지점,첫 지도 · 8지점,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,tower,유지,지점을 눌러 타워를 지어요.,지점을 눌러 타워를 지어요.,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,tower,유지,웨이브를 시작하면 알아서 공격해요.,웨이브를 시작하면 알아서 공격해요.,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,tower,유지,자세한 방법,자세한 방법,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,tower,유지,별빛 릴레이 숲,별빛 릴레이 숲,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,tower,유지,판타지 러닝 코스,판타지 러닝 코스,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,tower,유지,새 방어전 시작,새 방어전 시작,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,tower,유지,나가기,나가기,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,tower,유지,게임,게임,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+게임 라운지,tower,유지,내 기록,내 기록,"TreadmillGame.tsx, treadmill/GameLounge.tsx, SoloParty.tsx, UpgradeChoice.tsx, treadmill/PartyLobby.tsx, pet-room/PetRoom.tsx, PetCareScene.tsx, sleep-inn/SleepInnGame.tsx",동일한 줄
+훈련,training,유지,어떤 종목을 준비하세요?,어떤 종목을 준비하세요?,"PlanBeta.tsx, components/instant-plan/InstantPlanEntryForm.tsx",동일한 줄
+훈련,training,유지,5km,5km,"PlanBeta.tsx, components/instant-plan/InstantPlanEntryForm.tsx",동일한 줄
+훈련,training,유지,10km,10km,"PlanBeta.tsx, components/instant-plan/InstantPlanEntryForm.tsx",동일한 줄
+훈련,training,유지,하프 마라톤,하프 마라톤,"PlanBeta.tsx, components/instant-plan/InstantPlanEntryForm.tsx",동일한 줄
+훈련,training,유지,마라톤,마라톤,"PlanBeta.tsx, components/instant-plan/InstantPlanEntryForm.tsx",동일한 줄
+훈련,training,유지,800m,800m,"PlanBeta.tsx, components/instant-plan/InstantPlanEntryForm.tsx",동일한 줄
+훈련,training,유지,1500m,1500m,"PlanBeta.tsx, components/instant-plan/InstantPlanEntryForm.tsx",동일한 줄
+훈련,training,유지,3000m,3000m,"PlanBeta.tsx, components/instant-plan/InstantPlanEntryForm.tsx",동일한 줄
+훈련,training,유지,다른 방법,다른 방법,"PlanBeta.tsx, components/instant-plan/InstantPlanEntryForm.tsx",동일한 줄
+훈련,training,유지,홈,홈,"PlanBeta.tsx, components/instant-plan/InstantPlanEntryForm.tsx",동일한 줄
+훈련,training,유지,일지,일지,"PlanBeta.tsx, components/instant-plan/InstantPlanEntryForm.tsx",동일한 줄
+훈련,training,유지,기록,기록,"PlanBeta.tsx, components/instant-plan/InstantPlanEntryForm.tsx",동일한 줄
+훈련,training,유지,훈련,훈련,"PlanBeta.tsx, components/instant-plan/InstantPlanEntryForm.tsx",동일한 줄
+훈련,training,유지,오라클,오라클,"PlanBeta.tsx, components/instant-plan/InstantPlanEntryForm.tsx",동일한 줄
+백업과 휴지통,trash,유지,백업·복원·휴지통,백업·복원·휴지통,"account/EraseLocalData.tsx, RestoreBackup.tsx",동일한 줄
+백업과 휴지통,trash,유지,일지 백업,일지 백업,"account/EraseLocalData.tsx, RestoreBackup.tsx",동일한 줄
+백업과 휴지통,trash,유지,메모 원문·목적을 제외한 JSON · 파일은 이 기기에만 저장돼요,메모 원문·목적을 제외한 JSON · 파일은 이 기기에만 저장돼요,"account/EraseLocalData.tsx, RestoreBackup.tsx",동일한 줄
+백업과 휴지통,trash,유지,메모까지 백업,메모까지 백업,"account/EraseLocalData.tsx, RestoreBackup.tsx",동일한 줄
+백업과 휴지통,trash,유지,메모 원문·목적을 포함한 JSON,메모 원문·목적을 포함한 JSON,"account/EraseLocalData.tsx, RestoreBackup.tsx",동일한 줄
+백업과 휴지통,trash,유지,백업 복원,백업 복원,"account/EraseLocalData.tsx, RestoreBackup.tsx",동일한 줄
+백업과 휴지통,trash,통합,지금 있는 일지는 그대로 두고 백업에 있는 것만 더해요,기본 설정에서는 새 일지만 추가해요,"account/EraseLocalData.tsx, RestoreBackup.tsx",먼저 백업하라는 경고와 지운 일지가 돌아오지 않게 남기는 정보 세 가지는 유지했다.
+백업과 휴지통,trash,유지,휴지통 · 0개,휴지통 · 0개,"account/EraseLocalData.tsx, RestoreBackup.tsx",동일한 줄
+백업과 휴지통,trash,유지,지운 일지가 없어요.,지운 일지가 없어요.,"account/EraseLocalData.tsx, RestoreBackup.tsx",동일한 줄
+백업과 휴지통,trash,유지,이 기기 데이터 지우기,이 기기 데이터 지우기,"account/EraseLocalData.tsx, RestoreBackup.tsx",동일한 줄
+백업과 휴지통,trash,유지,"이 기기에 저장한 일지, 계획, 포인트와 로그인 정보를 지워요. 되돌릴 수 없으니 필요한 기록은 먼저 백업해 주세요.","이 기기에 저장한 일지, 계획, 포인트와 로그인 정보를 지워요. 되돌릴 수 없으니 필요한 기록은 먼저 백업해 주세요.","account/EraseLocalData.tsx, RestoreBackup.tsx",동일한 줄
+백업과 휴지통,trash,통합,"어느 계정에서 어떤 일지를 지웠는지는 남아요. 일지 내용이 아닌 계정 식별자, 일지 ID, 삭제 시각만 보관해요. 이 표시까지 지우면 다시 로그인해 동기화할 때 지운 일지가 되살아나기 때문이에요.","동기화할 때 지운 일지가 되살아나지 않도록 계정 식별자, 일지 ID, 삭제 시각만 남아요. 일지 내용은 지워져요.","account/EraseLocalData.tsx, RestoreBackup.tsx",먼저 백업하라는 경고와 지운 일지가 돌아오지 않게 남기는 정보 세 가지는 유지했다.
+백업과 휴지통,trash,유지,이 기기 데이터 전부 지우기,이 기기 데이터 전부 지우기,"account/EraseLocalData.tsx, RestoreBackup.tsx",동일한 줄
+백업과 휴지통,trash,유지,홈,홈,"account/EraseLocalData.tsx, RestoreBackup.tsx",동일한 줄
+백업과 휴지통,trash,유지,일지,일지,"account/EraseLocalData.tsx, RestoreBackup.tsx",동일한 줄
+백업과 휴지통,trash,유지,기록,기록,"account/EraseLocalData.tsx, RestoreBackup.tsx",동일한 줄
+백업과 휴지통,trash,유지,훈련,훈련,"account/EraseLocalData.tsx, RestoreBackup.tsx",동일한 줄
+백업과 휴지통,trash,유지,오라클,오라클,"account/EraseLocalData.tsx, RestoreBackup.tsx",동일한 줄
+훈련량,volume,유지,분석,분석,"trends/CumulativeDistancePanel.tsx, OracleReport.tsx",동일한 줄
+훈련량,volume,유지,취향,취향,"trends/CumulativeDistancePanel.tsx, OracleReport.tsx",동일한 줄
+훈련량,volume,유지,읽을거리,읽을거리,"trends/CumulativeDistancePanel.tsx, OracleReport.tsx",동일한 줄
+훈련량,volume,유지,오라클,오라클,"trends/CumulativeDistancePanel.tsx, OracleReport.tsx",동일한 줄
+훈련량,volume,유지,기록,기록,"trends/CumulativeDistancePanel.tsx, OracleReport.tsx",동일한 줄
+훈련량,volume,유지,내 훈련,내 훈련,"trends/CumulativeDistancePanel.tsx, OracleReport.tsx",동일한 줄
+훈련량,volume,유지,요약,요약,"trends/CumulativeDistancePanel.tsx, OracleReport.tsx",동일한 줄
+훈련량,volume,유지,남긴 운동과 계획,남긴 운동과 계획,"trends/CumulativeDistancePanel.tsx, OracleReport.tsx",동일한 줄
+훈련량,volume,유지,훈련량,훈련량,"trends/CumulativeDistancePanel.tsx, OracleReport.tsx",동일한 줄
+훈련량,volume,유지,달린 거리 합계,달린 거리 합계,"trends/CumulativeDistancePanel.tsx, OracleReport.tsx",동일한 줄
+훈련량,volume,유지,구성,구성,"trends/CumulativeDistancePanel.tsx, OracleReport.tsx",동일한 줄
+훈련량,volume,유지,직접 고른 훈련 종류,직접 고른 훈련 종류,"trends/CumulativeDistancePanel.tsx, OracleReport.tsx",동일한 줄
+훈련량,volume,유지,월별,월별,"trends/CumulativeDistancePanel.tsx, OracleReport.tsx",동일한 줄
+훈련량,volume,유지,거리·페이스·기분·통증,거리·페이스·기분·통증,"trends/CumulativeDistancePanel.tsx, OracleReport.tsx",동일한 줄
+훈련량,volume,유지,내 기록,내 기록,"trends/CumulativeDistancePanel.tsx, OracleReport.tsx",동일한 줄
+훈련량,volume,유지,예시,예시,"trends/CumulativeDistancePanel.tsx, OracleReport.tsx",동일한 줄
+훈련량,volume,유지,3개월,3개월,"trends/CumulativeDistancePanel.tsx, OracleReport.tsx",동일한 줄
+훈련량,volume,유지,6개월,6개월,"trends/CumulativeDistancePanel.tsx, OracleReport.tsx",동일한 줄
+훈련량,volume,유지,2026.11.01 – 2027.01.01,2026.11.01 – 2027.01.01,"trends/CumulativeDistancePanel.tsx, OracleReport.tsx",동일한 줄
+훈련량,volume,통합,이번 달은 오늘까지의 기록이에요. / 아직 이 기간에 남긴 기록이 없어요 / 운동과 몸 상태를 남기면 같은 화면에서 내 변화를 볼 수 있어요.,이 기간에 남긴 기록이 없어요,"trends/CumulativeDistancePanel.tsx, OracleReport.tsx","조회 기간으로 알 수 있는 설명과 중복 권유를 뺐다. 합계, 월별 거리와 단위는 남겼다."
+훈련량,volume,유지,예시 결과 보기,예시 결과 보기,"trends/CumulativeDistancePanel.tsx, OracleReport.tsx",동일한 줄
+훈련량,volume,유지,운동 기록 쓰기,운동 기록 쓰기,"trends/CumulativeDistancePanel.tsx, OracleReport.tsx",동일한 줄
+훈련량,volume,유지,운동 파일 가져오기,운동 파일 가져오기,"trends/CumulativeDistancePanel.tsx, OracleReport.tsx",동일한 줄
+훈련량,volume,유지,경기·계획·훈련 비교하기,경기·계획·훈련 비교하기,"trends/CumulativeDistancePanel.tsx, OracleReport.tsx",동일한 줄
+훈련량,volume,유지,페이스 계산,페이스 계산,"trends/CumulativeDistancePanel.tsx, OracleReport.tsx",동일한 줄
+훈련량,volume,유지,기록 풀이,기록 풀이,"trends/CumulativeDistancePanel.tsx, OracleReport.tsx",동일한 줄
+훈련량,volume,유지,홈,홈,"trends/CumulativeDistancePanel.tsx, OracleReport.tsx",동일한 줄
+훈련량,volume,유지,일지,일지,"trends/CumulativeDistancePanel.tsx, OracleReport.tsx",동일한 줄
+훈련량,volume,유지,기록,기록,"trends/CumulativeDistancePanel.tsx, OracleReport.tsx",동일한 줄
+훈련량,volume,유지,훈련,훈련,"trends/CumulativeDistancePanel.tsx, OracleReport.tsx",동일한 줄
+훈련량,volume,유지,오라클,오라클,"trends/CumulativeDistancePanel.tsx, OracleReport.tsx",동일한 줄
+자동연동,watch,유지,운동 가져오기,운동 가져오기,"ImportActivities.tsx, DeviceConnections.tsx",동일한 줄
+자동연동,watch,유지,자동연동,자동연동,"ImportActivities.tsx, DeviceConnections.tsx",동일한 줄
+자동연동,watch,유지,파일 가져오기,파일 가져오기,"ImportActivities.tsx, DeviceConnections.tsx",동일한 줄
+자동연동,watch,유지,워치 연결,워치 연결,"ImportActivities.tsx, DeviceConnections.tsx",동일한 줄
+자동연동,watch,유지,Garmin,Garmin,"ImportActivities.tsx, DeviceConnections.tsx",동일한 줄
+자동연동,watch,유지,로그인이 필요해요,로그인이 필요해요,"ImportActivities.tsx, DeviceConnections.tsx",동일한 줄
+자동연동,watch,유지,"COROS, 애플, 삼성","COROS, 애플, 삼성","ImportActivities.tsx, DeviceConnections.tsx",동일한 줄
+자동연동,watch,유지,가져오는 내용,가져오는 내용,"ImportActivities.tsx, DeviceConnections.tsx",동일한 줄
+PC 작업 화면,desktop,유지,TRAINORACLE,TRAINORACLE,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,통합,"APP · PHASE 1 · JOURNAL-FIRST · 모바일 우선 / 매일 들어와 일지 쓰고, 추이를 본다. 모든 프레임은 실데이터 기준. / 손글씨 영역 = 사용자 입력 · UI 영역 = 모노 라벨 + 직각 박스 / PLAN · BETA",여기서 저장한 일지는 내 기록에 남아요. / 훈련 계획 (베타),DesktopWorkspace.tsx,개발 단계와 글꼴 설명을 뺐다. 실제 저장된다는 안내는 한 줄로 남겼다.
+PC 작업 화면,desktop,유지,9:41,9:41,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,유지,어떤 종목을 준비하세요?,어떤 종목을 준비하세요?,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,유지,5km,5km,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,유지,10km,10km,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,유지,하프 마라톤,하프 마라톤,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,유지,마라톤,마라톤,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,유지,800m,800m,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,유지,1500m,1500m,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,유지,3000m,3000m,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,유지,다른 방법,다른 방법,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,통합,HOME · 실데이터,홈,DesktopWorkspace.tsx,개발 단계와 글꼴 설명을 뺐다. 실제 저장된다는 안내는 한 줄로 남겼다.
+PC 작업 화면,desktop,유지,9:41,9:41,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,유지,TRAINORACLE,TRAINORACLE,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,유지,훈련과 기록,훈련과 기록,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,유지,훈련 계획,훈련 계획,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,유지,이번 주,이번 주,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,유지,기록 없음,기록 없음,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,유지,월,월,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,유지,화,화,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,유지,수,수,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,유지,목,목,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,유지,금,금,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,유지,토,토,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,유지,일,일,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,유지,오늘의 기록,오늘의 기록,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,유지,운동 기록하기,운동 기록하기,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,유지,오늘의 메모,오늘의 메모,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,통합,LOG · CHOOSE,기록 선택,DesktopWorkspace.tsx,개발 단계와 글꼴 설명을 뺐다. 실제 저장된다는 안내는 한 줄로 남겼다.
+PC 작업 화면,desktop,유지,9:41,9:41,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,유지,새 일지,새 일지,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,유지,무엇을 기록할까요?,무엇을 기록할까요?,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,유지,빠르게 기록,빠르게 기록,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,유지,자세히 기록,자세히 기록,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,유지,컨디션·메모,컨디션·메모,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,유지,대회 기록,대회 기록,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,통합,LOG · POST-SESSION,운동 일지,DesktopWorkspace.tsx,개발 단계와 글꼴 설명을 뺐다. 실제 저장된다는 안내는 한 줄로 남겼다.
+PC 작업 화면,desktop,유지,9:41,9:41,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,유지,훈련 후 · 기록,훈련 후 · 기록,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,유지,2027·01·01,2027·01·01,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,유지,금요일 14:00,금요일 14:00,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,유지,오늘 운동은 어떻게 됐나요?,오늘 운동은 어떻게 됐나요?,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,삭제,운동 결과,,DesktopWorkspace.tsx,개발 단계와 글꼴 설명을 뺐다. 실제 저장된다는 안내는 한 줄로 남겼다.
+PC 작업 화면,desktop,유지,완료,완료,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,유지,일부 완료,일부 완료,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,유지,가벼운 운동,가벼운 운동,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,유지,휴식,휴식,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,유지,건너뜀,건너뜀,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,유지,결과는 생략하고 계속,결과는 생략하고 계속,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,유지,지금 입력 확인,지금 입력 확인,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,통합,LOG · EVENING,저녁 기록,DesktopWorkspace.tsx,개발 단계와 글꼴 설명을 뺐다. 실제 저장된다는 안내는 한 줄로 남겼다.
+PC 작업 화면,desktop,유지,9:41,9:41,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,유지,컨디션·메모,컨디션·메모,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,유지,오늘,오늘,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,유지,펫과 함께 자기,펫과 함께 자기,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,유지,무엇을 남길까요?,무엇을 남길까요?,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,유지,몸 상태,몸 상태,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,유지,기분,기분,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,유지,수면,수면,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,유지,체중·심박,체중·심박,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,유지,메모 쓰기,메모 쓰기,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,통합,LOG · RACE,경기 일지,DesktopWorkspace.tsx,개발 단계와 글꼴 설명을 뺐다. 실제 저장된다는 안내는 한 줄로 남겼다.
+PC 작업 화면,desktop,유지,9:41,9:41,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,유지,경기 · 빠른 점검,경기 · 빠른 점검,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,유지,경기 전 점검,경기 전 점검,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,유지,"2027·01·01 금요일, 오늘","2027·01·01 금요일, 오늘",DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,유지,경기 직전경기 직후,경기 직전경기 직후,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,유지,긴장도,긴장도,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,유지,1,1,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,유지,2,2,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,유지,3,3,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,유지,4,4,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,유지,5,5,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,유지,6,6,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,유지,7,7,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,유지,8,8,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,유지,9,9,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,유지,10,10,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,유지,컨디션,컨디션,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,유지,흐림,흐림,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,유지,무덤덤,무덤덤,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,유지,보통,보통,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,유지,좋음,좋음,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,유지,최고,최고,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,유지,목표 페이스,목표 페이스,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,유지,분,분,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,유지,초/km,초/km,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,유지,메모 추가,메모 추가,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,유지,지금 입력 확인,지금 입력 확인,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,통합,DETAIL · 실데이터 (오늘),오늘의 일지,DesktopWorkspace.tsx,개발 단계와 글꼴 설명을 뺐다. 실제 저장된다는 안내는 한 줄로 남겼다.
+PC 작업 화면,desktop,유지,9:41,9:41,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,유지,← 뒤로,← 뒤로,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,유지,일지,일지,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,유지,꾸미기,꾸미기,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,유지,우리 집 친구들,우리 집 친구들,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,유지,2027 · 01 · 01,2027 · 01 · 01,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,유지,금요일,금요일,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,유지,이 날의 일지는 아직 비어 있어요.,이 날의 일지는 아직 비어 있어요.,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,통합,TRENDS · 실데이터,운동 분석,DesktopWorkspace.tsx,개발 단계와 글꼴 설명을 뺐다. 실제 저장된다는 안내는 한 줄로 남겼다.
+PC 작업 화면,desktop,유지,9:41,9:41,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,유지,뒤로,뒤로,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,유지,오라클,오라클,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,유지,첫 운동을 남겨 보세요,첫 운동을 남겨 보세요,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,유지,예시 결과 보기,예시 결과 보기,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,유지,다른 분석 보기,다른 분석 보기,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,통합,GUIDE · 예시 전용,예시 일지와 도움말,DesktopWorkspace.tsx,개발 단계와 글꼴 설명을 뺐다. 실제 저장된다는 안내는 한 줄로 남겼다.
+PC 작업 화면,desktop,유지,9:41,9:41,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,유지,민지의 일지,민지의 일지,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,삭제,"짧게 남긴 오늘도, 간직하고 싶은 한 장이 돼요.",,DesktopWorkspace.tsx,개발 단계와 글꼴 설명을 뺐다. 실제 저장된다는 안내는 한 줄로 남겼다.
+PC 작업 화면,desktop,유지,예시 · 가상 기록,예시 · 가상 기록,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,유지,오늘을 남긴 한 페이지,오늘을 남긴 한 페이지,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,유지,거리,거리,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,유지,4.6 km,4.6 km,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,유지,시간,시간,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,유지,30분,30분,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,유지,TRAINORACLE,TRAINORACLE,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,유지,내 일지 쓰기,내 일지 쓰기,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,유지,예시 꾸미고 공유해 보기,예시 꾸미고 공유해 보기,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,통합,내 일지도 이렇게 꾸밀 수 있나요? / 다른 날은 어떻게 적었을까?,일지 꾸미는 법 / 다른 날의 일지,DesktopWorkspace.tsx,개발 단계와 글꼴 설명을 뺐다. 실제 저장된다는 안내는 한 줄로 남겼다.
+PC 작업 화면,desktop,유지,첫날,첫날,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,유지,4.6km를 달린 첫 기록,4.6km를 달린 첫 기록,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,유지,3주,3주,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,유지,훈련 4일과 휴식 3일,훈련 4일과 휴식 3일,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,유지,2개월,2개월,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,유지,"5시간 잔 다음 날, 힘든 정도 8","5시간 잔 다음 날, 힘든 정도 8",DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,유지,6개월,6개월,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,유지,오른쪽 무릎이 불편해 쉰 날,오른쪽 무릎이 불편해 쉰 날,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,유지,10개월,10개월,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,유지,"같은 1000m 반복, 힘든 정도 9에서 6","같은 1000m 반복, 힘든 정도 9에서 6",DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,유지,14개월,14개월,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,유지,경기 전 확인한 세 경기 기록,경기 전 확인한 세 경기 기록,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,유지,훈련 용어,훈련 용어,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,유지,앱 이용 안내,앱 이용 안내,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,유지,훈련 용어집,훈련 용어집,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,삭제,궁금한 용어를 골라 보세요.,,DesktopWorkspace.tsx,개발 단계와 글꼴 설명을 뺐다. 실제 저장된다는 안내는 한 줄로 남겼다.
+PC 작업 화면,desktop,유지,용어 검색,용어 검색,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,유지,자주 보는 용어,자주 보는 용어,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,유지,운동 자각도RPE,운동 자각도RPE,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,유지,기초 지구력BASE,기초 지구력BASE,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,유지,지속 페이스LT,지속 페이스LT,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,유지,강한 유산소 반복VO₂,강한 유산소 반복VO₂,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,유지,짧은 고강도 반복GLY,짧은 고강도 반복GLY,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,유지,스피드·가속ATP-PC,스피드·가속ATP-PC,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,유지,훈련표 읽는 법,훈련표 읽는 법,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,유지,분류로 찾기,분류로 찾기,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,유지,일정에서 맡는 역할,일정에서 맡는 역할,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,유지,훈련 목적,훈련 목적,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,유지,몸이 에너지를 만드는 경로,몸이 에너지를 만드는 경로,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,유지,연료와 몸의 반응,연료와 몸의 반응,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,유지,강도와 기록,강도와 기록,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,유지,훈련 구성,훈련 구성,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,유지,훈련 주기,훈련 주기,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,유지,앱 사용과 안전 표시,앱 사용과 안전 표시,DesktopWorkspace.tsx,동일한 줄
+PC 작업 화면,desktop,유지,전체 용어 보기,전체 용어 보기,DesktopWorkspace.tsx,동일한 줄
+최고기록 풀이,best,유지,오라클 · 기록 풀이,오라클 · 기록 풀이,RecordReadingOracle.tsx,동일한 줄
+최고기록 풀이,best,통합,나의 최고기록 · 1 / 2,1 / 2,RecordReadingOracle.tsx,"종목과 입력에 집중하도록 풀이 예고를 뺐다. 계정과 서버 저장 여부, 입력 소멸 시점은 유지했다."
+최고기록 풀이,best,유지,어떤 기록을 살펴볼까요?,어떤 기록을 살펴볼까요?,RecordReadingOracle.tsx,동일한 줄
+최고기록 풀이,best,통합,최고기록을 1km·400m 평균 시간으로 살펴봐요.,최고기록의 1km와 400m 평균 시간,RecordReadingOracle.tsx,"종목과 입력에 집중하도록 풀이 예고를 뺐다. 계정과 서버 저장 여부, 입력 소멸 시점은 유지했다."
+최고기록 풀이,best,유지,내 기록,내 기록,RecordReadingOracle.tsx,동일한 줄
+최고기록 풀이,best,유지,친구 기록,친구 기록,RecordReadingOracle.tsx,동일한 줄
+최고기록 풀이,best,유지,800m,800m,RecordReadingOracle.tsx,동일한 줄
+최고기록 풀이,best,유지,1500m,1500m,RecordReadingOracle.tsx,동일한 줄
+최고기록 풀이,best,유지,3000m,3000m,RecordReadingOracle.tsx,동일한 줄
+최고기록 풀이,best,유지,5000m,5000m,RecordReadingOracle.tsx,동일한 줄
+최고기록 풀이,best,유지,10km,10km,RecordReadingOracle.tsx,동일한 줄
+최고기록 풀이,best,유지,하프,하프,RecordReadingOracle.tsx,동일한 줄
+최고기록 풀이,best,유지,마라톤,마라톤,RecordReadingOracle.tsx,동일한 줄
+최고기록 풀이,best,통합,"입력은 이 풀이에서만 사용해요. 닫거나 새로고침하면 사라지며, 계정이나 서버에 저장하지 않아요.","이 풀이에서만 써요. 계정이나 서버에 저장하지 않고, 닫거나 새로고침하면 사라져요.",RecordReadingOracle.tsx,"종목과 입력에 집중하도록 풀이 예고를 뺐다. 계정과 서버 저장 여부, 입력 소멸 시점은 유지했다."
+파일 가져오기,cancel,유지,운동 가져오기,운동 가져오기,import-activities/ImportStages.tsx,동일한 줄
+파일 가져오기,cancel,유지,자동연동,자동연동,import-activities/ImportStages.tsx,동일한 줄
+파일 가져오기,cancel,유지,파일 가져오기,파일 가져오기,import-activities/ImportStages.tsx,동일한 줄
+파일 가져오기,cancel,유지,1,1,import-activities/ImportStages.tsx,동일한 줄
+파일 가져오기,cancel,유지,파일 선택,파일 선택,import-activities/ImportStages.tsx,동일한 줄
+파일 가져오기,cancel,유지,2,2,import-activities/ImportStages.tsx,동일한 줄
+파일 가져오기,cancel,유지,운동 확인,운동 확인,import-activities/ImportStages.tsx,동일한 줄
+파일 가져오기,cancel,유지,3,3,import-activities/ImportStages.tsx,동일한 줄
+파일 가져오기,cancel,유지,저장 결과,저장 결과,import-activities/ImportStages.tsx,동일한 줄
+파일 가져오기,cancel,유지,운동 파일 바로 선택,운동 파일 바로 선택,import-activities/ImportStages.tsx,동일한 줄
+파일 가져오기,cancel,유지,가져오기를 취소했어요,가져오기를 취소했어요,import-activities/ImportStages.tsx,동일한 줄
+파일 가져오기,cancel,유지,같은 파일도 다시 고를 수 있어요.,같은 파일도 다시 고를 수 있어요.,import-activities/ImportStages.tsx,동일한 줄
+파일 가져오기,cancel,유지,기존 일지는 그대로 있어요.,기존 일지는 그대로 있어요.,import-activities/ImportStages.tsx,동일한 줄
+파일 가져오기,cancel,통합,"Garmin에서 받은 ZIP을 그대로 선택하세요. FIT, TCX, GPX 파일은 여러 개를 한 번에 고를 수 있어요.","Garmin ZIP은 그대로 선택하세요. FIT, TCX, GPX는 여러 개도 가능해요.",import-activities/ImportStages.tsx,"지원 형식, 용량과 건수 상한, 전송 대상과 동의 조건, 취소와 읽기 실패를 구분한다."
+파일 가져오기,cancel,유지,파일 준비하기,파일 준비하기,import-activities/ImportStages.tsx,동일한 줄
+파일 가져오기,cancel,통합,"계정 자동 연결 대신 파일을 가져와요. 원본 기록은 바뀌지 않아요. / 파일은 이 기기에서만 읽어요 / 고른 파일은 서버로 올라가지 않아요. 이 화면에서 내용을 읽어 일지 초안만 만들고, 저장을 누른 것만 이 브라우저의 일지에 들어가요. / ZIP 최대 2GB, 운동 파일은 개당 10MB, 한 번에 최대 1,000건이에요. CSV와 JSON은 하나씩 선택하세요. / 새 운동을 자동으로 가져오고 싶어요","원본은 바꾸지 않고 이 기기에서만 읽어요 / 파일은 서버로 올라가지 않아요. 저장을 눌러야 이 브라우저에 일지가 생겨요. / ZIP 최대 2GB, 운동 파일당 최대 10MB, 한 번에 최대 1,000건. CSV와 JSON은 한 파일씩만 가능해요. / 자동연동 안내",import-activities/ImportStages.tsx,"지원 형식, 용량과 건수 상한, 전송 대상과 동의 조건, 취소와 읽기 실패를 구분한다."
+파일 가져오기,cancel,유지,자동연동에서 연결할 수 있는 워치와 받은 기록을 확인하세요.,자동연동에서 연결할 수 있는 워치와 받은 기록을 확인하세요.,import-activities/ImportStages.tsx,동일한 줄
+가져올 운동 검토,draft,유지,운동 가져오기,운동 가져오기,import-activities/ImportStages.tsx,동일한 줄
+가져올 운동 검토,draft,유지,자동연동,자동연동,import-activities/ImportStages.tsx,동일한 줄
+가져올 운동 검토,draft,유지,파일 가져오기,파일 가져오기,import-activities/ImportStages.tsx,동일한 줄
+가져올 운동 검토,draft,유지,1,1,import-activities/ImportStages.tsx,동일한 줄
+가져올 운동 검토,draft,유지,파일 선택,파일 선택,import-activities/ImportStages.tsx,동일한 줄
+가져올 운동 검토,draft,유지,2,2,import-activities/ImportStages.tsx,동일한 줄
+가져올 운동 검토,draft,유지,운동 확인,운동 확인,import-activities/ImportStages.tsx,동일한 줄
+가져올 운동 검토,draft,유지,3,3,import-activities/ImportStages.tsx,동일한 줄
+가져올 운동 검토,draft,유지,저장 결과,저장 결과,import-activities/ImportStages.tsx,동일한 줄
+가져올 운동 검토,draft,삭제,저장할 운동만 골라 주세요.,,import-activities/ImportStages.tsx,전체 건수와 선택 건수가 보여서 선택 지시를 삭제했다. 아직 저장 전이라는 문구와 실시간 알림은 유지했다.
+가져올 운동 검토,draft,유지,1건 중 1건 선택 (아직 저장 전),1건 중 1건 선택 (아직 저장 전),import-activities/ImportStages.tsx,동일한 줄
+가져올 운동 검토,draft,유지,운동 1 · 2026·12·15,운동 1 · 2026·12·15,import-activities/ImportStages.tsx,동일한 줄
+가져올 운동 검토,draft,유지,가져온 달리기,가져온 달리기,import-activities/ImportStages.tsx,동일한 줄
+가져올 운동 검토,draft,유지,선택됨,선택됨,import-activities/ImportStages.tsx,동일한 줄
+가져올 운동 검토,draft,유지,거리,거리,import-activities/ImportStages.tsx,동일한 줄
+가져올 운동 검토,draft,유지,8km,8km,import-activities/ImportStages.tsx,동일한 줄
+가져올 운동 검토,draft,유지,파일 시간,파일 시간,import-activities/ImportStages.tsx,동일한 줄
+가져올 운동 검토,draft,유지,40분,40분,import-activities/ImportStages.tsx,동일한 줄
+가져올 운동 검토,draft,유지,종류 미확인,종류 미확인,import-activities/ImportStages.tsx,동일한 줄
+가져올 운동 검토,draft,유지,파일에서 가져옴 · TCX,파일에서 가져옴 · TCX,import-activities/ImportStages.tsx,동일한 줄
+가져올 운동 검토,draft,유지,날짜 기준,날짜 기준,import-activities/ImportStages.tsx,동일한 줄
+가져올 운동 검토,draft,유지,Asia/Seoul,Asia/Seoul,import-activities/ImportStages.tsx,동일한 줄
+가져올 운동 검토,draft,유지,저장 전 상세 보기,저장 전 상세 보기,import-activities/ImportStages.tsx,동일한 줄
+가져올 운동 검토,draft,유지,저장 방식 선택,저장 방식 선택,import-activities/ImportStages.tsx,동일한 줄
+가져올 운동 검토,draft,유지,새 일지로 저장,새 일지로 저장,import-activities/ImportStages.tsx,동일한 줄
+가져올 운동 검토,draft,유지,이번 가져오기에서 제외,이번 가져오기에서 제외,import-activities/ImportStages.tsx,동일한 줄
+가져올 운동 검토,draft,통합,새 일지는 읽기 전용이에요. 가져온 숫자는 주간 통계·추이·훈련계획에는 들어가지 않아요.,"새 일지는 읽기 전용이에요. 가져온 수치는 주간 통계, 추이, 훈련 계획에서 제외해요.",import-activities/ImportStages.tsx,전체 건수와 선택 건수가 보여서 선택 지시를 삭제했다. 아직 저장 전이라는 문구와 실시간 알림은 유지했다.
+가져올 운동 검토,draft,유지,고른 1건 일지에 저장,고른 1건 일지에 저장,import-activities/ImportStages.tsx,동일한 줄
+가져올 운동 검토,draft,유지,시간 종류를 몰라도 저장할 수 있어요. 시간 비교와 페이스 계산은 보류해요.,시간 종류를 몰라도 저장할 수 있어요. 시간 비교와 페이스 계산은 보류해요.,import-activities/ImportStages.tsx,동일한 줄
+가져올 운동 검토,draft,유지,수정·분석 범위,수정·분석 범위,import-activities/ImportStages.tsx,동일한 줄
+가져올 운동 검토,draft,유지,다른 파일 고르기,다른 파일 고르기,import-activities/ImportStages.tsx,동일한 줄
+파일 가져오기,empty-tcx,유지,운동 가져오기,운동 가져오기,import-activities/ImportStages.tsx,동일한 줄
+파일 가져오기,empty-tcx,유지,자동연동,자동연동,import-activities/ImportStages.tsx,동일한 줄
+파일 가져오기,empty-tcx,유지,파일 가져오기,파일 가져오기,import-activities/ImportStages.tsx,동일한 줄
+파일 가져오기,empty-tcx,유지,1,1,import-activities/ImportStages.tsx,동일한 줄
+파일 가져오기,empty-tcx,유지,파일 선택,파일 선택,import-activities/ImportStages.tsx,동일한 줄
+파일 가져오기,empty-tcx,유지,2,2,import-activities/ImportStages.tsx,동일한 줄
+파일 가져오기,empty-tcx,유지,운동 확인,운동 확인,import-activities/ImportStages.tsx,동일한 줄
+파일 가져오기,empty-tcx,유지,3,3,import-activities/ImportStages.tsx,동일한 줄
+파일 가져오기,empty-tcx,유지,저장 결과,저장 결과,import-activities/ImportStages.tsx,동일한 줄
+파일 가져오기,empty-tcx,유지,운동 파일 바로 선택,운동 파일 바로 선택,import-activities/ImportStages.tsx,동일한 줄
+파일 가져오기,empty-tcx,유지,일지로 옮길 운동을 찾지 못했어요,일지로 옮길 운동을 찾지 못했어요,import-activities/ImportStages.tsx,동일한 줄
+파일 가져오기,empty-tcx,유지,"파일은 읽었어요. 운동 날짜와 거리, 시간이 빠져 있지 않은지 확인해 주세요.","파일은 읽었어요. 운동 날짜와 거리, 시간이 빠져 있지 않은지 확인해 주세요.",import-activities/ImportStages.tsx,동일한 줄
+파일 가져오기,empty-tcx,유지,기존 일지는 그대로 있어요.,기존 일지는 그대로 있어요.,import-activities/ImportStages.tsx,동일한 줄
+파일 가져오기,empty-tcx,통합,"Garmin에서 받은 ZIP을 그대로 선택하세요. FIT, TCX, GPX 파일은 여러 개를 한 번에 고를 수 있어요.","Garmin ZIP은 그대로 선택하세요. FIT, TCX, GPX는 여러 개도 가능해요.",import-activities/ImportStages.tsx,"지원 형식, 용량과 건수 상한, 전송 대상과 동의 조건, 취소와 읽기 실패를 구분한다."
+파일 가져오기,empty-tcx,유지,파일 준비하기,파일 준비하기,import-activities/ImportStages.tsx,동일한 줄
+파일 가져오기,empty-tcx,통합,"계정 자동 연결 대신 파일을 가져와요. 원본 기록은 바뀌지 않아요. / 파일은 이 기기에서만 읽어요 / 고른 파일은 서버로 올라가지 않아요. 이 화면에서 내용을 읽어 일지 초안만 만들고, 저장을 누른 것만 이 브라우저의 일지에 들어가요. / ZIP 최대 2GB, 운동 파일은 개당 10MB, 한 번에 최대 1,000건이에요. CSV와 JSON은 하나씩 선택하세요. / 새 운동을 자동으로 가져오고 싶어요","원본은 바꾸지 않고 이 기기에서만 읽어요 / 파일은 서버로 올라가지 않아요. 저장을 눌러야 이 브라우저에 일지가 생겨요. / ZIP 최대 2GB, 운동 파일당 최대 10MB, 한 번에 최대 1,000건. CSV와 JSON은 한 파일씩만 가능해요. / 자동연동 안내",import-activities/ImportStages.tsx,"지원 형식, 용량과 건수 상한, 전송 대상과 동의 조건, 취소와 읽기 실패를 구분한다."
+파일 가져오기,empty-tcx,유지,자동연동에서 연결할 수 있는 워치와 받은 기록을 확인하세요.,자동연동에서 연결할 수 있는 워치와 받은 기록을 확인하세요.,import-activities/ImportStages.tsx,동일한 줄
+일지 상세,imported-detail,유지,← 뒤로,← 뒤로,LogDetail.tsx,동일한 줄
+일지 상세,imported-detail,유지,일지,일지,LogDetail.tsx,동일한 줄
+일지 상세,imported-detail,유지,2026 · 12 · 15,2026 · 12 · 15,LogDetail.tsx,동일한 줄
+일지 상세,imported-detail,유지,화요일,화요일,LogDetail.tsx,동일한 줄
+일지 상세,imported-detail,유지,훈련,훈련,LogDetail.tsx,동일한 줄
+일지 상세,imported-detail,유지,가져옴,가져옴,LogDetail.tsx,동일한 줄
+일지 상세,imported-detail,통합,00:23,00:37,LogDetail.tsx,"사용자가 쓴 기록, 가져온 수치와 분석 대상, 직접 입력하지 않은 RPE의 차이를 유지했다."
+일지 상세,imported-detail,유지,훈련 종류 미확인,훈련 종류 미확인,LogDetail.tsx,동일한 줄
+일지 상세,imported-detail,유지,이 브라우저에 저장됨,이 브라우저에 저장됨,LogDetail.tsx,동일한 줄
+일지 상세,imported-detail,유지,가져옴,가져옴,LogDetail.tsx,동일한 줄
+일지 상세,imported-detail,유지,가져온 달리기,가져온 달리기,LogDetail.tsx,동일한 줄
+일지 상세,imported-detail,유지,거리,거리,LogDetail.tsx,동일한 줄
+일지 상세,imported-detail,유지,8,8,LogDetail.tsx,동일한 줄
+일지 상세,imported-detail,유지,km,km,LogDetail.tsx,동일한 줄
+일지 상세,imported-detail,유지,파일 시간 · 종류 미확인,파일 시간 · 종류 미확인,LogDetail.tsx,동일한 줄
+일지 상세,imported-detail,유지,40,40,LogDetail.tsx,동일한 줄
+일지 상세,imported-detail,유지,분,분,LogDetail.tsx,동일한 줄
+일지 상세,imported-detail,유지,파일 기록 상세,파일 기록 상세,LogDetail.tsx,동일한 줄
+일지 상세,imported-detail,유지,요약,요약,LogDetail.tsx,동일한 줄
+일지 상세,imported-detail,유지,전체 수치,전체 수치,LogDetail.tsx,동일한 줄
+일지 상세,imported-detail,유지,구간,구간,LogDetail.tsx,동일한 줄
+일지 상세,imported-detail,유지,차트,차트,LogDetail.tsx,동일한 줄
+일지 상세,imported-detail,유지,거리,거리,LogDetail.tsx,동일한 줄
+일지 상세,imported-detail,유지,8 km,8 km,LogDetail.tsx,동일한 줄
+일지 상세,imported-detail,유지,파일 시간 · 종류 미지정,파일 시간 · 종류 미지정,LogDetail.tsx,동일한 줄
+일지 상세,imported-detail,유지,40분 0초,40분 0초,LogDetail.tsx,동일한 줄
+일지 상세,imported-detail,유지,시간 종류가 미확정이라 시간 비교와 페이스 계산은 보류해요.,시간 종류가 미확정이라 시간 비교와 페이스 계산은 보류해요.,LogDetail.tsx,동일한 줄
+일지 상세,imported-detail,유지,파일 원본 정보,파일 원본 정보,LogDetail.tsx,동일한 줄
+가져온 기록,imported,유지,가져온 기록,가져온 기록,ImportedRecords.tsx,동일한 줄
+가져온 기록,imported,통합,저장한 파일 기록 1건. 항목을 고르면 일지가 열려요. / 파일의 원본 수치는 일지에 저장해도 분석에서 제외될 수 있어요.,저장한 파일 기록 1건 / 저장한 수치도 분석에서 제외될 수 있어요.,ImportedRecords.tsx,목록이 있을 때 분석 제외 가능성을 안내한다. 가져온 수치와 직접 적은 체감 강도를 구분한다.
+가져온 기록,imported,유지,2026·12·15 · 기록 1,2026·12·15 · 기록 1,ImportedRecords.tsx,동일한 줄
+가져온 기록,imported,유지,가져온 달리기,가져온 달리기,ImportedRecords.tsx,동일한 줄
+가져온 기록,imported,유지,거리,거리,ImportedRecords.tsx,동일한 줄
+가져온 기록,imported,유지,8km,8km,ImportedRecords.tsx,동일한 줄
+가져온 기록,imported,유지,파일 시간,파일 시간,ImportedRecords.tsx,동일한 줄
+가져온 기록,imported,유지,40분,40분,ImportedRecords.tsx,동일한 줄
+가져온 기록,imported,유지,종류 미확인,종류 미확인,ImportedRecords.tsx,동일한 줄
+가져온 기록,imported,유지,파일에서 가져옴 · TCX,파일에서 가져옴 · TCX,ImportedRecords.tsx,동일한 줄
+앱 소개,intro,유지,앱 소개,앱 소개,AppIntroduction.tsx,동일한 줄
+앱 소개,intro,유지,"훈련 계획을 받아보고,","훈련 계획을 받아보고,",AppIntroduction.tsx,동일한 줄
+앱 소개,intro,유지,러닝 일지를 꾸며요,러닝 일지를 꾸며요,AppIntroduction.tsx,동일한 줄
+앱 소개,intro,유지,훈련 계획 받아보기,훈련 계획 받아보기,AppIntroduction.tsx,동일한 줄
+앱 소개,intro,통합,목표를 고르고 훈련 내용을 살펴요.,먼저 목표를 골라요.,AppIntroduction.tsx,두 버튼이 소개하는 기능을 다시 말하는 제목은 두 버튼이 있을 때만 눈에 안 보이게 한다. 버튼 설명과 접근성 이름은 남긴다.
+앱 소개,intro,유지,러닝 일지 쓰기,러닝 일지 쓰기,AppIntroduction.tsx,동일한 줄
+앱 소개,intro,통합,달린 거리와 오늘의 느낌을 남겨요. / 일지도 내 취향대로 / 스티커와 글씨로 꾸며요.,거리와 느낌을 남겨요. / 스티커와 글씨로 일지 꾸미기,AppIntroduction.tsx,두 버튼이 소개하는 기능을 다시 말하는 제목은 두 버튼이 있을 때만 눈에 안 보이게 한다. 버튼 설명과 접근성 이름은 남긴다.
+앱 소개,intro,유지,꾸미기 둘러보기,꾸미기 둘러보기,AppIntroduction.tsx,동일한 줄
+앱 소개,intro,유지,다른 기능,다른 기능,AppIntroduction.tsx,동일한 줄
+앱 소개,intro,유지,운동 분석,운동 분석,AppIntroduction.tsx,동일한 줄
+앱 소개,intro,유지,페이스 계산기,페이스 계산기,AppIntroduction.tsx,동일한 줄
+앱 소개,intro,유지,게임 라운지,게임 라운지,AppIntroduction.tsx,동일한 줄
+앱 소개,intro,유지,홈,홈,AppIntroduction.tsx,동일한 줄
+앱 소개,intro,유지,일지,일지,AppIntroduction.tsx,동일한 줄
+앱 소개,intro,유지,기록,기록,AppIntroduction.tsx,동일한 줄
+앱 소개,intro,유지,훈련,훈련,AppIntroduction.tsx,동일한 줄
+앱 소개,intro,유지,오라클,오라클,AppIntroduction.tsx,동일한 줄
+파일 가져오기,invalid,유지,운동 가져오기,운동 가져오기,import-activities/ImportStages.tsx,동일한 줄
+파일 가져오기,invalid,유지,자동연동,자동연동,import-activities/ImportStages.tsx,동일한 줄
+파일 가져오기,invalid,유지,파일 가져오기,파일 가져오기,import-activities/ImportStages.tsx,동일한 줄
+파일 가져오기,invalid,유지,1,1,import-activities/ImportStages.tsx,동일한 줄
+파일 가져오기,invalid,유지,파일 선택,파일 선택,import-activities/ImportStages.tsx,동일한 줄
+파일 가져오기,invalid,유지,2,2,import-activities/ImportStages.tsx,동일한 줄
+파일 가져오기,invalid,유지,운동 확인,운동 확인,import-activities/ImportStages.tsx,동일한 줄
+파일 가져오기,invalid,유지,3,3,import-activities/ImportStages.tsx,동일한 줄
+파일 가져오기,invalid,유지,저장 결과,저장 결과,import-activities/ImportStages.tsx,동일한 줄
+파일 가져오기,invalid,유지,운동 파일 바로 선택,운동 파일 바로 선택,import-activities/ImportStages.tsx,동일한 줄
+파일 가져오기,invalid,유지,파일을 확인해 주세요,파일을 확인해 주세요,import-activities/ImportStages.tsx,동일한 줄
+파일 가져오기,invalid,유지,아직 지원하지 않는 파일 형식이에요. 건강앱의 전체 ZIP·XML 백업 대신 개별 운동의 FIT·TCX·GPX 또는 지원하는 CSV·JSON을 골라 주세요.,아직 지원하지 않는 파일 형식이에요. 건강앱의 전체 ZIP·XML 백업 대신 개별 운동의 FIT·TCX·GPX 또는 지원하는 CSV·JSON을 골라 주세요.,import-activities/ImportStages.tsx,동일한 줄
+파일 가져오기,invalid,유지,기존 일지는 그대로 있어요.,기존 일지는 그대로 있어요.,import-activities/ImportStages.tsx,동일한 줄
+파일 가져오기,invalid,통합,"Garmin에서 받은 ZIP을 그대로 선택하세요. FIT, TCX, GPX 파일은 여러 개를 한 번에 고를 수 있어요.","Garmin ZIP은 그대로 선택하세요. FIT, TCX, GPX는 여러 개도 가능해요.",import-activities/ImportStages.tsx,"지원 형식, 용량과 건수 상한, 전송 대상과 동의 조건, 취소와 읽기 실패를 구분한다."
+파일 가져오기,invalid,유지,파일 준비하기,파일 준비하기,import-activities/ImportStages.tsx,동일한 줄
+파일 가져오기,invalid,통합,"계정 자동 연결 대신 파일을 가져와요. 원본 기록은 바뀌지 않아요. / 파일은 이 기기에서만 읽어요 / 고른 파일은 서버로 올라가지 않아요. 이 화면에서 내용을 읽어 일지 초안만 만들고, 저장을 누른 것만 이 브라우저의 일지에 들어가요. / ZIP 최대 2GB, 운동 파일은 개당 10MB, 한 번에 최대 1,000건이에요. CSV와 JSON은 하나씩 선택하세요. / 새 운동을 자동으로 가져오고 싶어요","원본은 바꾸지 않고 이 기기에서만 읽어요 / 파일은 서버로 올라가지 않아요. 저장을 눌러야 이 브라우저에 일지가 생겨요. / ZIP 최대 2GB, 운동 파일당 최대 10MB, 한 번에 최대 1,000건. CSV와 JSON은 한 파일씩만 가능해요. / 자동연동 안내",import-activities/ImportStages.tsx,"지원 형식, 용량과 건수 상한, 전송 대상과 동의 조건, 취소와 읽기 실패를 구분한다."
+파일 가져오기,invalid,유지,자동연동에서 연결할 수 있는 워치와 받은 기록을 확인하세요.,자동연동에서 연결할 수 있는 워치와 받은 기록을 확인하세요.,import-activities/ImportStages.tsx,동일한 줄
+페이스 계산기,pace-empty,유지,페이스 계산기,페이스 계산기,PaceCalculator.tsx,동일한 줄
+페이스 계산기,pace-empty,유지,어떤 기록을 기준으로 볼까요?,어떤 기록을 기준으로 볼까요?,PaceCalculator.tsx,동일한 줄
+페이스 계산기,pace-empty,유지,지금 선택할 수 있는 경기 기록이 없어요.,지금 선택할 수 있는 경기 기록이 없어요.,PaceCalculator.tsx,동일한 줄
+페이스 계산기,pace-empty,유지,기록 직접 입력,기록 직접 입력,PaceCalculator.tsx,동일한 줄
+페이스 계산기,pace-empty,유지,저장되지 않는 계산이에요.,저장되지 않는 계산이에요.,PaceCalculator.tsx,동일한 줄
+페이스 계산기,pace-invalid,유지,페이스 계산기,페이스 계산기,PaceCalculator.tsx,동일한 줄
+페이스 계산기,pace-invalid,유지,5000m 기록을 입력해 주세요,5000m 기록을 입력해 주세요,PaceCalculator.tsx,동일한 줄
+페이스 계산기,pace-invalid,유지,시간,시간,PaceCalculator.tsx,동일한 줄
+페이스 계산기,pace-invalid,유지,분,분,PaceCalculator.tsx,동일한 줄
+페이스 계산기,pace-invalid,유지,초,초,PaceCalculator.tsx,동일한 줄
+페이스 계산기,pace-invalid,유지,"분과 초는 60 미만, 전체 기록은 0초 초과 24시간 이내로 입력해 주세요.","분과 초는 60 미만, 전체 기록은 0초 초과 24시간 이내로 입력해 주세요.",PaceCalculator.tsx,동일한 줄
+페이스 계산기,pace-invalid,유지,페이스 보기,페이스 보기,PaceCalculator.tsx,동일한 줄
+페이스 계산기,pace-invalid,유지,저장한 경기 기록 사용,저장한 경기 기록 사용,PaceCalculator.tsx,동일한 줄
+페이스 계산기,pace-invalid,유지,저장되지 않는 계산이에요.,저장되지 않는 계산이에요.,PaceCalculator.tsx,동일한 줄
+페이스 계산기,pace-result,유지,페이스 계산기,페이스 계산기,PaceCalculator.tsx,동일한 줄
+페이스 계산기,pace-result,유지,내 기록으로 페이스 계산,내 기록으로 페이스 계산,PaceCalculator.tsx,동일한 줄
+페이스 계산기,pace-result,유지,5000m · 20:00,5000m · 20:00,PaceCalculator.tsx,동일한 줄
+페이스 계산기,pace-result,유지,직접 입력한 기록,직접 입력한 기록,PaceCalculator.tsx,동일한 줄
+페이스 계산기,pace-result,유지,기준 바꾸기,기준 바꾸기,PaceCalculator.tsx,동일한 줄
+페이스 계산기,pace-result,유지,직접 수정,직접 수정,PaceCalculator.tsx,동일한 줄
+페이스 계산기,pace-result,유지,400m,400m,PaceCalculator.tsx,동일한 줄
+페이스 계산기,pace-result,유지,1:36,1:36,PaceCalculator.tsx,동일한 줄
+페이스 계산기,pace-result,유지,1000m,1000m,PaceCalculator.tsx,동일한 줄
+페이스 계산기,pace-result,유지,4:00,4:00,PaceCalculator.tsx,동일한 줄
+페이스 계산기,pace-result,유지,5000m,5000m,PaceCalculator.tsx,동일한 줄
+페이스 계산기,pace-result,유지,20:00,20:00,PaceCalculator.tsx,동일한 줄
+페이스 계산기,pace-result,통합,경기 평균 속도로 달렸을 때의 시간,경기 평균 속도 기준,PaceCalculator.tsx,"기록 선택 지시를 한 번으로 줄였다. 기준일, 소수, 반올림, 페이스 범위와 강도 관련 한계는 남겼다."
+페이스 계산기,pace-result,유지,구간 시간,구간 시간,PaceCalculator.tsx,동일한 줄
+페이스 계산기,pace-result,유지,페이스 표,페이스 표,PaceCalculator.tsx,동일한 줄
+페이스 계산기,pace-result,유지,계산 근거,계산 근거,PaceCalculator.tsx,동일한 줄
+페이스 계산기,pace-result,유지,저장되지 않는 계산이에요.,저장되지 않는 계산이에요.,PaceCalculator.tsx,동일한 줄
+페이스 계산기,pace-saved-result,유지,페이스 계산기,페이스 계산기,PaceCalculator.tsx,동일한 줄
+페이스 계산기,pace-saved-result,유지,내 기록으로 페이스 계산,내 기록으로 페이스 계산,PaceCalculator.tsx,동일한 줄
+페이스 계산기,pace-saved-result,유지,5000m · 20:15,5000m · 20:15,PaceCalculator.tsx,동일한 줄
+페이스 계산기,pace-saved-result,유지,저장한 경기 기록 · 2026-12-12,저장한 경기 기록 · 2026-12-12,PaceCalculator.tsx,동일한 줄
+페이스 계산기,pace-saved-result,유지,기준 바꾸기,기준 바꾸기,PaceCalculator.tsx,동일한 줄
+페이스 계산기,pace-saved-result,유지,직접 수정,직접 수정,PaceCalculator.tsx,동일한 줄
+페이스 계산기,pace-saved-result,유지,400m,400m,PaceCalculator.tsx,동일한 줄
+페이스 계산기,pace-saved-result,유지,1:37.2,1:37.2,PaceCalculator.tsx,동일한 줄
+페이스 계산기,pace-saved-result,유지,1000m,1000m,PaceCalculator.tsx,동일한 줄
+페이스 계산기,pace-saved-result,유지,4:03,4:03,PaceCalculator.tsx,동일한 줄
+페이스 계산기,pace-saved-result,유지,5000m,5000m,PaceCalculator.tsx,동일한 줄
+페이스 계산기,pace-saved-result,유지,20:15,20:15,PaceCalculator.tsx,동일한 줄
+페이스 계산기,pace-saved-result,통합,경기 평균 속도로 달렸을 때의 시간,경기 평균 속도 기준,PaceCalculator.tsx,"기록 선택 지시를 한 번으로 줄였다. 기준일, 소수, 반올림, 페이스 범위와 강도 관련 한계는 남겼다."
+페이스 계산기,pace-saved-result,유지,구간 시간,구간 시간,PaceCalculator.tsx,동일한 줄
+페이스 계산기,pace-saved-result,유지,페이스 표,페이스 표,PaceCalculator.tsx,동일한 줄
+페이스 계산기,pace-saved-result,유지,계산 근거,계산 근거,PaceCalculator.tsx,동일한 줄
+페이스 계산기,pace-saved-result,유지,저장되지 않는 계산이에요.,저장되지 않는 계산이에요.,PaceCalculator.tsx,동일한 줄
+경기 기록 관리,pace-saved,유지,페이스 계산기,페이스 계산기,AthleteRecords.tsx,동일한 줄
+경기 기록 관리,pace-saved,유지,어떤 기록을 기준으로 볼까요?,어떤 기록을 기준으로 볼까요?,AthleteRecords.tsx,동일한 줄
+경기 기록 관리,pace-saved,유지,5000m,5000m,AthleteRecords.tsx,동일한 줄
+경기 기록 관리,pace-saved,유지,20:15,20:15,AthleteRecords.tsx,동일한 줄
+경기 기록 관리,pace-saved,유지,추천,추천,AthleteRecords.tsx,동일한 줄
+경기 기록 관리,pace-saved,유지,최근 경기 · 최근 12개월 최고 · 입력된 개인 최고 · 2026-12-12,최근 경기 · 최근 12개월 최고 · 입력된 개인 최고 · 2026-12-12,AthleteRecords.tsx,동일한 줄
+경기 기록 관리,pace-saved,유지,다른 기록 직접 입력,다른 기록 직접 입력,AthleteRecords.tsx,동일한 줄
+경기 기록 관리,pace-saved,유지,저장되지 않는 계산이에요.,저장되지 않는 계산이에요.,AthleteRecords.tsx,동일한 줄
+저장 결과,receipt,유지,운동 가져오기,운동 가져오기,import-activities/ImportStages.tsx,동일한 줄
+저장 결과,receipt,유지,자동연동,자동연동,import-activities/ImportStages.tsx,동일한 줄
+저장 결과,receipt,유지,파일 가져오기,파일 가져오기,import-activities/ImportStages.tsx,동일한 줄
+저장 결과,receipt,유지,1,1,import-activities/ImportStages.tsx,동일한 줄
+저장 결과,receipt,유지,파일 선택,파일 선택,import-activities/ImportStages.tsx,동일한 줄
+저장 결과,receipt,유지,2,2,import-activities/ImportStages.tsx,동일한 줄
+저장 결과,receipt,유지,운동 확인,운동 확인,import-activities/ImportStages.tsx,동일한 줄
+저장 결과,receipt,유지,3,3,import-activities/ImportStages.tsx,동일한 줄
+저장 결과,receipt,유지,저장 결과,저장 결과,import-activities/ImportStages.tsx,동일한 줄
+저장 결과,receipt,유지,가져오기 완료,가져오기 완료,import-activities/ImportStages.tsx,동일한 줄
+저장 결과,receipt,통합,새 일지 1건 저장 · 기존 일지 0건 보완,새 일지 1건 저장,import-activities/ImportStages.tsx,"보완한 일지가 0건일 때만 보완 건수를 생략한다. 새 일지, 제외 건수, 계정 동기화 여부는 구분한다."
+저장 결과,receipt,유지,저장 확인,저장 확인,import-activities/ImportStages.tsx,동일한 줄
+저장 결과,receipt,유지,기기에 보관됨,기기에 보관됨,import-activities/ImportStages.tsx,동일한 줄
+저장 결과,receipt,통합,"이 브라우저에 저장했어요. 계정에 동기화되지는 않아요. / 가져온 값에는 가져옴 표시가 붙어요. 기존 일지에 직접 입력한 RPE / 는 분석에 쓸 수 있고, 가져온 값과 메모 원문은 분석에 포함되지 않아요.",이 브라우저에만 저장했어요. 계정에는 동기화되지 않아요. / 직접 입력한 RPE / 는 분석에 쓸 수 있어요. 가져옴 표시가 있는 값과 메모 원문은 제외해요.,import-activities/ImportStages.tsx,"보완한 일지가 0건일 때만 보완 건수를 생략한다. 새 일지, 제외 건수, 계정 동기화 여부는 구분한다."
+저장 결과,receipt,유지,가져온 기록 보기,가져온 기록 보기,import-activities/ImportStages.tsx,동일한 줄
+저장 결과,receipt,유지,일지에서 확인하기,일지에서 확인하기,import-activities/ImportStages.tsx,동일한 줄
+저장 결과,receipt,유지,파일 더 가져오기,파일 더 가져오기,import-activities/ImportStages.tsx,동일한 줄
+자동연동,watch-hint,유지,운동 가져오기,운동 가져오기,"ImportActivities.tsx, DeviceConnections.tsx",동일한 줄
+자동연동,watch-hint,유지,자동연동,자동연동,"ImportActivities.tsx, DeviceConnections.tsx",동일한 줄
+자동연동,watch-hint,유지,파일 가져오기,파일 가져오기,"ImportActivities.tsx, DeviceConnections.tsx",동일한 줄
+자동연동,watch-hint,유지,1,1,"ImportActivities.tsx, DeviceConnections.tsx",동일한 줄
+자동연동,watch-hint,유지,파일 선택,파일 선택,"ImportActivities.tsx, DeviceConnections.tsx",동일한 줄
+자동연동,watch-hint,유지,2,2,"ImportActivities.tsx, DeviceConnections.tsx",동일한 줄
+자동연동,watch-hint,유지,운동 확인,운동 확인,"ImportActivities.tsx, DeviceConnections.tsx",동일한 줄
+자동연동,watch-hint,유지,3,3,"ImportActivities.tsx, DeviceConnections.tsx",동일한 줄
+자동연동,watch-hint,유지,저장 결과,저장 결과,"ImportActivities.tsx, DeviceConnections.tsx",동일한 줄
+자동연동,watch-hint,유지,운동 파일 바로 선택,운동 파일 바로 선택,"ImportActivities.tsx, DeviceConnections.tsx",동일한 줄
+자동연동,watch-hint,통합,"Garmin에서 받은 ZIP을 그대로 선택하세요. FIT, TCX, GPX 파일은 여러 개를 한 번에 고를 수 있어요.","Garmin ZIP은 그대로 선택하세요. FIT, TCX, GPX는 여러 개도 가능해요.","ImportActivities.tsx, DeviceConnections.tsx",이전에 내보낸 파일과 자동연동 미지원 기기의 기록 모두 가져올 수 있다. 지원 상태와 원본 보존을 남겼다.
+자동연동,watch-hint,유지,파일 준비하기,파일 준비하기,"ImportActivities.tsx, DeviceConnections.tsx",동일한 줄
+자동연동,watch-hint,통합,"계정 자동 연결 대신 파일을 가져와요. 원본 기록은 바뀌지 않아요. / 파일은 이 기기에서만 읽어요 / 고른 파일은 서버로 올라가지 않아요. 이 화면에서 내용을 읽어 일지 초안만 만들고, 저장을 누른 것만 이 브라우저의 일지에 들어가요. / ZIP 최대 2GB, 운동 파일은 개당 10MB, 한 번에 최대 1,000건이에요. CSV와 JSON은 하나씩 선택하세요. / 새 운동을 자동으로 가져오고 싶어요","원본은 바꾸지 않고 이 기기에서만 읽어요 / 파일은 서버로 올라가지 않아요. 저장을 눌러야 이 브라우저에 일지가 생겨요. / ZIP 최대 2GB, 운동 파일당 최대 10MB, 한 번에 최대 1,000건. CSV와 JSON은 한 파일씩만 가능해요. / 자동연동 안내","ImportActivities.tsx, DeviceConnections.tsx",이전에 내보낸 파일과 자동연동 미지원 기기의 기록 모두 가져올 수 있다. 지원 상태와 원본 보존을 남겼다.
+자동연동,watch-hint,유지,자동연동에서 연결할 수 있는 워치와 받은 기록을 확인하세요.,자동연동에서 연결할 수 있는 워치와 받은 기록을 확인하세요.,"ImportActivities.tsx, DeviceConnections.tsx",동일한 줄
