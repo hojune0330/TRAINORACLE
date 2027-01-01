@@ -7,7 +7,7 @@ import { notationTime, sessionCatalogProfile } from "./workout-notation"
 import { isoShift } from "./dates"
 import { projectedPlanSessions } from "./plan-schedule"
 import type { CatalogCycleSuccessorSummary } from "./catalog-cycle-successor"
-import { aboveReducedLimit, confirmedEffort, effortLabel, groupCycleEffort } from "./cycle-effort"
+import { aboveReducedLimit, allMains, confirmedEffort, effortLabel, groupCycleEffort } from "./cycle-effort"
 import type { JournalEntry, PostSessionEntry } from "./journal-schema"
 import { answeredReason, nextWorkAdjustment, paceCue, recoveryCheck, settledLater, startedTooFast, type NextWorkAdjustment } from "./next-work-adjustment"
 import { parsePlanBetaState, type PlanBetaState, type PlanBetaStateV3 } from "./plan-beta-schema"
@@ -310,7 +310,7 @@ export function assessMainResponse(state: PlanBetaState, response: PlanCycleResp
   if (response.historyReadIncomplete || response.rejectedLinkCount) return {
     scope, action: "HOLD", reason: "SOURCE", observation: "원래 계획과 기록을 맞춰 보지 못했어요.", next: "연결된 일지를 먼저 확인해 주세요." }
   const groups = groupCycleEffort(sessions, response.rows)
-  const observations = groups.flatMap(g => g.observations)
+  const observations = groups.flatMap(g => g.observations).sort(byWorkout)
   const issue = observations.find(r => r.comparison === "CONFLICTING_RESULT") ?? observations.find(r => r.mainRecoveryConflict)
   if (issue) return clarify(issue)
   const short = openTime(groups.flatMap(g => nextWorkAdjustment(g.effort.purpose, g.observations, true) ?? []), observations)
@@ -326,15 +326,13 @@ export function assessMainResponse(state: PlanBetaState, response: PlanCycleResp
     const stated = statedDecision(groups.map(g => ({ purpose: g.effort.purpose, rows: g.observations })), sessions)
     return stated && { ...stated, ...time }
   }
-  if (groups.length !== 1) return
-  const group = groups[0]!.effort
+  const { effort: group, label: name } = allMains(groups.map(g => g.effort))!
   const support = checkSupport(state, response.rows, group.within === group.planned)
   if (!group.confirmed || group.confirmed !== observations.length) return support
   const last = observations[observations.length - 1]!
   const mixedEvidence = response.conflictCount > 0 || response.duplicateCount > 0
   const memory = mixedEvidence ? undefined : priorAdjustment(state, entries, history, observations)
   const facts = { scope, observedOn: last.date, observedSlot: last.slot, ...memory }
-  const name = effortLabel(group)
   if (group.confirmed !== group.planned) {
     if (support) return support
     const result = last.comparison === "WITHIN_RANGE" ? "목표에 맞았어요." : last.comparison === "ABOVE_RANGE"

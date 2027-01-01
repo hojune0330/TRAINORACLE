@@ -11,6 +11,7 @@ function shortReason({ decision, painReview, reviewCount, rows, paceCue }: Catal
   if (!decision || decision.nextQuestion || reviewCount || painReview) return
   if (decision.action === "KEEP") {
     if (decision.reason === "IN_RANGE") return rows.every(row => row.comparisons.length < 2)
+      && new Set(rows.flatMap(row => row.comparisons.map(r => `${r.day}:${r.slot}`))).size < 2
       ? "기록이 한 번뿐이라 같은 양이에요." : "목표에 맞았어요. 이번에도 같은 양이에요."
     if (decision.reason === "ONE_HIGH") return "한 번만 힘들었어요. 이번에도 같은 양이에요."
     if (decision.reason === "REPEATED_ABOVE") return "양은 그대로예요. 조금 천천히 시작해요."

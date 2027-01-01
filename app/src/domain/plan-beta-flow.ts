@@ -4,6 +4,8 @@ import { nextFrameWindow, scheduleDayNumbers, scheduleProblem, unprotectedTraini
 import { aboveReducedLimit } from "./cycle-effort"
 import { retainedLimitBlocked, retainedLimitSource } from "./retained-cycle-limit"
 import { fitsShorterWeek } from "./retained-main-schedule"
+import { eventMixAllowed } from "./event-main-mix"
+import { withSecondMain } from "./second-main-session"
 import { longRunHistory } from "./long-run-history"
 import { carryLongRun } from "./long-run-plan"
 import { BEFORE_MAIN_DAYS, isLongRun, LONG_RUN_SPACING_DAYS, longRunDays } from "./long-run"
@@ -171,7 +173,7 @@ const PLAN_DRAFT_KEYS = new Set([
   "eventGroup", "eventDistanceM", "competitionDivision", "experienceBand",
   "availableDayCount", "requestedFrameLength", "trainingFocus", "secondSessionMode",
   "trainingTimePreference", "selectedDetailedTemplateRef", "startDate", "targetRaceDate", "personalSchedule",
-  "firstQualityOnly", "recentTraining", "thirdMainDay",
+  "firstQualityOnly", "recentTraining", "thirdMainDay", "eventMix",
 ])
 
 function firstDayAfter(start: string, last: string | undefined, gap: number) {
@@ -757,7 +759,11 @@ function generatePlanDraftWithContinuity(
     selectionAuthority: "SELF",
     continuity,
   } as const
-  const result = generatePlanCandidates(request)
+  const drawn = generatePlanCandidates(request)
+  const result = drawn.kind === "generated" && effectiveIntake.eventMix ? { ...drawn, candidates: [
+    { ...drawn.candidates[0], sessions: withSecondMain(drawn.candidates[0].sessions, effectiveIntake) },
+    { ...drawn.candidates[1], sessions: withSecondMain(drawn.candidates[1].sessions, effectiveIntake) },
+  ] as const } : drawn
 
   switch (result.kind) {
     case "generated":
@@ -1045,8 +1051,10 @@ function completeIntake(
   })
   if (!parsed.success) return null
   // A changed calendar can make the choice impossible. It lapses; the plan does not.
-  return draft.thirdMainDay === true && thirdMainAllowed(parsed.data)
-    ? planIntakeSchema.parse({ ...parsed.data, thirdMainDay: true }) : parsed.data
+  // The same goes for a changed event, purpose or method.
+  const third = draft.thirdMainDay === true && thirdMainAllowed(parsed.data)
+  const mix = draft.eventMix === true && eventMixAllowed(parsed.data)
+  return third || mix ? planIntakeSchema.parse({ ...parsed.data, ...(third && { thirdMainDay: true }), ...(mix && { eventMix: true }) }) : parsed.data
 }
 
 function normalizeDraftTemplateRef(value: unknown):

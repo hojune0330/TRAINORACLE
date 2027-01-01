@@ -6,6 +6,7 @@ import { isVerifiedPlanCandidate } from "@impl/plan-generator/adaptation"
 import { isInitialCandidatePair } from "@impl/plan-generator/support-only-candidate-pair"
 import type { PlanBetaIntake } from "./plan-beta-store"
 import { replaceCandidateCatalogWorkout } from "./catalog-plan-binding"
+import { secondMainFocus } from "./event-main-mix"
 import { isLongRun, longRunDays } from "./long-run"
 import { scheduleProblem } from "./plan-schedule"
 
@@ -43,7 +44,7 @@ export function longRunOptions(generated: PlanGenerationSuccess, intake: PlanBet
       c.eventDistanceM === intake.eventDistanceM && isVerifiedPlanCandidate(c) &&
       c.sessions.every(s => {
         if (s.role === "REST") return true
-        if (s.role === "QUALITY") return s.plannedEnergyIntent === intake.trainingFocus
+        if (s.role === "QUALITY") return s.plannedEnergyIntent === intake.trainingFocus || (!!intake.eventMix && s.plannedEnergyIntent === secondMainFocus(intake))
         const binding = s.prescription.kind === "RPE_TIME_RANGE" && s.prescription.catalogWorkout
         return s.role === "EASY" && !isLongRun(s) && s.plannedEnergyIntent === "BASE_INTENT" && !!binding &&
           !binding.acceptedDurationSeconds && !binding.inputs.confirmedRequirements.length && !binding.inputs.fiveK &&

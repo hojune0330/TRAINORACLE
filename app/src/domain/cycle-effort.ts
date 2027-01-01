@@ -128,6 +128,17 @@ export function effortLabel(effort: CycleEffort) {
   return effort.role === "EASY" && effort.purpose === "BASE_INTENT" ? "가벼운 달리기" : purposeName[effort.purpose]
 }
 
+/** Every score was already compared with its own target, so hard days of two kinds can be counted together.
+ * This describes the plan. Reducing one workout still asks for two results of that same kind. */
+export function allMains(mains: readonly CycleEffort[]): { readonly effort: CycleEffort; readonly label: string } | undefined {
+  const [first] = mains
+  if (!first || mains.length === 1) return first && { effort: first, label: effortLabel(first) }
+  const total = (key: "planned" | "linked" | "comparable" | "confirmed" | "above" | "within" | "below") =>
+    mains.reduce((sum, effort) => sum + effort[key], 0)
+  return { label: "본운동", effort: { ...first, planned: total("planned"), linked: total("linked"), comparable: total("comparable"),
+    confirmed: total("confirmed"), above: total("above"), within: total("within"), below: total("below") } }
+}
+
 export function effortSummary(effort: CycleEffort) {
   const { planned, confirmed, above, within, below } = effort
   const counts = [above && `목표보다 힘듦 ${above}회`, within && `목표 범위 ${within}회`, below && `목표보다 편함 ${below}회`]

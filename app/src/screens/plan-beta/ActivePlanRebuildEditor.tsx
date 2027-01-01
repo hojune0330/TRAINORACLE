@@ -2,6 +2,7 @@ import React from "react"
 import type { PlanBetaIntake } from "../../domain/plan-beta-store"
 import { planBetaStateV3Schema, type PlanBetaStateV3 } from "../../domain/plan-beta-schema"
 import { evaluatePlanSafety, generateReplacementPlanFromDraft, selectPlanForActivation, type PlanDraftGeneration } from "../../domain/plan-beta-flow"
+import { withOwnFocus } from "../../domain/event-main-mix"
 import { loadEntriesForPlanSafety, todayISO } from "../../domain/journal-store"
 import { activePlanEditEvidenceFingerprint } from "../../domain/active-plan-edit"
 import { replaceActivePlanWithDraft } from "../../domain/active-plan-edit-store"
@@ -209,7 +210,7 @@ export function ActivePlanRebuildEditor({ state, onCancel, onApplied, onManageRe
       selectedDetailedTemplateRef: draft.eventDistanceM === eventDistanceM ? draft.selectedDetailedTemplateRef : null })}
     onDivision={competitionDivision => update({ ...draft, competitionDivision })}
     onExperience={experienceBand => update({ ...draft, experienceBand })}
-    onFocus={trainingFocus => update({ ...draft, trainingFocus, selectedDetailedTemplateRef: null })}
+    onFocus={trainingFocus => update({ ...withOwnFocus(draft, trainingFocus), selectedDetailedTemplateRef: null })}
     onTemplate={selectedDetailedTemplateRef => update({ ...draft, selectedDetailedTemplateRef })}
     onDays={availableDayCount => update({ ...draft, availableDayCount })}
     onFrameLength={requestedFrameLength => update({ ...draft, requestedFrameLength })}
