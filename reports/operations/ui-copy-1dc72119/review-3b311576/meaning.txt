@@ -1,0 +1,49 @@
+meaning / Vitest
+3b311576
+
+test.log
+ Test Files  5 passed (5)
+      Tests  64 passed (64)
+   Duration  48.70s (transform 11.41s, setup 675ms, import 24.30s, tests 11.98s, environment 9.58s)
+
+eligibility.log
+different 페이스 계산기어떤 기록을 기준으로 볼까요?다른 기록 직접 입력저장되지 않는 계산이에요.
+unconfirmed 페이스 계산기어떤 기록을 기준으로 볼까요?저장한 경기 기록이 없어요.다른 기록 직접 입력저장되지 않는 계산이에요.
+ Test Files  1 failed (1)
+      Tests  2 failed | 2 passed (4)
+   Duration  13.28s (transform 6.56s, setup 195ms, import 8.69s, tests 1.41s, environment 2.16s)
+
+eligibility-after.log
+different 페이스 계산기어떤 기록을 기준으로 볼까요?지금 선택할 수 있는 경기 기록이 없어요.기록 직접 입력저장되지 않는 계산이에요.
+ ✓ eligibility.test.tsx > same 509ms
+ ✓ eligibility.test.tsx > different 112ms
+unconfirmed 페이스 계산기어떤 기록을 기준으로 볼까요?지금 선택할 수 있는 경기 기록이 없어요.기록 직접 입력저장되지 않는 계산이에요.
+ ✓ eligibility.test.tsx > no filter 159ms
+ ✓ eligibility.test.tsx > unconfirmed account scope 160ms
+ Test Files  1 passed (1)
+      Tests  4 passed (4)
+   Duration  15.21s (transform 8.83s, setup 274ms, import 11.27s, tests 943ms, environment 2.24s)
+
+a11y-after.log
+ ✓ a11y.test.tsx > connects each card description to exactly one distinct action and focuses the selected card 340ms
+ ✓ a11y.test.tsx > describes selected workouts and exclusion in a genuinely empty read 31ms
+ ✓ a11y.test.tsx > import recovery empty is announced once, keeps existing journal and allows a new file 52ms
+ ✓ a11y.test.tsx > import recovery cancelled is announced once, keeps existing journal and allows a new file 40ms
+ ✓ a11y.test.tsx > import recovery too-large is announced once, keeps existing journal and allows a new file 75ms
+ ✓ a11y.test.tsx > backup chooser exposes format, default keep and deliberate replacement, with local privacy 64ms
+ Test Files  1 passed (1)
+      Tests  6 passed (6)
+   Duration  38.11s (transform 24.02s, setup 386ms, import 33.40s, tests 606ms, environment 3.03s)
+
+plan-evidence.log
+ ✓ src/screens/plan-beta/PaceEvidenceFlow.contract.test.tsx > explicit pace evidence selection > labels old records before confirmation and offers an immediate record or RPE route 537ms
+ ✓ src/screens/plan-beta/PaceEvidenceFlow.contract.test.tsx > explicit pace evidence selection > does not auto-select even one stored result 33ms
+ ✓ src/screens/plan-beta/PaceEvidenceFlow.contract.test.tsx > explicit pace evidence selection > shows only records from the exact selected event 25ms
+ ✓ src/screens/plan-beta/PaceEvidenceFlow.contract.test.tsx > explicit pace evidence selection > keeps comparison separate and confirms only the selected record 209ms
+ ✓ src/screens/plan-beta/PaceEvidenceFlow.contract.test.tsx > explicit pace evidence selection > moves focus to the application result after confirmation 139ms
+ ✓ src/screens/plan-beta/PaceEvidenceFlow.contract.test.tsx > explicit pace evidence selection > identifies an internal binding failure without blaming the athlete's record 33ms
+ ✓ src/screens/plan-beta/PaceEvidenceFlow.goal.test.tsx > offers a goal without auto-selection and requires a distinct aspirational confirmation 807ms
+ ✓ src/screens/plan-beta/PaceEvidenceFlow.goal.test.tsx > labels the saved goal recommendation as aspirational even when collapsed 56ms
+ Test Files  2 passed (2)
+      Tests  8 passed (8)
+   Duration  16.60s (transform 5.79s, setup 442ms, import 10.13s, tests 1.85s, environment 3.26s)

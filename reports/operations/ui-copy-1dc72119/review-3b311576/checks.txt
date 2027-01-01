@@ -1,0 +1,94 @@
+Playwright / Chromium
+
+result5301
+  11 passed (1.7m)
+
+plancheck5301
+  ✓  1 [mobile-chromium] › e2e/personalized-auto-prescription.spec.ts:381:1 › keeps missing evidence RPE-only (19.8s)
+  1 passed (23.4s)
+
+result5302
+  17 passed (1.9m)
+
+batchlog
+  ✓  1 [phone-320] › e2e/batch4-ancillary.browser.ts:27:1 › provider preparation preserves direct file picking and previews without saving (13.1s)
+  1 passed (16.1s)
+
+result5303
+  ✓   1 [mobile-chromium] › e2e/calendar-record-details.spec.ts:5:1 › same real calendar in journal and cycle, health details on demand, no record mutation (9.4s)
+  ✓   2 [mobile-chromium] › e2e/device-import.spec.ts:32:1 › imports a watch TCX file into the local journal and marks its source (3.2s)
+  ✓   3 [mobile-chromium] › e2e/device-import.spec.ts:76:1 › counts an imported journal without treating its numbers as analysis evidence (5.5s)
+  ✓   4 [mobile-chromium] › e2e/device-import.spec.ts:113:1 › keeps repeated source IDs idempotent and requires a choice for similar distinct activities (5.6s)
+  ✓   5 [mobile-chromium] › e2e/device-import.spec.ts:171:1 › reconciles a detailed continuation and keeps subjective editing available (10.5s)
+  ✓   6 [mobile-chromium] › e2e/device-import.spec.ts:223:1 › surfaces an unreadable file instead of failing silently (5.5s)
+  ✓   7 [mobile-chromium] › e2e/execution-replan.spec.ts:5:32 › remaining schedule selection and persisted original at 375px (16.6s)
+  ✓   8 [mobile-chromium] › e2e/execution-replan.spec.ts:5:32 › remaining schedule selection and persisted original at 320px (9.6s)
+  ✓   9 [mobile-chromium] › e2e/feature-discovery-journey.spec.ts:90:1 › plan session exposes writing directly and does not confuse journal save with plan completion (12.5s)
+  ✓  10 [mobile-chromium] › e2e/instant-plan-integration.spec.ts:132:1 › a storage failure keeps the explanation and retry together in view (7.8s)
+  ✓  11 [mobile-chromium] › e2e/instant-plan-integration.spec.ts:176:1 › safety remains before activation and the small screen works at enlarged text (4.0s)
+  ✓  12 [mobile-chromium] › e2e/plan-candidate-purpose.spec.ts:12:1 › explains the easy-session time difference while keeping the selected purpose identical (16.1s)
+  ✓  13 [mobile-chromium] › e2e/session-explanation.spec.ts:12:3 › unreadable legacy journal blocks entry without being reported as no linked activity: {broken-json (3.2s)
+  ✓  14 [mobile-chromium] › e2e/session-explanation.spec.ts:12:3 › unreadable legacy journal blocks entry without being reported as no linked activity: [{"invalid":"journal"}] (2.7s)
+  ✓  15 [mobile-chromium] › e2e/session-explanation.spec.ts:27:1 › exact linked observations survive reload without implying prescription adherence (13.6s)
+  ✓  16 [mobile-chromium] › e2e/session-explanation.spec.ts:64:3 › version-bound explanation is readable and returns to the same session (9.2s)
+  ✓  17 [mobile-chromium] › e2e/small-phone-first-view.spec.ts:345:1 › keeps a file problem and the save action on screen while importing (5.8s)
+  17 passed (2.4m)
+
+plancheck5303
+  ✓  1 [mobile-chromium] › e2e/personalized-auto-prescription.spec.ts:381:1 › keeps missing evidence RPE-only (14.2s)
+  ✓  2 [mobile-chromium] › e2e/plan-record-return.spec.ts:7:1 › missing-record journey resumes the same choices and explicitly binds a non-divisible record (20.0s)
+  2 passed (38.6s)
+
+flow4497a
+  ✓  1 [mobile-chromium] › ../../../workspace/TRAINORACLE/app/e2e/file-analysis-flow.spec.ts:617:1 › persisted ACK cache stays displayable but cannot authorize file analysis after failed hydration (31.5s)
+  1 passed (44.7s)
+
+later-preview
+  ✓  1 [mobile-chromium] › ../../../tmp/morechecks/next.spec.ts:79:5 › quick running plan uses the athlete's actual answers, keeps the amount after two hard days and previews the next plan (19.8s)
+  1 passed (24.6s)
+
+login-test
+  ✓  1 [mobile-chromium] › ../login.spec.ts:92:5 › more opens signed-out account without real auth (12.1s)
+  1 passed (34.0s)
+
+profile-test
+  ✓  1 [mobile-chromium] › ../profile.spec.ts:92:5 › unavailable profile and return to app (13.5s)
+  1 passed (20.1s)
+
+vtests-final
+ Test Files  8 passed (8)
+      Tests  118 passed (118)
+   Duration  70.58s (transform 9.70s, setup 951ms, import 28.44s, tests 24.37s, environment 13.46s)
+
+typelog-final
+14 files 0 errors
+
+5301 / width, state, horizontal overflow px
+390 restore 0
+390 restore-error 0
+390 review 0
+390 partial 0
+1280 restore 0
+1280 restore-error 0
+1280 review 0
+1280 partial 0
+320 restore 0
+320 restore-error 0
+320 review 0
+320 partial 0
+4/5, private memo absent, original preserved, no overflow and returned
+
+5302 / width, state, horizontal overflow px
+390 restore 0
+390 restore-error 0
+390 review 0
+390 partial 0
+1280 restore 0
+1280 restore-error 0
+1280 review 0
+1280 partial 0
+320 restore 0
+320 restore-error 0
+320 review 0
+320 partial 0
+4/5, private memo absent, original preserved, no overflow and returned

@@ -1,0 +1,96 @@
+journey / Chromium 360 x 800
+state   horizontal overflow px
+
+main
+5300
+intro 0
+pace-empty 0
+pace-invalid 0
+pace-result 0
+best 0
+pace-saved 0
+pace-saved-result 0
+watch-hint 0
+cancel 0
+invalid 0
+empty-tcx 0
+draft 0
+receipt 0
+imported 0
+imported-detail 0
+journal 1 8 MISSING
+{ errors: [], blocked: 0 }
+
+before
+5301
+intro 0
+pace-empty 0
+pace-invalid 0
+pace-result 0
+best 0
+pace-saved 0
+pace-saved-result 0
+watch-hint 0
+cancel 0
+invalid 0
+empty-tcx 0
+draft 0
+receipt 0
+imported 0
+imported-detail 0
+journal 1 8 MISSING
+{ errors: [], blocked: 0 }
+AX5301.log
+[{"name":"훈련 계획 받아보기","ignored":false},{"name":"러닝 일지 쓰기","ignored":false}]
+edge5301.log
+broken 파일을 확인해 주세요
+이 파일을 읽지 못했어요. .fit, .csv, .json, .tcx 또는 .gpx 파일인지 확인해 주세요.
+기존 일지는 그대로 있어요. true
+skipped 파일에 활동이 없어요
+기존 일지는 그대로 있어요. true
+nodate 파일에 활동이 없어요
+기존 일지는 그대로 있어요. true
+restore5301.log
+지금 일지를 지운 뒤 넣는 게 아니에요
+이미 있는 일지는 그대로 두고 백업에 있는 것만 더해요. 같은 일지가 양쪽에 있으면 기본적으로 지금 것을 지켜요. 파일은 이 기기에서만 읽고 어디로도 올리지 않아요.
+JSON 파일, 32MB 이하
+이 파일을 트레인오라클 백업으로 읽지 못했어요. 앱에서 내려받은 .json 파일인지 확인해 주세요.
+기존 일지는 그대로 있어요.
+
+after
+5302
+intro 0
+pace-empty 0
+pace-invalid 0
+pace-result 0
+best 0
+pace-saved 0
+pace-saved-result 0
+watch-hint 0
+cancel 0
+invalid 0
+empty-tcx 0
+draft 0
+receipt 0
+imported 0
+imported-detail 0
+journal 1 8 MISSING
+{ errors: [], blocked: 0 }
+AX5302.log
+[{"name":"훈련 계획 받아보기","description":"목표를 고르고 훈련 내용을 살펴요.","ignored":false},{"name":"러닝 일지 쓰기","description":"달린 거리와 오늘의 느낌을 남겨요.","ignored":false}]
+edge5302.log
+broken 파일을 확인해 주세요
+이 파일을 읽지 못했어요. .fit, .csv, .json, .tcx 또는 .gpx 파일인지 확인해 주세요.
+기존 일지는 그대로 있어요. true
+skipped 일지로 옮길 운동을 찾지 못했어요
+파일은 읽었어요. 운동 날짜와 거리, 시간이 빠져 있지 않은지 확인해 주세요.
+기존 일지는 그대로 있어요. true
+nodate 일지로 옮길 운동을 찾지 못했어요
+파일은 읽었어요. 운동 날짜와 거리, 시간이 빠져 있지 않은지 확인해 주세요.
+기존 일지는 그대로 있어요. true
+restore5302.log
+기본 설정에서는 새 일지만 추가해요
+일지가 겹치면 지금 내용을 유지할지 백업으로 바꿀지 고를 수 있어요. 파일은 이 기기에서만 읽고 어디로도 올리지 않아요.
+JSON 파일, 32MB 이하
+이 파일을 트레인오라클 백업으로 읽지 못했어요. 앱에서 내려받은 .json 파일인지 확인해 주세요.
+기존 일지는 그대로 있어요.
