@@ -75,4 +75,43 @@ describe("PlanLoadChoice", () => {
     press("없음")
     expect(onRemove).toHaveBeenCalledOnce()
   })
+
+  describe("with a recorded long run", () => {
+    const of = (minutes: number, day = 5) => ({ ...offer(day), seconds: minutes * 60, catalogId: minutes === 60 ? "X-BASE-03" : `X-BASE-03-${minutes}` }) as LongRunOption
+    const recent = { km: 14, minutes: 82 }
+
+    it("starts from the length already run, and the longer step is a separate tap", () => {
+      const onAdd = vi.fn()
+      render(<PlanLoadChoice startDate="2027-01-04" disabled={false}
+        longRun={{ options: [of(90), of(60), of(80)], recent, limitKm: 15.4, onAdd }} />)
+      press("8일 금")
+      const sizes = within(screen.getByRole("group", { name: "롱런 시간" }))
+      expect(sizes.getAllByRole("button").map(b => [b.textContent, b.getAttribute("aria-pressed")]))
+        .toEqual([["60분", "false"], ["80분", "true"], ["90분", "false"]])
+      expect(screen.getByText("최근 한 달 가장 긴 달리기는 14km, 82분이에요.")).toBeTruthy()
+      expect(screen.getByText("빨리 가게 되더라도 15.4km까지만 달려요.")).toBeTruthy()
+      press("90분")
+      expect(screen.getByText(/90분은 최근보다 조금 더 길어요/)).toBeTruthy()
+      expect(onAdd).not.toHaveBeenCalled()
+      press("네, 넣을게요")
+      expect(onAdd).toHaveBeenCalledExactlyOnceWith(of(90))
+    })
+
+    it("still asks when the journal only holds shorter runs", () => {
+      render(<PlanLoadChoice startDate="2027-01-04" disabled={false} longRun={{ options: [of(60)], recent: { km: 7, minutes: 42 }, limitKm: 7.7, onAdd: vi.fn() }} />)
+      press("8일 금")
+      expect(screen.queryByRole("group", { name: "롱런 시간" })).toBeNull()
+      expect(screen.getByText(/최근에도 이만큼 달려 봤나요/)).toBeTruthy()
+      expect(screen.queryByText(/까지만 달려요/)).toBeNull()
+    })
+
+    it("changes the length of a long run that is already in the plan", () => {
+      const onAdd = vi.fn()
+      render(<PlanLoadChoice startDate="2027-01-04" disabled={false} longRun={{ day: 5, seconds: 4800, options: [of(60), of(80)], recent, onAdd, onRemove: vi.fn() }} />)
+      press("롱런 시간 바꾸기")
+      expect(screen.getByRole("button", { name: "80분" }).getAttribute("aria-pressed")).toBe("true")
+      press("60분"); press("네, 넣을게요")
+      expect(onAdd).toHaveBeenCalledExactlyOnceWith(of(60))
+    })
+  })
 })

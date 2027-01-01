@@ -320,6 +320,53 @@ test("an experienced runner may opt in to a single long day without changing the
   expect(new Date(Date.parse(startDate!) + (days[0]!.day - 1) * 86400000).getUTCDate()).toBe(date)
 })
 
+test("a half-marathon runner chooses a long run from the last month's record and keeps it after reopening", async ({ page }, info) => {
+  test.setTimeout(90000)
+  const errors: string[] = []
+  page.on("pageerror", err => errors.push(err.message))
+  await page.addInitScript(() => {
+    if (localStorage.getItem("seeded-runs")) return
+    localStorage.setItem("seeded-runs", "1")
+    localStorage.setItem("trainoracle.journal.v1", JSON.stringify(["2026-12-20", "2026-12-27"].map(date => ({
+      id: `run-${date}`, kind: "post-session", date, savedAt: `${date}T09:00:00.000Z`, syncState: "local", system: "base", title: "",
+      distanceKm: "15", durationMin: "90", avgPace: "", rpe: 3, memo: "" }))))
+  })
+  await openTraining(page, 1)
+  await enterPlanWithoutRecord(page, "21097")
+  for (const name of [/빠른 훈련과 쉬운 훈련/u, /^5일/u, /통증은 없고 몸 상태는 평소와 같아요/u]) {
+    await page.getByRole("button", { name }).press("Enter")
+  }
+  const longRun = page.getByRole("group", { name: "롱런", exact: true })
+  if (await longRun.isHidden()) await page.getByText("일정 보고 바꾸기", { exact: true }).click()
+  await longRun.getByRole("button", { name: /^\d+일 .$/u }).first().click()
+  const check = page.getByRole("group", { name: "롱런 확인" }), sizes = check.getByRole("group", { name: "롱런 시간" })
+  await expect(sizes.getByRole("button")).toHaveText(["60분", "90분", "95분"])
+  await expect(sizes.getByRole("button", { name: "90분" })).toHaveAttribute("aria-pressed", "true")
+  await expect(check).toContainText("15km, 90분")
+  await expect(check).toContainText("16.5km까지만")
+  await sizes.getByRole("button", { name: "95분" }).click()
+  await expect(check).toContainText("조금 더 길어요")
+  await check.scrollIntoViewIfNeeded()
+  await page.screenshot({ path: info.outputPath("long-run-choice.png") })
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  await check.getByRole("button", { name: "네, 넣을게요" }).click()
+  await page.getByRole("button", { name: "롱런 시간 바꾸기" }).click()
+  await sizes.getByRole("button", { name: "90분" }).click()
+  await check.getByRole("button", { name: "네, 넣을게요" }).click()
+  await page.getByRole("button", { name: "이 일정으로 시작", exact: true }).click()
+  await expect(page.locator(".active-plan")).toBeVisible()
+  await openTraining(page, 1)
+  await expect(page.locator(".active-plan")).toBeVisible()
+  const saved = (await read(page)).activePlan.sessions.filter(s => s.prescription.kind === "RPE_TIME_RANGE"
+    && s.prescription.catalogWorkout?.catalogId.startsWith("X-BASE-03"))
+  expect(saved).toHaveLength(1)
+  expect(saved[0]!.prescription).toMatchObject({ durationMinutes: { maximum: 90 }, catalogWorkout: { catalogId: "X-BASE-03-90" } })
+  const reader = await openActiveDayReader(page, saved[0]!.day - 1)
+  await expect(reader).toContainText("90분")
+  await page.screenshot({ path: info.outputPath("long-run-day.png") })
+  expect(errors).toEqual([])
+})
+
 test("a runner can preview a weekly budget and reopen the reduced schedule without losing training days", async ({ page }) => {
   test.setTimeout(90000)
   page.setDefaultTimeout(12000)

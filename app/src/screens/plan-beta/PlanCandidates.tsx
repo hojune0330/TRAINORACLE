@@ -41,7 +41,7 @@ import { defaultInstantCandidate, projectInstantRecommendation } from "./instant
 import { useActiveContentScroll } from "../../hooks/useActiveContentScroll"
 import { sameDetailedTemplateReference } from "../../domain/plan-method-selection"
 import { CatalogWorkoutPicker } from "./CatalogWorkoutPicker"
-import { findCatalogConditionReview, longRunOptions, type CatalogConditionRequest } from "../../domain/catalog-condition-review"
+import { findCatalogConditionReview, type CatalogConditionRequest } from "../../domain/catalog-condition-review"
 import { localAccountScopeIsCurrent, localAccountScopeSnapshot } from "../../domain/account/local-account-scope"
 import { catalogScheduleConditions } from "../../domain/catalog-schedule-conditions"
 import { describeProposal, explainScheduleProblem, reviewPlanFit } from "../../domain/coach-plan-fit"
@@ -53,7 +53,8 @@ import { AlternativeReview, CoachMethodChoice, type CoachChoice } from "./CoachM
 import { PlanLoadChoice, type MainCountChoice } from "./PlanLoadChoice"
 import { WeeklyLoadChoice } from "./WeeklyLoadChoice"
 import { SteadyRunDay } from "./SteadyRunDay"
-import { addLongRun, withoutLongRun } from "../../domain/long-run-plan"
+import { longRunDistanceLimit, type LongRunHistory } from "../../domain/long-run-history"
+import { addLongRun, longRunChoices, withoutLongRun } from "../../domain/long-run-plan"
 import { isLongRun } from "../../domain/long-run"
 import type { ThirdMainDecision } from "../../domain/third-main"
 import { CoachSessionBrief, firstBriefSession } from "./CoachSessionBrief"
@@ -181,6 +182,7 @@ export function PlanCandidates({
   /** Hard days per plan and the long run. Absent while something else decides them. */
   readonly loadChoice?: {
     readonly earliestLongRun: number
+    readonly longRunHistory?: LongRunHistory
     readonly onLongRunChange: (next: PlanGenerationSuccess) => void
     readonly canAdjustEasyDay?: boolean
     readonly thirdMain?: ThirdMainDecision | undefined
@@ -422,7 +424,8 @@ export function PlanCandidates({
       }} />
   const showLoad = !!loadChoice && canAdjustLoad
   const earliestLongRun = loadChoice?.earliestLongRun ?? 1
-  const longRunDay = visibleDefaultSessions.find(isLongRun)?.day
+  const longRunSession = visibleDefaultSessions.find(isLongRun), longRunDay = longRunSession?.day
+  const longRunSeconds = longRunSession?.prescription.kind === "RPE_TIME_RANGE" ? longRunSession.prescription.durationMinutes.maximum * 60 : undefined
   const recovery = canAdjustLoad && onWeekChange && selectedCandidate === generated.candidates[0] &&
     cycleSummary?.supportOffer?.pairId === generated.pairId ? cycleSummary.supportOffer : undefined
   const weekly = canAdjustLoad && onWeekChange && selectedCandidate === generated.candidates[0] &&
@@ -431,12 +434,17 @@ export function PlanCandidates({
     ? <WeeklyLoadChoice key={generated.pairId + accountScope} plan={generated} intake={intake}
         start={startDate} previous={cycleSummary?.weekMinutes}
         onApply={next => { if (localAccountScopeIsCurrent(accountScope)) onWeekChange(next) }} /> : null
-  const longRuns = React.useMemo(() => {
-    if (!showLoad) return []
-    return longRunOptions(generated, intake, selectedCandidate.kind, earliestLongRun)
-  }, [showLoad, generated, intake, selectedCandidate.kind, earliestLongRun])
   const withoutLong = React.useMemo(() => showLoad && longRunDay !== undefined ? withoutLongRun(generated) : null,
     [showLoad, longRunDay, generated])
+  const longRunHistory = loadChoice?.longRunHistory
+  // With a long run already in place, another length starts again from the plan without it.
+  const longRunBase = withoutLong ?? generated
+  const longRuns = React.useMemo(() => {
+    if (!showLoad) return []
+    const found = longRunChoices(longRunBase, intake, selectedCandidate.kind, earliestLongRun, longRunHistory)
+    return longRunDay === undefined ? found : found.filter(o => o.day === longRunDay)
+  }, [showLoad, longRunBase, intake, selectedCandidate.kind, earliestLongRun, longRunHistory, longRunDay])
+  const longRunLimit = longRunDistanceLimit(intake.eventDistanceM, longRunHistory)
   const changeLongRun = (next: PlanGenerationSuccess | null) => {
     if (next && showLoad && localAccountScopeIsCurrent(accountScope)) loadChoice?.onLongRunChange(next)
   }
@@ -718,7 +726,9 @@ export function PlanCandidates({
           {showLoad && loadChoice && <PlanLoadChoice key={accountScope} startDate={startDate} disabled={!canReviewConfiguration}
             mains={loadChoice.onMainCountChange && { onChange: loadChoice.onMainCountChange, decision: loadChoice.thirdMain,
               answers: intake.recentTraining, count: visibleDefaultSessions.filter(s => s.role === "QUALITY").length }}
-            longRun={{ day: longRunDay, options: longRuns, onAdd: option => changeLongRun(addLongRun(generated, intake, option, earliestLongRun)),
+            longRun={{ day: longRunDay, options: longRuns, seconds: longRunSeconds,
+              ...(longRunHistory && { recent: longRunHistory.longest }), ...(longRunLimit && { limitKm: longRunLimit }),
+              onAdd: option => changeLongRun(addLongRun(longRunBase, intake, option, earliestLongRun, longRunHistory)),
               onRemove: withoutLong ? () => changeLongRun(withoutLong) : undefined }} />}
         </>}
         afterStart={<>

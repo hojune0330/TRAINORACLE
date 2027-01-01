@@ -1,3 +1,4 @@
+import { isLongerRunId } from "@impl/prescription/catalog-longer-runs"
 import { ALL_WORKOUT_CATALOG, BINDABLE_WORKOUT_CATALOG, catalogSourceMatches, verifyCalculatedWorkout, type CalculatedWorkout, type WorkoutCalculatedStep, type WorkoutCatalogEntry } from "@impl/prescription/all-workout-calculator"
 import { resolveCatalogBinding } from "@impl/prescription/catalog-session-binding"
 import { roundedPaceSeconds } from "@impl/prescription/record-pace"
@@ -267,7 +268,7 @@ export function catalogWorkoutReader(session: WorkoutDisplaySession): CatalogWor
  */
 export function catalogExecutionReading(workout: CalculatedWorkout): CatalogWorkoutReading | null {
   try {
-    const catalog = workout.catalogId.endsWith("-LOWER") ? BINDABLE_WORKOUT_CATALOG : ALL_WORKOUT_CATALOG
+    const catalog = workout.catalogId.endsWith("-LOWER") || isLongerRunId(workout.catalogId) ? BINDABLE_WORKOUT_CATALOG : ALL_WORKOUT_CATALOG
     const entry = catalog.find(item => item.id === workout.catalogId && item.fingerprint === workout.catalogFingerprint)
     if (!entry?.sequence || !catalogSourceMatches(entry) || workout.unavailable.length || !verifyCalculatedWorkout(workout)) return null
     const phaseReading = (phase: Phase) => {

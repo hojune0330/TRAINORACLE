@@ -4,6 +4,7 @@ import { nextFrameWindow, scheduleDayNumbers, scheduleProblem, unprotectedTraini
 import { aboveReducedLimit } from "./cycle-effort"
 import { retainedLimitBlocked, retainedLimitSource } from "./retained-cycle-limit"
 import { fitsShorterWeek } from "./retained-main-schedule"
+import { longRunHistory } from "./long-run-history"
 import { carryLongRun } from "./long-run-plan"
 import { BEFORE_MAIN_DAYS, isLongRun, LONG_RUN_SPACING_DAYS, longRunDays } from "./long-run"
 import { mainDayChanges, nextPaceCue, proposeNextWork } from "./coach-decision"
@@ -234,6 +235,12 @@ export function firstLongRunDayForDraft(start: string, previous?: PlanBetaStateV
   return calendar.plans && !calendar.disputed ? calendar.earliestLong : Infinity
 }
 
+/** Runs before the plan starts. An unreadable journal gives nothing, so nothing gets longer. */
+export function recentLongRuns(start?: string) {
+  const journal = start && isValidIsoDate(start) ? loadEntriesForPlanSafety() : undefined
+  return start && journal?.status === "complete" ? longRunHistory(journal.entries, start) : undefined
+}
+
 function thirdMainFor(intake: PlanBetaIntake, startDate: string, previous: PlanBetaStateV3 | undefined,
   calendar: ReturnType<typeof loadTrainingCalendar>) {
   if (!intake.thirdMainDay) return undefined
@@ -452,7 +459,7 @@ export function generatePlanFromDraft(
   if (!changedEasy && !source.timeLimits.length) {
     const earliest = startDate && predecessor.activePlan.sessions.some(isLongRun)
       ? firstLongRunDayForDraft(startDate, predecessor) : undefined
-    next = { ...next, generated: carryLongRun(next.generated, result.intake, startDate, predecessor, source.response, earliest) }
+    next = { ...next, generated: carryLongRun(next.generated, result.intake, startDate, predecessor, source.response, earliest, recentLongRuns(startDate)) }
   }
   const decision = proposeNextWork(source.response.decision, predecessor, summary, next.generated.candidates[0].sessions, startDate)
   if (!coachScopeCurrent(scope)) return { kind: "rejected", code: "COACH_ACCESS_REQUIRED" }

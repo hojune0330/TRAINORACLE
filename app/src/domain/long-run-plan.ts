@@ -5,6 +5,7 @@ import { confirmedEffort } from "./cycle-effort"
 import { runningShape } from "./coach-method"
 import { scheduleProblem } from "./plan-schedule"
 import { isoShift } from "./dates"
+import { longRunLengths, type LongRunHistory } from "./long-run-history"
 import { isLongRun, LONG_RUN_SPACING_DAYS, longRunDays } from "./long-run"
 import type { PlanBetaIntake, PlanBetaStateV3 } from "./plan-beta-schema"
 import type { PlanCycleResponse } from "./plan-cycle-response"
@@ -61,12 +62,12 @@ export function earliestLongRunDay(previous: PlanBetaStateV3 | null | undefined,
 }
 
 /** The next plan keeps the long run only when the last one was really done, at
- * the planned effort or easier. Same workout, never a longer one. */
+ * the planned effort or easier. Never a longer one, and shorter when recent runs no longer reach it. */
 export function carryLongRun(generated: PlanGenerationSuccess, intake: PlanBetaIntake, startDate: string | undefined,
-  previous: PlanBetaStateV3, response: PlanCycleResponse, earliest?: number): PlanGenerationSuccess {
+  previous: PlanBetaStateV3, response: PlanCycleResponse, earliest?: number, history?: LongRunHistory): PlanGenerationSuccess {
   const session = previous.activePlan.sessions.find(isLongRun) as PlanSession | undefined
   const binding = bindingOf(session)
-  if (!session || !binding || !startDate || previous.activePlan.selectionActor !== "SELF"
+  if (!session || session.prescription.kind !== "RPE_TIME_RANGE" || !binding || !startDate || previous.activePlan.selectionActor !== "SELF"
     || previous.intake.eventDistanceM !== intake.eventDistanceM || previous.intake.experienceBand !== intake.experienceBand
     || intake.trainingFocus === "RECOVERY_INTENT" || intake.personalSchedule?.otherTrainingDates
     || response.painReview || response.historyReadIncomplete || response.rejectedLinkCount ||
@@ -81,21 +82,32 @@ export function carryLongRun(generated: PlanGenerationSuccess, intake: PlanBetaI
   const familiar = (o: LongRunOption) =>
     new Date(isoShift(startDate, o.day - 1) + "T00:00:00Z").getUTCDay() === usualDay
       ? (o.slot === row.slot ? 2 : 1) : 0
+  const before = session.prescription.durationMinutes.maximum
+  const minutes = Math.max(...longRunLengths(intake.eventDistanceM, history)
+    .filter(m => m <= before))
+  if (!Number.isFinite(minutes)) return generated
   for (const candidate of generated.candidates) {
     // Spacing and actual availability come first. Among safe dates, a
     // runner's Sunday morning should not drift to Saturday every cycle.
-    const offer = longRunOptions(generated, intake, candidate.kind, firstDay)
+    const offer = longRunOptions(generated, intake, candidate.kind, firstDay, minutes)
       .sort((a, b) => familiar(b) - familiar(a)).find(o =>
-      o.catalogId === binding.catalogId && o.catalogFingerprint === binding.catalogFingerprint &&
-      session.prescription.kind === "RPE_TIME_RANGE" && session.prescription.durationMinutes.maximum * 60 === o.seconds)
-    if (offer) return addLongRun(generated, intake, offer, firstDay) ?? generated
+      minutes < before || (o.catalogId === binding.catalogId && o.catalogFingerprint === binding.catalogFingerprint))
+    if (offer) return addLongRun(generated, intake, offer, firstDay, history) ?? generated
   }
   return generated
 }
 
-/** Applies exactly the offer the runner confirmed: recent experience and the full duration. */
-export function addLongRun(generated: PlanGenerationSuccess, intake: PlanBetaIntake, offer: LongRunOption, earliest = 1) {
-  const option = longRunOptions(generated, intake, offer.candidateKind, earliest).find(o => o.day === offer.day && o.slot === offer.slot
+/** Every length the recent runs allow, on every day with room for it. */
+export function longRunChoices(generated: PlanGenerationSuccess, intake: PlanBetaIntake, kind: LongRunOption["candidateKind"],
+  earliest: number, history?: LongRunHistory): LongRunOption[] {
+  return longRunLengths(intake.eventDistanceM, history).flatMap(minutes => longRunOptions(generated, intake, kind, earliest, minutes))
+}
+
+/** Applies exactly the offer the runner confirmed: recent experience and the full duration.
+ * The length is checked against the recorded runs again here, not only on the screen. */
+export function addLongRun(generated: PlanGenerationSuccess, intake: PlanBetaIntake, offer: LongRunOption, earliest = 1, history?: LongRunHistory) {
+  if (!longRunLengths(intake.eventDistanceM, history).includes(offer.seconds / 60)) return null
+  const option = longRunOptions(generated, intake, offer.candidateKind, earliest, offer.seconds / 60).find(o => o.day === offer.day && o.slot === offer.slot
     && o.pairId === offer.pairId && o.catalogFingerprint === offer.catalogFingerprint && o.seconds === offer.seconds)
   return option ? replaceCandidateCatalogWorkout(generated, option, option.catalogId, { eventDistanceM: intake.eventDistanceM,
     experience: intake.experienceBand, availableSeconds: null, confirmedRequirements: ["RECENT_LONG_RUN_BASELINE"], fiveK: null, segmentPaces: [] }, true) : null

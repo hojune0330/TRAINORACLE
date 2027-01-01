@@ -19,6 +19,7 @@ import {
   confirmCycleEdit,
   evaluatePlanSafety,
   firstLongRunDayForDraft,
+  recentLongRuns,
   forgetCyclePreview,
   generatePlanFromDraft,
 } from "../domain/plan-beta-flow"
@@ -662,6 +663,8 @@ function LegacyPlanBeta({
   const earliestLongRun = React.useMemo(() => generated && !stored
     ? firstLongRunDayForDraft(candidateStartDate, nextPredecessor) : undefined,
   [candidateStartDate, nextPredecessor, generated, stored])
+  const longRunRecord = React.useMemo(() => generated && !stored ? recentLongRuns(candidateStartDate) : undefined,
+  [candidateStartDate, generated, stored])
   const [selectedRecordId, setSelectedRecordId] = React.useState<string | null>(null)
   const [detailedSessionTarget, setDetailedSessionTarget] = React.useState<PlanSessionTarget | null>(null)
   const [candidateSessionTargets, setCandidateSessionTargets] = React.useState<CandidateSessionTargets>({})
@@ -1510,6 +1513,7 @@ function LegacyPlanBeta({
           onWeekChange={allowWeek ? next => changePlan(next, false, true) : undefined}
           loadChoice={allowLoad ? {
             earliestLongRun: earliestLongRun ?? 1,
+            ...(longRunRecord && { longRunHistory: longRunRecord }),
             onLongRunChange: next => changePlan(next, true),
             canAdjustEasyDay: allowFreshEdit,
             ...(untouched && thirdMainDays(generatedIntake) ? { thirdMain, onMainCountChange: change => {
