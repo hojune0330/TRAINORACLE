@@ -274,11 +274,10 @@ function PickStage({ busy, failure, onFile }: {
         style={{ ...restoreSurface, padding: "10px 13px" }}
       >
         <div style={{ ...mono, fontSize: "var(--fs-body-sm)", fontWeight: 600, color: "var(--ink-2)", lineHeight: 1.5 }}>
-          지금 일지를 지운 뒤 넣는 게 아니에요
+          기본 설정에서는 새 일지만 추가해요
         </div>
         <div style={{ ...mono, fontSize: "var(--fs-body-sm)", color: "var(--ink-2)", lineHeight: 1.65, marginTop: "var(--space-1)" }}>
-          이미 있는 일지는 <b>그대로 두고</b> 백업에 있는 것만 더해요. 같은 일지가
-          양쪽에 있으면 기본적으로 <b>지금 것을 지켜요</b>. {accountJournalRecordsEnabled()
+          일지가 겹치면 <b>지금 내용을 유지할지</b> 백업으로 바꿀지 고를 수 있어요. {accountJournalRecordsEnabled()
             ? "원본 파일은 이 기기에서만 읽어요. 복원을 눌러 확인한 기록과 메모만 현재 로그인한 계정의 암호화 보관 경로로 전송해요. 비밀 글은 공유·분석에서 제외해요."
             : "파일은 이 기기에서만 읽고 어디로도 올리지 않아요."}
         </div>

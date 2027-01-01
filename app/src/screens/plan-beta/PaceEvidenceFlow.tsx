@@ -93,7 +93,7 @@ export function PaceEvidenceFlow({
         })
       }}><Calculator aria-hidden="true" size={18} />페이스 계산 · 기준 바꾸기</button>}
       {usable.length === 0 ? (
-        <p className="pace-evidence-fallback">이 종목의 경기 기록이 없어요. 기록을 추가해도 고른 조건과 시작일은 유지돼요.</p>
+        <p className="pace-evidence-fallback">이 종목에서 지금 선택할 수 있는 경기 기록이 없어요. 기록을 추가해도 고른 조건과 시작일은 유지돼요.</p>
       ) : (
         <>
           <div className="plan-choice-list app-choice-group" role="group" aria-label="기준 기록 선택">

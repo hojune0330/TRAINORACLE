@@ -384,7 +384,7 @@ test("keeps missing evidence RPE-only", async ({ page }) => {
   await reachExperiencedFiveKCandidates(page)
   await openWorkoutOptions(page)
   await page.getByRole("button", { name: "기준 기록 확인하기", exact: true }).click()
-  await expect(page.getByText(/이 종목의 경기 기록이 없어요/u)).toBeVisible()
+  await expect(page.getByText(/이 종목에서 지금 선택할 수 있는 경기 기록이 없어요/u)).toBeVisible()
   await expect(page.locator(".plan-detailed-prescription")).toHaveCount(0)
   await expect(page.getByText(fiveKNumericNotation)).toHaveCount(0)
 })

@@ -102,6 +102,10 @@ export function PaceCalculator({ request = {}, stage, onStageChange, onBack }: {
   const visiblePage = Math.min(page, Math.max(0, Math.ceil(rows.length / SPLIT_PAGE_SIZE) - 1))
   const selectionRange = selected && request.calculationModel
     ? paceReferenceRange(createSegmentRecordReference("pace-tool-preview", selected, todayISO(), request.calculationModel)) : null
+  const referenceGroups = stage === "reference" ? PACE_EVENT_METERS
+    .filter(distance => !request.onSelectRecord || !request.allowedEvents || request.allowedEvents.includes(distance))
+    .map(distance => derivePaceRecordOptions(records, distance, todayISO()))
+    .filter(group => group.options.length > 0) : []
   const sourceLabel = selected ? `${selected.purpose === "RACE_GOAL" ? "저장한 목표 · 아직 달성하지 않음" : "저장한 경기 기록"} · ${selected.achievedOn ?? (selected.purpose === "RACE_GOAL" ? "미래 목표" : "날짜 미입력")}` : "직접 입력한 기록"
   const titles: Record<PaceToolStage, string> = { event: "어떤 종목의 기록인가요?", input: `${paceEventLabel(event)} 기록을 입력해 주세요`, result: "내 기록으로 페이스 계산",
     reference: "어떤 기록을 기준으로 볼까요?", splits: "구간별 통과 시간", table: "비슷한 페이스 비교", track: "트랙 안내", evidence: "이 숫자는 어떻게 나왔나요?" }
@@ -137,10 +141,9 @@ export function PaceCalculator({ request = {}, stage, onStageChange, onBack }: {
       <button type="button" onClick={openRecords}>저장한 경기 기록 사용</button>
     </form>}
     {stage === "reference" && <>
-      {!records.length && <p>저장한 경기 기록이 없어요.</p>}
-      {PACE_EVENT_METERS.filter(distance => !request.onSelectRecord || !request.allowedEvents || request.allowedEvents.includes(distance)).map(distance => {
-        const group = derivePaceRecordOptions(records, distance, todayISO())
-        if (!group.options.length) return null
+      {referenceGroups.length === 0 && <p role="status">지금 선택할 수 있는 경기 기록이 없어요.</p>}
+      {referenceGroups.map(group => {
+        const distance = group.eventDistanceM
         return <section className="pace-tool__record-group" key={distance}><h2>{paceEventLabel(distance)}</h2>
           {group.latestStatus === "AMBIGUOUS" && <p>같은 날 기록이 여러 개예요. 사용할 기록을 골라 주세요.</p>}
           {group.options.map(option => <button className="pace-tool__record" key={option.sourceSnapshot.id} type="button" onClick={() => chooseRecord(option.sourceSnapshot)}>
@@ -148,7 +151,7 @@ export function PaceCalculator({ request = {}, stage, onStageChange, onBack }: {
             <span>{option.badges.map(badge => BADGES[badge]).join(" · ")} · {option.sourceSnapshot.achievedOn ?? (option.sourceSnapshot.purpose === "RACE_GOAL" ? "목표" : "날짜 미입력")}</span>
           </button>)}</section>
       })}
-      <button type="button" onClick={() => onStageChange("event")}>다른 기록 직접 입력</button>
+      <button type="button" onClick={() => onStageChange("event")}>{referenceGroups.length ? "다른 기록 직접 입력" : "기록 직접 입력"}</button>
     </>}
     {stage !== "event" && stage !== "reference" && stage !== "input" && <>
       {total === null ? <><p role="status">기록을 입력하면 결과를 볼 수 있어요.</p><button type="button" onClick={() => onStageChange("input")}>기록 입력</button></> : <>

@@ -53,6 +53,7 @@ it("only invites selection when a file journal is available", () => {
   const props = { entries: [], onOpenEntry: vi.fn(), onBack: vi.fn() }
   const view = render(<ImportedRecords {...props} readComplete />)
   expect(screen.getByRole("heading", { name: "가져온 기록이 없어요" })).toBeVisible()
+  expect(screen.getByText("파일에서 가져온 운동을 일지에 저장하면 여기에 표시돼요.")).toBeVisible()
   expect(screen.queryByText(/항목을 고르면/)).toBeNull()
   view.rerender(<ImportedRecords {...props} readComplete={false} />)
   expect(screen.queryByText(/항목을 고르면/)).toBeNull()

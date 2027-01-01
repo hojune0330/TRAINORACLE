@@ -68,7 +68,7 @@ describe("ImportActivities — 고르기 단계", () => {
     render(<ImportActivities initialMethod="file" />)
     const input = screen.getByLabelText(/가져올 운동 파일 선택/u)
     const click = vi.spyOn(input, "click").mockImplementation(() => undefined)
-    fireEvent.click(screen.getByRole("button", { name: "파일이 있어요 · 바로 선택" }))
+    fireEvent.click(screen.getByRole("button", { name: "운동 파일 바로 선택" }))
     expect(click).toHaveBeenCalledOnce()
     expect(screen.getByRole("button", { name: "파일 준비하기" })).toHaveAttribute("aria-expanded", "false")
     expect(screen.queryByRole("group", { name: "기록이 있는 곳 선택" })).toBeNull()
@@ -88,7 +88,7 @@ describe("ImportActivities — 고르기 단계", () => {
     expect(screen.queryByRole("group", { name: "기록이 있는 곳 선택" })).toBeNull()
     expect(screen.getByRole("region", { name: "운동 파일 준비" })).toHaveTextContent(text)
     expect(screen.getByText(/계정 자동 연결 대신 파일을 가져와요/)).toBeVisible()
-    expect(screen.getByRole("button", { name: "파일이 있어요 · 바로 선택" })).toBeEnabled()
+    expect(screen.getByRole("button", { name: "운동 파일 바로 선택" })).toBeEnabled()
     expect(screen.queryByRole("textbox", { name: /비밀번호|로그인/ })).toBeNull()
     fireEvent.click(screen.getByRole("button", { name: "다른 기록 위치" }))
     expect(screen.queryByRole("heading", { name: title })).toBeNull()
@@ -228,7 +228,8 @@ describe("ImportActivities — 고르기 단계", () => {
   })
 
   it.each([
-    ['<?xml version="1.0"?><TrainingCenterDatabase><Activities /></TrainingCenterDatabase>', "파일은 읽었지만 일지로 옮길 활동을 찾지 못했어요"],
+    ['<?xml version="1.0"?><TrainingCenterDatabase><Activities /></TrainingCenterDatabase>', "일지로 옮길 운동을 찾지 못했어요"],
+    ['<TrainingCenterDatabase><Activities><Activity Sport="Running"><Id>2026-07-20T06:00:00Z</Id></Activity></Activities></TrainingCenterDatabase>', "운동 날짜와 거리, 시간이 빠져 있지 않은지 확인해 주세요."],
     ["<TrainingCenterDatabase><Activities></TrainingCenterDatabase>", "이 파일을 읽지 못했어요"],
   ])("distinguishes valid empty TCX from malformed XML: %s", async (text, message) => {
     render(<ImportActivities initialMethod="file" />)
@@ -312,7 +313,7 @@ describe("ImportActivities — 확인 단계", () => {
 
     // Then
     await waitFor(() => expect(screen.getByTestId("import-skipped")).toBeVisible())
-    expect(screen.getByTestId("import-skipped")).toHaveTextContent(/1건은 목록에서 빠졌어요/u)
+    expect(screen.getByTestId("import-skipped")).toHaveTextContent(/날짜나 기록을 읽지 못한 운동 1건은 제외했어요. 빠진 값은 추정하지 않아요/u)
   })
 
   it("중복으로 보이는 활동은 기본 해제 상태로 둔다", async () => {

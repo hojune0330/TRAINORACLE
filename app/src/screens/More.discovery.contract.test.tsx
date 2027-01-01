@@ -36,6 +36,8 @@ it("replays the app introduction and returns to its exact opener and reader scro
   expect(screen.getByRole("heading", { level: 1, name: "앱 소개" })).toHaveFocus()
   expect(screen.getByRole("heading", { level: 2, name: "훈련 계획을 받아보고, 러닝 일지를 꾸며요" })).toBeVisible()
   expect(screen.queryByText(/내 기록 결과/)).toBeNull()
+  expect(screen.getByRole("button", { name: "훈련 계획 받아보기" })).toHaveAccessibleDescription("목표를 고르고 훈련 내용을 살펴요.")
+  expect(screen.getByRole("button", { name: "러닝 일지 쓰기" })).toHaveAccessibleDescription("달린 거리와 오늘의 느낌을 남겨요.")
   fireEvent.click(screen.getByRole("button", { name: "훈련 계획 받아보기" }))
   expect(screen.getByRole("button", { name: "훈련 계획 받아보기" })).toHaveFocus()
   fireEvent.click(screen.getByRole("button", { name: "러닝 일지 쓰기" }))

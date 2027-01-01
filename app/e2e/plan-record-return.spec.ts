@@ -45,7 +45,7 @@ test("missing-record journey resumes the same choices and explicitly binds a non
   const stored = await other.evaluate(key => localStorage.getItem(key), key)
   if (!stored) throw new Error("Missing saved race result")
   await other.evaluate(key => localStorage.removeItem(key), key)
-  await expect(evidence.getByText(/이 종목의 경기 기록이 없어요/u)).toBeVisible()
+  await expect(evidence.getByText(/이 종목에서 지금 선택할 수 있는 경기 기록이 없어요/u)).toBeVisible()
   await other.evaluate(({ key, stored }) => localStorage.setItem(key, stored), { key, stored })
   await expect(evidence.getByRole("button", { name: /개인 최고.*18분 31초/u })).toHaveAttribute("aria-pressed", "false")
   await expect(evidence.getByRole("button", { name: "이 기록으로 개인 페이스 적용" })).toHaveCount(0)

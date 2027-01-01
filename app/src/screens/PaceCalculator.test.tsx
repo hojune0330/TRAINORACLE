@@ -68,10 +68,31 @@ it("retains the direct input alternative when no saved records are eligible", ()
   localStorage.clear()
   render(<Harness />)
   fireEvent.click(screen.getByRole("button", { name: "내 기록 사용" }))
-  expect(screen.getByText(/저장한 경기 기록이 없어요/)).toBeVisible()
-  fireEvent.click(screen.getByRole("button", { name: "다른 기록 직접 입력" }))
+  expect(screen.getByRole("status")).toHaveTextContent("지금 선택할 수 있는 경기 기록이 없어요.")
+  fireEvent.click(screen.getByRole("button", { name: "기록 직접 입력" }))
   fireEvent.click(screen.getByRole("button", { name: "800m" }))
   expect(screen.getByRole("textbox", { name: "분" })).toHaveValue("")
+})
+
+it("describes the visible choices when the plan limits the event", () => {
+  const onSelectRecord = vi.fn()
+  const view = render(<Harness initial="reference" request={{ onSelectRecord, allowedEvents: [5000] }} />)
+  expect(screen.getByRole("status")).toHaveTextContent("지금 선택할 수 있는 경기 기록이 없어요.")
+  expect(screen.queryByText(/2:01.5/)).toBeNull()
+  expect(screen.getByRole("button", { name: "기록 직접 입력" })).toBeEnabled()
+  view.rerender(<Harness initial="reference" request={{ onSelectRecord, allowedEvents: [800] }} />)
+  expect(screen.queryByText(/지금 선택할 수 있는/)).toBeNull()
+  expect(screen.getByRole("button", { name: /2:01.5/ })).toBeVisible()
+  expect(screen.getByRole("button", { name: "다른 기록 직접 입력" })).toBeEnabled()
+  expect(onSelectRecord).not.toHaveBeenCalled()
+})
+
+it("does not claim unconfirmed account records are absent", () => {
+  setActiveLocalAccount("synthetic-account")
+  render(<Harness initial="reference" />)
+  expect(screen.getByRole("status")).toHaveTextContent("지금 선택할 수 있는 경기 기록이 없어요.")
+  expect(screen.queryByText("저장한 경기 기록이 없어요.")).toBeNull()
+  expect(screen.queryByText(/2:01.5/)).toBeNull()
 })
 
 it("labels saved goals separately from achieved performances", () => {

@@ -144,8 +144,8 @@ describe("RestoreBackup — 고르기 단계", () => {
   it("파일을 고르기 전에 기존 일지를 지우지 않는다는 안내가 보인다", () => {
     render(<RestoreBackup />)
     const notice = screen.getByTestId("restore-privacy-notice")
-    expect(notice.textContent).toMatch(/지운 뒤 넣는 게 아니에요/u)
-    expect(notice.textContent).toMatch(/그대로 두고/u)
+    expect(notice).toHaveTextContent("기본 설정에서는 새 일지만 추가해요")
+    expect(notice).toHaveTextContent("일지가 겹치면 지금 내용을 유지할지 백업으로 바꿀지 고를 수 있어요.")
   })
 
   it("파일이 이 기기에서만 읽힌다는 사실을 알린다", () => {

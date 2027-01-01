@@ -43,7 +43,7 @@ export function PickStage({ busy, failure, progress, fileInputRef, onFile, onCan
       {!busy && failure === null && <div className="contextual-entry-intro"><ContextualIllustration image="watch-file-v2" size="medium" /></div>}
 
       <RecordAction disabled={busy} onClick={() => fileInputRef.current?.click()}>
-        <Upload size={18} aria-hidden="true" /> 파일이 있어요 · 바로 선택
+        <Upload size={18} aria-hidden="true" /> 운동 파일 바로 선택
       </RecordAction>
       {busy && (
         <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
@@ -57,13 +57,13 @@ export function PickStage({ busy, failure, progress, fileInputRef, onFile, onCan
 
       {failure !== null && (
         <div ref={failureRef}>
-        <RecordNotice kind={failure === "empty" ? "empty" : failure === "cancelled" ? "blocked" : "error"} title={failure === "empty" ? "파일에 활동이 없어요" : failure === "cancelled" ? "가져오기를 취소했어요" : "파일을 확인해 주세요"} headingLevel={2} announce="assertive" data-testid="import-failure">
+        <RecordNotice kind={failure === "empty" ? "empty" : failure === "cancelled" ? "blocked" : "error"} title={failure === "empty" ? "일지로 옮길 운동을 찾지 못했어요" : failure === "cancelled" ? "가져오기를 취소했어요" : "파일을 확인해 주세요"} headingLevel={2} announce="assertive" data-testid="import-failure">
           <div style={{ ...mono, fontSize: "var(--fs-body)", color: "var(--ink)", lineHeight: 1.6 }}>
             {failure === "batch-empty" ? "FIT, TCX, GPX 운동 파일을 찾지 못했어요. ZIP에 운동 파일이 들어 있는지 확인해 주세요."
               : failure === "batch-limit" ? "한 번에 읽을 수 있는 크기나 개수를 넘었어요. ZIP을 풀고 운동 파일을 나눠 선택해 주세요."
               : failure === "batch-unreadable" ? "운동을 읽지 못했어요. 암호가 없고 손상되지 않은 ZIP이나 개별 운동 파일을 선택해 주세요."
               : failure === "unsupported-format" ? "아직 지원하지 않는 파일 형식이에요. 건강앱의 전체 ZIP·XML 백업 대신 개별 운동의 FIT·TCX·GPX 또는 지원하는 CSV·JSON을 골라 주세요." : failure === "account-unavailable" ? "계정 기록을 조회하지 못했어요. 연결과 로그인을 확인한 뒤 다시 시도해 주세요." : failure === "empty"
-              ? "파일은 읽었지만 일지로 옮길 활동을 찾지 못했어요. 날짜·거리·시간이 비어 있는 파일일 수 있어요."
+              ? "파일은 읽었어요. 운동 날짜와 거리, 시간이 빠져 있지 않은지 확인해 주세요."
               : failure === "too-many-records" ? "한 파일에서 읽을 수 있는 운동은 1,000개까지예요. 기간을 나눠 내보내 주세요."
                 : failure === "too-many-segments" ? "구간이나 위치 기록이 너무 많아요. 운동을 나눈 파일로 다시 골라 주세요."
               : failure === "too-large"
@@ -199,9 +199,9 @@ export function ReviewStage({ drafts, result, selected, intents, onIntent, onTog
   return (
     <div className="import-review">
       <p className="import-review__intro">
-        운동 <b>{drafts.length}건</b>을 읽었어요. 저장할 것만 골라 주세요.
+        <b>저장할 운동만</b> 골라 주세요.
       </p>
-      <p className="import-review__selection" aria-live="polite">{drafts.length}건 중 <strong>{chosenCount}건 선택</strong> · 아직 저장 전</p>
+      <p className="import-review__selection" aria-live="polite">{drafts.length}건 중 <strong>{chosenCount}건 선택</strong> (아직 저장 전)</p>
       {result.batch && <BatchReport batch={result.batch} />}
       {result.batch && duplicates > 0 && <p className="import-review__time-notice">기존 일지나 이번에 고른 운동과 겹칠 수 있는 {duplicates}건은 처음에 선택하지 않았어요.</p>}
       {result.batch && onSelectNew && drafts.length > 1 && <div className="app-choice-group">
@@ -212,7 +212,7 @@ export function ReviewStage({ drafts, result, selected, intents, onIntent, onTog
       </div>}
       {result.skipped > 0 && (
         <div data-testid="import-skipped" style={{ ...mono, fontSize: "var(--fs-body-sm)", color: "var(--ink-3)", lineHeight: 1.6, border: "1px solid var(--line)", padding: "9px 12px" }}>
-          날짜나 기록을 읽지 못한 활동 {result.skipped}건은 목록에서 빠졌어요. 없는 값을 채워 넣지 않으려고 일부러 건너뛰어요.
+          날짜나 기록을 읽지 못한 운동 {result.skipped}건은 제외했어요. 빠진 값은 추정하지 않아요.
         </div>
       )}
       {(result.issues?.length ?? 0) > 0 && <InfoDisclosure title="읽지 못한 수치와 확인할 항목">
