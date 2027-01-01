@@ -128,7 +128,7 @@ export function EnergySystemLedgerPanel({
         </div>
       </div>
       {hasData && <p className="energy-ledger__intro">
-        일지에서 고른 훈련 목적별 횟수예요.
+        일지에서 고른 목적별 횟수예요.
       </p>}
 
       {hasSelectableHistory && <div className="energy-ledger__periods app-compact-tabs" aria-label="에너지 시스템 분석 기간">
@@ -163,7 +163,7 @@ export function EnergySystemLedgerPanel({
               {row.journalSessionCount}회
             </strong>
             <span className="energy-ledger__metrics">
-              {row.journalSessionCount === 0 ? "분석에 포함된 해당 목적의 기록 없음" : <>{metricText(row.durationMinutes, "분")} ({row.durationSampleCount}회 기록) · {metricText(row.distanceKm, "km")} ({row.distanceSampleCount}회 기록) · RPE {row.meanRpe ?? "미기록"} ({row.rpeSampleCount}회 기록)</>}
+              {row.journalSessionCount === 0 ? "이 목적에 해당하는 기록 없음" : <>{metricText(row.durationMinutes, "분")} ({row.durationSampleCount}회 기록) · {metricText(row.distanceKm, "km")} ({row.distanceSampleCount}회 기록) · RPE {row.meanRpe ?? "미기록"} ({row.rpeSampleCount}회 기록)</>}
             </span>
           </div>
         ))}
@@ -181,7 +181,7 @@ export function EnergySystemLedgerPanel({
 
       {hasSources && <InfoDisclosure title={`계산 기준 · 기록 ${ledger.includedSourceCount}건 사용 · ${ledger.excludedSourceCount}건 제외`}>
         <p>중복된 기록 {ledger.duplicateSourceCount}개 · 내용이 서로 다른 기록 {ledger.conflictingSourceCount}건</p>
-        <p>몸을 측정한 결과가 아니라 일지에서 직접 고른 훈련 목적을 모은 값이에요. 실제 에너지 공급 비율은 아니에요.</p>
+        <p>직접 고른 훈련 목적이에요. 신체 측정값이나 실제 에너지 공급 비율은 아니에요.</p>
         <p>시간과 거리는 해당 목적으로 기록한 세션의 합계예요. 준비·회복·정리가 포함될 수 있고, 한 대사 경로만 사용한 시간은 아니에요. RPE는 입력된 기록의 단순 평균이에요.</p>
         <p>계획, 완료 표시, 실제 일지 수치는 서로 다른 기록이에요. 이 표만으로 효과·부족·위험을 판단하거나 다음 계획을 자동 변경하지 않아요.</p>
       </InfoDisclosure>}
@@ -226,7 +226,7 @@ function CurrentPlanEnergy({ plan }: {
         </div>
       )}
       {plan !== null && plan.excludedRestDayCount > 0 && (
-        <p>휴식일 {plan.excludedRestDayCount}일은 에너지 시스템 훈련 횟수에서 제외했어요.</p>
+        <p>휴식일 {plan.excludedRestDayCount}일은 훈련 횟수에서 제외했어요.</p>
       )}
     </div>
   )

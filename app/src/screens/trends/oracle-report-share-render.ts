@@ -32,7 +32,7 @@ export async function renderOracleSharePng(snapshot: OracleShareSnapshot): Promi
     const valueSize = metric.text.length > 12 ? 38 : 58
     const bottom = text(metric.text, x, 538, valueSize, 750, column)
     if (bottom > 654) throw new Error("SHARE_METRIC_OVERFLOW")
-    if (metric.label === "같은 종목 경기 기록 변화") text("최근 − 이전 기록", x, 620, 22, 500, column, secondary)
+    if (metric.label === "같은 종목 기록 변화") text("최근 − 이전 기록", x, 620, 22, 500, column, secondary)
   })
   if (snapshot.months.length) {
     text("월별 누적 거리", 64, ORACLE_SHARE_LAYOUT.chartTitle, 32, 700)

@@ -58,20 +58,20 @@ describe("candidate method picker", () => {
     expect(summary.closest("details")).not.toHaveAttribute("open")
     fireEvent.click(summary)
     expect(screen.getByText(/전체 종목을 합쳐 최근 18개 계획/u)).toBeVisible()
-    expect(screen.getByText(/실제 훈련 날짜와 연속 관찰 기간/u)).toBeVisible()
+    expect(screen.getByText(/실제 훈련 날짜나 연속 기간/u)).toBeVisible()
     expect(screen.queryByText(/계획 보관 날짜/u)).toBeNull()
   })
   it("starts compact and tells the truth about the one detailed method", () => {
     const { container } = render(<PlanMethodPicker options={options} selected={null} onChange={vi.fn()} />)
     expect(container.querySelector("details")).not.toHaveAttribute("open")
     openSettings()
-    expect(screen.getByText(/현재 조건에서 검토가 끝난 상세 훈련이에요/u)).toBeVisible()
+    expect(screen.getByText(/검토된 상세 훈련과 기록 없는 방식을 비교하세요/u)).toBeVisible()
     expect(screen.getAllByRole("radio")).toHaveLength(2)
     expect(screen.getByRole("radio", { name: /기록 없이 계획 받기/u })).toBeChecked()
     expect(screen.queryByRole("group", { name: "추천 선호 (선택)" })).toBeNull()
     expect(screen.getByText(/자기보고 완료 0회/u)).not.toBeVisible()
     fireEvent.click(screen.getByText("추천에 참고한 이력"))
-    expect(screen.getByText(/진행 중인 계획의 이력은 포함되지 않아요/u)).toBeVisible()
+    expect(screen.getByText(/진행 중인 계획은 제외했어요/u)).toBeVisible()
   })
   it("sends the exact reference and does not treat RPE as another detailed method", () => {
     const onChange = vi.fn()
@@ -96,7 +96,7 @@ describe("candidate method picker", () => {
     render(<PlanMethodPicker options={[]} selected={null} onChange={vi.fn()} />)
     openSettings()
     expect(screen.getAllByRole("radio")).toHaveLength(1)
-    expect(screen.getByText(/선택할 수 있는 상세 방법은 아직 없어요/u)).toBeVisible()
+    expect(screen.getByText(/선택할 상세 방법이 없어요/u)).toBeVisible()
   })
   it("renders independent reviewed options as separate choices without inventing numbers", () => {
     // UI-only synthetic shape. Not inserted into any runtime approval manifest.

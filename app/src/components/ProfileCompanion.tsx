@@ -30,7 +30,7 @@ function CompanionTip({ mode }: Props) {
       <span className="profile-companion__action">{label}<Chevron size={16} aria-hidden="true" /></span>
     </button>
     <p id={id} className="profile-companion__tip" hidden={!open}>
-      {mode === "intro" ? "정답은 없어요. 평소 내 모습에 가까운 답을 골라요." : "선택한 답으로 정리한 취향이에요. 실력이나 건강을 평가한 결과는 아니에요."}
+      {mode === "intro" ? "평소 모습에 가까운 답을 고르세요." : "답변으로 본 취향이에요. 실력이나 건강 평가는 아니에요."}
     </p>
   </div>
 }

@@ -86,7 +86,7 @@ export function MultiAdjustedPlanScheduleV3({ loaded, readEvidence, onStoredChan
     {onPrepareNext && <button type="button" disabled={saving} onClick={onPrepareNext}><RefreshCw size={18} aria-hidden="true" />다음 훈련 주기 준비</button>}
     <details><summary>저장과 이용 안내</summary><p>현재 이 기기에 저장된 계획이에요.</p>
       <MultiPlanCloudControlsV3 fingerprint={loaded.state.contentFingerprint} readEvidence={readEvidence} />
-      <p>개인 보관 파일에는 훈련 계획과 진행 상태, 페이스 계산에 사용한 기록이 포함될 수 있어요. 메모는 포함하지 않아요. 다른 사람에게 공유하지 마세요.</p>
+      <p>개인 파일은 공유하지 마세요. 계획, 진행 상태, 페이스 계산 기록이 담길 수 있어요. 메모는 제외해요.</p>
       <button type="button" disabled={exporting} aria-busy={exporting} onClick={async () => {
         if (exportBusy.current) return
         const account = localAccountScopeSnapshot(), epoch = exportEpoch.current

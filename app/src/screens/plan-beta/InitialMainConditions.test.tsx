@@ -110,7 +110,7 @@ describe("grouped initial MAIN environment confirmation", () => {
   it("beginner GLY states the policy gap and only requests an explicit eligible purpose change", () => {
     const input = fixture("GLY_INTENT"), onApply = vi.fn(), onChooseAlternative = vi.fn(), snapshot = JSON.stringify(input)
     render(<InitialMainConditions input={input} onApply={onApply} onChooseAlternative={onChooseAlternative} />)
-    expect(screen.getByRole("status")).toHaveTextContent("처음 시작하는 분께 맞는 해당계 세부 훈련은 아직 준비 중이에요")
+    expect(screen.getByRole("status")).toHaveTextContent("입문자용 해당계 세부 훈련은 준비 중이에요")
     expect(screen.queryByRole("checkbox")).toBeNull()
     fireEvent.click(screen.getByRole("button", { name: "심폐 반복 목적으로 새 계획 보기" }))
     expect(onChooseAlternative).toHaveBeenCalledWith(expect.objectContaining({ trainingFocus: "VO2_INTENT" }))

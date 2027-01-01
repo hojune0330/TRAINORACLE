@@ -29,14 +29,14 @@ it("keeps the four optional condition choices distinct from a full-width memo en
 
 it("allows a memo-only route without inventing recovery measurements", () => {
   render(<EveningCheckin />)
-  expect(screen.getByRole("heading", { level: 2, name: "무엇을 남길까요?" })).toBeVisible()
+  expect(screen.getByRole("heading", { level: 2, name: "기록 항목" })).toBeVisible()
   expect(screen.queryByRole("slider", { name: "수면 시간" })).toBeNull()
   expect(screen.queryByRole("textbox", { name: "오늘의 메모" })).toBeNull()
   fireEvent.click(screen.getByRole("button", { name: "수면" }))
   const sleep = screen.getByRole("textbox", { name: "수면 시간" })
   fireEvent.change(sleep, { target: { value: "0" } })
   fireEvent.click(screen.getByRole("button", { name: "입력 확인으로" }))
-  expect(screen.getByRole("alert")).toHaveTextContent(/1시간 미만.*최대 24시간/u)
+  expect(screen.getByRole("alert")).toHaveTextContent(/최대 24시간.*1시간 미만/u)
   expect(screen.getByRole("heading", { level: 2, name: "어젯밤 수면" })).toBeVisible()
   fireEvent.change(sleep, { target: { value: "" } })
   fireEvent.click(screen.getByRole("button", { name: "입력 확인으로" }))
@@ -76,7 +76,7 @@ it("blocks out-of-range sleep hours until the input is repaired", () => {
   fireEvent.click(screen.getByRole("button", { name: "입력 확인으로" }))
 
   expect(sleep).toHaveAttribute("aria-invalid", "true")
-  expect(screen.getByRole("alert")).toHaveTextContent(/1시간 미만.*최대 24시간/u)
+  expect(screen.getByRole("alert")).toHaveTextContent(/최대 24시간.*1시간 미만/u)
   expect(screen.queryByRole("heading", { level: 2, name: "입력 확인" })).toBeNull()
   expect(loadEntries()).toEqual([])
 
@@ -206,7 +206,7 @@ it("reveals a missing memo purpose when saving from an existing review", () => {
     savedAt: "2026-10-08T00:00:00.000Z", syncState: "local", sleepH: 0, sleepQuality: 0,
     weightKg: "", restingHr: "", mood: 0, painParts: {}, note: "합성 용도 미선택 메모" }} />)
   fireEvent.click(screen.getByRole("button", { name: /^수정 저장/u }))
-  expect(screen.getByRole("heading", { level: 2, name: "오늘 남길 메모" })).toBeVisible()
+  expect(screen.getByRole("heading", { level: 2, name: "메모" })).toBeVisible()
   expect(screen.getByRole("textbox", { name: "오늘의 메모" })).toHaveValue("합성 용도 미선택 메모")
   expect(screen.getByRole("alert")).toHaveTextContent("메모를 저장할 방법을 선택해 주세요.")
 })
@@ -226,7 +226,7 @@ it("returns to choices after repeated review edits without replaying finished qu
     fireEvent.click(screen.getByRole("button", { name: "입력 확인으로" }))
   }
   fireEvent.click(screen.getByRole("button", { name: "← 뒤로" }))
-  expect(screen.getByRole("heading", { name: "무엇을 남길까요?" })).toBeVisible()
+  expect(screen.getByRole("heading", { name: "기록 항목" })).toBeVisible()
 })
 
 it("allows leaving invalid sleep input but preserves it and blocks saving it", () => {
@@ -234,7 +234,7 @@ it("allows leaving invalid sleep input but preserves it and blocks saving it", (
   fireEvent.click(screen.getByRole("button", { name: "수면" }))
   fireEvent.change(screen.getByRole("textbox", { name: "수면 시간" }), { target: { value: "25" } })
   fireEvent.click(screen.getByRole("button", { name: "← 뒤로" }))
-  expect(screen.getByRole("heading", { name: "무엇을 남길까요?" })).toBeVisible()
+  expect(screen.getByRole("heading", { name: "기록 항목" })).toBeVisible()
   fireEvent.click(screen.getByRole("button", { name: "수면" }))
   expect(screen.getByRole("textbox", { name: "수면 시간" })).toHaveValue("25")
   fireEvent.click(screen.getByRole("button", { name: "입력 확인으로" }))
@@ -260,7 +260,7 @@ it("rejects nonnumeric measurements and accepts decimal weight after correction"
   fireEvent.click(screen.getByRole("button", { name: "입력 확인으로" }))
   expect(screen.getByLabelText("체중 (kg)")).toHaveAttribute("aria-invalid", "true")
   expect(screen.queryByText("안 쟀다면 비워 두세요.")).toBeNull()
-  expect(screen.getByLabelText("체중 (kg)")).toHaveAccessibleDescription("0보다 큰 숫자로 입력해 주세요. 안 쟀다면 비워 두세요.")
+  expect(screen.getByLabelText("체중 (kg)")).toHaveAccessibleDescription("0보다 큰 수만 입력하세요. 안 쟀다면 비워 두세요.")
   expect(screen.getByLabelText("안정시 심박 (bpm)")).toHaveAttribute("aria-invalid", "true")
   expect(loadEntries()).toHaveLength(0)
   fireEvent.change(screen.getByLabelText("체중 (kg)"), { target: { value: "50.5" } })

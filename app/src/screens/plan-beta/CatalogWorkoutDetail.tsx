@@ -49,9 +49,9 @@ export function CatalogWorkoutDetail({ workout, evidence = false }: { readonly w
     </details>
     <details><summary>에너지 공급</summary><p>{entry.explanation.energySupply}</p></details>
     <details><summary>사용한 기록과 출처</summary>
-      {workout.unresolved.includes("RECORD_NOT_CURRENT") && <p>오래된 경기 기록은 이번 참고 페이스 계산에 사용하지 않았어요.</p>}
-      <p>{workout.steps.some(s => s.referenceRecordId) ? "각 구간에 표시한 경기 기록 또는 목표를 페이스 계산에 사용했어요. 다른 구간이나 회복 시간을 기록에 맞춰 자동으로 늘리지는 않았어요." : "선택한 목적·경험 수준과 훈련 구성을 사용했어요. 개인 경기 기록으로 페이스를 계산하지는 않았어요."}</p>
-      <p>연구·코칭 자료를 바탕으로 구성한 훈련안이에요. 자료에 이 숫자의 훈련이 그대로 실렸다는 뜻은 아니에요.</p>
+      {workout.unresolved.includes("RECORD_NOT_CURRENT") && <p>오래된 경기 기록은 참고 페이스 계산에서 제외했어요.</p>}
+      <p>{workout.steps.some(s => s.referenceRecordId) ? "구간에 표시한 기록이나 목표로 페이스를 계산했어요. 다른 구간이나 회복 시간은 자동으로 늘리지 않았어요." : "목적, 경험과 훈련 구성에 맞췄어요. 개인 경기 기록으로 페이스를 계산하지 않았어요."}</p>
+      <p>연구와 코칭 자료를 참고했어요. 훈련 수치가 자료에 그대로 나온 것은 아니에요.</p>
       <ul>{entry.sourceRefs.filter(ref => ref.startsWith("https://")).map((ref, index) => <li key={ref}><a href={ref} target="_blank" rel="noreferrer">근거 자료 {index + 1}</a></li>)}</ul>
     </details>
   </div>

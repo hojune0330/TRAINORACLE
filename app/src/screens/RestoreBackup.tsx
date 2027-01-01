@@ -240,7 +240,7 @@ export function RestoreBackup({ onBack, onOpenJournal }: {
             ? "달력 꾸미기: 계정 조회 실패로 복원 여부를 알 수 없어요."
             : "달력 꾸미기: 소유권 또는 저장 조건을 확인하지 못했어요. 백업 원본을 보관해 주세요."}</p>}
           {stage.outcome.calendarDecorationRestore === "INVALID_SKIPPED" && <p>달력 꾸미기: 형식이 맞지 않거나 지원하지 않아 제외했어요. 다른 복원 항목은 별도로 처리했어요.</p>}
-          <p>이미 계정에 저장된 기록은 취소하지 않아요. 연결 대기는 저장 완료가 아니며 원본 파일을 보관해 주세요.</p>
+          <p>계정에 저장한 기록은 취소되지 않아요. 연결 대기는 저장 확인 전이니 원본을 보관하세요.</p>
           <button type="button" style={primaryBtn} disabled={busy} onClick={async () => {
             if (busyRef.current || !accountRestore.current) return
             const current = captureScope()
@@ -274,13 +274,13 @@ function PickStage({ busy, failure, onFile }: {
         </div>
         <div style={{ ...mono, fontSize: "var(--fs-body-sm)", color: "var(--ink-2)", lineHeight: 1.65, marginTop: "var(--space-1)" }}>
           겹치는 일지는 <b>지금 내용을 유지</b>하거나 백업으로 바꿀 수 있어요. {accountJournalRecordsEnabled()
-            ? "원본 파일은 이 기기에서만 읽어요. 복원을 눌러 확인한 기록과 메모만 현재 로그인한 계정의 암호화 보관 경로로 전송해요. 비밀 글은 공유·분석에서 제외해요."
-            : "파일은 이 기기에서만 읽고 어디로도 올리지 않아요."}
+            ? "파일은 이 기기에서만 읽어요. 복원할 때 확인한 기록과 메모만 현재 계정에 암호화해 보내요. 비밀 글은 공유와 분석에서 제외해요."
+            : "파일은 이 기기에서만 읽어요. 업로드하지 않아요."}
         </div>
       </div>
 
       <div className="backup-restore__picker">
-        <span id="restore-format">JSON 파일, {backupFileLimitMb}MB 이하</span>
+        <span id="restore-format">JSON, {backupFileLimitMb}MB 이하</span>
         <label htmlFor="restore-file">
           <FileUp size={20} aria-hidden="true" />백업 파일 고르기
           <input
@@ -304,8 +304,8 @@ function PickStage({ busy, failure, onFile }: {
           <div style={{ ...mono, fontSize: "var(--fs-body-sm)", color: "var(--ink)", lineHeight: 1.6 }}>
             {failure === "account-unavailable" ? "계정 기록을 조회하지 못했어요. 연결과 로그인을 확인한 뒤 다시 시도해 주세요." : failure === "empty"
               ? "복원할 항목이 없어요. 빈 백업일 수 있어요."
-              : failure === "FILE_TOO_LARGE" ? `파일이 너무 커서 안전하게 읽지 않았어요. ${backupFileLimitMb}MB 이하의 백업 파일을 골라 주세요.`
-              : failure === "TOO_MANY_ENTRIES" ? `한 파일에 든 일지가 너무 많아 안전하게 읽지 않았어요. ${backupEntryLimitLabel} 건 이하의 백업 파일을 골라 주세요.`
+              : failure === "FILE_TOO_LARGE" ? `파일이 너무 커요. ${backupFileLimitMb}MB 이하의 백업을 고르세요.`
+              : failure === "TOO_MANY_ENTRIES" ? `한 파일에 일지가 너무 많아요. ${backupEntryLimitLabel} 건 이하의 백업을 고르세요.`
               : failure === "VALUE_TOO_LARGE" ? "백업 안의 일지 한 건이나 꾸미기 자료가 너무 커서 안전하게 읽지 않았어요."
               : "이 파일을 트레인오라클 백업으로 읽지 못했어요. 앱에서 내려받은 .json 파일인지 확인해 주세요."}
             <br />기존 일지는 그대로 있어요.
@@ -379,10 +379,10 @@ function ReviewStage({ read, plan, mode, onModeChange, decorationMode, onDecorat
           data-testid="restore-decoration-summary"
           style={{ ...mono, ...restoreSurface, fontSize: "var(--fs-body-sm)", color: "var(--ink-2)", lineHeight: 1.7, padding: "10px 12px" }}
         >
-          <b>꾸미기</b> · 꾸미기 항목 {read.decorationItemCount}개 · 날짜 배치 {read.decorationPlacementCount}개
+          <b>꾸미기 항목</b> {read.decorationItemCount}개 · 날짜 배치 {read.decorationPlacementCount}개
           <br />{accountJournalRecordsEnabled()
-            ? "꾸미기는 교체를 직접 선택한 경우에만 계정에 복원해요. 일지와 따로 저장되므로 일부만 완료될 수 있고, 서버에서 소유권이 확인되지 않으면 복원되지 않을 수 있어요. 백업 원본은 보관해 주세요."
-            : "일지와 분리된 꾸미기 구획으로 되돌려요."}
+            ? "교체를 선택하고 소유권이 확인돼야 계정에 복원돼요. 일지와 따로 저장돼 일부만 복원될 수 있어요. 백업을 보관하세요."
+            : "일지와 따로 복원해요."}
           {accountJournalRecordsEnabled() && !accountDecorationReady && <p role="alert">계정 꾸미기 또는 현재 달력을 조회하지 못했어요. 꾸미기 교체는 잠겨 있으며 일지는 따로 복원할 수 있어요.</p>}
         </div>
       )}
@@ -390,7 +390,6 @@ function ReviewStage({ read, plan, mode, onModeChange, decorationMode, onDecorat
       {read.calendarDecorationStatus === "included" && read.calendarDecorations && (
         <div data-testid="restore-calendar-summary" style={{ ...mono, ...restoreSurface, fontSize: "var(--fs-body-sm)", color: "var(--ink-2)", lineHeight: 1.7, padding: "10px 12px" }}>
           <b>달력 꾸미기</b> · 종이 테마 {read.calendarDecorations.paperThemeId === null ? "없음" : "설정됨"} · 그림 배치 {read.calendarDecorations.items.length}개
-          <br />기존 달력 꾸미기는 기본적으로 유지해요. 교체를 고르면 백업의 달력 전체 설정으로 바꿔요.
           {account && !accountCalendarReady && <p role="alert">계정 달력 꾸미기를 조회하지 못했어요. 달력 교체는 잠겨 있으며 다른 항목은 따로 복원할 수 있어요.</p>}
         </div>
       )}
@@ -406,7 +405,7 @@ function ReviewStage({ read, plan, mode, onModeChange, decorationMode, onDecorat
           value={calendarMode} disabled={busy} onValueChange={value => {
             if (!busy && (value === "keep-existing" || value === "replace") && (value !== "replace" || !account || accountCalendarReady)) onCalendarModeChange(value)
           }}>
-          <strong>달력 꾸미기는 어떻게 할까요?</strong>
+          <strong>달력 꾸미기</strong>
           <ModeChoice
             value="keep-existing"
             checked={calendarMode === "keep-existing"}
@@ -440,7 +439,7 @@ function ReviewStage({ read, plan, mode, onModeChange, decorationMode, onDecorat
           value={decorationMode} disabled={busy} onValueChange={value => {
             if (!busy && (value === "keep-existing" || value === "replace") && (value !== "replace" || !account || accountDecorationReady)) onDecorationModeChange(value)
           }}>
-          <strong>꾸미기는 어떻게 할까요?</strong>
+          <strong>꾸미기</strong>
           <ModeChoice
             value="keep-existing"
             checked={decorationMode === "keep-existing"}
@@ -476,7 +475,7 @@ function ReviewStage({ read, plan, mode, onModeChange, decorationMode, onDecorat
 
       {plan.conflicts > 0 && (
         <>
-          <SectionLb>겹치는 일지는 어떻게 할까요?</SectionLb>
+          <SectionLb>겹치는 일지</SectionLb>
           <RadioGroup.Root aria-label="겹치는 일지 처리" style={{ display: "grid", gap: 8 }} value={mode} disabled={busy}
             onValueChange={value => { if (!busy && (value === "keep-existing" || value === "overwrite-conflicts")) onModeChange(value) }}>
             <ModeChoice
@@ -491,7 +490,7 @@ function ReviewStage({ read, plan, mode, onModeChange, decorationMode, onDecorat
               title="백업 파일 내용으로 바꿔요"
               detail={accountJournalRecordsEnabled()
                 ? "서버 최신 상태를 다시 확인하고 바꿔요. 검토 후 바뀐 기록은 충돌로 남기며 자동으로 덮어쓰지 않아요."
-                : "겹치는 일지를 백업에 있는 내용으로 덮어써요 — 지금 내용은 사라져요"}
+                : "겹치는 일지를 백업으로 덮어써요. 지금 내용은 사라져요."}
             />
           </RadioGroup.Root>
         </>

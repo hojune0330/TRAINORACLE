@@ -62,9 +62,9 @@ function LinkedJournal({ today, onBack }: Pick<OracleLinkedDestinationProps, "to
   const readable = ready || snapshot.entries.length > 0
   return <section aria-label="일지와 달력 조회">
     <button type="button" onClick={onBack}><ArrowLeft size={18} aria-hidden="true" />풀이로 돌아가기</button>
-    <p role="status">{ready ? snapshot.owner ? "현재 계정 범위의 저장된 일지 조회" : "이 기기에 저장된 일지 조회"
-      : snapshot.status === "LOADING" ? "일지를 불러오고 있어요."
-        : snapshot.status === "STALE" ? "저장된 일지를 보고 있어요. 최신 기록은 아직 확인하지 못했어요."
+    <p role="status">{ready ? snapshot.owner ? "현재 계정의 저장 일지" : "이 기기의 저장 일지"
+      : snapshot.status === "LOADING" ? "일지 불러오는 중"
+        : snapshot.status === "STALE" ? "저장된 일지예요. 최신 여부는 확인하지 못했어요."
           : "일지를 불러오지 못했어요. 기록이 없는 것은 아니에요."}</p>
     {readable && isValidIsoDate(today) && <>
       <MonthCalendar category="journal" month={month} today={today} selectedDate={date} onMonthChange={value => { anchored.current = true; setMonth(value); setOriginal(false) }}
@@ -153,9 +153,9 @@ function LinkedPlan({ onBack }: Pick<OracleLinkedDestinationProps, "onBack">) {
       : view.status === "EMPTY" && view.archived > 0 ? "READY" : view.status}
       evidenceRequired={view.evidenceRequired} retryAvailable={readNotice} onRetry={refresh} />
       : readNotice ? <PlanReadNotice loading={view.status === "LOADING"}
-        title={view.status === "LOADING" ? "훈련 계획을 불러오고 있어요" : "저장된 계획을 확인하지 못했어요"}
+        title={view.status === "LOADING" ? "훈련 계획 불러오는 중" : "저장된 계획을 확인하지 못했어요"}
         detail={view.status === "LOADING" ? undefined : "이 기기에 저장된 원본은 변경하지 않았어요."} onRetry={refresh} />
-      : <p role="status">{view.status === "READY" ? "이 기기에 저장된 계획 원본" : "이 기기에 저장된 현재 계획이 없어요."}</p>}
+      : <p role="status">{view.status === "READY" ? "이 기기에 저장된 계획 원본" : "이 기기에 현재 계획이 없어요."}</p>}
     {view.status === "EMPTY" && owner && <p>현재 선택된 계획이 없어요.{view.archived > 0 ? ` 보관된 과거 계획 ${view.archived}개는 그대로 남아 있어요.` : ""}</p>}
     {pending && view.packet && <p>서버에서 읽은 원본만 표시해요. 기기의 대기·충돌 중인 수정본은 변경하지 않았어요.</p>}
     {view.packet && <><p>저장 당시 원본 조회예요. 현재 안전 상태 확인이나 훈련 실행 승인이 아니에요.</p>

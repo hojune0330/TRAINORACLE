@@ -109,7 +109,7 @@ export function PlanRefinePanel({
         <SlidersHorizontal size={16} aria-hidden="true" />
         <span>
           계획 다듬기
-          <small>{summary ?? (changed.size === 0 ? "지금은 기본 설정이에요" : `${changed.size}개 바꿨어요`)}</small>
+          <small>{summary ?? (changed.size === 0 ? "기본 설정" : `${changed.size}개 변경`)}</small>
         </span>
         <ChevronRight className="plan-refine__chevron" size={16} aria-hidden="true" />
       </summary>

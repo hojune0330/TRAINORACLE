@@ -55,7 +55,7 @@ export function OracleFriendComparisonV2({ today, ownProfile, records, onBack }:
   const revoke = () => { session.revoke(); invalidate(); setOwn({}); setEpoch(n => n + 1); refresh() }
   const updatePeer = (patch: Partial<OracleFriendManualData>) => {
     invalidate()
-    if (!session.replacePeer({ ...snapshot.peer, ...patch }, today)) setError("입력 형식과 날짜를 확인해 주세요. 이전 친구 결과는 지웠어요.")
+    if (!session.replacePeer({ ...snapshot.peer, ...patch }, today)) setError("형식과 날짜를 확인하세요. 이전 친구 결과는 지웠어요.")
     refresh()
   }
   const updateOwn = (patch: Partial<OracleFriendManualData>) => { invalidate(); setOwn(current => ({ ...current, ...patch })) }
@@ -66,7 +66,7 @@ export function OracleFriendComparisonV2({ today, ownProfile, records, onBack }:
       {snapshot.comparisonAllowed && <button type="button" onClick={revoke}><X size={18} aria-hidden="true" />동의 철회</button>}
     </header>
     <div className="oracle-friend__body">
-      <AppHeading variant="screen" accent><Users size={24} aria-hidden="true" />친구와 비교</AppHeading>
+      <AppHeading variant="screen" accent className="sr-only"><Users size={24} aria-hidden="true" />친구와 비교</AppHeading>
       <p className="oracle-friend__notice">친구 자료는 이 화면에서만 사용해요. 닫거나 새로고침하면 사라지며 계정·서버에 저장되지 않아요. 수동 동의 확인은 서버 접근 권한이 아니에요.</p>
       <label className="oracle-friend__permission"><input type="checkbox" checked={snapshot.comparisonAllowed} onChange={e => {
         if (e.target.checked) { session.grantComparison(); refresh() } else revoke()
@@ -127,7 +127,7 @@ export function OracleFriendComparisonV2({ today, ownProfile, records, onBack }:
           <label className="oracle-friend__permission"><input type="checkbox" disabled={!exportFields.length} checked={snapshot.externalShareAllowed} onChange={e => { session.setExternalShare(e.target.checked, exportFields, self, today); setPreview(false); refresh() }} /><span>나와 친구가 위 항목의 외부 공유를 별도로 허락했어요.</span></label>
           <button type="button" disabled={!snapshot.externalShareAllowed} onClick={() => setPreview(true)}><Eye size={18} aria-hidden="true" />공유 미리보기</button>
           {exportText && <div className="oracle-friend__export" role="region" aria-label="허용된 사실 미리보기">{exportText}</div>}
-          {preview && !exportText && <p role="status">공유할 수 있는 확인된 사실이 없어요.</p>}
+          {preview && !exportText && <p role="status">공유할 수 있는 사실이 없어요.</p>}
           <p className="oracle-friend__notice">비교 허락만으로는 외부에 공유하지 않아요. 동의를 철회하면 이 화면의 친구 자료·비교·미리보기를 지워요. 이미 복사한 내용은 회수할 수 없어요.</p>
         </section>
       </>}
@@ -156,7 +156,7 @@ function WindowForm({ title, today, onSave, onDirty }: { title: string; today: s
     e.preventDefault(); const data = new FormData(e.currentTarget)
     const minutes = (name: string) => String(data.get(name)).split(":").reduce((sum, n) => sum * 60 + Number(n), 0)
     const startMinute = minutes("start"), endMinute = minutes("end")
-    if (startMinute >= endMinute) { setError("끝나는 시간을 시작 시간 이후로 정해 주세요."); return }
+    if (startMinute >= endMinute) { setError("종료 시간은 시작보다 늦어야 해요."); return }
     setError(""); onSave([{ date: String(data.get("date")), startMinute, endMinute }])
   }}><fieldset><legend>{title}</legend>
     <label className="oracle-friend__field">날짜<input name="date" aria-label={`${title} 날짜`} type="date" defaultValue={today} required /></label>

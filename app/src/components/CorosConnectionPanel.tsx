@@ -44,7 +44,7 @@ export function CorosConnectionPanel({
   if (!corosMcpEndpoint()) return null
   if (!ownerId) return <section aria-label="코로스 연결" className="coros-panel">
     <h3>코로스</h3>
-    <p>트레인오라클에 로그인하면 코로스 운동을 불러올 수 있어요.</p>
+    <p>트레인오라클 로그인이 필요해요.</p>
     {onOpenAccount && <RecordAction priority="secondary" onClick={onOpenAccount}>내 계정 열기</RecordAction>}
   </section>
   return <ConnectedPanel key={ownerId} {...{ ownerId, transport, navigate, onOpenAccount, onOpenStorageSettings, onOpenJournalRecord }} />
@@ -132,7 +132,7 @@ function ConnectedPanel({ ownerId, transport, navigate, onOpenStorageSettings, o
     const individual = recheck?.individual ?? !!review
     if (review && rows.length !== 1) return
     await withJournal(async current => {
-      setNotice("일지를 확인하고 있어요.")
+      setNotice("일지 확인 중")
       const uncertain = () => {
         setSubmitted(true)
         setRecheck({ rows, individual })
@@ -361,7 +361,7 @@ function ConnectedPanel({ ownerId, transport, navigate, onOpenStorageSettings, o
       <RecordAction disabled={busy || !confirmed || !region} onClick={() => {
         if (region && confirmed) void send({ action: "connect", region, consent: true })
       }}>{status.reauthRequired ? "코로스 다시 연결" : "코로스 연결"}</RecordAction>
-    </> : !problem && <p role="status">코로스 연결 상태를 확인하고 있어요.</p>}
+    </> : !problem && <p role="status">코로스 연결 확인 중</p>}
     {disconnectReview && <div className="coros-panel__confirmation">
       <p>{status?.connected ? "트레인오라클에서 코로스 연결을 끊을까요?" : "진행 중인 연결 요청을 취소할까요?"}</p>
       <div className="coros-panel__actions">
@@ -374,7 +374,7 @@ function ConnectedPanel({ ownerId, transport, navigate, onOpenStorageSettings, o
     </div>}
     {records?.some(row => row.startedAt && (row.durationS || row.distanceM)) && !disconnectReview && <>
       {!submitted && <>
-        <p>저장하면 운동 날짜, 종류, 거리와 시간이 내 계정 일지에 남아요. 비슷한 운동은 먼저 비교해 주세요.</p>
+        <p>운동 날짜, 종류, 거리와 시간을 계정 일지에 저장해요. 비슷한 운동은 먼저 비교하세요.</p>
         <RecordAction disabled={busy} onClick={() => void saveToJournal()}>새 운동을 일지에 저장</RecordAction>
       </>}
       {recheck && <div className="coros-panel__actions">

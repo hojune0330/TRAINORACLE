@@ -191,7 +191,7 @@ it.each([
 it("says a rest day once and keeps a blocked notice above the selected-day list", () => {
   const state = plan("2026-08-26")
   const view = render(<ActivePlan state={state} {...callbacks} />)
-  expect(screen.queryByText("오늘은 계획에 정해진 휴식일이에요.")).toBeNull()
+  expect(screen.queryByText("계획된 휴식일이에요.")).toBeNull()
   expect(screen.getByRole("heading", { level: 3, name: "휴식" })).toBeVisible()
   view.rerender(<ActivePlan state={state} {...callbacks} executionBlocked />)
   expect(screen.getByRole("alert")).toHaveTextContent("훈련을 불러올 수 없어요.")

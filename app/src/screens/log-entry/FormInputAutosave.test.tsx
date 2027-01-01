@@ -167,7 +167,7 @@ describe("existing form input autosave", () => {
 
   it("restores quick RPE skipped versus missing and never recovers the saved screen", async () => {
     render(<QuickSessionForm targetDate="2026-09-08" />)
-    fireEvent.click(await screen.findByRole("button", { name: "운동을 마쳤어요" }))
+    fireEvent.click(await screen.findByRole("button", { name: "운동 완료" }))
     fireEvent.click(screen.getByRole("button", { name: "오전" }))
     fireEvent.click(screen.getByRole("button", { name: "모르겠어요" }))
     await waitFor(() => expect(savedInput()).toMatchObject({ rpe: 0, effortAnswered: true, step: "effort",
@@ -181,7 +181,7 @@ describe("existing form input autosave", () => {
 
   it("restores an RPE edit after remount with the corrected answer and earlier answers intact", async () => {
     render(<QuickSessionForm targetDate="2026-09-08" />)
-    fireEvent.click(await screen.findByRole("button", { name: "운동을 마쳤어요" }))
+    fireEvent.click(await screen.findByRole("button", { name: "운동 완료" }))
     fireEvent.click(screen.getByRole("button", { name: "오전" }))
     fireEvent.click(screen.getByRole("button", { name: /^힘든 정도 6\/10,/ }))
     fireEvent.click(screen.getByRole("button", { name: "← 뒤로" }))
@@ -202,7 +202,7 @@ describe("existing form input autosave", () => {
 
   it("returns a recovered unscoped memo to its editor before hidden validation can block save", async () => {
     render(<PostSessionForm targetDate="2026-09-08" />)
-    fireEvent.click(await screen.findByRole("button", { name: "결과는 생략하고 계속" }))
+    fireEvent.click(await screen.findByRole("button", { name: "결과 건너뛰기" }))
     fireEvent.click(screen.getByRole("button", { name: "지금 입력 확인" }))
     fireEvent.click(screen.getByRole("button", { name: "메모 수정" }))
     fireEvent.change(screen.getByRole("textbox", { name: "훈련 메모 내용" }), {
@@ -217,7 +217,7 @@ describe("existing form input autosave", () => {
     expect(await screen.findByRole("heading", { level: 2, name: "입력 확인" })).toBeVisible()
     fireEvent.click(screen.getByRole("button", { name: /^저장/ }))
 
-    expect(await screen.findByRole("heading", { level: 2, name: "오늘 남길 메모" })).toBeVisible()
+    expect(await screen.findByRole("heading", { level: 2, name: "메모" })).toBeVisible()
     expect(screen.getByRole("alert")).toHaveTextContent("메모를 저장할 방법을 선택해 주세요.")
     expect(screen.getByRole("textbox", { name: "훈련 메모 내용" })).toHaveValue("synthetic recovered memo without a purpose")
     expect(savedInput()).toMatchObject({ memo: "synthetic recovered memo without a purpose", purpose: null })
@@ -227,7 +227,7 @@ describe("existing form input autosave", () => {
 
   it("restores the outcome edit after backing through every question without losing later answers", async () => {
     render(<QuickSessionForm targetDate="2026-09-08" />)
-    fireEvent.click(await screen.findByRole("button", { name: "운동을 마쳤어요" }))
+    fireEvent.click(await screen.findByRole("button", { name: "운동 완료" }))
     fireEvent.click(screen.getByRole("button", { name: "오전" }))
     fireEvent.click(screen.getByRole("button", { name: /^힘든 정도 6\/10,/ }))
     fireEvent.click(screen.getByRole("button", { name: "없어요" }))
@@ -237,8 +237,8 @@ describe("existing form input autosave", () => {
       outcome: "COMPLETED", slot: "AM", rpe: 6, effortAnswered: true, painStatus: "NO_SIGNAL_REPORTED" }))
     cleanup(); render(<QuickSessionForm targetDate="2026-09-08" />)
 
-    expect(await screen.findByRole("heading", { name: /운동은 어떻게 됐나요\?/ })).toBeVisible()
-    expect(screen.getByRole("button", { name: "운동을 마쳤어요" })).toHaveAttribute("aria-pressed", "true")
+    expect(await screen.findByRole("heading", { name: /운동 결과/ })).toBeVisible()
+    expect(screen.getByRole("button", { name: "운동 완료" })).toHaveAttribute("aria-pressed", "true")
     expect(savedInput()).toMatchObject({ activeQuestion: "outcome", outcome: "COMPLETED", slot: "AM",
       rpe: 6, effortAnswered: true, painStatus: "NO_SIGNAL_REPORTED" })
     expect(loadEntries()).toHaveLength(0)
@@ -247,7 +247,7 @@ describe("existing form input autosave", () => {
 
   it("opens a legacy effort draft at its earliest unanswered question while retaining its existing answer", async () => {
     render(<QuickSessionForm targetDate="2026-09-08" />)
-    fireEvent.click(await screen.findByRole("button", { name: "운동을 마쳤어요" }))
+    fireEvent.click(await screen.findByRole("button", { name: "운동 완료" }))
     fireEvent.click(screen.getByRole("button", { name: "오전" }))
     fireEvent.click(screen.getByRole("button", { name: /^힘든 정도 6\/10,/ }))
     await waitFor(() => expect(savedInput()).toMatchObject({ activeQuestion: "pain", rpe: 6 }))
@@ -268,7 +268,7 @@ describe("existing form input autosave", () => {
 
   it("opens a legacy activity draft at the unanswered slot question without losing its outcome", async () => {
     render(<QuickSessionForm targetDate="2026-09-08" />)
-    fireEvent.click(await screen.findByRole("button", { name: "운동을 마쳤어요" }))
+    fireEvent.click(await screen.findByRole("button", { name: "운동 완료" }))
     await waitFor(() => expect(savedInput()).toMatchObject({ activeQuestion: "slot", outcome: "COMPLETED", slot: null }))
 
     const [key, view] = [...records.entries()][0]!

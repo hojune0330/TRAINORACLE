@@ -82,7 +82,7 @@ it("preserves labelled nested sets, ordered recoveries and unknown distance time
   expect(main.getByText("서서 쉬기 · 30초")).toBeVisible()
   expect(main.getByText("걷기 · 45초")).toBeVisible()
   expect(main.getAllByText("위 구성을 모두 마친 뒤 한 번")).toHaveLength(2)
-  expect(screen.getByLabelText("계획된 전체 시간")).toHaveTextContent("전체 시간은 아직 계산할 수 없어요.")
+  expect(screen.getByLabelText("계획된 전체 시간")).toHaveTextContent("전체 시간 미정")
   expect(main.queryByText(/100초|400초/)).not.toBeInTheDocument()
   expect(JSON.stringify(sequence)).toBe(original)
 })

@@ -54,11 +54,11 @@ export function OraclePersonalResult({ result, onAction, onShowExample }: Oracle
         <span>{result.actionLabel}</span><ArrowRight size={18} aria-hidden="true" />
       </button>
       <button type="button" className="oracle-personal-result__secondary" onClick={onShowExample}>
-        예시로 읽는 방법 보기<ArrowRight size={18} aria-hidden="true" />
+        예시로 읽는 법 보기<ArrowRight size={18} aria-hidden="true" />
       </button>
     </div>
 
-    <InfoDisclosure title="이 결과의 기준과 한계">
+    <InfoDisclosure title="기준과 한계">
       <p>{result.detail}</p>
     </InfoDisclosure>
   </section>

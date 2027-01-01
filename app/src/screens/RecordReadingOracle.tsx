@@ -125,14 +125,14 @@ export function RecordReadingOracle({ stage, today, onStageChange, onBack, onClo
   return <div className="record-reading" data-reduced-motion={reduced}>
     <header className="record-reading__header">
       <button type="button" onClick={onBack} aria-label="이전 단계로"><ArrowLeft size={19} aria-hidden="true" /></button>
-      <span>오라클 · {isPair ? "러닝 궁합" : "기록 풀이"}</span>
+      <span>{isPair ? "러닝 궁합" : "기록 풀이"}</span>
       <button type="button" onClick={onClose} aria-label="풀이 닫기"><X size={19} aria-hidden="true" /></button>
     </header>
     <div className="record-reading__body" ref={bodyRef}>
       {!isResult && <>
         <p className="record-reading__eyebrow">{visibleStage === "own-event" ? "1 / 2" : `${entryIsFriend ? "친구 기록" : "내 기록"} (${visibleStage.endsWith("event") ? 1 : 2} / 2)`}</p>
         <TaskGuide as="h1" ref={heading} tabIndex={-1}
-          title={visibleStage.endsWith("event") ? isFriend ? entryIsFriend ? "친구는 어떤 종목인가요?" : "나는 어떤 종목인가요?" : "어떤 기록을 살펴볼까요?" : `${event?.label ?? "선택한 종목"} 최고기록은?`}
+          title={visibleStage.endsWith("event") ? isFriend ? entryIsFriend ? "친구는 어떤 종목인가요?" : "나는 어떤 종목인가요?" : "종목 선택" : `${event?.label ?? "선택한 종목"} 최고기록은?`}
           description={visibleStage === "own-event" ? "최고기록의 1km와 400m 평균 시간" : undefined}
           illustration={visibleStage === "own-event" ? "record-stopwatch" : undefined} />
         {visibleStage === "own-event" && <div className="record-reading__subjects app-choice-group" role="group" aria-label="누구의 기록인가요?">
@@ -144,7 +144,6 @@ export function RecordReadingOracle({ stage, today, onStageChange, onBack, onClo
         {visibleStage === "own-event" && subject === "self" && saved.length > 0 && <div className="record-reading__saved" role="group" aria-label="저장한 최고기록">
           {saved.map(entry => <button type="button" key={entry.item.id} onClick={() => readSaved(entry)}>
             <span>저장한 기록</span><strong>{entry.item.label} {paceClock(entry.record.performanceSeconds)}</strong><ArrowRight size={18} aria-hidden="true" /></button>)}
-          <p className="record-reading__muted">다른 기록은 종목부터 골라 주세요.</p>
         </div>}
         {visibleStage.endsWith("event") ? <>
           <div className="record-reading__events app-choice-group track-distances" role="group" aria-label={entryIsFriend ? "친구 종목" : "내 종목"}>
@@ -158,7 +157,7 @@ export function RecordReadingOracle({ stage, today, onStageChange, onBack, onClo
             <input key={isFriend ? "friend" : "own"} name="recordTime" value={draft.time} onChange={e => edit({ time: e.target.value })} placeholder={event?.example ?? "20:30"} inputMode="text" autoComplete="off" maxLength={12} aria-invalid={error !== null} aria-describedby="reading-time-hint" />
           </label>
           <p id="reading-time-hint" className="record-reading__muted">분:초 · 1시간 이상은 시:분:초</p>
-          <InfoDisclosure title="기록을 세운 날짜도 넣기">
+          <InfoDisclosure title="달성일 추가">
             <label className="record-reading__field">달성일 · 선택
               <input type="date" value={draft.date} max={today} onChange={e => edit({ date: e.target.value })} />
             </label>

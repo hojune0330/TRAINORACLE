@@ -187,11 +187,11 @@ function detectBrowserGuide(): BrowserGuide {
     return {
       kind: "desktop-chromium",
       mobile: false,
-      title: edge ? "Edge에서 앱으로 설치" : "Chrome에서 앱 바로가기 만들기",
+      title: edge ? "Edge에서 앱으로 설치" : "Chrome 설치 방법",
       intro: "주소창이나 브라우저 메뉴에서 시작하세요.",
       steps: edge
-        ? ["설정 및 기타 메뉴 열기", "앱에서 이 사이트를 앱으로 설치 선택", "표시되는 확인 화면에서 설치 선택"]
-        : ["주소창 오른쪽의 설치 아이콘 선택", "아이콘이 없으면 브라우저 메뉴에서 설치 항목 확인", "표시되는 확인 화면에서 설치 선택"],
+        ? ["설정 및 기타 메뉴 열기", "앱에서 이 사이트를 앱으로 설치 선택", "확인창에서 설치 선택"]
+        : ["주소창 오른쪽 설치 아이콘 선택", "없으면 브라우저 메뉴에서 설치 선택", "확인창에서 설치 선택"],
     }
   }
 
@@ -597,17 +597,17 @@ function InstallShortcutDialog({
           <>
             {controller.promptState === "accepted-pending" && (
               <p className="install-shortcut-dialog__status" role="status">
-                설치 요청을 보냈어요. 브라우저에서 설치를 마쳐 주세요.
+                브라우저에서 설치를 마쳐 주세요.
               </p>
             )}
             {controller.promptState === "dismissed" && (
               <p className="install-shortcut-dialog__status" role="status">
-                설치가 완료되지 않았어요. 아래 브라우저 메뉴에서 다시 확인할 수 있어요.
+                설치가 끝나지 않았어요. 브라우저 메뉴를 확인하세요.
               </p>
             )}
             {controller.promptState === "failed" && (
               <p className="install-shortcut-dialog__status" role="alert">
-                설치창을 열지 못했어요. 아래 수동 방법을 사용해 주세요.
+                설치창이 열리지 않아 수동 설치가 필요해요.
               </p>
             )}
 
@@ -632,7 +632,7 @@ function InstallShortcutDialog({
               >
                 이미 추가했어요
               </button>
-              <p>설치 여부를 확인하지 않고 이 브라우저에서 안내만 숨겨요.</p>
+              <p>설치 확인 없이 이 브라우저에서만 안내를 숨겨요.</p>
             </div>
 
             {controller.nativeAvailable && (
@@ -662,8 +662,8 @@ function InstallShortcutDialog({
         )}
 
         <aside className="install-shortcut-dialog__privacy">
-          <strong>바로가기는 로그인이나 데이터 동기화가 아니에요.</strong>
-          <p>설치된 앱에서 보이는 데이터는 브라우저 환경에 따라 다를 수 있어요.</p>
+          <strong>설치만으로 로그인되거나 동기화되지는 않아요.</strong>
+          <p>브라우저에 따라 보이는 기록이 다를 수 있어요.</p>
         </aside>
 
         <button

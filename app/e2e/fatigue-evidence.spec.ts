@@ -21,7 +21,7 @@ test("records exact self-report evidence before showing the experimental composi
   await expect(panel.getByText(/^통합 참고값 \d+\/10$/u)).toHaveCount(0)
 
   await panel.getByLabel("신경계 피로").fill("8")
-  await panel.getByRole("button", { name: "지금 값 기록하기" }).click()
+  await panel.getByRole("button", { name: "기록하기" }).click()
 
   await expect(panel.getByText(/통합 참고값 6\/10/u)).toBeVisible()
   await expect(panel.getByText(/내가 직접 고른 값/u)).toBeVisible()

@@ -586,9 +586,9 @@ export function Account({ onBack, onOpenImport, onOpenFileImport, onOpenJournalR
         setUser(null); setUnverifiedAccountSessionOpen(false); setAuthCallbackNotice(null)
         setAuthMode("login"); setPasswordNotice(message); setPasswordFlowActive(false); setLoading(true)
       }} /> : loading ? (
-        <p role="status" style={{ ...mono, fontSize: 12, color: "var(--ink-3)", marginTop: 24 }}>계정 상태를 확인하고 있어요.</p>
+        <p role="status" style={{ ...mono, fontSize: 12, color: "var(--ink-3)", marginTop: 24 }}>계정 확인 중</p>
       ) : sessionVerificationFailed ? (
-        <div style={{ marginTop: 24 }}><p role="alert">계정 상태를 확인하지 못했어요. 연결을 확인한 뒤 다시 시도해 주세요.</p>
+        <div style={{ marginTop: 24 }}><p role="alert">계정 확인 실패. 연결을 확인하고 다시 시도하세요.</p>
           <button type="button" style={primaryBtn} onClick={() => setSessionRetry(value => value + 1)}>다시 확인하기</button></div>
       ) : unverifiedAccountSessionOpen ? (
         <div style={{ marginTop: 24, display: "flex", flexDirection: "column", gap: 12 }}>
@@ -684,7 +684,7 @@ export function Account({ onBack, onOpenImport, onOpenFileImport, onOpenJournalR
       ) : setupState === "saving" || setupState === "checking" ? (
         <div style={{ marginTop: 24 }}>
           <p role="status" style={{ fontFamily: "var(--sans)", fontSize: 14, lineHeight: 1.65, margin: 0 }}>
-            로그인한 계정의 가입 상태를 확인하고 있어요.
+            가입 상태 확인 중
           </p>
         </div>
       ) : currentSurface === "data-rights" ? (
@@ -789,7 +789,7 @@ export function Account({ onBack, onOpenImport, onOpenFileImport, onOpenJournalR
       ) : (
         <div style={{ marginTop: 24 }}>
           <p role="status" style={{ fontFamily: "var(--sans)", fontSize: 14, lineHeight: 1.65, margin: 0 }}>
-            가입 정보를 다시 확인하고 있어요. 확인이 끝나기 전에는 계정 기록을 열지 않아요.
+            가입 정보 확인 전까지 계정 기록을 열지 않아요.
           </p>
         </div>
       )}

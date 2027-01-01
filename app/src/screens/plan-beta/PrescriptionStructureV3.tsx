@@ -70,7 +70,7 @@ export function PrescriptionStructureV3({ sequence, originalDurationMinutes, com
     {sequence.warmup.length > 0 && <section className="prescription-structure__support" aria-label="준비운동"><h4>준비</h4><CompactNodes nodes={sequence.warmup} /></section>}
     <section aria-label="본운동"><h4>본운동</h4><CompactNodes nodes={sequence.main} /></section>
     {sequence.cooldown.length > 0 && <section className="prescription-structure__support" aria-label="정리운동"><h4>정리</h4><CompactNodes nodes={sequence.cooldown} /></section>}
-    {!hideTotals && <p aria-label="계획된 전체 시간">{totalSeconds === null ? "전체 시간은 아직 계산할 수 없어요." : `총 ${durationText(totalSeconds)} · 준비·회복·정리 포함`}</p>}
+    {!hideTotals && <p aria-label="계획된 전체 시간">{totalSeconds === null ? "전체 시간 미정" : `총 ${durationText(totalSeconds)} · 준비·회복·정리 포함`}</p>}
     {collapseSupport && <details><summary>수행 표기·구간 상세</summary>
       <WorkoutNotation sequence={sequence} intent={intent} />
       <PrescriptionStructureV3 sequence={sequence} originalDurationMinutes={originalDurationMinutes} hideTotals />
@@ -78,15 +78,15 @@ export function PrescriptionStructureV3({ sequence, originalDurationMinutes, com
   </div>
   return <div className="prescription-structure">
     {!hideTotals && <p aria-label="계획된 전체 시간">{totalSeconds === null
-      ? "전체 시간 미산출 · 시간이 정해지지 않은 구간이 있어요."
+      ? "시간 미정 구간이 있어 전체 시간을 계산할 수 없어요."
       : `계획된 전체 시간 ${Number.isInteger(totalSeconds) ? "" : "약 "}${formatTrainingSeconds(totalSeconds)} · 준비·회복·정리 포함`}</p>}
     {originalDurationMinutes && <p aria-label="변경 전 시간과 비교">
       처음 예상한 시간 {originalDurationMinutes.minimum}~{originalDurationMinutes.maximum}분.
-      {totalSeconds === null ? " 현재 구성의 전체 시간이 미산출이라 시간 차이는 아직 비교할 수 없어요."
+      {totalSeconds === null ? " 현재 전체 시간을 알 수 없어 차이를 비교할 수 없어요."
         : totalSeconds > originalDurationMinutes.maximum * 60 ? ` 현재 구성은 처음 예상한 최대 시간보다 약 ${formatTrainingSeconds(totalSeconds - originalDurationMinutes.maximum * 60)} 길어요.`
           : totalSeconds < originalDurationMinutes.minimum * 60 ? ` 현재 구성은 처음 예상한 최소 시간보다 약 ${formatTrainingSeconds(originalDurationMinutes.minimum * 60 - totalSeconds)} 짧아요.`
-            : " 현재 구성은 처음 예상한 시간 범위 안에 있어요."}
-      {" 시간만 비교한 안내이며 훈련 강도나 효과가 같다는 뜻은 아니에요."}
+            : " 처음 예상한 시간 범위 안이에요."}
+      {" 시간만 비교했어요. 강도나 효과가 같다는 뜻은 아니에요."}
     </p>}
     {([
     ["준비", sequence.warmup], ["본운동", sequence.main], ["정리", sequence.cooldown],

@@ -55,7 +55,7 @@ async function forwardKeepsResult(domain: string) {
   expect(window.history.state.trainoracleDomain).toBe(domain)
   expect(window.history.length).toBe(historyLength)
   expect(screen.queryByRole("button", { name: "Complete synthetic save" })).toBeNull()
-  expect(screen.queryByRole("button", { name: "오늘은 쉬었어요" })).toBeNull()
+  expect(screen.queryByRole("button", { name: "휴식" })).toBeNull()
   expect(storedDeviceState()).toEqual(stored)
 }
 
@@ -130,7 +130,7 @@ it("restores the originating topic on browser Back from the actual QuickSession 
   await user.click(screen.getByRole("button", { name: "내 기록" }))
   const domain = window.history.state.trainoracleDomain
   await user.click(screen.getByRole("button", { name: "Add synthetic entry" }))
-  expect(await screen.findByRole("button", { name: "오늘은 쉬었어요" })).toBeVisible()
+  expect(await screen.findByRole("button", { name: "휴식" })).toBeVisible()
   expect(window.history.state.trainoracleDomain).toBe(domain)
   act(() => window.history.back())
   await waitFor(() => expect(screen.getByRole("heading", { name: "compare result" })).toBeVisible())

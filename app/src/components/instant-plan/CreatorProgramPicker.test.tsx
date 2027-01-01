@@ -80,7 +80,7 @@ describe("CreatorProgramPicker", () => {
     const button = screen.getByRole("button", { name: chooseName })
     expect(button).toBeDisabled()
     expect(button).toHaveAccessibleDescription(block === "permission"
-      ? "개인 계획으로 가져오기가 허용되지 않았어요." : "적용 조건을 검토 중이라 아직 시작할 수 없어요.")
+      ? "개인 계획으로 가져오기가 허용되지 않았어요." : "적용 조건 검토 중에는 시작할 수 없어요.")
   })
 
   it.each(["grant", "version"])("rechecks a changed %s before selection and explains why it stopped", changed => {
@@ -95,7 +95,7 @@ describe("CreatorProgramPicker", () => {
     }
     fireEvent.click(screen.getByRole("button", { name: chooseName }))
     expect(onChoose).not.toHaveBeenCalled()
-    expect(screen.getByRole("alert")).toHaveTextContent("프로그램의 제공 조건이 변경됐어요")
+    expect(screen.getByRole("alert")).toHaveTextContent("제공 조건이 바뀌었어요")
   })
 
   it("respects an integrating screen's disabled state", () => {

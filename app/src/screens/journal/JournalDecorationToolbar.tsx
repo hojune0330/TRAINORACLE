@@ -493,7 +493,7 @@ export function JournalDecorationToolbar(props: JournalDecorationToolbarProps) {
       <React.Fragment key={category}>
         {(toolFilter === "ALL" || toolFilter === "MATERIALS") && <h3 className="journal-decoration-toolbar__section-title">{MATERIAL_CATEGORY_LABELS[category]}</h3>}
         {category === "INK" && props.hasEntries && <h3 className="journal-decoration-toolbar__scope">모든 일지의 본문 색</h3>}
-        {(props.calendarMode || props.hasEntries) && category === "THEME" && <p className="journal-decoration-toolbar__scope">{props.calendarMode ? "모든 달에 공통으로 적용돼요." : "모든 일지에 공통으로 적용돼요."}</p>}
+        {(props.calendarMode || props.hasEntries) && category === "THEME" && <p className="journal-decoration-toolbar__scope">{props.calendarMode ? "모든 달에 적용" : "모든 일지에 적용"}</p>}
         {category === "AVATAR" && props.hasEntries && (
           <button
             type="button"
@@ -726,7 +726,7 @@ export function JournalDecorationToolbar(props: JournalDecorationToolbarProps) {
               <strong>{props.calendarMode ? "달력에 쓸 재료" : sample ? "예시 꾸미기" : "재료 서랍"}</strong>
               {/* 포인트를 제목 줄에 붙여 서랍 헤더를 두 줄로 줄인다 — 타일 그리드 노출 면적 확보. */}
               {!sample && <small className="journal-decoration-toolbar__points">베타 포인트 · 사용 가능 <b>{props.availablePoints}P</b></small>}
-              {!sample && !props.calendarMode && !props.hasEntries && <span>기록을 남기기 전에는 테마만 미리 볼 수 있어요.</span>}
+              {!sample && !props.calendarMode && !props.hasEntries && <span>기록 전에는 테마 미리보기만 가능해요.</span>}
             </div>
             <button type="button" className="journal-decoration-toolbar__icon" onClick={props.onDrawerClose} aria-label={props.calendarMode ? "달력 재료 서랍 접기" : "재료 서랍 접기"} title={props.calendarMode ? "달력 재료 서랍 접기" : "재료 서랍 접기"} aria-expanded={props.drawerOpen} aria-controls={drawerId}><span>접기</span><ChevronDown aria-hidden="true" size={16} /></button>
           </header>

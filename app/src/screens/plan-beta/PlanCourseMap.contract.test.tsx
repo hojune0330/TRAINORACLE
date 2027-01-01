@@ -83,6 +83,6 @@ it("marks an unreadable prescription on the map even while another day is open",
   expect(days[0]).not.toHaveAccessibleName(expect.stringContaining("확인 필요"))
   expect(days[4]).toHaveAccessibleName(expect.stringContaining("확인 필요"))
   fireEvent.click(days[4]!)
-  expect(screen.getByRole("alert")).toHaveTextContent("이 훈련의 계산을 확인하지 못했어요")
+  expect(screen.getByRole("alert")).toHaveTextContent("계산을 확인할 수 없어요")
   expect(screen.queryByText("총 시간")).toBeNull()
 })

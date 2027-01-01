@@ -12,7 +12,7 @@ test.beforeEach(async ({ page, baseURL }) => {
 test("question motion is local, does not overflow, and respects the app preference", async ({ page }, info) => {
   await page.setViewportSize({ width: 375, height: 812 })
   await page.getByRole("button", { name: "운동 내용도 기록하기", exact: true }).click()
-  const choice = page.getByRole("button", { name: "운동을 마쳤어요", exact: true })
+  const choice = page.getByRole("button", { name: "운동 완료", exact: true })
   await expect(choice).toHaveCSS("border-radius", "16px")
   await page.screenshot({ path: info.outputPath("record-choice-375.png"), fullPage: true })
   // Freeze only this app's actual WAAPI transition near its largest displacement.
@@ -45,7 +45,7 @@ test("plan entry stays focused on its question and preserves an answer on return
   await page.setViewportSize({ width: 320, height: 740 })
   await page.getByRole("button", { name: "훈련 계획", exact: true }).click()
   const illustration = page.locator('img[src$="plan-notebook-v2.webp"]')
-  await expect(page.getByRole("heading", { name: "어떤 종목을 준비하세요?" })).toBeVisible()
+  await expect(page.getByRole("heading", { name: "목표 종목" })).toBeVisible()
   await expect(illustration).toHaveCount(0)
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   await page.screenshot({ path: info.outputPath("plan-entry-320.png"), fullPage: true })

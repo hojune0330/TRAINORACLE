@@ -2,9 +2,9 @@ import { expect, type Page } from "@playwright/test"
 
 export async function selectNineDayProjection(page: Page): Promise<void> {
   await expect(page.getByRole("heading", {
-    name: "며칠짜리 달력을 받을까요?",
+    name: "계획 기간은요?",
   })).toBeVisible()
-  await page.getByRole("button", { name: /^9일 계획 받기/u }).click()
+  await page.getByRole("button", { name: /^9일/u }).click()
 }
 
 /** The plan opens on its start decision. Changing or studying it waits behind one line. */
@@ -50,7 +50,7 @@ export async function completeQuickPlan(page: Page, options: {
   review?: boolean
 } = {}): Promise<void> {
   await enterPlanWithoutRecord(page, options.event)
-  await page.getByRole("button", { name: options.experience ?? /훈련 계획에 맞춰 달려 본 경험/u }).click()
+  await page.getByRole("button", { name: options.experience ?? /계획에 맞춰 달려 봤어요/u }).click()
   await page.getByRole("button", { name: options.days ?? /^3일/u }).click()
   await page.getByRole("button", { name: options.review
     ? /통증.*부상.*몸 이상이 있거나 잘 모르겠어요/u
@@ -83,7 +83,7 @@ export async function completeDetailedPlan(page: Page, options: {
   if (options.template) await refinePlan(page, "훈련 구성·페이스", options.template)
   if (options.frame) await refinePlan(page, "달력 길이", options.frame)
   if (options.time) await refinePlan(page, "시간대", options.time)
-  if (options.twice) await refinePlan(page, "하루 두 번", /하루 두 번 운동할게요/u)
+  if (options.twice) await refinePlan(page, "하루 두 번", /^하루 두 번 운동.*힘든 훈련은 하나만/u)
   await openPlanOptions(page, true)
 }
 

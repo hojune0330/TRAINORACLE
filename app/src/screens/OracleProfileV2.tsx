@@ -150,7 +150,7 @@ function OracleProfileV2ForOwner({ owner, today, onBack, onOpenTraining, onOpenL
   const resolveConflict = async (choice: "LOCAL" | "REMOTE") => {
     const ok = await enqueue(next => next.resolve(store, choice))
     if (ok) { setContextDraft(undefined); scoreUnsafe.current = false; unsafe.current = false; setResetVersion(value => value + 1); setNotice("") }
-    else setNotice("응답을 반영하지 못했어요. 연결을 확인하고 다시 시도해 주세요.")
+    else setNotice("응답을 반영하지 못했어요. 연결 후 다시 시도하세요.")
   }
   const comparisonProfile = React.useMemo(() => owner ? current ?? null : Object.keys(guest).length ? makeOracleProfileRevision({ revision: 1, answeredAt: new Date().toISOString(), answers: guest, selectedCharacter: guestCharacter }) : null, [owner, current, guest, guestCharacter])
   const commit = async (answers: OracleResponses, character: OracleAxisId | null) => {
@@ -163,10 +163,10 @@ function OracleProfileV2ForOwner({ owner, today, onBack, onOpenTraining, onOpenL
   }
   const status = !owner || store.status === "EMPTY" ? "READY" : ["MIGRATION_REQUIRED", "LEGACY_DRAFT"].includes(store.status) ? "LOADING" : store.status
   const accountActions = <>
-    {store.status === "DELETED" && <section><p>이전 응답은 삭제됐어요. 새 질문에 답해 다시 시작할 수 있어요.</p><button type="button" onClick={() => { void enqueue(next => next.restartProfile(oracleV2EditToken(next.snapshot()), "START_NEW_ORACLE_V2")).then(ok => { if (!ok) setNotice("새 프로필을 시작하지 못했어요. 연결을 확인한 뒤 다시 시도해 주세요.") }) }}>빈 프로필로 새로 시작</button></section>}
+    {store.status === "DELETED" && <section><p>이전 응답은 삭제됐어요. 새 질문으로 다시 시작하세요.</p><button type="button" onClick={() => { void enqueue(next => next.restartProfile(oracleV2EditToken(next.snapshot()), "START_NEW_ORACLE_V2")).then(ok => { if (!ok) setNotice("새 프로필을 시작하지 못했어요. 연결을 확인한 뒤 다시 시도해 주세요.") }) }}>빈 프로필로 새로 시작</button></section>}
     {store.status === "MIGRATION_REQUIRED" && <section><AppHeading as="h2" variant="section">이전 응답을 보관하고 새 프로필 시작</AppHeading><p>새 점수는 새 질문에 답한 내용으로만 계산해요.</p><button type="button" onClick={() => { void enqueue(next => next.migrateV1(oracleV2EditToken(next.snapshot()))) }}>이전 응답 보관하고 시작</button></section>}
-    {store.status === "LEGACY_DRAFT" && <p role="alert">이전 화면에 아직 계정으로 보내지 않은 응답이 있어요. 기존 프로필에서 먼저 저장해 주세요.</p>}
-    {store.status === "CONFLICT" && <section><p role="alert">다른 곳에서 응답이 바뀌었어요. 어떤 응답을 사용할까요?</p><button type="button" onClick={() => { void resolveConflict("REMOTE") }}>계정의 응답 사용</button><button type="button" onClick={() => { void resolveConflict("LOCAL") }}>이 화면의 응답 사용</button></section>}
+    {store.status === "LEGACY_DRAFT" && <p role="alert">이전 화면에 미전송 응답이 있어요. 기존 프로필에서 먼저 저장하세요.</p>}
+    {store.status === "CONFLICT" && <section><p role="alert">다른 곳에서 응답이 바뀌었어요. 사용할 답을 고르세요.</p><button type="button" onClick={() => { void resolveConflict("REMOTE") }}>계정의 응답 사용</button><button type="button" onClick={() => { void resolveConflict("LOCAL") }}>이 화면의 응답 사용</button></section>}
   </>
   return <>
     <OracleProfileExperience key={resetVersion} initialView={initialView} navigationState={navigationState} onNavigationStateChange={onNavigationStateChange} backLabel={backLabel} onOpenTraining={onOpenTraining} onOpenLibrary={onOpenLibrary} answers={owner ? current?.answers ?? {} : guest}
@@ -179,7 +179,7 @@ function OracleProfileV2ForOwner({ owner, today, onBack, onOpenTraining, onOpenL
       onNavigate={destination => { if (destination === "FRIENDS" || destination === "SHARE_PREVIEW") setFriendsOpen(true); else if (canEmbedOracleDestination(destination)) setLinkedDestination(destination); else onNavigate(destination) }}
       responsesDisabled={contextEditing}
       hasPendingScore={hasScoreDraft} draftState={store.draftState}
-      onContext={() => { if (scoreUnsafe.current || hasScoreDraft) { setNotice("작성하던 3문항을 먼저 마치면 추가 응답을 열 수 있어요."); return } setContextOpen(true) }}
+      onContext={() => { if (scoreUnsafe.current || hasScoreDraft) { setNotice("작성 중인 3문항을 마치면 추가 응답이 열려요."); return } setContextOpen(true) }}
       onDraft={answers => { scoreUnsafe.current = true; unsafe.current = true; if (owner) void enqueue(next => next.saveDraft(answers, oracleV2EditToken(next.snapshot()))) }}
       onCommit={commit}
       onRetry={() => { void enqueue(next => next.hydrate()) }}
@@ -246,12 +246,12 @@ function OracleProfileV2ForOwner({ owner, today, onBack, onOpenTraining, onOpenL
         : friendMode === "connected" && owner && documentId && current && store.status === "READY" && !hasScoreDraft
           ? <OracleConnectedComparison ownerId={owner} documentId={documentId} documentRevision={store.revision} ownProfile={current} onBack={() => setFriendMode("choose")} />
           : <section className="oracle-v2__choices app-choice-group" aria-label="비교 방법">
-            <AppHeading as="h2" variant="screen" accent>어떻게 비교할까요?</AppHeading>
-            <button className="app-choice-control app-choice-control--answer" type="button" disabled={!owner || !documentId || !current || store.status !== "READY" || hasScoreDraft} onClick={() => setFriendMode("connected")}>친구 초대로 응답 비교</button>
-            {(!owner || !current) && <p>초대 비교는 내 응답을 계정에 저장한 뒤 할 수 있어요.</p>}
+            <AppHeading as="h2" variant="screen" accent className="sr-only">어떻게 비교할까요?</AppHeading>
+            <button className="app-choice-control app-choice-control--answer" type="button" disabled={!owner || !documentId || !current || store.status !== "READY" || hasScoreDraft} onClick={() => setFriendMode("connected")}>친구 초대로 비교</button>
+            {(!owner || !current) && <p>초대하려면 응답을 계정에 먼저 저장하세요.</p>}
             {owner && current && (store.status !== "READY" || hasScoreDraft) && <p role="status">내 응답 저장을 먼저 마쳐 주세요.</p>}
-            <button className="app-choice-control app-choice-control--answer" type="button" onClick={() => setFriendMode("manual")}>직접 입력해서 비교</button>
-            <p>직접 입력한 내용은 이 화면에서만 보며 친구 계정과 연결되지 않아요.</p>
+            <button className="app-choice-control app-choice-control--answer" type="button" onClick={() => setFriendMode("manual")}>직접 입력</button>
+            <p>직접 입력한 내용은 친구 계정과 연결되지 않고 이 화면에만 남아요.</p>
             <button type="button" onClick={close}>풀이로 돌아가기</button>
           </section>}
     </OracleProfileReader>}

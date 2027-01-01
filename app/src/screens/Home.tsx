@@ -118,16 +118,16 @@ export function Home({
   const activeProgress = planRead.kind === "loaded" ? planRead.state.progress : adjustedPlan?.progress
   const needsPainCheck = activeProgress?.some(item => item.state === "PAIN_CHECKIN") ?? false
   const storageStatus = accountJournalProjectionStatus()
-  const storageMessage = storageStatus === "CONFLICT" ? "다른 기기의 수정과 겹친 기록이 있어요. 사용할 내용을 확인해 주세요."
-    : storageStatus === "REJECTED" ? "계정에 저장하지 못한 기록이 있어요. 기기에 보관된 내용을 확인해 주세요."
-    : storageStatus === "FAILED" ? "계정 기록의 최신 상태를 확인하지 못했어요. 보관된 기록의 저장 상태를 확인해 주세요."
+  const storageMessage = storageStatus === "CONFLICT" ? "다른 기기와 수정이 겹쳤어요. 사용할 기록을 고르세요."
+    : storageStatus === "REJECTED" ? "계정 저장에 실패했어요. 기기에 보관된 기록을 확인하세요."
+    : storageStatus === "FAILED" ? "계정의 최신 기록을 확인하지 못했어요. 보관된 기록의 저장 상태를 확인하세요."
     : storageStatus === "PENDING" ? "계정 저장을 기다리는 기록이 있어요."
     : storageStatus === "LOADING" && journalSnapshot.owner !== null ? "최신 계정 기록을 확인하고 있어요."
     : null
   const journalReadMessage = journalSnapshot.status === "ERROR" ? "기록을 읽지 못했어요. 기록이 없는 상태와는 달라요."
     : storageMessage !== null ? null
     : journalSnapshot.status === "LOADING" ? "기록이 있는지 확인하고 있어요."
-    : journalSnapshot.status === "STALE" ? "기록의 최신 상태를 확인하지 못했어요. 지금 보이는 기록은 보관된 내용이에요."
+    : journalSnapshot.status === "STALE" ? "최신 기록을 확인하지 못해 보관된 기록을 보여줘요."
     : null
   const needsPlanReview = accountCurrent?.kind === "evidence_required"
   const planStart = homePlan?.intake.startDate
@@ -150,7 +150,7 @@ export function Home({
         {onOpenArchive && <button type="button" onClick={onOpenArchive}>일지에서 확인</button>}
       </div>}
       {needsPlanReview && <div className="home-hub__notice" role="status">
-        <p>보관한 계획의 출처 확인이 필요해요. 원본과 진행 기록을 먼저 확인해 주세요.</p>
+        <p>보관한 계획의 출처가 미확인이에요. 원본과 진행 기록을 확인하세요.</p>
         <button type="button" onClick={onOpenPlan}>보관한 계획 확인</button>
       </div>}
     </div>

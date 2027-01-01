@@ -283,7 +283,7 @@ for (const persona of personas) test(`${persona.id} ${persona.name}`, async ({ p
         await page.getByLabel("기록 달성일", { exact: true }).fill(DATE)
       }
       await page.getByRole("button", { name: persona.goal ? "목표 저장하고 계속" : "기록 저장하고 계속", exact: true }).click()
-      await page.getByRole("button", { name: /빠른 훈련과 쉬운 훈련/ }).click()
+      await page.getByRole("button", { name: /강약을 나눠 꾸준히 달렸어요/ }).click()
       await page.getByRole("button", { name: /^3일/ }).click()
       await page.getByRole("button", { name: /통증은 없고 몸 상태는 평소와 같아요/ }).click()
       const all = await stored<AthleteRecord[]>(page, RECORDS)
@@ -473,7 +473,7 @@ for (const persona of personas) test(`${persona.id} ${persona.name}`, async ({ p
       const dayReader = await openActiveDayReader(page, main.day - 1)
       await openSessionRecords(dayReader.locator(`[data-session-slot="${main.slot}"]`))
       await dayReader.locator(`[data-session-slot="${main.slot}"]`).getByRole("button", { name: "이 훈련 일지 쓰기", exact: true }).click()
-      await page.getByRole("button", { name: persona.partial ? "일부만 했거나 바꿨어요" : "계획대로 마쳤어요", exact: true }).click()
+      await page.getByRole("button", { name: persona.partial ? "일부 완료 또는 변경" : "계획대로 완료", exact: true }).click()
       // On narrow screens the PM button can occupy the previous answer's exact
       // centre. Tap its leading edge so this is not a double-tap across questions.
       const slot = page.getByRole("region", { name: "언제 했나요?" })

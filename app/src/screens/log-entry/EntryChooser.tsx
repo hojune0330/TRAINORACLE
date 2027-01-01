@@ -75,8 +75,8 @@ export function EntryChooser({ onBack, onPick, onOpenImport, onWritePlanned, tar
         </div>}
         <div className="contextual-entry-intro">
           <div className="contextual-entry-intro__copy">
-            <AppHeading ref={headingRef} tabIndex={-1} as="h2" variant="screen" accent className="entry-chooser__title">
-              {choosingManual ? "어떻게 기록할까요?" : "무엇을 기록할까요?"}
+            <AppHeading ref={headingRef} tabIndex={-1} as="h2" variant="screen" accent className={confirmedEmpty && !choosingManual ? "entry-chooser__title" : "sr-only"}>
+              {choosingManual ? "어떻게 기록할까요?" : "기록 선택"}
             </AppHeading>
             {readMessage !== null && <p role={journalSnapshot.status === "ERROR" ? "alert" : "status"}>
               {readMessage}

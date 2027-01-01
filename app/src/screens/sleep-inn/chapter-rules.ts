@@ -51,7 +51,7 @@ export function getChapter(value: PuzzleContext | ChapterId = 1): Chapter {
     windowCells: id >= 2 ? Array.from({ length: cols }, (_, i) => i) : [], upgrade: id === 4 ? 'lamp' : id === 5 ? 'stone' : undefined,
     story: [{ title, text: opening, piece: id === 2 ? 'letter' : 'fox' },
       { title: subtitle, text: discovery, piece: id === 3 ? 'stone' : id === 4 ? 'lamp' : 'turtle' },
-      { title: '오늘의 방을 준비해요', text: '서두르지 않아도 괜찮아요. 원하는 만큼 되돌리거나, 여정을 보관하고 새로 시작할 수 있어요.', piece: 'moth' }],
+      { title: '오늘의 방을 준비해요', text: '언제든 되돌리거나 여정을 보관하고 새로 시작할 수 있어요.', piece: 'moth' }],
   }
 }
 export function isLayout(value: unknown): value is Layout {
@@ -173,7 +173,7 @@ export function getHintAction(layout: Layout, context: PuzzleContext = DEFAULT_C
 }
 export function getHint(layout: Layout, context: PuzzleContext = DEFAULT_CONTEXT): string {
   if (!isValidLayout(layout, context)) return '각 조각의 자리와 고정된 시설을 확인해 주세요.'
-  if (isSolved(layout, context)) return '모두 자리를 찾았어요. 이 배치로 준비해 보세요.'
+  if (isSolved(layout, context)) return '모두 맞았어요. 준비를 누르세요.'
   const move = getHintAction(layout, context)
   if (!move) return '등불의 종류와 고정 시설을 확인해 주세요.'
   if (move.type === 'rotateLamp') return '가림등을 시계 방향으로 한 번 돌려 보세요.'

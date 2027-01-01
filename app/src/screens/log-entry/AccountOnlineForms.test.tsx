@@ -52,7 +52,7 @@ function mount(form: Form, purpose?: Purpose, memo = syntheticMemo) {
       fireEvent.click(screen.getByRole("button", { name: answer }))
     }
   }
-  if (form === "quick") fireEvent.click(screen.getByRole("button", { name: "오늘은 쉬었어요" }))
+  if (form === "quick") fireEvent.click(screen.getByRole("button", { name: "휴식" }))
   return onDone
 }
 function saveButton(form: Form) {
@@ -121,7 +121,7 @@ describe.each(forms)("%s account-online form", form => {
     const saveEdited = () => {
       if (form === "quick") {
         fireEvent.click(screen.getByRole("button", { name: "← 뒤로" }))
-        fireEvent.click(screen.getByRole("button", { name: "건너뛰었어요" }))
+        fireEvent.click(screen.getByRole("button", { name: "건너뜀" }))
       }
       fireEvent.click(saveButton(form))
     }
@@ -209,7 +209,7 @@ describe.each(forms)("%s account-online form", form => {
     if (form === "quick") {
       fireEvent.click(screen.getByText("내용 추가·수정"))
       fireEvent.click(screen.getByRole("button", { name: "방금 기록 수정" }))
-      fireEvent.click(screen.getByRole("button", { name: "건너뛰었어요" }))
+      fireEvent.click(screen.getByRole("button", { name: "건너뜀" }))
       fireEvent.click(saveButton(form))
     } else {
       fireEvent.change(memoField(form), { target: { value: "synthetic correction" } })

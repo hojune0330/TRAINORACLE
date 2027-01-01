@@ -32,7 +32,7 @@ for (const persona of personas) {
       const nav = page.getByRole("navigation", { name: "주 탭" })
       await expect(firstQuestion(page)).toBeInViewport({ ratio: 1 })
       await click(nav.getByRole("button", { name: "오라클", exact: true }))
-      await expect(page.getByRole("heading", { name: "첫 운동을 남겨 보세요", exact: true, level: 2 })).toBeVisible()
+      await expect(page.getByRole("heading", { name: "첫 운동 기록", exact: true, level: 2 })).toBeVisible()
       await click(page.getByText("다른 분석 보기", { exact: true }))
       await expect(page.getByRole("button", { name: "훈련량", exact: true })).toBeVisible()
       await page.screenshot({ path: info.outputPath("oracle-first.png") })
@@ -114,11 +114,11 @@ for (const persona of personas) {
 
     test("saves a short journal and opens it from the calendar", async ({ page }, info) => {
       await page.getByRole("button", { name: "운동 내용도 기록하기", exact: true }).click()
-      await page.getByRole("button", { name: "운동을 마쳤어요", exact: true }).click()
+      await page.getByRole("button", { name: "운동 완료", exact: true }).click()
       await page.getByRole("button", { name: "오후", exact: true }).click()
       await page.getByRole("button", { name: /힘든 정도 6\/10,/u }).click()
       await page.getByRole("button", { name: "없어요", exact: true }).click()
-      await expect(page.getByRole("heading", { name: "이 내용으로 남길까요?" })).toBeVisible()
+      await expect(page.getByRole("heading", { name: "저장 전 확인" })).toBeVisible()
       await noHorizontalOverflow(page)
       await page.getByRole("button", { name: "이대로 저장", exact: true }).click()
       await expect(page.getByRole("heading", { name: "오늘 기록을 남겼어요." })).toBeVisible()

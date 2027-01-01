@@ -25,5 +25,5 @@ test("shows the 24-week direction without turning position into an automatic inc
   await expect(page.getByText(/1\/18번째 계획/u)).toBeVisible()
   await expect(page.getByRole("progressbar", { name: "24주 훈련 방향 진행 위치" }))
     .toHaveAttribute("aria-valuenow", "1")
-  await expect(page.getByText(/자동으로 올리지는 않아요/u)).toBeVisible()
+  await expect(page.getByText(/자동으로 올리지 않아요/u)).toBeVisible()
 })

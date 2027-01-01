@@ -56,7 +56,7 @@ export function PetBedtimeScene({ companions, onFinish, onClose, error, onReload
       <p>{companions.slice(0, 3).map(id => petById(id).name).join(' · ')}{companions.length > 3 ? ` 외 ${companions.length - 3}명` : ''}<br />{companions.length === 1 ? '친구 옆에서 함께 쉬어요.' : `${companions.length}명이 함께 쉬어요.`}</p>
       {companions.length > 3 && <details><summary>함께 쉬는 친구 {companions.length}명 보기</summary><p>{companions.map(id => petById(id).name).join(' · ')}</p></details>}
       <button type="button" className="pet-primary" disabled={!!error} onClick={() => step === 0 ? spread() : step === 1 ? setStep(2) : onFinish()}>{step === 0 ? '친구들 이불 펴 주기' : step === 1 ? '커튼 닫아 주기' : '불 끄고 같이 자기'}</button>
-      <p>마지막에 불을 끄면 잠자리 준비가 저장돼요.</p>
+      <p>불을 끄면 저장돼요.</p>
       <button type="button" className="pet-activity__leave" disabled={!!error} onClick={onFinish}><Moon size={16} /> 졸려요, 바로 재우기</button>
     </div>
   </PetOverlay>

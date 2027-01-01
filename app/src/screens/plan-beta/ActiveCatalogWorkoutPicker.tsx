@@ -25,8 +25,8 @@ export function ActiveCatalogWorkoutPicker({ state, onApplied }: { state: PlanBe
   const [message, setMessage] = React.useState("")
   const history = React.useRef(new Map<string, Set<string>>())
   usePlanDraftNavigationGuard(pending, uncertain
-    ? "변경이 저장됐는지 아직 확인하지 못했어요. 이동한 뒤 현재 일정을 다시 확인해 주세요. 이동할까요?"
-    : "아직 적용하지 않은 훈련 변경이 있어요. 변경을 취소하고 이동할까요?", busy)
+    ? "저장 여부가 불분명해요. 이동 후 일정을 다시 확인하세요. 이동할까요?"
+    : "적용하지 않은 변경을 버리고 이동할까요?", busy)
   if (!state.intake.startDate || state.activePlan.selectionActor !== "SELF") return null
   const protectedSlots = read.status === "complete" ? catalogProtectedSlots(state, read.entries, todayISO()) : []
   const sessions = read.status !== "complete" ? [] : state.activePlan.sessions.filter(s => s.role !== "REST"
@@ -74,7 +74,7 @@ export function ActiveCatalogWorkoutPicker({ state, onApplied }: { state: PlanBe
             finally { setBusy(false) }
           })()
         }} />
-    </> : <p>{read.status === "complete" ? "바꿀 수 있는 미래 훈련이 없어요. 오늘이나 기록한 훈련은 그대로 남겨둬요." : "기록을 모두 불러온 뒤 바꿀 수 있어요."}</p>}
+    </> : <p>{read.status === "complete" ? "바꿀 미래 훈련이 없어요. 오늘과 기록한 훈련은 유지해요." : "기록을 모두 불러온 뒤 바꿀 수 있어요."}</p>}
     {busy && <p role="status">원래 계획을 보관하고 변경을 저장하고 있어요.</p>}
     {message && <p role="alert">{message}</p>}
   </details>

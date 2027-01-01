@@ -177,7 +177,7 @@ export function PlanActiveState({
     if (pendingPain && (pendingPain.sessionDay !== progress.sessionDay || pendingPain.sessionSlot !== progress.sessionSlot)) return
     setExecutionMessage(null)
     if (state.version !== 3) {
-      setError("이전 계획은 내용만 확인할 수 있어요. 새 계획을 만들어 진행을 기록해 주세요.")
+      setError("이전 계획은 읽기 전용이에요. 진행을 기록하려면 새 계획을 만드세요.")
       return
     }
     // A lost write is not a negative answer. Only saving this slot (including a correction) resolves the hold.
@@ -189,7 +189,7 @@ export function PlanActiveState({
     setWritingProgress(false)
     if (result.kind === "failed") {
       setError(result.rollbackComplete
-        ? "계획을 이 기기에 저장하지 못했어요. 화면은 바뀌지 않았고 다시 시도할 수 있어요."
+        ? "기기 저장에 실패했어요. 화면은 그대로예요. 다시 시도하세요."
         : "진행 기록 저장을 되돌렸는지 확인할 수 없어요. 이 화면을 새로 열어 현재 계획을 확인해 주세요.")
       setRetry(result.rollbackComplete ? { kind: "progress", progress } : null)
       return
@@ -275,7 +275,7 @@ export function PlanActiveState({
       return
     }
     if (current.state.activePlan.selectionActor !== "SELF") {
-      setError("이 계획은 지도자가 선택한 계획이에요. 연결된 지도자와 다음 계획을 확인해 주세요.")
+      setError("지도자가 고른 계획이에요. 연결된 지도자와 다음 계획을 확인하세요.")
       return
     }
     try {
@@ -315,7 +315,7 @@ export function PlanActiveState({
       setRetry(null)
       const message = result.kind === "activated"
         ? "선택한 다음 계획을 시작했어요. 이전 계획은 이 기기의 계획 이력에 보관했어요."
-        : "이미 시작된 다음 계획을 그대로 보여드려요."
+        : "이미 시작한 다음 계획이에요."
       setExecutionMessage(message)
       onStateChange(result.state, { candidateId: result.state.activePlan.candidateId, generatedAt: result.state.generatedAt,
         owner: openingOwner, scopeGeneration: openingScopeGeneration, message })
@@ -324,7 +324,7 @@ export function PlanActiveState({
     if (result.kind === "blocked") {
       setRetry(null)
       setError(result.code === "INCOMPLETE_FRAME"
-        ? "현재 화면에 보이는 훈련을 먼저 기록해 주세요. 다음 계획은 시작하지 않았어요."
+        ? "먼저 화면의 훈련을 기록하세요. 다음 계획은 시작하지 않았어요."
         : result.code === "RECOVERY_CONFIRMATION_REQUIRED"
         ? "몸이 회복됐는지 아직 확인하지 못했어요. 다음 계획은 시작하지 않았어요."
         : result.code === "CYCLE_EVIDENCE_UNAVAILABLE" ? planErrorMessage(result.code)
@@ -357,7 +357,7 @@ export function PlanActiveState({
   const writePlannedSessionLog = (session: PlanSession) => {
     const draft = createPlannedSessionLogDraft(state, session, new Date().toISOString())
     if (draft === null) {
-      setError("이 훈련의 계획 연결 정보를 확인할 수 없어 일지 화면을 열지 않았어요.")
+      setError("계획 연결을 확인할 수 없어 일지를 열지 않았어요.")
       return
     }
     setError(null)
@@ -532,7 +532,7 @@ type SuccessorRejectionCode = Extract<
 function successorRejectionMessage(code: SuccessorRejectionCode): string {
   switch (code) {
     case "NO_PENDING_SUCCESSOR":
-      return "먼저 위에서 다음 계획안을 골라 주세요. 현재 계획은 그대로예요."
+      return "먼저 다음 계획안을 고르세요. 현재 계획은 그대로예요."
     case "MUTATION_LOCK_UNAVAILABLE":
       return "이 브라우저에서는 안전한 계획 전환 잠금을 사용할 수 없어요. 현재 계획은 그대로예요."
     case "STALE_BASE":

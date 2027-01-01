@@ -50,7 +50,7 @@ describe("past journal preservation before revisit work", () => {
     expect(saveEntry(toImportedEntry({ date: DATE, name: "Other synthetic activity", sport: "running",
       distanceKm: "3", durationMin: "15", avgPace: "5:00" }, "json")).ok).toBe(true)
     render(<LogDetail date={DATE} initialEntryId="missing-exact-entry" />)
-    expect(screen.getByRole("alert")).toHaveTextContent("선택한 일지를 찾지 못했어요")
+    expect(screen.getByRole("alert")).toHaveTextContent("일지를 찾지 못했어요")
     expect(screen.getByRole("button", { name: /Other synthetic activity.*펼쳐보기/u })).toHaveAttribute("aria-expanded", "false")
   })
 
@@ -224,13 +224,13 @@ describe("past journal preservation before revisit work", () => {
     // Then
     expect(screen.getByRole("button", { name: /훈련 · Morning run.+펼쳐보기/u })).toHaveAttribute("aria-expanded", "false")
     expect(screen.getByRole("button", { name: /훈련 · Evening run.+펼쳐보기/u })).toHaveAttribute("aria-expanded", "false")
-    expect(screen.getByRole("button", { name: "모두 펼쳐보기" })).toHaveAttribute("aria-pressed", "false")
+    expect(screen.getByRole("button", { name: "모두 펼치기" })).toHaveAttribute("aria-pressed", "false")
 
     const lastEntry = screen.getByRole("button", { name: /훈련 · Evening run.+펼쳐보기/u })
     const manageToggle = screen.getByTestId("journal-manage-toggle")
     expect(lastEntry.compareDocumentPosition(manageToggle) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
 
-    await user.click(screen.getByRole("button", { name: "모두 펼쳐보기" }))
+    await user.click(screen.getByRole("button", { name: "모두 펼치기" }))
     expect(screen.getByRole("button", { name: /훈련 · Morning run.+접기/u })).toHaveAttribute("aria-expanded", "true")
     expect(screen.getByRole("button", { name: /훈련 · Evening run.+접기/u })).toHaveAttribute("aria-expanded", "true")
     await user.click(screen.getByRole("button", { name: "간단히 보기" }))
@@ -314,7 +314,7 @@ describe("past journal preservation before revisit work", () => {
 
     await user.click(summary)
     expect(screen.getByTestId("pain-review-persist")).toBeVisible()
-    expect(screen.getByText(/지도자·보호자와 꼭 상의/u)).toBeVisible()
+    expect(screen.getByText(/지도자나 보호자와 꼭 상의/u)).toBeVisible()
   })
 
   it("hides ambiguous edit actions when stored entries share an id", () => {

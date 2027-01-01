@@ -22,7 +22,7 @@ export function OracleExamplePreview({ topicId = "mix", compact = false, onOpen 
   </section>
   return <section className="oracle-example-preview" aria-label="오라클 예시">
     <p className="oracle-example-preview__scope" id={scopeId}>{scope}</p>
-    <h2>{topicId === "mix" ? "어떤 훈련을 많이 했을까?" : topicId === "compare" ? "한 번에 달린 거리" : "계획과 실제 느낌"}</h2>
+    <h2>{topicId === "mix" ? "많이 한 훈련" : topicId === "compare" ? "한 번에 달린 거리" : "계획과 실제 느낌"}</h2>
     <div className="oracle-example-preview__chart" role="img"
       aria-label={`${scope}. ${example.source}. ${example.rows.map(row => `${row.label} ${row.valueLabel}`).join(". ")}`}>
       {example.rows.map(row => <div className="oracle-example-preview__row" key={row.label} aria-hidden="true">

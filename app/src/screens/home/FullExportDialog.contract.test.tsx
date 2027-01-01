@@ -46,7 +46,7 @@ describe("full backup confirmation", () => {
     const dialog = screen.getByRole("dialog", { name: "메모까지 포함할까요?" })
     expect(dialog.tagName).toBe("DIALOG")
     expect(show).toHaveBeenCalledOnce()
-    expect(dialog).toHaveAccessibleDescription("이 파일에는 메모 원문과 메모 목적이 함께 들어가요. 받을 사람을 확인한 뒤 파일을 만들어요.")
+    expect(dialog).toHaveAccessibleDescription("메모 원문과 목적이 포함돼요. 파일을 만들기 전에 받을 사람을 확인하세요.")
     expect(screen.getByRole("button", { name: "취소" })).toHaveFocus()
     await user.tab({ shift: true })
     expect(screen.getByRole("button", { name: "파일 만들기" })).toHaveFocus()

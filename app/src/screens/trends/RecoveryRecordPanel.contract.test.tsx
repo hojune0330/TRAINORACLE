@@ -14,13 +14,13 @@ it("keeps every prior daily-context date readable without another input", () => 
   saveDailyContext({ date: "2026-10-06", mood: "LOW", body: null, weather: "RAINY" })
   const write = vi.fn()
   render(<RecoveryRecordPanel today="2026-10-07" entries={[]} observations={[]} experimentalFatigue onWriteRecovery={write} />)
-  expect(screen.getByText("이전에 남긴 상태")).toBeVisible()
+  expect(screen.getByText("이전 상태")).toBeVisible()
   expect(screen.queryByText("2026-10-07")).not.toBeVisible()
   expect(screen.queryByRole("button", { name: "몸 상태 가벼움" })).not.toBeInTheDocument()
   expect(screen.queryByRole("heading", { name: "몸 상태·회복" })).not.toBeInTheDocument()
   expect(screen.getByLabelText("신경계 피로")).not.toBeVisible()
   expect(screen.queryByText(/최근 운동 · 힘든 정도/)).not.toBeInTheDocument()
-  fireEvent.click(screen.getByText("이전에 남긴 상태"))
+  fireEvent.click(screen.getByText("이전 상태"))
   expect(screen.getByText("2026-10-07")).toBeVisible()
   expect(screen.getByText("기분 좋음 · 몸 상태 가벼움 · 날씨 맑음")).toBeVisible()
   expect(screen.getByText("2026-10-06")).toBeVisible()
@@ -34,7 +34,7 @@ it("keeps every prior daily-context date readable without another input", () => 
 
 it("does not show an empty prior-state box", () => {
   render(<RecoveryRecordPanel today="2026-10-07" entries={[]} observations={[]} experimentalFatigue={false} />)
-  expect(screen.queryByText(/이전에 남긴 상태/)).not.toBeInTheDocument()
+  expect(screen.queryByText(/이전 상태/)).not.toBeInTheDocument()
 })
 
 it("shows a retry after a storage read error and restores saved dates when storage recovers", () => {
@@ -52,8 +52,8 @@ it("shows a retry after a storage read error and restores saved dates when stora
   getItem.mockRestore()
   fireEvent.click(screen.getByRole("button", { name: "다시 불러오기" }))
 
-  expect(screen.getByText("이전에 남긴 상태")).toBeVisible()
-  fireEvent.click(screen.getByText("이전에 남긴 상태"))
+  expect(screen.getByText("이전 상태")).toBeVisible()
+  fireEvent.click(screen.getByText("이전 상태"))
   expect(screen.getByText("2026-10-07")).toBeVisible()
   expect(original.call(localStorage, key)).toBe(stored)
 })
@@ -69,8 +69,8 @@ it("offers retry for an invalid map, then reads repaired existing data without w
   localStorage.setItem(key, valid)
   fireEvent.click(screen.getByRole("button", { name: "다시 불러오기" }))
 
-  expect(screen.getByText("이전에 남긴 상태")).toBeVisible()
-  fireEvent.click(screen.getByText("이전에 남긴 상태"))
+  expect(screen.getByText("이전 상태")).toBeVisible()
+  fireEvent.click(screen.getByText("이전 상태"))
   expect(screen.getByText("기분 좋음")).toBeVisible()
   expect(localStorage.getItem(key)).toBe(valid)
 })
@@ -78,9 +78,9 @@ it("offers retry for an invalid map, then reads repaired existing data without w
 it("hides prior dates immediately after the active account scope changes", () => {
   saveDailyContext({ date: "2026-10-07", mood: "GOOD", body: "LIGHT", weather: "SUNNY" })
   render(<RecoveryRecordPanel today="2026-10-07" entries={[]} observations={[]} experimentalFatigue={false} />)
-  expect(screen.getByText("이전에 남긴 상태")).toBeVisible()
+  expect(screen.getByText("이전 상태")).toBeVisible()
   act(() => setActiveLocalAccount("account-b"))
-  expect(screen.queryByText("이전에 남긴 상태")).not.toBeInTheDocument()
+  expect(screen.queryByText("이전 상태")).not.toBeInTheDocument()
 })
 
 it("shows individual reported exercise exertion with AM/PM, not body state or an inferred average", () => {

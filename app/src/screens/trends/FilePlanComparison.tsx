@@ -70,7 +70,7 @@ export function FilePlanComparison({ entryId }: { readonly entryId: string }) {
       const current = await readCurrent()
       if (run !== epoch.current) return
       setCaptured(current)
-      if (!current) { setMessage("계정에 저장된 운동 기록을 먼저 확인해 주세요."); return }
+      if (!current) { setMessage("계정에 저장된 운동부터 확인하세요."); return }
       const service = accountPlanService()
       if (service) await service.hydrate()
       if (run !== epoch.current) return
@@ -93,7 +93,7 @@ export function FilePlanComparison({ entryId }: { readonly entryId: string }) {
       if (run !== epoch.current) return
       setOriginal(result); setRelation(prior)
       if (result.status !== "ORIGINAL_VERIFIED") setMessage("원래 계획을 확인하지 못했어요. 현재 계획으로 바꾸어 비교하지 않아요.")
-      else if (result.limitation) setMessage("이 계획에는 확인 가능한 상세 구간이 없어 구간 차이를 계산하지 않아요.")
+      else if (result.limitation) setMessage("상세 구간을 확인할 수 없어 차이를 계산하지 않아요.")
     } catch { if (run === epoch.current) setMessage("계획 원본을 불러오지 못했어요.") }
     finally { if (run === epoch.current) setBusy(false) }
   }
@@ -134,7 +134,7 @@ export function FilePlanComparison({ entryId }: { readonly entryId: string }) {
         ? FILE_WRITE_REJECTION_MESSAGES[result.rejection as keyof typeof FILE_WRITE_REJECTION_MESSAGES]
         : "비교를 저장하지 못했어요. 계정 연결과 최신 기록을 확인해 주세요. 기존 기록은 그대로예요.")
       else if (result.storage === "CONFLICT") setMessage("다른 곳에서 기록이 바뀌었어요. 덮어쓰지 않았어요. 기록을 다시 불러와 주세요.")
-      else if (result.storage === "PENDING") { setPending(true); setMessage("비교 확인을 임시 보관했어요. 계정 저장은 아직 완료되지 않았어요.") }
+      else if (result.storage === "PENDING") { setPending(true); setMessage("비교를 임시 보관했어요. 계정 저장은 확인 전이에요.") }
       else {
         const current = await readCurrent()
         if (run !== epoch.current) return
@@ -148,7 +148,7 @@ export function FilePlanComparison({ entryId }: { readonly entryId: string }) {
           if (run !== epoch.current) return
           setOriginal(reopened)
         }
-        if (run === epoch.current) setMessage(action === "RELEASE" ? "비교 연결을 해제했어요. 운동 기록과 계획은 그대로예요." : "확인한 구간 비교를 계정에 저장했어요.")
+        if (run === epoch.current) setMessage(action === "RELEASE" ? "비교 연결을 해제했어요. 운동 기록과 계획은 그대로예요." : "구간 비교를 계정에 저장했어요.")
       }
     } catch { if (run === epoch.current) setMessage("비교 저장 결과를 확인하지 못했어요. 기존 기록은 그대로 있어요.") }
     finally { if (run === epoch.current) setBusy(false) }
@@ -187,7 +187,7 @@ export function FilePlanComparison({ entryId }: { readonly entryId: string }) {
       <option value="">훈련 선택</option>{choices.map(choice => <option key={choice.choiceId} value={choice.choiceId}>{choiceLabel(choice)}</option>)}
     </select></label>
     {captured && segments.length > 0 && comparison?.status !== "QUANTITATIVE_COMPARISON" && <>
-      <p>{relation ? "이전에 확인한 비교가 현재 자료와 달라요. 변경된 구간을 다시 확인해 주세요." : "계획 구간과 실제 구간을 확인하기 전에는 차이를 계산하지 않아요."}</p>
+      <p>{relation ? "이전 비교와 달라진 구간을 다시 확인하세요." : "계획과 실제 구간을 확인해야 차이를 계산해요."}</p>
       {segments.slice(0, limit).map((segment, index) => {
         const mapped = mapping[segment.id], lap = mapped ? captured.observation.laps[mapped.sourceLapIndex] : null
         return <fieldset key={segment.id} className="file-comparison-segment"><legend>{segmentLabel(segment, index)}</legend>
@@ -219,7 +219,7 @@ export function FilePlanComparison({ entryId }: { readonly entryId: string }) {
           <td><span className="file-analysis-value">{signedFileDifference(row.delta.distanceMeters, "m")}</span></td><td><span className="file-analysis-value">{signedFileDifference(row.delta.durationSeconds, "초")}</span></td><td><span className="file-analysis-value">{signedFileDifference(row.delta.paceSecondsPerKm, "초/km")}</span></td></tr>)}</tbody>
       </table></div>
       <p>미대응: 계획 {comparison.unmatchedPlanSegmentIds.length}개 · 실제 {comparison.unmatchedSourceLapIndices.length}개</p>
-      <InfoDisclosure title="계산하지 않은 항목과 해석 범위">
+      <InfoDisclosure title="미계산 항목과 해석 범위">
         {[...new Set(comparison.rows.flatMap(row => row.limitations))].map(reason => <p key={reason}>{LIMITATION[reason] ?? "구간 조건 확인 필요"}</p>)}
         <p>차이는 기록의 차이일 뿐 훈련 성공·실패 점수가 아니에요. 이 비교만으로 다음 훈련량이나 강도를 바꾸지 않아요.</p>
       </InfoDisclosure>
@@ -235,6 +235,6 @@ export function FilePlanComparison({ entryId }: { readonly entryId: string }) {
     </>}
     {relation && <button type="button" disabled={busy || pending} onClick={() => void store("RELEASE")}><Unlink size={16} aria-hidden="true" /> 이 비교 연결 해제</button>}
     {pending && <button type="button" disabled={busy} onClick={() => void store("RETRY")}><RefreshCw size={16} aria-hidden="true" /> 같은 비교 다시 전송</button>}
-    <p role="status" aria-live="polite">{busy ? "계정에 저장된 원본을 확인하고 있어요." : message}</p>
+    <p role="status" aria-live="polite">{busy ? "계정 원본 확인 중" : message}</p>
   </div>
 }

@@ -56,7 +56,7 @@ async function reachExperiencedFiveKCandidates(
   page: Page,
   divisionName: RegExp = /일반부/u,
 ): Promise<void> {
-  await completeDetailedPlan(page, { division: divisionName, event: /^5000m\b/u, experience: /빠른 훈련과 쉬운 훈련을 나눠 꾸준히 해왔어요/u, days: /^3일/u, focus: /유산소 반복 훈련/u, template: /5000m 경기 페이스 상세 훈련 포함/u, time: /아침에 운동해요/u })
+  await completeDetailedPlan(page, { division: divisionName, event: /^5000m\b/u, experience: /강약을 나눠 꾸준히 달렸어요/u, days: /^3일/u, focus: /유산소 반복 훈련/u, template: /5000m 경기 페이스 상세 훈련 포함/u, time: /아침에 운동해요/u })
 }
 
 async function openWorkoutOptions(page: Page): Promise<void> {
@@ -159,7 +159,7 @@ async function bindFirstRecord(page: Page): Promise<void> {
   await openWorkoutOptions(page)
   const picker = page.getByRole("region", { name: "개인 페이스 기준 기록" })
   await picker.getByRole("button", { name: /개인 최고.*18분 30초/u }).click()
-  await picker.getByText("다른 같은 종목 기록과 비교").click()
+  await picker.getByText("같은 종목 기록 비교").click()
   await picker.getByRole("button", { name: /비교 기록.*시즌 최고.*19분/u }).click()
   await expect(picker.getByText(/기준 기록.*18분 30초/u)).toBeVisible()
   await expect(picker.getByText(/비교만.*19분/u)).toBeVisible()
@@ -343,7 +343,7 @@ test("requires reconfirmation after replacing the selected record", async ({ pag
   // prescription or previous record's target may survive this change.
   await expect(page.locator(".plan-detailed-prescription")).toHaveCount(0)
   await expect(page.getByText(fiveKNumericNotation)).toHaveCount(0)
-  await expect(page.getByText("새로 고른 기준 기록을 확인한 뒤 계획을 선택해 주세요.")).toBeVisible()
+  await expect(page.getByText("먼저 새 기준 기록을 확인하세요.")).toBeVisible()
   await openPlanOptions(page)
   await expect(page.getByRole("button", { name: "A안 선택됨", exact: true })).toBeDisabled()
 
@@ -393,8 +393,8 @@ test("D9 blocks before candidates", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 667 })
   await seedRecords(page, currentRecords)
   await openPlan(page)
-  await completeQuickPlan(page, { event: /^5000m\b/u, experience: /빠른 훈련과 쉬운 훈련을 나눠 꾸준히 해왔어요/u, review: true })
-  await expect(page.getByRole("heading", { name: "계획안은 먼저 만들 수 있어요" })).toBeVisible()
+  await completeQuickPlan(page, { event: /^5000m\b/u, experience: /강약을 나눠 꾸준히 달렸어요/u, review: true })
+  await expect(page.getByRole("heading", { name: "계획안 미리보기 준비" })).toBeVisible()
   await expect(page.getByText("선택 가능한 계획 2가지")).toHaveCount(0)
   await page.screenshot({ path: test.info().outputPath("mobile-375x667-d9-blocked.png"), fullPage: true })
   await assertViewportIntegrity(page)

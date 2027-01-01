@@ -74,7 +74,7 @@ it("does not turn a broken catalog binding into generic guidance or display stal
   show({ ...session, prescription: { ...session.prescription, catalogWorkout: {
     ...session.prescription.catalogWorkout, calculationFingerprint: "invalid-calculation-fingerprint",
   } } })
-  expect(screen.getByRole("alert")).toHaveTextContent("이 훈련의 계산을 확인하지 못했어요")
+  expect(screen.getByRole("alert")).toHaveTextContent("계산을 확인할 수 없어요")
   expect(screen.queryByText(/상세 구성 미정/)).toBeNull()
   expect(screen.queryByText("본운동")).toBeNull()
   expect(screen.queryByText("총 시간")).toBeNull()

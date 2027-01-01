@@ -38,7 +38,7 @@ export function AdjustedPlanEditFlow({ seed, readReview, isCurrentDraft, onSaved
     readReview={() => live.current.readReview(staged.receipt)} isCurrentDraft={current}
     locks={locks} onSaved={onSaved} onCancel={onCancel} expectedPredecessorFingerprint={expectedPredecessorFingerprint} />
   if (offer.kind !== "available") return <section>
-    <p role="alert">지금 적용할 수 있는 조정 구성을 확인하지 못했어요. 계획은 바뀌지 않았어요.</p>
+    <p role="alert">적용할 구성을 확인하지 못했어요. 계획은 그대로예요.</p>
     <button type="button" onClick={onCancel}>돌아가기</button>
   </section>
   return <PrescriptionAdjustmentEditor authority={offer.authority} policy={offer.policy}

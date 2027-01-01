@@ -114,7 +114,7 @@ describe("FilePlanComparison", () => {
     await open()
     fireEvent.change(screen.getAllByLabelText("대응하는 실제 구간")[0]!, { target: { value: "0" } })
     fireEvent.click(screen.getByRole("button", { name: "선택한 대응 확인·저장" }))
-    await screen.findByText(/계정 저장은 아직 완료되지/u)
+    await screen.findByText(/비교를 임시 보관했어요. 계정 저장은 확인 전이에요/u)
     expect(screen.queryByRole("table", { name: "실제 기록 − 계획값" })).toBeNull()
     fireEvent.click(screen.getByRole("button", { name: "비교 닫기" }))
     fireEvent.click(screen.getByRole("button", { name: "계획과 비교" }))

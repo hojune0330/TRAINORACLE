@@ -22,10 +22,10 @@ test("compact questions, named disclosures and preview-first flows remain usable
     await page.screenshot({ path: path.join(evidence, `${testInfo.project.name}-${name}.png`), fullPage: true })
   }
   await page.goto("/e2e/fixtures/ux-clarity.html?screen=quick")
-  await expect(page.getByRole("button", {name: "운동을 마쳤어요"})).toBeVisible()
+  await expect(page.getByRole("button", {name: "운동 완료"})).toBeVisible()
   await capture("quick-outcome")
-  await page.getByRole("button", {name: "운동을 마쳤어요"}).click()
-  await expect(page.getByRole("button", {name: "운동을 마쳤어요"})).toHaveCount(0)
+  await page.getByRole("button", {name: "운동 완료"}).click()
+  await expect(page.getByRole("button", {name: "운동 완료"})).toHaveCount(0)
   // At 320px, the next answer can land at the previous click's coordinates.
   // Use a deliberate keyboard answer so this layout check does not send the
   // same-position double tap that the form intentionally rejects.

@@ -47,14 +47,14 @@ it("restores a valid cloud plan into a still-empty local slot and shows the reco
   expect(await screen.findByRole("heading", { name: "9일 훈련 계획" })).toBeVisible()
   expectGoalEntryAfter(screen.getByRole("heading", { name: "9일 훈련 계획" }))
   expect(readPlanBetaStateFromStorage()).toEqual({ kind: "loaded", state: stateFixture() })
-  expect(screen.queryByText("계정에 저장된 훈련 계획을 확인하고 있어요")).not.toBeInTheDocument()
+  expect(screen.queryByText("계정 훈련 계획 확인 중")).not.toBeInTheDocument()
 })
 
 it("preserves and displays a new local plan saved in another tab while the older cloud restore response was pending", async () => {
   const response = deferred<unknown>()
   cloud.load.mockReturnValue(response.promise)
   render(<PlanBeta />)
-  expect(screen.getByRole("status")).toHaveTextContent("계정에 저장된 훈련 계획을 확인하고 있어요")
+  expect(screen.getByRole("status")).toHaveTextContent("계정 훈련 계획 확인 중")
   expectGoalEntryAfter(screen.getByRole("status"))
   const newer = newerPlan()
   expect(savePlanBetaState(newer)).toEqual({ ok: true })

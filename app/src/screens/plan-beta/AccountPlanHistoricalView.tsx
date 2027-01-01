@@ -15,7 +15,7 @@ export function AccountPlanHistoricalView({ packet, verificationPending = true }
   return <section aria-label="계정 계획 원본">
     <h1>보관한 훈련 일정</h1>
     <p>{start}부터 · 저장 당시 원본</p>
-    {verificationPending && <p role="alert">출처 검증 대기 · 저장한 훈련 내용과 진행 기록만 표시해요. 현재 훈련 실행이나 다음 계획 선택에 사용할 수 없어요.</p>}
+    {verificationPending && <p role="alert">출처 검증 전에는 저장한 훈련과 진행 기록만 보여요. 훈련을 실행하거나 다음 계획을 고를 수 없어요.</p>}
     {plan.activePlan.sessions.map(session => <section key={`${session.day}:${session.slot}`}>
       <h2>{isoShift(start, session.day - 1)} · {session.slot === "AM" ? "오전" : "오후"}</h2>
       {read.kind === "v4" ? <AdjustedJournalOriginalPlan

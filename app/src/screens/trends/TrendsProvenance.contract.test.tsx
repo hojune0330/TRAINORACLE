@@ -173,7 +173,7 @@ describe("non-color source states", () => {
       observations={[statusObservation("stale", "STALE")]}
       today="2026-07-27"
     />)
-    fireEvent.click(screen.getByText("월별 수치와 집계 범위 보기"))
+    fireEvent.click(screen.getByText("월별 수치와 집계 범위"))
     expect(screen.getAllByText(/오래된 출처 · 확인 필요/u)[0]).toBeVisible()
 
     cleanup()
@@ -181,7 +181,7 @@ describe("non-color source states", () => {
       observations={[statusObservation("conflict", "CONFLICTING")]}
       today="2026-07-27"
     />)
-    fireEvent.click(screen.getByText("월별 수치와 집계 범위 보기"))
+    fireEvent.click(screen.getByText("월별 수치와 집계 범위"))
     expect(screen.getAllByText(/출처 충돌 · 확인 필요/u)[0]).toBeVisible()
   })
 

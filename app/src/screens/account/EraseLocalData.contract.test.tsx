@@ -24,7 +24,7 @@ describe("EraseLocalData recovery surface", () => {
 
     const backup = screen.getByRole("button", { name: /^일지 백업$/u })
     expect(backup).toBeVisible()
-    expect(backup).toHaveAccessibleDescription(/메모 원문·목적을 제외한 JSON/u)
+    expect(backup).toHaveAccessibleDescription(/JSON, 메모 원문과 목적 제외/u)
     expect(screen.getByText(/일지.*계획.*포인트.*로그인/u)).toBeVisible()
   })
 

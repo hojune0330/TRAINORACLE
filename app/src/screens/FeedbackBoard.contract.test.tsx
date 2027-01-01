@@ -120,7 +120,7 @@ describe("private feedback board", () => {
     await user.click(screen.getByRole("button", { name: "문의 삭제" }))
     await user.click(screen.getByRole("button", { name: "정말 삭제" }))
 
-    expect(await screen.findByText("아직 남긴 문의가 없어요.")).toBeVisible()
+    expect(await screen.findByText("문의가 없어요.")).toBeVisible()
     expect(list).toHaveBeenCalledTimes(1)
   })
 })

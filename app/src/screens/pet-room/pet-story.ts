@@ -25,9 +25,9 @@ const first = (days: string[]) => [...days].sort()[0] ?? null
 export function petStory(id: PetId, bond: PetBond): PetStoryScene[] {
   const story = PET_STORIES[id]
   return [
-    { key: 'arrival', copy: story.arrival, date: bond.metOn, requirement: '친구를 만나면 열려요.', pose: 'awake' },
-    { key: 'care', copy: story.care, date: first(bond.actions[story.action]), requirement: story.action === 'pet' ? '한 번 쓰다듬어 주면 열려요.' : story.action === 'feed' ? '한 번 간식을 주면 열려요.' : '한 번 같이 놀면 열려요.', pose: story.action === 'pet' ? 'happy' : story.action === 'feed' ? 'eating' : 'playing' },
-    { key: 'bed', copy: story.bed, date: first(bond.actions.bed), requirement: '같이 잘 준비를 마치면 열려요.', pose: 'sleeping' },
-    { key: 'family', copy: story.family, date: bond.adoptedOn, requirement: '우리 집으로 입양하면 열려요.', pose: 'happy' },
+    { key: 'arrival', copy: story.arrival, date: bond.metOn, requirement: '첫 만남 후', pose: 'awake' },
+    { key: 'care', copy: story.care, date: first(bond.actions[story.action]), requirement: story.action === 'pet' ? '쓰다듬기 1회 후' : story.action === 'feed' ? '간식 주기 1회 후' : '같이 놀기 1회 후', pose: story.action === 'pet' ? 'happy' : story.action === 'feed' ? 'eating' : 'playing' },
+    { key: 'bed', copy: story.bed, date: first(bond.actions.bed), requirement: '잘 준비 완료 후', pose: 'sleeping' },
+    { key: 'family', copy: story.family, date: bond.adoptedOn, requirement: '입양 후', pose: 'happy' },
   ]
 }

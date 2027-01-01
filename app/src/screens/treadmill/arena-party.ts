@@ -1,8 +1,8 @@
 import type { ArenaMode, ArenaSnapshot } from './arena-types'
 
 export const PARTY_MODES = {
-  push: { name: '밀어내기', goal: '가까이서 대시해 상대를 떨어뜨리세요.', ranking: '밀어냄 많은 순 → 낙하 적은 순', icon: 'track-island' },
-  survival: { name: '장애물 생존', goal: '연속 장애물을 넘으며 낙하를 줄이세요. 서로 밀리지 않아요.', ranking: '낙하 적은 순 → 점프 회피 많은 순', icon: 'jump-pad' },
+  push: { name: '밀어내기', goal: '가까이서 대시로 상대를 떨어뜨리세요.', ranking: '밀어냄 많은 순 → 낙하 적은 순', icon: 'track-island' },
+  survival: { name: '장애물 생존', goal: '장애물을 넘고 낙하를 줄이세요. 서로 밀리지 않아요.', ranking: '낙하 적은 순 → 점프 회피 많은 순', icon: 'jump-pad' },
 } as const
 export const PARTY_REACTIONS = { hello: '반가워요!', nice: '멋진 플레이!', again: '한 판 더!', thanks: '고마워요!' } as const
 

@@ -45,7 +45,7 @@ describe("FileObservationCorrection", () => {
     expect(screen.getByRole("button", { name: "확인한 변경 저장" })).toBeDisabled()
     fireEvent.click(screen.getByRole("checkbox", { name: /센서·경로 상세/u }))
     fireEvent.click(screen.getByRole("button", { name: "확인한 변경 저장" }))
-    await screen.findByText(/정정한 기록을 계정에 저장/u)
+    await screen.findByText(/계정에 정정 내용을 저장/u)
     expect(api.correct.mock.calls[0]![1]).toMatchObject({ sourceIdentityScope: "LEGACY_UNSCOPED_V1",
       sourceObservationKey: previous.sourceObservationKey, sourceIdentityFingerprint: previous.sourceIdentityFingerprint,
       parserVersion: previous.parserVersion, detail: rich.detail })
@@ -69,7 +69,7 @@ describe("FileObservationCorrection", () => {
     expect(screen.getByRole("button", { name: "확인한 변경 저장" })).toBeDisabled()
     for (const checkbox of screen.getAllByRole("checkbox")) fireEvent.click(checkbox)
     fireEvent.click(screen.getByRole("button", { name: "확인한 변경 저장" }))
-    await screen.findByText(/정정한 기록을 계정에 저장/u)
+    await screen.findByText(/계정에 정정 내용을 저장/u)
     const sent = api.correct.mock.calls[0]![1]
     expect(sent.distanceMeters).toBe(1200.5)
     expect(sent.durationSeconds).toBe(360.125)
@@ -83,7 +83,7 @@ describe("FileObservationCorrection", () => {
     expect(screen.getByRole("button", { name: "확인한 변경 저장" })).toBeDisabled()
     fireEvent.click(screen.getByRole("checkbox", { name: /내가 확인한 시간/u }))
     fireEvent.click(screen.getByRole("button", { name: "확인한 변경 저장" }))
-    await screen.findByText(/정정한 기록을 계정에 저장/u)
+    await screen.findByText(/계정에 정정 내용을 저장/u)
     expect(api.correct).toHaveBeenCalledWith(entry.id, { ...observation, confirmation: { durationMeaning: "TIMER", sport: null } }, base, ["confirmation"])
   })
   it("keeps unknown time unchanged without inventing an interpretation", async () => {
@@ -98,13 +98,13 @@ describe("FileObservationCorrection", () => {
     await changeTime()
     fireEvent.click(screen.getByRole("checkbox", { name: /내가 확인한 시간/u }))
     fireEvent.click(screen.getByRole("button", { name: "확인한 변경 저장" }))
-    await screen.findByText(/정정 내용을 기기에 임시 보관/u)
+    await screen.findByText(/기기에 임시 저장했어요/u)
     fireEvent.click(screen.getByRole("button", { name: "정정 닫기" }))
     fireEvent.click(screen.getByRole("button", { name: "시간·파일 기록 정정" }))
     expect(api.read).toHaveBeenCalledOnce()
     expect(screen.getByLabelText("파일의 시간은 어떤 시간인가요?")).toHaveValue("TIMER")
     fireEvent.click(screen.getByRole("button", { name: "같은 정정 다시 전송" }))
-    await screen.findByText(/정정한 기록을 계정에 저장/u)
+    await screen.findByText(/계정에 정정 내용을 저장/u)
     expect(api.correct).toHaveBeenCalledOnce(); expect(api.retry).toHaveBeenCalledWith(entry.id)
   })
   it("shows a server write stop without reporting success", async () => {
@@ -113,7 +113,7 @@ describe("FileObservationCorrection", () => {
     fireEvent.click(screen.getByRole("checkbox", { name: /내가 확인한 시간/u }))
     fireEvent.click(screen.getByRole("button", { name: "확인한 변경 저장" }))
     await screen.findByText(/새 저장을 잠시 중단/u)
-    expect(screen.queryByText(/정정한 기록을 계정에 저장/u)).toBeNull()
+    expect(screen.queryByText(/계정에 정정 내용을 저장/u)).toBeNull()
     expect(screen.getByRole("button", { name: "확인한 변경 저장" })).toBeEnabled()
   })
   it("does not show a late A response after A-B-A", async () => {
@@ -130,7 +130,7 @@ describe("FileObservationCorrection", () => {
     api.read.mockResolvedValue(null)
     render(<FileObservationCorrection entryId={entry.id} />)
     fireEvent.click(screen.getByRole("button", { name: "시간·파일 기록 정정" }))
-    await screen.findByText(/계정에 저장된 원본을 확인하지 못/u)
+    await screen.findByText(/계정 원본을 확인하지 못/u)
     expect(screen.queryByRole("button", { name: "확인한 변경 저장" })).toBeNull()
   })
   it("clears a previous editor when reopening cannot reload the original", async () => {

@@ -54,13 +54,13 @@ function PriorDailyContexts() {
 
   const contexts = matches ? view.contexts : null
   if (!matches) return null
-  if (view.unavailable) return <div className="recovery-record__prior-error" role="status" aria-label="이전에 남긴 상태">
+  if (view.unavailable) return <div className="recovery-record__prior-error" role="status" aria-label="이전 상태">
     <span>이전 상태를 불러오지 못했어요</span>
     <button type="button" onClick={() => setView(readPriorContexts())}>다시 불러오기</button>
   </div>
   if (!contexts || contexts.length === 0) return null
 
-  return <InfoDisclosure className="recovery-record__prior" title="이전에 남긴 상태" preview={`${contexts.length}일`}>
+  return <InfoDisclosure className="recovery-record__prior" title="이전 상태" preview={`${contexts.length}일`}>
     <ul className="recovery-record__prior-list">{contexts.map(context => <li key={context.date}>
       <time dateTime={context.date}>{context.date}</time>
       <span>{dailyContextSummary(context)}</span>

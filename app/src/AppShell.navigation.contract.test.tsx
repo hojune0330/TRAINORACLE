@@ -114,7 +114,7 @@ describe("AppShell origin-preserving navigation", { timeout: 15000 }, () => {
         unsafe = false
         resume?.()
       })
-      expect(screen.queryByRole("heading", { name: "무엇을 기록할까요?" })).toBeNull()
+      expect(screen.queryByRole("heading", { name: "기록 선택" })).toBeNull()
       expect(screen.getByRole("button", { name: "홈" })).toHaveAttribute("aria-current", "page")
     } finally { unregister(); setActiveLocalAccount(null) }
   })
@@ -228,14 +228,14 @@ describe("AppShell origin-preserving navigation", { timeout: 15000 }, () => {
     const user = userEvent.setup()
     render(<AppShell />)
     await user.click(screen.getByRole("button", { name: "훈련" }))
-    await screen.findByRole("heading", { name: "어떤 종목을 준비하세요?" }, { timeout: 10000 })
+    await screen.findByRole("heading", { name: "목표 종목" }, { timeout: 10000 })
     await enterPlanWithoutRecord()
-    expect(await screen.findByRole("heading", { name: "지금까지 어떻게 달려왔나요?" })).toBeVisible()
+    expect(await screen.findByRole("heading", { name: "달리기 경험" })).toBeVisible()
     await user.click(screen.getByRole("button", { name: "기록하기" }))
-    expect(await screen.findByRole("heading", { name: "무엇을 기록할까요?" })).toBeVisible()
+    expect(await screen.findByRole("heading", { name: "기록 선택" })).toBeVisible()
     expect(screen.queryByRole("navigation")).toBeNull()
     await user.click(screen.getByRole("button", { name: "← 뒤로" }))
-    expect(await screen.findByRole("heading", { name: "지금까지 어떻게 달려왔나요?" })).toBeVisible()
+    expect(await screen.findByRole("heading", { name: "달리기 경험" })).toBeVisible()
     await waitFor(() => expect(screen.getByRole("button", { name: "기록하기" })).toHaveFocus())
   })
 
@@ -246,12 +246,12 @@ describe("AppShell origin-preserving navigation", { timeout: 15000 }, () => {
     await user.click(await screen.findByRole("button", { name: "훈련량" }))
     expect(screen.getByRole("button", { name: "훈련량" })).toHaveAttribute("aria-pressed", "true")
     await user.click(screen.getByRole("button", { name: "오라클에서 기록하기" }))
-    expect(await screen.findByRole("heading", { name: "무엇을 기록할까요?" })).toBeVisible()
+    expect(await screen.findByRole("heading", { name: "기록 선택" })).toBeVisible()
     act(() => window.history.back())
     await waitFor(() => expect(screen.getByRole("button", { name: "훈련량" })).toHaveAttribute("aria-pressed", "true"))
     expect(screen.getByRole("button", { name: "분석" })).toHaveAttribute("aria-current", "page")
     expect(screen.getByRole("navigation", { name: "오라클 메뉴" })).toBeVisible()
-    expect(screen.queryByRole("heading", { name: "무엇을 기록할까요?" })).toBeNull()
+    expect(screen.queryByRole("heading", { name: "기록 선택" })).toBeNull()
     await waitFor(() => expect(screen.getByRole("button", { name: "오라클에서 기록하기" })).toHaveFocus())
     expect(screen.getByRole("button", { name: "훈련량" })).toHaveAttribute("aria-pressed", "true")
   })
@@ -261,9 +261,9 @@ describe("AppShell origin-preserving navigation", { timeout: 15000 }, () => {
     render(<AppShell />)
 
     await user.click(screen.getByRole("button", { name: "훈련" }))
-    await screen.findByRole("heading", { name: "어떤 종목을 준비하세요?" }, { timeout: 10000 })
+    await screen.findByRole("heading", { name: "목표 종목" }, { timeout: 10000 })
     await enterPlanWithoutRecord()
-    expect(await screen.findByRole("heading", { name: "지금까지 어떻게 달려왔나요?" })).toBeVisible()
+    expect(await screen.findByRole("heading", { name: "달리기 경험" })).toBeVisible()
 
     await user.click(screen.getByRole("button", { name: /훈련 경험 설명 보기/u }))
     await user.click(screen.getByRole("link", { name: "왜 이런 이름인가요?" }))
@@ -273,7 +273,7 @@ describe("AppShell origin-preserving navigation", { timeout: 15000 }, () => {
     expect(screen.queryByRole("button", { name: "훈련" })).not.toBeInTheDocument()
 
     await user.click(screen.getByRole("button", { name: "이전 화면" }))
-    expect(await screen.findByRole("heading", { name: "지금까지 어떻게 달려왔나요?" })).toBeVisible()
+    expect(await screen.findByRole("heading", { name: "달리기 경험" })).toBeVisible()
   })
 
   it("lets the browser Back action close glossary help without resetting the underlying plan", async () => {
@@ -281,7 +281,7 @@ describe("AppShell origin-preserving navigation", { timeout: 15000 }, () => {
     render(<AppShell />)
 
     await user.click(screen.getByRole("button", { name: "훈련" }))
-    await screen.findByRole("heading", { name: "어떤 종목을 준비하세요?" }, { timeout: 10000 })
+    await screen.findByRole("heading", { name: "목표 종목" }, { timeout: 10000 })
     await enterPlanWithoutRecord()
     await user.click(screen.getByRole("button", { name: /훈련 경험 설명 보기/u }))
     await user.click(screen.getByRole("link", { name: "왜 이런 이름인가요?" }))
@@ -290,7 +290,7 @@ describe("AppShell origin-preserving navigation", { timeout: 15000 }, () => {
     act(() => window.history.back())
 
     await waitFor(() => expect(screen.getByRole("heading", {
-      name: "지금까지 어떻게 달려왔나요?",
+      name: "달리기 경험",
     })).toBeVisible())
   })
 
@@ -298,7 +298,7 @@ describe("AppShell origin-preserving navigation", { timeout: 15000 }, () => {
     const user = userEvent.setup()
     render(<AppShell />)
     await user.click(screen.getByRole("button", { name: "훈련" }))
-    await screen.findByRole("heading", { name: "어떤 종목을 준비하세요?" }, { timeout: 10000 })
+    await screen.findByRole("heading", { name: "목표 종목" }, { timeout: 10000 })
     await enterPlanWithoutRecord()
 
     const blocked = vi.fn()
@@ -351,11 +351,11 @@ describe("AppShell origin-preserving navigation", { timeout: 15000 }, () => {
     expect(await screen.findByRole("heading", { name: "더보기" })).toBeVisible()
     await user.click(screen.getByRole("button", { name: "홈으로 돌아가기" }))
     await user.click(screen.getByRole("button", { name: "기록하기" }))
-    expect(await screen.findByRole("heading", { name: "무엇을 기록할까요?" })).toBeVisible()
+    expect(await screen.findByRole("heading", { name: "기록 선택" })).toBeVisible()
     await user.click(screen.getByRole("button", { name: /^운동 가져오기/u }))
     expect(await screen.findByRole("heading", { name: "운동 가져오기" })).toBeVisible()
     await user.click(screen.getByRole("button", { name: "뒤로" }))
-    expect(await screen.findByRole("heading", { name: "무엇을 기록할까요?" })).toBeVisible()
+    expect(await screen.findByRole("heading", { name: "기록 선택" })).toBeVisible()
   })
 })
 
@@ -366,17 +366,17 @@ async function navigateHistory(direction: "back" | "forward") {
 
 async function enterOraclePlan(user: ReturnType<typeof userEvent.setup>) {
   await user.click(screen.getByRole("button", { name: "오라클" }))
-  await user.click(await screen.findByRole("button", { name: "경기·계획·훈련 비교하기" }, { timeout: 10000 }))
+  await user.click(await screen.findByRole("button", { name: "경기, 계획, 훈련 비교" }, { timeout: 10000 }))
   await user.click(screen.getByRole("button", { name: /^계획과 실제 강도 ·/u }))
   await user.selectOptions(await screen.findByRole("combobox", { name: "살펴볼 주제" }, { timeout: 10000 }), "focus")
   await user.click(screen.getByRole("button", { name: "계획 만들기" }))
-  await screen.findByRole("heading", { name: "어떤 종목을 준비하세요?" })
+  await screen.findByRole("heading", { name: "목표 종목" })
 }
 
 async function saveOraclePlan(user: ReturnType<typeof userEvent.setup>) {
   await enterOraclePlan(user)
   await enterPlanWithoutRecord()
-  await user.click(screen.getByRole("button", { name: /빠른 훈련과 쉬운 훈련을 나눠 꾸준히 해왔어요/u }))
+  await user.click(screen.getByRole("button", { name: /강약을 나눠 꾸준히 달렸어요/u }))
   await user.click(screen.getByRole("button", { name: /^매일/u }))
   await user.click(screen.getByRole("button", { name: /통증은 없고 몸 상태는 평소와 같아요/u }))
   await user.click(screen.getByRole("button", { name: "이 일정으로 시작" }))
@@ -415,7 +415,7 @@ describe("saved Oracle plan Forward navigation", { timeout: 20000 }, () => {
     expect(screen.getByLabelText("초", { exact: true })).toHaveValue("23.4")
     await navigateHistory("back")
     await navigateHistory("back")
-    expect(screen.getByRole("heading", { name: "어떤 종목을 준비하세요?" })).toBeVisible()
+    expect(screen.getByRole("heading", { name: "목표 종목" })).toBeVisible()
     expect(confirm).not.toHaveBeenCalled()
     await navigateHistory("back")
     expect(confirm).toHaveBeenCalledTimes(1)

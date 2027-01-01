@@ -63,7 +63,7 @@ export function PlanCandidateOverview({
           const date = isValidIsoDate(startDate) ? isoShift(startDate, session.day - 1) : null
           return <li key={`${session.day}-${session.slot}`}>
             <h4>{date ? `${date} · ` : `Day ${session.day} · `}{sessionSlotLabel(session.slot)} · {sessionLabel(session)}</h4>
-            {calculationUnavailable && <p className="plan-candidate-overview__notice" role="alert">이 훈련의 계산을 확인하지 못했어요. 훈련 조절에서 구성을 다시 확인해 주세요.</p>}
+            {calculationUnavailable && <p className="plan-candidate-overview__notice" role="alert">계산을 확인할 수 없어요. 훈련 조절에서 구성을 확인하세요.</p>}
             {guidanceOnly && <p className="plan-candidate-overview__notice">상세 구성 미정 · 전체 시간을 본운동 시간으로 사용하지 마세요.</p>}
             {mainSteps.length > 0 ? <dl>
               {mainSteps.map((step, index) => <div key={`${step.role}-${index}`}><dt>{step.label}</dt><dd>{step.instruction}</dd></div>)}
@@ -152,7 +152,7 @@ function PlanCourseSession({ session, dateLabel }: { readonly session: PlanSessi
   const hasStopCue = [...mainSteps, ...otherSteps].some(step => step.instruction.endsWith(EXECUTION_STOP_CUE))
   return <div className="plan-course__session" data-role="main">
     {heading}
-    {calculationUnavailable && <p className="plan-candidate-overview__notice" role="alert">이 훈련의 계산을 확인하지 못했어요. 훈련 조절에서 구성을 다시 확인해 주세요.</p>}
+    {calculationUnavailable && <p className="plan-candidate-overview__notice" role="alert">계산을 확인할 수 없어요. 훈련 조절에서 구성을 확인하세요.</p>}
     {guidanceOnly && <p className="plan-candidate-overview__notice">상세 구성 미정 · 전체 시간을 본운동 시간으로 사용하지 마세요.</p>}
     {(totalInstruction || mainSteps.length > 0 || otherSteps.length > 0) && <div className="plan-course__foot">
       {totalInstruction && <dl><div><dt>총 시간</dt><dd>{totalInstruction}</dd></div></dl>}

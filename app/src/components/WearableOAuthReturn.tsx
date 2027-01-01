@@ -34,7 +34,7 @@ export function WearableOAuthReturn({ result }: { result: Captured }) {
     {homeScreen && <p>{homeScreenReturnNotice}</p>}
     {invalid ? <p>연결을 시작한 앱이나 탭에서 다시 시도해 주세요.</p> : status === "sent" ? <>
       <p>{result.code === null ? "승인을 취소했어요. 연결을 시작한 화면으로 돌아가세요."
-        : "연결을 시작한 앱이나 탭에서 ‘연결됨’을 확인해 주세요. 계속 대기 중이면 그 화면에서 다시 연결해 주세요."}</p>
+        : "처음 앱이나 탭에서 ‘연결됨’을 확인하세요. 계속 대기 중이면 그곳에서 다시 연결하세요."}</p>
       {sameAttempt && <a href="/">이 브라우저에서 확인</a>}
       {showWakeLink && <a href={wearableWakeUrl}>설치한 앱 열기</a>}
     </> : status === "failed" ? <>

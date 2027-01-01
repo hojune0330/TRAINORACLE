@@ -25,7 +25,7 @@ it("lists every actual imported journal and opens an exact same-day or different
 it("does not substitute another record for an unavailable exact destination or label an incomplete read empty", () => {
   const props = { entries: [entry("a", "2026-10-16", "2")], onOpenEntry: vi.fn(), onBack: vi.fn() }
   const view = render(<ImportedRecords {...props} readComplete selected={{ date: "2026-10-16", id: "missing" }} />)
-  expect(screen.getByRole("alert")).toHaveTextContent("선택한 일지를 찾지 못했어요")
+  expect(screen.getByRole("alert")).toHaveTextContent("일지를 찾지 못했어요")
   expect(screen.queryByText("2km")).toBeNull()
   view.rerender(<ImportedRecords {...props} entries={[]} readComplete={false} />)
   expect(screen.getByRole("heading", { name: "기록 확인 중" })).toBeVisible()

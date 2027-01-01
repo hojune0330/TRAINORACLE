@@ -204,7 +204,7 @@ describe("live journal detail reads", () => {
         expect(sectionForTitle(second.title)).toHaveAttribute("data-open", "true")
         fireEvent.click(toggle)
       } else {
-        fireEvent.click(screen.getByRole("button", { name: "모두 펼쳐보기" }))
+        fireEvent.click(screen.getByRole("button", { name: "모두 펼치기" }))
         expect(sectionForTitle(second.title)).toHaveAttribute("data-open", "true")
         fireEvent.click(screen.getByRole("button", { name: "간단히 보기" }))
       }

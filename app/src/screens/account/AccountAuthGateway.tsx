@@ -308,7 +308,6 @@ export function AccountAuthGateway({
           {config.passwordAuthEnabled === true && <PasswordAuthPanel key={mode + ":" + passwordRevision} mode={mode} returnIntent={returnIntent} disabled={busy}
             initialNotice={passwordLoginNotice} onBusyChange={setBusy} onSignedIn={onPasswordSignedIn} onUnsafeSessionDetected={onUnsafeSessionDetected}
             onRequireLogin={message => { setLocalMode("login"); onModeChange?.("login"); resetPasswordForm(); setPasswordLoginNotice(message) }} />}
-          {config.passwordAuthEnabled === true && (config.googleAuthEnabled || config.kakaoAuthEnabled) && <p className="account-auth__alternative-label">간편 {actionLabel}</p>}
           <div className="account-auth__methods" aria-label={`${actionLabel} 방법 선택`}>
             {config.kakaoAuthEnabled && (
               <MethodButton className="account-auth__method--kakao" mark="K" label={`카카오로 ${actionLabel}`} disabled={busy} onClick={() => void chooseMethod("kakao")} />
@@ -372,7 +371,7 @@ export function AccountAuthGateway({
               disabled={busy}
               onChange={(event) => { clearPendingAccountSetup(); setBirthDate(formatBirthDateInput(event.target.value)); setNotice(null) }}
             />
-            <small>숫자 8자리를 입력하면 날짜로 정리돼요. 만 14세 이상인지 확인하는 데만 사용하고 코치·분석·포인트에는 보내지 않아요.</small>
+            <small>8자리 숫자는 날짜로 바뀌어요. 만 14세 이상 확인에만 쓰고 코치, 분석, 포인트에는 보내지 않아요.</small>
           </div>
           {emailCallbackAttemptId !== null && (
             <div className="account-auth__field-group">
@@ -486,7 +485,7 @@ export function AccountAuthGateway({
 
       {step === "phone-code" && (
         <>
-          <StepHeader step="마지막" title="문자로 받은 6자리 번호를 입력해 주세요" onBack={() => { clearPendingAccountSetup(); setStep("phone"); setPhoneCode("") }} />
+          <StepHeader step="마지막" title="문자 인증번호 6자리 입력" onBack={() => { clearPendingAccountSetup(); setStep("phone"); setPhoneCode("") }} />
           <div className="account-auth__field-group">
             <label htmlFor="account-phone-code">{maskPhoneNumber(phone)}로 보낸 번호</label>
             <input

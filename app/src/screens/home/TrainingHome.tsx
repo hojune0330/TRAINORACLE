@@ -137,7 +137,7 @@ export function TrainingHome({
       {model.homeMode !== "WELCOME" && hasJournalHistory && <section className="home-hub__summary">
         {!recentJournal && <div className="home-hub__section-heading">
           <AppHeading as="h2" variant="section" id="home-hub-summary-title">최근 하루 기록</AppHeading>
-          {onOpenArchive && <button type="button" onClick={onOpenArchive}>전체 기록 보기<ChevronRight aria-hidden="true" size={16} /></button>}
+          {onOpenArchive && <button type="button" onClick={onOpenArchive}>전체 기록<ChevronRight aria-hidden="true" size={16} /></button>}
         </div>}
         {recentJournal}
         {!recentJournal && <CategoryCard variant="row" category="journal" title="최근 기록" description={model.journalSummary} onClick={onOpenArchive} />}

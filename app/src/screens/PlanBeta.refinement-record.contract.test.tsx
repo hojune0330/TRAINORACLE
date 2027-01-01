@@ -20,7 +20,7 @@ async function confirmedPersonalPlan() {
   await user.click(screen.getByText("기록 날짜 추가", { selector: "summary span" }))
   fireEvent.change(screen.getByLabelText("기록 달성일"), { target: { value: todayISO() } })
   await user.click(screen.getByRole("button", { name: "기록 저장하고 계속" }))
-  await user.click(screen.getByRole("button", { name: /빠른 훈련과 쉬운 훈련을 나눠 꾸준히 해왔어요/u }))
+  await user.click(screen.getByRole("button", { name: /강약을 나눠 꾸준히 달렸어요/u }))
   await user.click(screen.getByRole("button", { name: /^매일/u }))
   await user.click(screen.getByRole("button", { name: /통증은 없고 몸 상태는 평소와 같아요/u }))
   await user.click(screen.getByRole("button", { name: "이 기록이 맞아요" }))
@@ -34,7 +34,7 @@ describe("personal plan refinement without a dead end", () => {
     await user.click(screen.getByRole("button", { name: "일정·운동 시간" }))
     const schedule = within(screen.getByRole("region", { name: "일정 조건" }))
     await user.click(schedule.getByRole("button", { name: /^달력 길이 바꾸기/u }))
-    await user.click(screen.getByRole("button", { name: /^7일만 먼저 받기/u }))
+    await user.click(screen.getByRole("button", { name: /^7일 먼저/u }))
     expect(loadPlanBetaState()).toBeNull()
     await user.click(screen.getByRole("button", { name: "기준 기록 확인하기" }))
     expect(screen.getByRole("button", { name: "이 기록으로 개인 페이스 적용" })).toBeVisible()
@@ -44,7 +44,7 @@ describe("personal plan refinement without a dead end", () => {
     expect(loadPlanBetaState()?.activePlan.sessions.some(session => session.prescription.kind === "PACE_TARGET")).toBe(true)
   }, 25000)
 
-  it.each([/달리기를 막 시작했어요/u, /훈련 계획에 맞춰 달려 본 경험/u])(
+  it.each([/이제 막 시작했어요/u, /계획에 맞춰 달려 봤어요/u])(
     "returns to an eligible time/effort plan when the experience is changed to %s", async answer => {
       const user = await confirmedPersonalPlan()
       const records = loadAthleteRecords()

@@ -125,7 +125,7 @@ export function PlanIntake({
     : step === "frame-length"
     ? {
         eyebrow: "계획 길이",
-        title: "며칠짜리 달력을 받을까요?",
+        title: "계획 기간은요?",
         copy: "",
         helpTerm: "plan-frame" as const,
       }
@@ -319,10 +319,10 @@ export function PlanIntake({
           ([7, 9, 10] as const).map((length) => (
             <Choice
               key={length}
-              title={length === 7 ? "7일만 먼저 받기" : `${length}일 계획 받기`}
+              title={length === 7 ? "7일 먼저" : `${length}일`}
               detail={length === 7
-                ? "이 계획이 끝나면 다음 계획 만들기"
-                : "한 번에 받아요"}
+                ? "끝나면 다음 계획 만들기"
+                : ""}
               selected={draft.requestedFrameLength === length}
               recommended={length === RECOMMENDED_ANSWERS.requestedFrameLength}
               onClick={() => onFrameLength(length)}
@@ -353,7 +353,7 @@ export function PlanIntake({
               onClick={() => onSecondSession("SINGLE_SESSION_ONLY")}
             />
             <Choice
-              title="하루 두 번 운동할게요"
+              title="하루 두 번 운동"
               detail="오전·오후 두 칸. 힘든 훈련은 하나만"
               sign={<><Sun size={20} /><Moon size={20} /></>}
               selected={draft.secondSessionMode === "RECOVERY_PM_ALLOWED"}
@@ -518,7 +518,7 @@ function RaceDateChoice({
         />
       </label>
       <small id="plan-race-date-help">
-        날짜는 이 화면에서만 쓰고 저장하지 않아요.
+        여기서만 쓰고 저장하지 않아요.
       </small>
       {value !== "" && !validFutureDate && (
         <p id="plan-race-date-error" role="alert">

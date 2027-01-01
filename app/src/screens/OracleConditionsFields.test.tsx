@@ -39,7 +39,7 @@ it("distinguishes unavailable records from a confirmed empty list", () => {
   const { rerender } = render(<OracleConditionsFields kind="race" value={{}} records={null} onChange={vi.fn()} />)
   expect(screen.getByText("경기 기록을 아직 확인하지 못했어요.")).toBeTruthy()
   rerender(<OracleConditionsFields kind="race" value={{}} records={[]} onChange={vi.fn()} />)
-  expect(screen.getByText("경기 기록을 먼저 남기면 그날의 조건을 연결할 수 있어요.")).toBeTruthy()
+  expect(screen.getByText("경기 기록을 남긴 뒤 조건을 연결하세요.")).toBeTruthy()
 })
 
 function StatefulConditions({ kind = "event", initial = {}, records = [] }: {

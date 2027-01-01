@@ -177,7 +177,7 @@ describe("AppShell journal archive routing", () => {
     await user.click(selectedDate!)
     await user.click(await screen.findByRole("button", { name: "이날 일지 쓰기" }))
 
-    expect(await screen.findByRole("heading", { name: "무엇을 기록할까요?" })).toBeVisible()
+    expect(await screen.findByRole("heading", { name: "기록 선택" })).toBeVisible()
   })
 
   it("starts a journal from the empty analysis screen", async () => {
@@ -190,7 +190,7 @@ describe("AppShell journal archive routing", () => {
     expect(await screen.findByRole("heading", { name: "오라클" })).toBeVisible()
     await user.click(screen.getByRole("button", { name: "운동 기록 쓰기" }))
 
-    expect(await screen.findByRole("heading", { name: "무엇을 기록할까요?" })).toBeVisible()
+    expect(await screen.findByRole("heading", { name: "기록 선택" })).toBeVisible()
   })
 
   it("keeps the easy FAQ reachable through More's training section", async () => {

@@ -29,7 +29,7 @@ test("audits empty home and chooser touch actions", async ({ page }, testInfo) =
   await page.getByRole("button", { name: "운동 내용도 기록하기" }).click()
   await auditTouchTargets(page, [
     { name: "quick.back", locator: page.getByRole("button", { name: "← 뒤로" }) },
-    { name: "quick.outcome", locator: page.getByRole("button", { name: /^(운동을 마쳤어요|일부만 했어요|가볍게 움직였어요|오늘은 쉬었어요|건너뛰었어요)$/u }), count: 5, heightOnly: true },
+    { name: "quick.outcome", locator: page.getByRole("button", { name: /^(운동 완료|일부 완료|가벼운 운동|휴식|건너뜀)$/u }), count: 5, heightOnly: true },
   ])
   await expectNoHorizontalOverflow(page)
   // Leave the blank recording task before using the main tabs.
@@ -87,7 +87,7 @@ test("audits populated home, detail, and trends actions", async ({ page, baseURL
   await entries.nth(0).click()
   await auditTouchTargets(page, [
     { name: "detail.summary", locator: page.locator(".journal-entry-summary"), count: 2 },
-    { name: "detail.expand-all", locator: page.getByRole("button", { name: "모두 펼쳐보기" }) },
+    { name: "detail.expand-all", locator: page.getByRole("button", { name: "모두 펼치기" }) },
     { name: "detail.manage", locator: page.getByRole("button", { name: "추가·수정" }) },
     { name: "detail.decorate", locator: page.getByRole("button", { name: "일지 꾸미기 열기" }) },
   ])
@@ -110,7 +110,7 @@ test("audits populated home, detail, and trends actions", async ({ page, baseURL
     { name: "detail.edit-entry", locator: page.locator('[data-testid^="journal-edit-"]'), count: 2 },
   ])
   await manageToggle.click()
-  await page.getByRole("button", { name: "모두 펼쳐보기" }).click()
+  await page.getByRole("button", { name: "모두 펼치기" }).click()
   await auditTouchTargets(page, [
     { name: "detail.back", locator: page.getByRole("button", { name: "홈으로 돌아가기" }) },
     { name: "detail.delete", locator: page.getByRole("button", { name: "이 일지 지우기" }), count: 2, heightOnly: true },
@@ -160,7 +160,7 @@ test("saves post-session and evening entries through the mobile shell", async ({
 test("keeps the review toast dismissal touchable", async ({ page }, testInfo) => {
   requireTouchProject(testInfo.project.name)
   await openEntry(page, "quick")
-  await page.getByRole("button", { name: "오늘은 쉬었어요", exact: true }).click()
+  await page.getByRole("button", { name: "휴식", exact: true }).click()
   await openFold(page, "더 적기")
   await page.getByRole("button", { name: "글 추가", exact: true }).click()
   await page.getByRole("textbox", { name: "일지 내용", exact: true }).fill("무릎이 아파")

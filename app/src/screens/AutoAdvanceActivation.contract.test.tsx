@@ -36,7 +36,7 @@ describe("auto-advance answer activation", () => {
     let now = 1000
     vi.spyOn(performance, "now").mockImplementation(() => now)
     render(<QuickSessionForm />)
-    pointerClick(screen.getByRole("button", { name: "운동을 마쳤어요" }))
+    pointerClick(screen.getByRole("button", { name: "운동 완료" }))
     now += 80
     pointerClick(screen.getByRole("button", { name: "시간 미지정" }))
     expect(screen.getByRole("button", { name: "시간 미지정" })).toHaveAttribute("aria-pressed", "false")
@@ -89,7 +89,7 @@ describe("auto-advance answer activation", () => {
     const user = userEvent.setup()
     render(<PlanBeta />)
     await enterPlanWithoutRecord("5km")
-    await user.click(screen.getByRole("button", { name: /달리기를 막 시작했어요/ }))
+    await user.click(screen.getByRole("button", { name: /이제 막 시작했어요/ }))
     let now = 1000
     vi.spyOn(performance, "now").mockImplementation(() => now)
     pointerClick(screen.getByRole("button", { name: "3일" }))

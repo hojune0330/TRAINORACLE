@@ -16,10 +16,10 @@ export function CalendarEmptyExample({ today, expanded, onExpand, onCalendar, on
   const [date, setDate] = useState<string | null>(null)
   const openDate = (value: string) => { setDate(value); setMonth(value.slice(0, 7)) }
   const examples = [
-    { date: start, tone: "base" as const, label: "조깅", record: { effort: 3, amount: "8km" }, detail: "편하게 8km를 달린 날이에요." },
+    { date: start, tone: "base" as const, label: "조깅", record: { effort: 3, amount: "8km" }, detail: "가볍게 8km 조깅" },
     { date: isoShift(start, 2), tone: "unknown" as const, label: "강한 훈련", record: { effort: 8, amount: "6km" }, detail: "힘든 훈련일수록 막대가 높아요." },
-    { date: isoShift(start, 3), tone: "off" as const, label: "휴식", detail: "쉬었다고 남긴 날이에요." },
-    { date: isoShift(start, 5), tone: "base" as const, label: "긴 달리기", record: { effort: 4, amount: "14km" }, detail: "천천히 오래 달린 날이에요." },
+    { date: isoShift(start, 3), tone: "off" as const, label: "휴식", detail: "휴식" },
+    { date: isoShift(start, 5), tone: "base" as const, label: "긴 달리기", record: { effort: 4, amount: "14km" }, detail: "천천히 오래 달리기" },
   ]
   const mark = (value: string) => {
     const item = examples.find(example => example.date === value)

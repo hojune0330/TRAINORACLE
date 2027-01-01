@@ -77,13 +77,13 @@ export function MultiAdjustedPlanNextFlowV3({ loaded, resolver, readEvidence, on
         <option value="">기록을 사용하지 않음</option>
         {records.map(r => <option key={r.id} value={r.id}>{r.eventDistanceM}m · {r.performanceSeconds}초</option>)}
       </select>
-      <p>현재 사용할 수 있는 기록인지 다시 확인해요. 기록을 고르지 않아도 비교할 수 있어요.</p>
+      <p>고른 기록은 다시 확인해요. 기록 없이도 비교할 수 있어요.</p>
       <button type="submit" disabled={check === null}><ArrowRight size={18} aria-hidden="true" />다음 계획 비교하기</button>
     </form> : <>
       <p>{draft.continuity.nextStartDate} 시작 · 이전 주기 미기록 {draft.continuity.missingRequiredOutcomes}회</p>
       <p>연결된 일지 {draft.cycleResponse.linkedResultCount}건 · 겹친 기록 {draft.cycleResponse.conflictCount}건 · 연결 미확인 {draft.cycleResponse.rejectedLinkCount}건</p>
       <PlanCycleEvidence response={draft.cycleResponse} />
-      <p>수정한 주요 훈련은 각각 유지해요. 일지에 남긴 힘든 정도를 다음 훈련의 목표로 쓰지 않아요.</p>
+      <p>수정한 훈련은 유지하고, 일지의 힘든 정도는 다음 목표로 쓰지 않아요.</p>
       <p>미기록은 완료로 계산하지 않아요. 이전 기록만으로 강도·양·횟수를 자동으로 늘리지 않아요.</p>
       <button type="button" onClick={() => { setDraft(null); setError(null) }}><ArrowLeft size={18} aria-hidden="true" />시작일·기록 다시 선택</button>
       {draft.draft.generated.candidates.map((candidate, index) => {
@@ -102,11 +102,11 @@ export function MultiAdjustedPlanNextFlowV3({ loaded, resolver, readEvidence, on
               if (check === null) return
               const matched = matchingMultiAdjustmentEntryV3(resolver, { ...draft.draft, currentCheck: check,
                 candidateId: candidate.candidateId, startDate: draft.continuity.nextStartDate })
-              if (!matched) { setError("이 후보에 적용할 훈련 구성과 근거를 확인하지 못했어요. 현재 일정은 그대로예요."); return }
+              if (!matched) { setError("후보의 구성과 근거를 확인하지 못했어요. 현재 일정은 그대로예요."); return }
               const prepared = draft.detailedContinuity[draft.draft.generated.candidates.findIndex(c => c.candidateId === candidate.candidateId)]
               if (prepared?.kind !== "prepared" || !evidenceCurrent()) { setError(planErrorMessage("CYCLE_EVIDENCE_CHANGED")); return }
               const rebound = rebindMultiAdjustedCycleRequestV3(prepared, matched.seed, matched.readReviewForEdits)
-              if (rebound.kind !== "rebound") { setError("이전 수정 구성의 현재 검토 근거를 확인하지 못했어요. 다른 훈련으로 대신 저장하지 않아요."); return }
+              if (rebound.kind !== "rebound") { setError("이전 수정안의 근거를 확인하지 못했어요. 다른 훈련으로 대신 저장하지 않아요."); return }
               setError(null); setEntry({ ...matched, seed: rebound.request,
                 readReview: () => matched.readReviewForEdits(rebound.request, rebound.changes) })
             } catch { setError("현재 계획과 근거를 확인하지 못했어요. 저장된 일정은 그대로예요.") }

@@ -63,7 +63,7 @@ function OwnerPanel({ owner, onBeforeResolve, onResolved }: {
     setBusy(true)
     setMessage("")
     try { await action() }
-    catch { if (current()) setMessage("선택을 확인하지 못했어요. 두 보관 내용은 그대로 유지했어요.") }
+    catch { if (current()) setMessage("선택을 확인하지 못했어요. 두 버전은 남아 있어요.") }
     finally { running.current = false; if (current()) setBusy(false) }
   }
 
@@ -72,7 +72,7 @@ function OwnerPanel({ owner, onBeforeResolve, onResolved }: {
     const result = await loadAccountCalendarDecorationConflict()
     if (!current()) return
     setReview(result)
-    if (!result) setMessage("계정의 최신 달력 꾸밈을 가져오지 못했어요. 연결과 계정 상태를 확인해 주세요.")
+    if (!result) setMessage("계정 달력을 불러오지 못했어요. 연결과 계정을 확인해 주세요.")
   })
 
   const resolve = (choice: "LOCAL" | "REMOTE") => {
@@ -101,12 +101,12 @@ function OwnerPanel({ owner, onBeforeResolve, onResolved }: {
       달력 꾸밈 두 버전 비교하기
     </button>}
     {(status === "PENDING" || status === "FAILED" || status === "UNSUPPORTED" || status === "OWNERSHIP_STATE_CHANGED") && !review && !message && (
-      <p role="status">{status === "PENDING" ? "기기 달력 꾸밈은 보관했어요. 계정 저장 확인을 기다리고 있어요." : status === "OWNERSHIP_STATE_CHANGED"
-        ? "달력 장식의 보유 상태가 바뀌었어요. 최신 꾸밈을 확인하기 전에는 계정에 덮어쓰지 않았어요."
-        : status === "UNSUPPORTED" ? "이 계정의 달력 꾸밈 형식을 확인할 수 없어 기존 보관 내용을 유지했어요."
-          : "계정 달력 꾸밈을 확인하지 못했어요. 현재 보관 내용은 삭제하지 않았어요."}</p>
+      <p role="status">{status === "PENDING" ? "기기에 보관했어요. 계정 저장 확인 중이에요." : status === "OWNERSHIP_STATE_CHANGED"
+        ? "장식 보유 상태가 바뀌어 계정에 덮어쓰지 않았어요. 최신 꾸밈을 확인하세요."
+        : status === "UNSUPPORTED" ? "계정 달력 형식을 알 수 없어 기존 꾸밈을 유지했어요."
+          : "계정 달력을 확인하지 못했어요. 기존 꾸밈은 남아 있어요."}</p>
     )}
-    {(busy || message) && <p role="status">{busy ? "달력 꾸밈 내용을 확인하고 있어요." : message}</p>}
+    {(busy || message) && <p role="status">{busy ? "달력 꾸밈 확인 중" : message}</p>}
     {review && <>
       <p>기기 수정본 {review.localSequence} · 계정 수정본 {review.remoteRevision}. 날짜 배치나 일지 내용은 이 달력 꾸밈과 별도로 보관돼요.</p>
       <VersionSummary title="이 기기에 보관된 달력 꾸밈" state={review.local} />

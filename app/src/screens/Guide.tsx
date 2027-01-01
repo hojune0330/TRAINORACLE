@@ -32,8 +32,8 @@ export function Guide({ initialSection = "all", onBack, backLabel = "더보기�
   return (
     <div className="guide-screen" ref={root}>
       {onBack !== undefined && (
-        <button className="guide-screen__back" type="button" onClick={onBack}>
-          <ArrowLeft aria-hidden="true" size={18} />{backLabel}
+        <button className="guide-screen__back" type="button" onClick={onBack} aria-label={backLabel}>
+          <ArrowLeft aria-hidden="true" size={18} />{backLabel === "더보기로 돌아가기" ? "더보기" : backLabel}
         </button>
       )}
       {(initialSection === "all" || initialSection === "minji") && <MinjiJournal onWriteLog={onWriteLog} onOpenDecorations={onOpenDecorations} />}
@@ -61,9 +61,9 @@ export function Guide({ initialSection = "all", onBack, backLabel = "더보기�
 function FeedbackEntry({ available, onOpen }: { readonly available: boolean; readonly onOpen?: () => void }) {
   return (
     <section className="guide-feedback" aria-labelledby="guide-feedback-title">
-      <h2 id="guide-feedback-title">불편한 점이 있었나요?</h2>
+      <h2 id="guide-feedback-title" className="sr-only">불편한 점이 있었나요?</h2>
       <p>{available
-        ? "알려주신 내용만 보내며, 일지 내용은 자동으로 보내지 않아요."
+        ? "작성한 내용만 보내요. 일지는 자동 첨부되지 않아요."
         : feedbackAvailabilityMessage(available)}
       </p>
       {onOpen === undefined

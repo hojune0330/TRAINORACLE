@@ -39,7 +39,7 @@ async function saveQuickPlanJournal(input: {
   const onSaved = vi.fn()
   const view = render(<QuickSessionForm targetDate={draft.date} plannedSessionLink={draft.link} onSaved={onSaved} />)
   fireEvent.click(screen.getByRole("button", {
-    name: input.outcome === "COMPLETED" ? "계획대로 마쳤어요" : "일부만 했거나 바꿨어요",
+    name: input.outcome === "COMPLETED" ? "계획대로 완료" : "일부 완료 또는 변경",
   }))
   fireEvent.click(screen.getByRole("button", { name: matchingSlotLabel(draft.link.sessionSlot) }))
   fireEvent.click(screen.getByRole("button", { name: /힘든 정도 6\/10,/ }))
@@ -115,7 +115,7 @@ describe("active plan journal action", () => {
     expect(screen.getByText(/1\/18번째 계획/u)).toBeVisible()
     expect(screen.getByRole("progressbar", { name: "24주 훈련 방향 진행 위치" }))
       .toHaveAttribute("aria-valuenow", "1")
-    expect(screen.getByText(/자동으로 올리지는 않아요/u)).toBeVisible()
+    expect(screen.getByText(/자동으로 올리지 않아요/u)).toBeVisible()
   })
 
   it("offers one explicit completion action only after a matching completed no-pain journal", async () => {

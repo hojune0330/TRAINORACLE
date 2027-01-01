@@ -43,7 +43,7 @@ test.describe("screen asset recovery", () => {
     await expect(page.getByTestId("error-boundary")).toBeVisible()
     await page.unroute("**/assets/PlanBeta-*.js")
     await page.getByTestId("error-retry").click()
-    await expect(page.getByRole("form", { name: "계획 시작 정보" }).getByRole("heading", { name: "어떤 종목을 준비하세요?" })).toBeVisible()
+    await expect(page.getByRole("form", { name: "계획 시작 정보" }).getByRole("heading", { name: "목표 종목" })).toBeVisible()
     expect(await page.evaluate(() => localStorage.getItem("screen-recovery-test-sentinel"))).toBe("unchanged")
   })
 

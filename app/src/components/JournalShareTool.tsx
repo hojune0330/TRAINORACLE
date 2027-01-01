@@ -67,7 +67,7 @@ function JournalShareEditor({ card, panelId, onClose }: { readonly card: Journal
         if (revision === epoch.current) setMessage("공유창에 전달했어요. 게시 여부는 선택한 앱에서 확인해 주세요.")
       } else {
         downloadMemo(ready.blob, file.name)
-        setMessage(share ? "파일 공유를 지원하지 않아 이미지를 내려받아요. 원하는 앱에서 올려 주세요." : "이미지 다운로드를 시작했어요. 인스타 등 원하는 앱에서 올려 주세요.")
+        setMessage(share ? "파일 공유가 안 돼요. 내려받은 이미지를 원하는 앱에서 올려 주세요." : "이미지 다운로드를 시작했어요.")
       }
     } catch (error) {
       const canceled = typeof error === "object" && error !== null && "name" in error && error.name === "AbortError"
@@ -76,7 +76,7 @@ function JournalShareEditor({ card, panelId, onClose }: { readonly card: Journal
   }
   return <div id={panelId} className="journal-share-editor" onKeyDown={event => { if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); onClose() } }}>
     <header><h3>공유 카드 꾸미기</h3><button type="button" onClick={onClose} aria-label="공유 카드 닫기" title="닫기"><X size={18} aria-hidden="true" /></button></header>
-    <p>숫자만 담은 공유용 카드예요. 메모·통증·수면·글 스티커는 담지 않아요.</p>
+    <p>수치만 공유해요. 메모, 통증, 수면, 글 스티커는 빠져요.</p>
     <div className="journal-share-editor__choices">
       <div className="app-choice-group" role="group" aria-label="공유 이미지 모양">
         {([['portrait', '세로'], ['square', '정사각']] as const).map(([format, name]) => <button type="button" className="app-choice-control" aria-pressed={style.format === format} disabled={busy} key={format} onClick={() => setStyle(value => ({ ...value, format }))}>{name}</button>)}
@@ -92,7 +92,7 @@ function JournalShareEditor({ card, panelId, onClose }: { readonly card: Journal
       </div>
       <label className="journal-share-editor__date"><input type="checkbox" checked={style.showDate} disabled={busy} onChange={event => setStyle(value => ({ ...value, showDate: event.target.checked }))} />날짜 넣기</label>
     </div>
-    {ready ? <img className="journal-share-editor__image" src={ready.url} alt={journalShareText(card, style)} /> : <div className="journal-share-editor__pending" role="status">{failed ? "이미지를 만들지 못했어요. 그림 없이 다시 시도할 수 있어요." : "이미지를 만들고 있어요."}{failed && <button type="button" onClick={() => { setStyle(value => ({ ...value, stamp: null })); setRetry(value => value + 1) }}>다시 만들기</button>}</div>}
+    {ready ? <img className="journal-share-editor__image" src={ready.url} alt={journalShareText(card, style)} /> : <div className="journal-share-editor__pending" role="status">{failed ? "이미지를 만들지 못했어요. 그림 없이 다시 시도할 수 있어요." : "이미지 만드는 중"}{failed && <button type="button" onClick={() => { setStyle(value => ({ ...value, stamp: null })); setRetry(value => value + 1) }}>다시 만들기</button>}</div>}
     <div className="journal-share-editor__actions"><button type="button" disabled={!ready || busy} onClick={() => { void exportImage(false) }}><Download size={18} aria-hidden="true" />이미지 저장</button><button type="button" disabled={!ready || busy} onClick={() => { void exportImage(true) }}><Share2 size={18} aria-hidden="true" />공유</button></div>
     {message && <p role="status">{message}</p>}
   </div>

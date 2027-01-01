@@ -88,7 +88,7 @@ function ConnectedComparisonSession({ ownerId, documentId, documentRevision, own
     } else if (data.kind === "invitation") {
       setInvitation(previous => ({ comparisonId: data.comparisonId, expiresAt: data.expiresAt, accepted: data.accepted, code: previous?.code ?? readComparisonInvitation(code) }))
       setExpires(data.expiresAt); setConsent(false); setStage(data.accepted ? (fields.length ? "review" : "fields") : "waiting")
-      setMessage(data.accepted ? "초대가 연결됐어요. 아직 비교에 동의한 것은 아니에요." : "상대가 초대를 받을 때까지 기다려 주세요.")
+      setMessage(data.accepted ? "초대 연결 완료. 비교 동의는 별도예요." : "상대의 초대 수락 대기 중")
     } else if (data.kind === "consented") {
       setStage("ready"); setMessage("내 비교 동의를 등록했어요. 상대도 직접 동의해야 결과를 볼 수 있어요.")
     } else if (data.kind === "external-consented") {
@@ -129,7 +129,7 @@ function ConnectedComparisonSession({ ownerId, documentId, documentRevision, own
   return <section className="oracle-friend oracle-connected" aria-label="계정 친구 비교">
     <header className="oracle-friend__header"><button type="button" aria-label="친구 비교 닫기" title="닫기" onClick={() => { clear(); onBack() }}><ArrowLeft size={20} aria-hidden="true" /></button><span>계정 초대</span></header>
     <div className="oracle-friend__body">
-      {!ownProfile && <p role="status">먼저 러닝 취향 응답을 계정에 저장해 주세요.</p>}
+      {!ownProfile && <p role="status">먼저 러닝 취향을 계정에 저장하세요.</p>}
       {stage === "start" && <><h2>응답 비교</h2><div className="oracle-connected__actions">
         <button type="button" disabled={!ownProfile} onClick={() => setStage("fields")}>비교 초대 만들기</button>
         <button type="button" disabled={!ownProfile} onClick={() => setStage("receive")}>초대 받았어요</button>
@@ -151,7 +151,7 @@ function ConnectedComparisonSession({ ownerId, documentId, documentRevision, own
           : <><p>상대가 초대를 받은 뒤, 나와 상대가 각각 동의해야 비교할 수 있어요.</p><button type="button" disabled={busy || Date.parse(expires) <= Date.now()} onClick={() => { void send({ action: "createInvite", expiresAt: expires }) }}>초대 링크 만들기</button></>}
         <button type="button" disabled={busy} onClick={() => { setConsent(false); setStage("fields") }}>문항 다시 선택</button>
       </>}
-      {stage === "waiting" && <><h2>친구에게 초대를 보내 주세요</h2><p>{dateLabel(invitation!.expiresAt)}까지</p>
+      {stage === "waiting" && <><h2>친구에게 초대 보내기</h2><p>{dateLabel(invitation!.expiresAt)}까지</p>
         <p>링크는 믿을 수 있는 상대 한 명에게만 보내 주세요. 먼저 로그인해 받은 계정에 연결되며, 링크만으로 응답을 볼 수는 없어요.</p>
         <button type="button" onClick={copyLink}><Copy size={18} aria-hidden="true" />초대 링크 복사</button>
         <details><summary>코드로 전달하기</summary><p className="oracle-connected__code">{invitation?.code}</p></details>
@@ -171,7 +171,7 @@ function ConnectedComparisonSession({ ownerId, documentId, documentRevision, own
         <button type="button" disabled={busy || !shareConsent || externalRevoked} onClick={() => { void send({ action: "allowExternal", comparisonId: invitation!.comparisonId, fields: shareFields, expiresAt: invitation!.expiresAt }) }}>외부 공유에 동의하기</button>
         <button type="button" disabled={busy} onClick={() => { setShareConsent(false); setStage("ready") }}>취소</button>
       </>}
-      <p role="status" aria-live="polite">{busy ? "확인 중이에요." : message}</p>
+      <p role="status" aria-live="polite">{busy ? "확인 중" : message}</p>
       {!revoked && result?.kind === "comparison" && <article aria-label="서버 확인 비교 결과"><h2>같은 답과 다른 답</h2><p>비교 가능한 숫자 응답 {result.comparedCount}개 중 같은 답 {result.matchingCount}개</p>
         <dl>{result.rows.map(row => <div key={row.questionId}><dt>{row.label}</dt><dd>{row.same ? "같은 답" : "다른 답"}</dd></div>)}</dl>
         <p>모름·상황별·경험 없음·건너뜀·미응답은 제외했어요.</p></article>}

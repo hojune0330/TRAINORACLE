@@ -152,7 +152,7 @@ describe("Home uses the existing owner-scoped calendar readiness", () => {
     act(() => { setAccountJournalProjectionStatus(OWNER, "FAILED") })
     expect(dayButton()).toHaveAccessibleDescription("마지막 확인 기록 1개 · 최신 확인 실패")
     expect(dayButton()).not.toHaveTextContent("계정 보관")
-    const notice = screen.getByText("계정 기록의 최신 상태를 확인하지 못했어요. 보관된 기록의 저장 상태를 확인해 주세요.")
+    const notice = screen.getByText("계정의 최신 기록을 확인하지 못했어요. 보관된 기록의 저장 상태를 확인하세요.")
     expect(notice.closest('[role="alert"]')).not.toBeNull()
     expect(notice.closest("details")).toBeNull()
     expect(screen.queryByRole("button", { name: "남긴 기록 1개" })).toBeNull()

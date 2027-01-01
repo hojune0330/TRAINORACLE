@@ -177,7 +177,7 @@ describe("native install capability", () => {
 
     expect(prompt).toHaveBeenCalledTimes(1)
     expect(screen.queryByTestId("install-shortcut-install")).not.toBeInTheDocument()
-    expect(await screen.findByText(/설치가 완료되지 않았어요/)).toBeVisible()
+    expect(await screen.findByText(/설치가 끝나지 않았어요/)).toBeVisible()
   })
 
   it("consumes a rejecting prompt once and falls back without a success claim", async () => {
@@ -196,7 +196,7 @@ describe("native install capability", () => {
     expect(screen.queryByTestId("install-shortcut-install")).not.toBeInTheDocument()
 
     act(() => rejectPrompt?.(new Error("prompt unavailable")))
-    expect(await screen.findByRole("alert")).toHaveTextContent("설치창을 열지 못했어요")
+    expect(await screen.findByRole("alert")).toHaveTextContent("설치창이 열리지 않아")
     expect(screen.queryByText(/설치가 완료됐어요/)).not.toBeInTheDocument()
   })
 
@@ -231,7 +231,7 @@ describe("native install capability", () => {
     await user.click(screen.getByTestId("install-shortcut-menu"))
     await user.click(screen.getByTestId("install-shortcut-install"))
 
-    expect(await screen.findByText("설치 요청을 보냈어요. 브라우저에서 설치를 마쳐 주세요.")).toBeVisible()
+    expect(await screen.findByText("브라우저에서 설치를 마쳐 주세요.")).toBeVisible()
     expect(screen.queryByText("바로가기 아이콘을 이미 사용 중이에요")).not.toBeInTheDocument()
     expect(window.localStorage.getItem(SUPPRESSION_STORAGE_KEY)).toBeNull()
   })

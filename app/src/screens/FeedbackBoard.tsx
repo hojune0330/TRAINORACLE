@@ -32,7 +32,7 @@ export function FeedbackBoard({
     try {
       setThreads(await gateway.list())
     } catch {
-      setNotice("목록을 불러오지 못했어요. 잠시 뒤 다시 확인해 주세요.")
+      setNotice("목록을 불러오지 못했어요. 잠시 후 다시 시도하세요.")
     } finally {
       setLoading(false)
     }
@@ -73,7 +73,7 @@ export function FeedbackBoard({
         <>
           <section className="feedback-board__intro">
             <p>이 기기에서 남긴 문의만 보여요. 브라우저 데이터를 지우면 문의와 답변을 다시 볼 수 없어요.</p>
-            <p>일지·통증·메모·오류 정보는 자동으로 붙지 않으며, 문의는 마지막 활동 후 180일 동안 보관해요.</p>
+            <p>일지, 통증, 메모, 오류 정보는 자동 첨부되지 않아요. 문의는 마지막 활동 후 180일간 보관해요.</p>
             <button type="button" onClick={() => { setNotice(""); setWriting(true) }}>
               <MessageSquarePlus aria-hidden="true" size={18} />새 문의 쓰기
             </button>
@@ -86,7 +86,7 @@ export function FeedbackBoard({
                 <RefreshCcw aria-hidden="true" size={17} />
               </button>
             </div>
-            {loading ? <p>불러오는 중…</p> : threads.length === 0 ? <p>아직 남긴 문의가 없어요.</p> : (
+            {loading ? <p>불러오는 중…</p> : threads.length === 0 ? <p>문의가 없어요.</p> : (
               threads.map((thread) => (
                 <FeedbackThreadItem
                   thread={thread}
@@ -138,9 +138,9 @@ function FeedbackComposer({ gateway, onCancel, onSent }: {
       <p>필요한 내용만 적고 이름, 연락처, 일지 원문은 빼주세요.</p>
       <label>종류
         <select value={category} onChange={(event) => setCategory(categoryValue(event.target.value))}>
-          <option value="BUG">잘 안 돼요</option>
-          <option value="IDEA">이런 기능이 필요해요</option>
-          <option value="QUESTION">궁금한 게 있어요</option>
+          <option value="BUG">오류</option>
+          <option value="IDEA">기능 제안</option>
+          <option value="QUESTION">질문</option>
         </select>
       </label>
       <label>제목

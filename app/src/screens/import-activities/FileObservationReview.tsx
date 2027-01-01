@@ -42,7 +42,7 @@ export function FileObservationReview({ activity, disabled, onChange, allowDateC
           <option value="ELAPSED">시작부터 끝까지 · 멈춘 시간 포함</option>
         </select>
       </label> : <p>파일에 지정된 시간: {observation.durationMeaning === "TIMER" ? "워치가 기록한 시간 · 일시정지 제외" : observation.durationMeaning === "MOVING" ? "실제로 이동한 시간" : "시작부터 끝까지 · 멈춘 시간 포함"}</p>}
-      <p>원본 앱의 항목을 확인할 수 있을 때만 골라 주세요. 모르면 그대로 저장해도 거리와 구간은 확인할 수 있어요.</p>
+      <p>원본 앱에서 확인한 경우에만 선택하세요. 몰라도 거리와 구간은 저장돼요.</p>
       {(observation.sport === "UNKNOWN" || observation.sport === "OTHER") && <label>운동 종류
         <select disabled={disabled} value={confirmation.sport ?? ""}
           onChange={event => changeConfirmation({ sport: (event.target.value || null) as Sport | null })}>
@@ -55,9 +55,9 @@ export function FileObservationReview({ activity, disabled, onChange, allowDateC
           {!observation.timeZone && <option value="">지역 시간대 미확인 · 파일 날짜 유지</option>}
           {zones.map(zone => <option key={zone} value={zone}>{zone}</option>)}
         </select>
-      </label> : !observation.startedAt ? <p>원본에 정확한 시각·시간대가 없어 파일의 날짜만 보관해요. 하루 안의 운동 순서는 판단하지 않아요.</p> : <p>저장된 날짜: {activity.date} · {observation.timeZone ?? "시간대 미확인"}</p>}
+      </label> : !observation.startedAt ? <p>시각이나 시간대가 불명확해 날짜만 보관해요. 같은 날 운동 순서는 알 수 없어요.</p> : <p>저장된 날짜: {activity.date} · {observation.timeZone ?? "시간대 미확인"}</p>}
       {(observation.completeness.missingDistanceLaps > 0 || observation.completeness.missingDurationLaps > 0) &&
-        <p>일부 구간의 수치가 없어요. 없는 값을 0으로 채우거나 일부 합계를 전체 기록으로 표시하지 않아요.</p>}
+        <p>일부 구간 값이 없어요. 0으로 채우거나 일부 합계를 전체로 표시하지 않아요.</p>}
     </InfoDisclosure>
   </div>
 }

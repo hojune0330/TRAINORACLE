@@ -54,7 +54,7 @@ describe("calendar colors are shared by every real plan and journal adapter", ()
     expect(colors(view.container)).toEqual(["main", "recovery"])
     fireEvent.click(view.container.querySelector("button[data-date='2026-09-30']")!)
     expect(screen.getByRole("dialog")).toBeVisible()
-    expect(screen.getByText("아직 선택 전인 계획 후보예요.")).toBeVisible()
+    expect(screen.getByText("선택 전인 계획이에요.")).toBeVisible()
   })
 
   it("shows race and mixed plyometric records but not a legacy BASE inference", () => {

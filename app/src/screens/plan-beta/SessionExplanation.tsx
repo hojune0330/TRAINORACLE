@@ -206,14 +206,14 @@ function SessionExplanationReader({ session, context, loadEvidence, initialTab =
               </ol>
               <p className="session-explanation__note">칸의 길이는 운동 시간이나 에너지 비율을 뜻하지 않아요.</p>
             </section>}
-            {session.prescription.kind === "RPE_TIME_RANGE" && !catalogWorkout && session.role === "QUALITY" && <p className="session-explanation__notice">표시한 시간은 준비·회복·정리를 포함한 전체 시간이에요. 전부 빠르게 달리는 시간이 아니에요.</p>}
+            {session.prescription.kind === "RPE_TIME_RANGE" && !catalogWorkout && session.role === "QUALITY" && <p className="session-explanation__notice">준비, 회복, 정리를 포함한 전체 시간이에요. 내내 빠르게 달리지 마세요.</p>}
             <button className="session-explanation__next" type="button" onClick={() => selectTab("이유·근거")}>이렇게 구성한 이유<ChevronRight size={18} aria-hidden="true" /></button>
         </div>
         <div className="session-explanation__tab-content" hidden={tab !== "이유·근거"}>
             {session.prescription.kind === "PACE_TARGET" && <details><summary>페이스 계산 보기</summary><PaceRecommendation prescription={session.prescription} /></details>}
             {memo && <WorkoutMemoExplanationView memo={presentWorkoutMemo(memo, "explained")} folded
               cycle={catalogWorkout ? explanation.cycle.map(spoken) : []} />}
-            {catalogWorkout && !memo && <details><summary>이번 주기에서 맡는 역할</summary>{explanation.cycle.map(line => <p key={line}>{spoken(line)}</p>)}</details>}
+            {catalogWorkout && !memo && <details><summary>주기 내 역할</summary>{explanation.cycle.map(line => <p key={line}>{spoken(line)}</p>)}</details>}
             {!catalogWorkout && <>
             {!explanation.originalExplanationAvailable && <p className="session-explanation__notice">{explanation.availability}</p>}
             <details><summary>구성·회복의 이유와 근거</summary>
@@ -227,19 +227,19 @@ function SessionExplanationReader({ session, context, loadEvidence, initialTab =
                 <a href={`?terms=1&term=${explanation.profile.termId}`} target="_blank" rel="noopener noreferrer">용어집에서 더 읽기 (새 탭)</a>
               </details>
             </section>
-            <section><h3>거리·시간·강도·반복을 이렇게 정한 이유</h3><p>{explanation.work}</p></section>
-            <section><h3>회복을 이렇게 넣은 이유</h3><p>{explanation.recovery}</p></section>
+            <section><h3>거리, 시간, 강도와 반복 기준</h3><p>{explanation.work}</p></section>
+            <section><h3>회복을 넣은 이유</h3><p>{explanation.recovery}</p></section>
             {explanation.components.filter((component) => component.id !== "main" && component.id !== "rest").map((component) => (
               <section key={component.id}><h3>{component.label}의 목적</h3><p>{component.purpose}</p><p>{component.rationale}</p><p>{component.recovery}</p>
                 <details><summary>기대·한계와 확인할 점</summary><p>{component.expectation}</p><ul>{component.limitations.map((line) => <li key={line}>{line}</li>)}</ul><p>{component.observation}</p></details>
               </section>
             ))}
-            <section><h3>이번 주기에서 맡는 역할</h3>{explanation.cycle.map((line) => <p key={line}>{spoken(line)}</p>)}</section>
-            <section><h3>실제로 사용한 내 정보</h3>{explanation.inputs.length === 0 ? <p>개인 경기 기록을 이용한 계산은 적용하지 않아요.</p> : explanation.inputs.map((line) => <p key={line}>{line}</p>)}<p>일지 원문과 비밀 메모는 설명에 사용하거나 외부로 보내지 않아요.</p></section>
-            <section><h3>연구·코칭 근거</h3><p>공통 원리를 설명하는 자료예요. 자료의 존재가 이 선수에게 이 횟수·페이스가 최적이라는 증거는 아니에요.</p>
+            <section><h3>주기 내 역할</h3>{explanation.cycle.map((line) => <p key={line}>{spoken(line)}</p>)}</section>
+            <section><h3>실제로 사용한 내 정보</h3>{explanation.inputs.length === 0 ? <p>개인 경기 기록은 계산에 쓰지 않아요.</p> : explanation.inputs.map((line) => <p key={line}>{line}</p>)}<p>일지 원문과 비밀 메모는 설명에 사용하거나 외부로 보내지 않아요.</p></section>
+            <section><h3>연구·코칭 근거</h3><p>일반 원리예요. 이 횟수와 페이스가 개인에게 최적이라는 근거는 아니에요.</p>
               {explanation.templateContent !== null && <div className="session-explanation__template-source">
                 <h4>이 훈련 구성의 채택 근거</h4>
-                <p>일반 연구와 별도로 정한 거리·횟수·회복의 출처와 변경 내역이에요. 독립적인 과학 검토 완료를 뜻하지는 않아요.</p>
+                <p>연구와 별개로 정한 거리, 횟수와 회복의 출처 및 변경 내역이에요. 독립적인 과학 검토를 마쳤다는 뜻은 아니에요.</p>
                 <a href={`https://github.com/hojune0330/TRAINORACLE/blob/main/${explanation.templateContent.sourceRecordPath}`} target="_blank" rel="noopener noreferrer">원자료와 트레인오라클 구성의 차이</a>
                 <a href={`https://github.com/hojune0330/TRAINORACLE/blob/main/${explanation.templateContent.decisionPath}`} target="_blank" rel="noopener noreferrer">현재 구성의 채택 기록</a>
                 <small>템플릿 설명 버전 {explanation.templateContent.version}</small>
@@ -260,7 +260,7 @@ function SessionExplanationReader({ session, context, loadEvidence, initialTab =
         </div>
         <div className="session-explanation__tab-content" hidden={tab !== "주기·기록"}>
             <section ref={actualRecords}><h3>실제 기록</h3>
-              {!canReadRecords ? <p>저장한 계획에서 연결된 일지를 확인할 수 있어요.</p> : <>
+              {!canReadRecords ? <p>연결된 일지는 저장한 계획에서 볼 수 있어요.</p> : <>
               {(history.status !== "ready" || evidence?.historyReadIncomplete || displayedEvidence?.historyReadIncomplete) && <PlanEvidenceHistoryNotice
                 status={history.status === "ready" ? "unavailable" : history.status} onRetry={retryRecords} />}
               {journalLoading ? <p role="status">일지를 불러오고 있어요.</p>
@@ -275,7 +275,7 @@ function SessionExplanationReader({ session, context, loadEvidence, initialTab =
               <div key={row.plannedSessionId}><p>{row.date} · {row.slot === "AM" ? "오전" : "오후"}</p><p>{row.actualRpe === null ? "힘든 정도 미기록" : `실제 힘든 정도 ${row.actualRpe}/10 · 직접 입력`}</p><p>계획한 힘든 정도와 비교: {COMPARISON_LABELS[row.comparison]}</p></div>
             ))}</>}</section>
             {currentEvidence?.mainChange && !rows.length && <p>{currentEvidence.mainChange.reason}</p>}
-            <details><summary>기록을 볼 때 알아둘 점</summary><p>{explanation.profile.observationGuide}</p><p>계획의 자극과 실제 수행은 다를 수 있어요. 한 번의 기록이나 특정 훈련 횟수만으로 능력 부족·향상 원인·다음 경기 성적을 판단하지 않아요.</p><p>다음 주기에도 같은 방법을 선택할 수 있어요. 기록이 쌓였다는 이유만으로 강도·양·횟수를 자동으로 올리지 않아요.</p>
+            <details><summary>기록 해석</summary><p>{explanation.profile.observationGuide}</p><p>계획과 실제 수행은 다를 수 있어요. 한 번의 기록이나 훈련 횟수만으로 실력 부족, 향상 원인, 경기 성적을 판단하지 않아요.</p><p>다음 주기에도 같은 방법을 고를 수 있어요. 기록이 쌓여도 강도, 양과 횟수는 자동으로 늘지 않아요.</p>
               {explanation.currentFrameLabel !== null && <p>{explanation.currentFrameLabel}</p>}</details>
         </div>
       </div>

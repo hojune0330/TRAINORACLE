@@ -153,7 +153,7 @@ describe("JournalDecorationSurface calendar decoration flow", () => {
     expect(screen.getByRole("dialog", { name: "달력 꾸미기" })).toBeVisible()
     expect(await screen.findByRole("heading", { level: 2, name: "여백 배치" })).toBeVisible()
     expect(screen.getByRole("button", { name: "모든 달에 적용" })).toBeVisible()
-    expect(screen.queryByText("모든 달에 공통으로 적용돼요.")).toBeNull()
+    expect(screen.queryByText("모든 달에 적용")).toBeNull()
     expect(illustration()).toBeNull()
     expect(await screen.findByRole("button", { name: "재료 서랍 열기" })).toBeEnabled()
   })

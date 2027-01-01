@@ -54,7 +54,7 @@ test("choosing how to record shows a question and its answers only", async ({ pa
   await expect(quick).toBeVisible()
   await expectAtMost(page, 45)
   await quick.click()
-  await expect(page.getByRole("button", { name: "운동을 마쳤어요" })).toBeVisible()
+  await expect(page.getByRole("button", { name: "운동 완료" })).toBeVisible()
   await expectAtMost(page, 80)
 })
 

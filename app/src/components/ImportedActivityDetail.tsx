@@ -144,7 +144,7 @@ function ActivityDetail({ observation }: { readonly observation: FileObservation
         <div><dt>파일의 기기 표기</dt><dd>{source.product ?? "미기록"}</dd></div></>}
       <div><dt>저장된 자료</dt><dd>원본 구간 {observation.laps.length}개 · 센서 표본 {observation.detail?.samples.length ?? 0}개</dd></div>
     </dl>
-    {(observation.dataLineage || observation.detail) && <p>원천은 기록에 저장된 표기이며, 제공자 인증 여부를 뜻하지 않아요.</p>}
+    {(observation.dataLineage || observation.detail) && <p>원천은 기록에 적힌 표기예요. 제공자 인증을 뜻하지 않아요.</p>}
     {!observation.detail && <p>저장된 센서 표본이 없어요. 원본 파일에 있다면 다시 가져올 수 있어요.</p>}
     </details>
     </div>

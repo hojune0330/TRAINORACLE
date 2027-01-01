@@ -107,8 +107,8 @@ export function PaceCalculator({ request = {}, stage, onStageChange, onBack }: {
     .map(distance => derivePaceRecordOptions(records, distance, todayISO()))
     .filter(group => group.options.length > 0) : []
   const sourceLabel = selected ? (selected.purpose === "RACE_GOAL" ? "저장한 목표 (아직 달성하지 않음)" : `저장한 경기 기록 · ${selected.achievedOn ?? "날짜 미입력"}`) : "직접 입력한 기록"
-  const titles: Record<PaceToolStage, string> = { event: "어떤 종목의 기록인가요?", input: `${paceEventLabel(event)} 기록을 입력해 주세요`, result: "내 기록으로 페이스 계산",
-    reference: "어떤 기록을 기준으로 볼까요?", splits: "구간별 통과 시간", table: "비슷한 페이스 비교", track: "트랙 안내", evidence: "이 숫자는 어떻게 나왔나요?" }
+  const titles: Record<PaceToolStage, string> = { event: "기록 종목", input: `${paceEventLabel(event)} 기록`, result: "내 페이스",
+    reference: "기준 기록", splits: "구간별 통과 시간", table: "비슷한 페이스 비교", track: "트랙 안내", evidence: "계산 방법" }
 
   return <section className="pace-tool" aria-label="페이스 계산">
     <header className="pace-tool__header"><button type="button" onClick={onBack} aria-label="이전 단계" title="이전 단계"><ArrowLeft size={20} /></button>
@@ -158,7 +158,7 @@ export function PaceCalculator({ request = {}, stage, onStageChange, onBack }: {
         <div className="pace-tool__source"><strong>{paceEventLabel(event)} · {paceClock(total)}</strong><span>{sourceLabel}</span>
           <button type="button" onClick={openRecords}>기준 바꾸기</button>
           <button type="button" onClick={() => onStageChange("input")}>직접 수정</button></div>
-        {stale && <p role="status">저장된 기록이 바뀌었어요. 계산은 비교용으로 볼 수 있지만 훈련에 연결하려면 다시 선택해 주세요.</p>}
+        {stale && <p role="status">기록이 바뀌어 계산은 비교용이에요. 훈련에 연결하려면 다시 고르세요.</p>}
         {stage === "result" && <>
           <dl className="pace-tool__results" aria-label="구간별 예상 통과 시간" aria-live="polite">{primaryPaceDistances(event).map(distance => <div key={distance}>
             <dt>{distance === event && <Flag aria-hidden="true" size={18} />}{paceEventLabel(distance)}</dt>
@@ -168,10 +168,10 @@ export function PaceCalculator({ request = {}, stage, onStageChange, onBack }: {
             {selectionRange && <p>{paceClock(selectionRange.minimum, 0)}{selectionRange.maximum !== selectionRange.minimum ? `~${paceClock(selectionRange.maximum, 0)}` : ""}/km · {request.calculationModel === "FIVE_K_THRESHOLD_V1" ? "5km 기록 기반 LT 참고 범위" : "경기 평균 페이스"}</p>}
             <button type="button" className="pace-tool__primary" disabled={!canSelect} onClick={() => {
               if (selected && isEligiblePaceRecordCurrent(selected)) {
-                if (request.onSelectRecord?.(selected) === false) setMessage("수정 중인 훈련이 바뀌었어요. 이전 화면에서 다시 확인해 주세요.")
+                if (request.onSelectRecord?.(selected) === false) setMessage("수정 중인 훈련이 바뀌었어요. 이전 화면에서 확인하세요.")
               } else setMessage("기록을 다시 선택해 주세요.")
             }}>이 기준으로 훈련 확인 <ArrowRight size={18} /></button>
-            {!selected && <p>훈련에 연결하려면 저장한 경기 기록을 골라 주세요.</p>}
+            {!selected && <p>훈련 연결에는 저장한 경기 기록이 필요해요.</p>}
           </section>}
           <CategoryShortcuts label="페이스 계산 도구" className="pace-tool__tools"
             items={([ ["splits", ListOrdered, "구간 시간"], ["table", Table2, "페이스 표"], ["evidence", HelpCircle, "계산 근거"] ] as const).map(([destination, icon, label]) => ({
@@ -211,7 +211,7 @@ export function PaceCalculator({ request = {}, stage, onStageChange, onBack }: {
         </>}
         {stage === "table" && <><p className="pace-tool__caption">평균 페이스에서 ±5초, ±10초/km를 비교해요. 훈련 강도 추천이 아니에요.</p><table><thead><tr><th scope="col">/km</th><th scope="col">200m</th><th scope="col">400m</th><th scope="col">{paceEventLabel(event)}</th></tr></thead><tbody>
           {nearbyPaceTable(total, event).map(row => <tr key={row.offset} data-current={row.offset === 0}><th scope="row">{paceClock(row.secondsPerKm, 0)}</th><td>{paceClock(row.seconds200)}</td><td>{paceClock(row.seconds400)}</td><td>{paceClock(row.eventSeconds)}</td></tr>)}</tbody></table></>}
-        {stage === "evidence" && <><h2>기록의 평균 속도를 환산해요</h2>
+        {stage === "evidence" && <><h2>경기 평균 속도 환산</h2>
           <p>400m = <strong>{paceClock(directPaceSeconds(total, event, 400)!)}</strong> <small>(분:초, 반올림)</small></p>
           <p>반복 횟수와 휴식은 계산에서 빼요. 이 속도로 반복할 수 있다는 뜻은 아니에요.</p>
           <details><summary>계산식·정밀한 값</summary>
@@ -222,6 +222,6 @@ export function PaceCalculator({ request = {}, stage, onStageChange, onBack }: {
           <p>목표는 현재 실력과 구분해요. 하프는 21,097.5m로 계산해요. 마지막에 반올림하고 구간 합계는 전체 기록에 맞춰요.</p></>}
       </>}
     </>}
-    <footer className="pace-tool__footer"><Calculator size={16} /><span>저장되지 않는 계산이에요.</span></footer>
+    <footer className="pace-tool__footer"><Calculator size={16} /><span>계산 결과는 저장하지 않아요.</span></footer>
   </section>
 }

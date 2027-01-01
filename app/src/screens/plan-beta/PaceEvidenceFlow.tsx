@@ -119,10 +119,10 @@ export function PaceEvidenceFlow({
               <strong>기준 기록 · {recordTitle(selected)}</strong>
               <span>{selected.achievedOn} · {athleteRecordAuthorityCopy(selected)}</span>
               {selected.purpose === "RACE_GOAL" ? <p>목표 기록을 기준으로 계산해요. 달성한 기록이나 현재 실력을 뜻하지 않아요.</p>
-                : deriveRecordCurrentness(selected, new Date()) !== "CURRENT" && <p>이 기록은 지금 페이스 계산에 쓸 수 없어요. 최근 기록을 추가하거나 기록 없이 계획을 받으세요.</p>}
+                : deriveRecordCurrentness(selected, new Date()) !== "CURRENT" && <p>페이스 계산에 쓸 수 없어요. 최근 기록을 넣거나 기록 없이 진행하세요.</p>}
               {comparisonOptions.length > 0 && (
                 <details>
-                  <summary>다른 같은 종목 기록과 비교</summary>
+                  <summary>같은 종목 기록 비교</summary>
                   <div className="plan-choice-list app-choice-group" role="group" aria-label="비교 기록 선택">
                     {comparisonOptions.map((record) => (
                       <PlanChoice
@@ -183,16 +183,16 @@ function BindingStatus({
 }
 
 function fallbackMessage(code: string): string {
-  if (code === "PACE_TARGET_FALLBACK_INVALID_SELECTION") return "고른 기록 정보를 확인하지 못했어요. 기록을 다시 골라 주세요."
+  if (code === "PACE_TARGET_FALLBACK_INVALID_SELECTION") return "기록을 확인하지 못했어요. 다시 고르세요."
   if (code === "PACE_TARGET_FALLBACK_ANCHOR_NOT_CURRENT") return "선택한 기록일이 현재 기준 범위를 벗어났어요."
   if (code === "PACE_TARGET_FALLBACK_EVENT_SCOPE") return "선택한 기록은 현재 지원하는 동일 종목 상세 처방 범위가 아니에요."
   if (code === "PACE_TARGET_FALLBACK_ANCHOR_UNAVAILABLE") return "선택한 기록을 저장소에서 다시 확인할 수 없어요."
-  if (code === "PACE_TARGET_FALLBACK_EXPERIENCE_SCOPE") return "현재 선택한 훈련 경험 단계에서는 상세 페이스를 적용하지 않아요."
+  if (code === "PACE_TARGET_FALLBACK_EXPERIENCE_SCOPE") return "지금 경험 단계엔 상세 페이스를 적용하지 않아요."
   if (code === "PACE_TARGET_FALLBACK_SAFETY_GATE") return "현재 몸 상태 확인 결과 상세 페이스를 적용하지 않아요."
   if (code === "PACE_TARGET_FALLBACK_NO_ELIGIBLE_QUALITY") return "이번 두 계획안에는 상세 페이스를 넣을 주요 훈련이 없어요."
-  if (code === "PACE_TARGET_FALLBACK_AUTHORITY_OR_COMPONENT") return "선택한 기록에는 문제가 없어요. 상세 처방을 연결하는 중 문제가 생겨 안전하게 되돌렸어요."
-  if (code === "PACE_TARGET_FALLBACK_STORED_SCHEMA") return "선택한 기록에는 문제가 없어요. 계산 결과를 계획 형식으로 저장하는 중 문제가 생겨 안전하게 되돌렸어요."
-  if (code === "PACE_TARGET_FALLBACK_PARAMETER_SCOPE") return "이 거리에서 계산된 반복 시간이 이 훈련의 검토 범위를 벗어나요. 기록을 바꾸지 말고 다른 거리의 훈련을 골라 주세요."
+  if (code === "PACE_TARGET_FALLBACK_AUTHORITY_OR_COMPONENT") return "기록은 정상이지만 상세 처방 연결에 실패해 되돌렸어요."
+  if (code === "PACE_TARGET_FALLBACK_STORED_SCHEMA") return "기록은 정상이지만 계획 형식으로 저장하지 못해 되돌렸어요."
+  if (code === "PACE_TARGET_FALLBACK_PARAMETER_SCOPE") return "반복 시간이 검토 범위를 벗어나요. 기록은 그대로 두고 다른 거리 훈련을 고르세요."
   return "기준 기록을 확인한 뒤 상세 페이스를 적용할 수 있어요."
 }
 

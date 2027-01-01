@@ -89,9 +89,9 @@ export function InitialMainConditions({ input, disabled = false, onApply, onAppl
     </>}
     {review.fallbacks.length > 0 && <>
       <p role="status">{review.fallbacks.some(fallback => fallback.reason === "BEGINNER_GLY_NOT_ADOPTED")
-        ? "처음 시작하는 분께 맞는 해당계 세부 훈련은 아직 준비 중이에요. 다른 목적의 계획도 볼 수 있어요."
+        ? "입문자용 해당계 세부 훈련은 준비 중이에요. 다른 목적의 계획을 볼 수 있어요."
         : review.fallbacks.some(fallback => fallback.reason === "EXPLICIT_SEGMENT_TIME_REQUIRED")
-          ? "몇 초에 달릴지 정하면 반복·회복까지 자세히 볼 수 있어요."
+          ? "몇 초에 달릴지 정하면 반복과 회복을 볼 수 있어요."
           : "아직 자세한 반복 구성을 제공하지 못하는 조건이에요."}</p>
       {!(onApplyManual && selectedManual) && <p>{review.fallbacks.map(fallback => `${dayLabel(fallback.date)} ${sessionSlotLabel(fallback.slot)}`).join(", ")}</p>}
       {onApplyManual && selectedManual && [selectedManual].map(fallback => {

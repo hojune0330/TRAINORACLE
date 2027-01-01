@@ -277,7 +277,7 @@ it('shows both exact adoption routes, disallows early adoption, and closes detai
   render(<PetRoom {...props} onCanExitReady={callback => { canExit = callback }} />)
   fireEvent.click(screen.getByRole('button', { name: '입양 조건' }))
   expect(screen.getByText('0 / 30일')).toBeVisible()
-  expect(screen.getByText('또는 아래 미션 3개를 모두 끝내기')).toBeVisible()
+  expect(screen.getByText('또는 미션 3개 완료')).toBeVisible()
   expect(screen.queryByRole('button', { name: '우리 집으로 입양하기' })).toBeNull()
   expect(canExit).not.toBeNull()
   let exited = true

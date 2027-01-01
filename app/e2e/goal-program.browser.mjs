@@ -32,7 +32,7 @@ try {
   await page.getByRole('heading', { name: '달리기 경험은 어느 정도인가요?', exact: true }).waitFor({ state: 'visible' })
   assert.equal(await page.getByRole('heading', { name: '달리기 경험은 어느 정도인가요?', exact: true }).isVisible(), true)
   await page.screenshot({ path: fileURLToPath(new URL('goal-step-3.png', output)), fullPage: true })
-  await page.getByRole('button', { name: '훈련 계획에 맞춰 달려 본 경험이 있어요', exact: true }).click()
+  await page.getByRole('button', { name: '계획에 맞춰 달려 봤어요', exact: true }).click()
   await page.getByRole('heading', { name: '어떤 방식으로 훈련할까요?', exact: true }).waitFor({ state: 'visible' })
   assert.equal(await page.getByRole('heading', { name: '어떤 방식으로 훈련할까요?', exact: true }).isVisible(), true)
   await page.screenshot({ path: fileURLToPath(new URL('goal-step-4.png', output)), fullPage: true })

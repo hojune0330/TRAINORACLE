@@ -207,7 +207,7 @@ describe("past journal revisit forms", () => {
     expect(screen.queryByText("이 날짜의 첫 일지예요.")).toBeNull()
     expect(screen.queryByText(/오늘 첫 일지/u)).not.toBeInTheDocument()
     const intro = container.querySelector(".contextual-entry-intro")
-    expect(intro).toContainElement(screen.getByRole("heading", { name: "무엇을 기록할까요?" }))
+    expect(intro).toContainElement(screen.getByRole("heading", { name: "기록 선택" }))
     expect(intro?.querySelector("img")).toHaveAttribute("width", "64")
     expect(intro?.querySelector("img")).toHaveAttribute("alt", "")
     expect(intro?.querySelector("img")).toHaveAttribute("aria-hidden", "true")
@@ -216,7 +216,7 @@ describe("past journal revisit forms", () => {
   it("keeps a focused native screen heading while its four entry actions stay separate", () => {
     const { container } = render(<LogEntry entryType="choose" targetDate={DATE} />)
     expect(screen.getByRole("heading", { name: "새 일지", level: 1 })).toBeVisible()
-    const heading = screen.getByRole("heading", { name: "무엇을 기록할까요?", level: 2 })
+    const heading = screen.getByRole("heading", { name: "기록 선택", level: 2 })
 
     expect(heading).toHaveClass("app-heading", "app-heading--screen", "app-heading--accent")
     expect(heading).toHaveAttribute("tabindex", "-1")

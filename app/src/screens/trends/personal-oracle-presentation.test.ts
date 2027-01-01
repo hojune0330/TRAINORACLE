@@ -23,7 +23,7 @@ describe("personal Oracle displayed facts", () => {
       savedSessions: [{ id: "date-only", date: today }] })
     expect(result.hasAnalysisFacts).toBe(false)
     expect(result.latestSaved).toEqual({ id: "date-only", date: today })
-    expect(result.receipt).toBe("최근 8주 훈련 일지 1건을 남겼어요.")
+    expect(result.receipt).toBe("최근 8주 훈련 일지 1건")
     const planOnly = present([], stateFixture())
     expect(planOnly.hasPlan).toBe(true)
     expect(planOnly.hasAnalysisFacts).toBe(false)

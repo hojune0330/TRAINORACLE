@@ -47,7 +47,7 @@ try {
         })
         await page.goto(`${origin}/__forms__`)
         const quick = form === "QuickSessionForm"
-        const save = page.getByRole("button", { name: quick ? "오늘은 쉬었어요" : /^저장/ })
+        const save = page.getByRole("button", { name: quick ? "휴식" : /^저장/ })
         await save.click()
         if (quick) {
           await page.getByRole("heading", { name: "오늘 기록을 남겼어요." }).waitFor()

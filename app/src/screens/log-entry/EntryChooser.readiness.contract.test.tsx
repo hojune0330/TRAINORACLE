@@ -38,7 +38,7 @@ describe("entry chooser confirmed-first journal guard", () => {
     render(<EntryChooser targetDate={DATE} onPick={pick} onOpenImport={openImport} />)
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1)
     expect(screen.getByRole("heading", { level: 1, name: "새 일지" })).toBeVisible()
-    const prompt = screen.getByRole("heading", { level: 2, name: "무엇을 기록할까요?" })
+    const prompt = screen.getByRole("heading", { level: 2, name: "기록 선택" })
     expect(prompt).toHaveClass("app-heading--screen", "app-heading--accent")
     expect(prompt).toHaveFocus()
     expect(screen.queryByText(/첫 일지예요/)).toBeNull()

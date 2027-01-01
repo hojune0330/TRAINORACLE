@@ -75,7 +75,7 @@ function Resolver({ owner }: { owner: string }) {
       const value = await reviewAccountJournalConflict(documentId)
       if (!current()) return
       setReview(value)
-      if (!value) { setMessage("최신 내용을 확인하지 못했어요. 연결과 로그인을 확인한 뒤 다시 시도해 주세요."); setMessageTone("error") }
+      if (!value) { setMessage("연결과 로그인을 확인한 뒤 최신 내용을 다시 불러오세요."); setMessageTone("error") }
     } catch { if (current()) { setMessage("충돌 내용을 불러오지 못했어요. 두 내용은 보존되어 있어요."); setMessageTone("error") } }
     finally { pending.current = false; if (current()) setBusy(false) }
   }
@@ -89,7 +89,7 @@ function Resolver({ owner }: { owner: string }) {
       if (result === "ACCOUNT" || result === "PENDING") {
         setReview(null); setChoice(null)
         setMessage(result === "ACCOUNT" ? "선택을 반영했어요. 두 수정본은 이 기기에 암호화해 보존했어요."
-          : "선택한 내용은 기기에 보관했어요. 계정 저장은 연결 대기 중이에요.")
+          : "기기에 보관했어요. 계정 저장은 연결 대기 중이에요.")
         setMessageTone(result === "ACCOUNT" ? "success" : "warning")
         const next = await listAccountJournalConflicts()
         if (current()) setItems(next)
@@ -111,7 +111,7 @@ function Resolver({ owner }: { owner: string }) {
     </div>
     {(busy || message) && (
       <p className="account-panel__status" data-state={busy ? "pending" : messageTone} role="status" aria-live="polite">
-        {busy ? "최신 내용을 확인하고 있어요." : message}
+        {busy ? "최신 내용 확인 중" : message}
       </p>
     )}
     {review && <div className="account-conflict__review">
@@ -126,7 +126,7 @@ function Resolver({ owner }: { owner: string }) {
           <label className="account-panel__check"><input type="radio" name="conflict-choice" checked={choice === "LOCAL"} onChange={() => setChoice("LOCAL")} /> 이 기기 내용 사용</label>
           <label className="account-panel__check"><input type="radio" name="conflict-choice" checked={choice === "REMOTE"} onChange={() => setChoice("REMOTE")} /> 계정의 최신 내용 사용</label>
         </> : <>
-          <p>이 기기 내용은 보존됩니다. 삭제된 일지는 자동으로 복원하지 않습니다.</p>
+          <p>기기 원본은 남아요. 삭제된 일지는 자동 복원하지 않아요.</p>
           <label className="account-panel__check"><input type="radio" name="conflict-choice" checked={choice === "DELETE"} onChange={() => setChoice("DELETE")} /> 서버 삭제 반영</label>
         </>}
         <div className="account-conflict__actions">

@@ -18,7 +18,7 @@ export function FeedbackBoardRoute({ load = defaultLoader }: FeedbackBoardRouteP
   )
 
   return (
-    <React.Suspense fallback={<main className="feedback-board"><p>문의 게시판을 여는 중…</p></main>}>
+    <React.Suspense fallback={<main className="feedback-board"><p>문의 게시판 여는 중…</p></main>}>
       <LazyFeedbackBoard />
     </React.Suspense>
   )

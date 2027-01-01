@@ -13,7 +13,7 @@ test("real month navigation, today, AM/PM and narrow layout", async ({ page }, i
   await page.goto("/?app=1&uitest=1")
   await page.getByRole("button", { name: "훈련 계획", exact: true }).click()
   await completeQuickPlan(page, { days: /^매일/u })
-  await refinePlan(page, "하루 두 번", /하루 두 번 운동할게요/u)
+  await refinePlan(page, "하루 두 번", /^하루 두 번 운동.*힘든 훈련은 하나만/u)
   await page.getByRole("button", { name: "이 일정으로 시작" }).click()
   await page.getByRole("radiogroup", { name: "계획 일정 보기", exact: true }).getByRole("radio", { name: "달력", exact: true }).click()
   const calendar = page.getByRole("grid", { name: "2026년 9월 달력" })

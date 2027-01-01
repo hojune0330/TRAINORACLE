@@ -286,7 +286,7 @@ export function ActivePlan({
       </div>
     </div> : hasPendingSuccessor ? <button className="instant-plan__button active-plan__next-primary" type="button" onClick={() => setShowActivationCheck(true)}>
       선택한 다음 계획 시작하기
-    </button> : activePlan.selectionActor !== "SELF" ? <p>지도자가 고른 계획이에요. 다음 계획은 지도자와 함께 정해 주세요.</p>
+    </button> : activePlan.selectionActor !== "SELF" ? <p>지도자가 고른 계획이에요. 다음 계획도 함께 정하세요.</p>
       : <button className="instant-plan__button active-plan__next-primary" type="button" onClick={onNextFrame}>다음 계획안 만들기</button>}
   </section>
 
@@ -312,8 +312,8 @@ export function ActivePlan({
       {state.version === 3 && state.activePlanEdit && !executionMessage && <p className="active-plan__journal-return" role="status">수정한 계획이에요. 이전 계획과 일지는 보관되어 있어요.</p>}
       {showNextPlan && nextPlan}
       {state.version === 3 && state.executionReplan && <details className="plan-detailed-options">
-        <summary>수행 기록을 확인하고 바꾼 일정</summary>
-        <p>오늘과 이미 기록한 훈련은 그대로 두었어요. 이전 계획은 해당 일지에서 확인할 수 있어요.</p>
+        <summary>조정한 일정과 이유</summary>
+        <p>오늘과 기록한 훈련은 그대로예요. 이전 계획은 해당 일지에서 볼 수 있어요.</p>
         <p>{state.executionReplan.action === "REDUCE" ? "운동 시간을 기존 범위의 짧은 쪽으로 조정했어요."
           : state.executionReplan.action === "REPLACE" ? "주요 훈련을 이 계획에 있던 저강도 운동으로 바꿨어요."
             : "훈련을 뒤의 운동 날짜로 옮기고 원래 날짜는 휴식으로 두었어요."}</p>
@@ -430,7 +430,7 @@ export function ActivePlan({
                         <span key={index} className={index + 1 <= state.periodization!.frameOrdinal ? "is-reached" : undefined} aria-hidden="true" />
                       ))}
                     </div>
-                    <p className="periodization-direction__boundary">방향만 보여줘요. 강도나 양을 자동으로 올리지는 않아요.</p>
+                    <p className="periodization-direction__boundary">강도나 양은 자동으로 올리지 않아요.</p>
                   </section>
                 )}
               </CategoryDisclosure>
@@ -533,7 +533,7 @@ export function ActivePlan({
                     </button>
                   ) : (
                     <p className="active-plan__execution-note">
-                      이미 결과를 기록한 세션은 다시 시작하지 않아요. 몸 상태가 이상하면 아래에서 확인해 주세요.
+                      이미 기록한 세션은 다시 시작하지 않아요. 이상이 있으면 몸 상태를 확인하세요.
                     </p>
                   )}
                   <button

@@ -102,7 +102,7 @@ export function MetricSelectorSheet({ metric, onSelect, onClose, returnFocusTo }
     }}
   >
     <header className="monthly-metric-sheet__header">
-      <AppHeading as="h3" variant="section" id={titleId}>볼 지표 선택</AppHeading>
+      <AppHeading as="h3" variant="section" id={titleId}>지표 선택</AppHeading>
       <button type="button" aria-label="지표 선택 닫기" onClick={() => closeLayerRef.current?.()}>
         <X size={18} aria-hidden="true" />
       </button>
@@ -228,7 +228,7 @@ export function MonthlyTrendSection({
         )}
       </div>}
 
-      {hasData && <InfoDisclosure title="월별 수치와 집계 범위 보기" className="monthly-trend-section__details">
+      {hasData && <InfoDisclosure title="월별 수치와 집계 범위" className="monthly-trend-section__details">
         <div className="monthly-trend-section__rows">
           {buckets.map((bucket) => (
             <div className="monthly-trend-section__row" key={bucket.label}>

@@ -179,11 +179,11 @@ function SleepInnSession({ journal, persistenceScope, onBack, onOpenJournal, ret
     if (next !== null) { event.preventDefault(); cellRefs.current[next]?.focus({ preventScroll: true }) }
   }
   const phaseTitle = exitPrompt ? '저장하지 못한 변경이 있어요' : newJourneyPrompt ? '새 여관 문을 열까요?' : friendsOpen ? '엽서로 만나는 친구' : mapOpen ? '다섯 번의 작은 밤' : archiveOpen ? previewJourney ? `${previewJourney.chapter}장의 엽서` : '여관 엽서 보관함' : journey.phase === 'intro' ? intro[journey.introStep]!.title
-    : journey.phase === 'discovery' ? journey.chapter === 1 ? '오늘, 세 손님이 왔어요' : chapter.title : journey.phase === 'puzzle' ? '모두의 자리를 찾아요'
-    : journey.phase === 'upgrade' ? journey.chapter === 4 ? '어떤 불빛을 놓을까요?' : '따뜻함을 나눌까요?'
+    : journey.phase === 'discovery' ? journey.chapter === 1 ? '오늘, 세 손님이 왔어요' : chapter.title : journey.phase === 'puzzle' ? '자리 맞추기'
+    : journey.phase === 'upgrade' ? journey.chapter === 4 ? '등불 선택' : '온돌 선택'
     : journey.phase === 'night' ? '여관을 닫을 시간' : journey.phase === 'resting' ? '잠시 쉬어 가요' : journey.phase === 'seasonComplete' ? '다시 찾아올 곳이 생겼어요' : `${journey.chapter}장의 엽서`
-  const journalText = journal.status === 'recorded' ? '기존 수면 일지와 연결됨' : journal.status === 'draft' ? '일지에 작성 중인 내용이 있어요'
-    : journal.status === 'unavailable' ? '일지 상태를 확인하지 못했어요' : '수면 기록 없이도 플레이할 수 있어요'
+  const journalText = journal.status === 'recorded' ? '수면 일지 연결됨' : journal.status === 'draft' ? '일지 작성 중'
+    : journal.status === 'unavailable' ? '일지 상태 확인 불가' : '수면 기록 없이도 즐겨요'
   const sleepMinutes = journal.status === 'recorded' && typeof journal.sleepH === 'number' && Number.isFinite(journal.sleepH) && journal.sleepH > 0 && journal.sleepH <= 24 ? Math.round(journal.sleepH * 60) : null
   // Same labels and 1-based values as the existing EveningCheckin sleep editor.
   const qualityLabels = ['최악', '나쁨', '보통', '좋음', '최고']
@@ -206,7 +206,7 @@ function SleepInnSession({ journal, persistenceScope, onBack, onOpenJournal, ret
       <button type="button" className="inn-icon-button" aria-label="여관 엽서 보관함" onClick={() => openView('archive')}><Mail size={20} aria-hidden="true" />{state.postcards.length > 0 && <span className="inn-dot" />}</button>
     </header>
     <div className="inn-journal">
-      <div><span>{journal.date}</span>{sleepText && <strong className="inn-journal__values">{sleepText}</strong>}<span>{journalText}{journal.status !== 'unavailable' && journal.sourceLabel ? ` / ${journal.sourceLabel}` : ''}</span></div>
+      <div><span>{journal.date}</span>{sleepText && <strong className="inn-journal__values">{sleepText}</strong>}<span>{journalText}{journal.status !== 'unavailable' && (journal.status !== 'missing' || journal.entryId) && journal.sourceLabel ? ` / ${journal.sourceLabel}` : ''}</span></div>
       <button type="button" onClick={onOpenJournal} aria-label="기존 수면 일지 열기"><BookOpen size={17} aria-hidden="true" /><span>일지</span></button>
     </div>
     <nav className="inn-nav" aria-label="여관 둘러보기">
@@ -222,28 +222,27 @@ function SleepInnSession({ journal, persistenceScope, onBack, onOpenJournal, ret
         <button type="button" onClick={reload}>기기 저장 다시 불러오기</button><small>다시 불러오면 저장하지 않은 변경은 사라지고 기기에 저장된 여관이 열려요.</small>
       </div>}
 
-      {!newJourneyPrompt && !exitPrompt && (friendsOpen ? <div className="inn-friends"><SleepInnSocial cards={state.postcards} /><button type="button" className="inn-text-button" onClick={() => openView('play')}>진행 중인 여관으로</button></div>
+      {!newJourneyPrompt && !exitPrompt && (friendsOpen ? <div className="inn-friends"><SleepInnSocial cards={state.postcards} /><button type="button" className="inn-text-button" onClick={() => openView('play')}>내 여관으로</button></div>
         : mapOpen ? <div className="inn-map">
-          <p className="inn-copy">완성한 장면은 언제든 엽서로 다시 볼 수 있어요.</p>
           <ol className="inn-chapter-list">{([1, 2, 3, 4, 5] as const).map(number => {
             const item = getChapter(number)
             const card = state.postcards.find(p => p.journeyId === journey.id && p.chapter === number)
             const current = number === journey.chapter
-            return <li key={number} className={card ? 'is-complete' : current ? 'is-current' : 'is-locked'}><span className="inn-chapter-number">{card ? <Check size={18} aria-hidden="true" /> : number}</span><div><strong>{item.title}</strong><p>{item.subtitle}</p><span>{card ? '엽서 보관됨' : current ? '진행 중' : '앞 이야기를 마치면 열려요'}</span></div>{card ? <button type="button" aria-label={`${number}장 엽서 보기`} onClick={() => { openView('archive'); setPreviewCardId(`${card.journeyId}:${card.chapter}`) }}><Mail size={18} aria-hidden="true" /></button> : current ? <button type="button" aria-label={`${number}장 이어하기`} onClick={() => openView('play')}><Play size={18} aria-hidden="true" /></button> : <LockKeyhole size={16} aria-hidden="true" />}</li>
+            return <li key={number} className={card ? 'is-complete' : current ? 'is-current' : 'is-locked'}><span className="inn-chapter-number">{card ? <Check size={18} aria-hidden="true" /> : number}</span><div><strong>{item.title}</strong><p>{item.subtitle}</p><span>{card ? '엽서 보관됨' : current ? '진행 중' : '앞 장 완료 후'}</span></div>{card ? <button type="button" aria-label={`${number}장 엽서 보기`} onClick={() => { openView('archive'); setPreviewCardId(`${card.journeyId}:${card.chapter}`) }}><Mail size={18} aria-hidden="true" /></button> : current ? <button type="button" aria-label={`${number}장 이어하기`} onClick={() => openView('play')}><Play size={18} aria-hidden="true" /></button> : <LockKeyhole size={16} aria-hidden="true" />}</li>
           })}</ol>
-          <button type="button" className="inn-button inn-button--primary" onClick={() => openView('play')}>진행 중인 여관으로<ArrowRight size={18} aria-hidden="true" /></button>
+          <button type="button" className="inn-button inn-button--primary" onClick={() => openView('play')}>내 여관으로<ArrowRight size={18} aria-hidden="true" /></button>
         </div>
         : archiveOpen ? <div className="inn-archive">
-        {previewJourney ? <><Room journey={previewJourney} /><p className="inn-copy">{getChapter(previewJourney).completion}</p><p className="inn-footnote">{previewCard?.date}에 시작한 여정 · {previewJourney.chapter}장<br />보관한 장면을 보는 동안 진행 중인 여관은 바뀌지 않아요.</p><button type="button" className="inn-text-button" onClick={() => setPreviewCardId(null)}>엽서 목록으로</button></>
+        {previewJourney ? <><Room journey={previewJourney} /><p className="inn-copy">{getChapter(previewJourney).completion}</p><p className="inn-footnote">{previewCard?.date}에 시작한 여정 · {previewJourney.chapter}장<br />현재 여정은 바뀌지 않아요.</p><button type="button" className="inn-text-button" onClick={() => setPreviewCardId(null)}>엽서 목록으로</button></>
           : <><p className="inn-copy">날짜가 바뀌거나 새로 시작해도 엽서와 여정은 남아요.</p>
             <div className="inn-postcard-grid">{state.postcards.length ? state.postcards.map(card => {
               const cardJourney = { ...state.journeys.find(j => j.id === card.journeyId)!, ...card, id: card.journeyId, phase: 'complete' as const }
               return <button type="button" className="inn-postcard" key={`${card.journeyId}:${card.chapter}`} onClick={() => setPreviewCardId(`${card.journeyId}:${card.chapter}`)}><Room journey={cardJourney} miniature /><span>{card.chapter}장 · {getChapter(card.chapter).title}<ChevronRight size={16} aria-hidden="true" /></span><small>{card.date}</small></button>
-            }) : <div className="inn-empty"><Mail size={32} aria-hidden="true" /><p>첫 이야기를 마치면 여기에 엽서가 남아요.</p></div>}</div>
+            }) : <div className="inn-empty"><Mail size={32} aria-hidden="true" /><p>1장을 마치면 엽서가 생겨요.</p></div>}</div>
             {state.journeys.length > 1 && <div className="inn-saved-journeys"><h2>이어갈 여정</h2>{state.journeys.map(item => <div key={item.id} className="inn-journey-row"><span><strong>{item.startedDate}에 연 여관</strong><small>{item.chapter}장 · {item.phase === 'seasonComplete' ? '이야기 완결' : getChapter(item).title}</small></span>{item.id === journey.id ? <span className="inn-current-tag">현재</span> : <button type="button" onClick={() => { const next = transition(stateRef.current, { type: 'resumeJourney', id: item.id }); if (commit(next, true)) openView('play') }}>이어하기</button>}</div>)}</div>}
             <button type="button" className="inn-button" onClick={() => setNewJourneyPrompt(true)}><Plus size={18} aria-hidden="true" />새 여정 시작</button>
           </>}
-        <button type="button" className="inn-text-button" onClick={() => openView('play')}>진행 중인 여관으로</button>
+        <button type="button" className="inn-text-button" onClick={() => openView('play')}>내 여관으로</button>
       </div> : <>
         {journey.phase === 'intro' && <>
           <Room journey={journey} />
@@ -266,13 +265,13 @@ function SleepInnSession({ journal, persistenceScope, onBack, onOpenJournal, ret
               <button type="button" aria-pressed={facilityChoice === 'hooded'} className="inn-upgrade inn-upgrade--hood" onClick={() => setFacilityChoice('hooded')}><span className="inn-upgrade__art"><Sprite piece="lamp" upgrade="hooded" /><Compass size={20} /></span><span><strong>가림등</strong><small>한 칸 · 한 방향으로 비춤</small><span>빛의 방향을 돌려 루미에게만 닿게 해요.</span></span><span className="inn-upgrade__check">{facilityChoice === 'hooded' && <Check size={18} />}</span></button>
             </> : <>
               <button type="button" aria-pressed={facilityChoice === 'small'} className="inn-upgrade" onClick={() => setFacilityChoice('small')}><Sprite piece="stone" /><span><strong>작은 온돌돌</strong><small>한 칸 · 빈자리 하나</small><span>도담 옆에 놓고 빈칸을 활용해요.</span></span><span className="inn-upgrade__check">{facilityChoice === 'small' && <Check size={18} />}</span></button>
-              <button type="button" aria-pressed={facilityChoice === 'long'} className="inn-upgrade" onClick={() => setFacilityChoice('long')}><span className="inn-upgrade__art"><Sprite piece="stone" upgrade="long" /></span><span><strong>긴 온돌자리</strong><small>가로 두 칸 · 넓어진 주변 자리</small><span>도담이 앉을 수 있는 주변 자리가 늘어요. 빈칸은 없어져요.</span></span><span className="inn-upgrade__check">{facilityChoice === 'long' && <Check size={18} />}</span></button>
+              <button type="button" aria-pressed={facilityChoice === 'long'} className="inn-upgrade" onClick={() => setFacilityChoice('long')}><span className="inn-upgrade__art"><Sprite piece="stone" upgrade="long" /></span><span><strong>긴 온돌자리</strong><small>가로 두 칸 · 넓어진 주변 자리</small><span>도담의 자리가 늘고 빈칸은 사라져요.</span></span><span className="inn-upgrade__check">{facilityChoice === 'long' && <Check size={18} />}</span></button>
             </>}
           </div>
           <button type="button" className="inn-button inn-button--primary" disabled={!facilityChoice} onClick={() => { if (facilityChoice === 'soft' || facilityChoice === 'hooded') act({ type: 'chooseLamp', mode: facilityChoice }, true); else if (facilityChoice === 'small' || facilityChoice === 'long') act({ type: 'chooseStone', mode: facilityChoice }, true) }}>이 시설로 방 꾸미기<ArrowRight size={18} aria-hidden="true" /></button>
         </>}
         {journey.phase === 'puzzle' && <>
-          <p className="inn-instruction">조각을 고르고, 바꿀 자리를 눌러 주세요.</p>
+          <p className="inn-instruction">바꿀 두 칸을 차례로 누르세요.</p>
           <Room journey={journey} interactive selected={selected} onSelect={choose} onKey={cellKey} cellRefs={cellRefs} />
           <div className="inn-selection" aria-live="polite">{selected === null ? '상하좌우만 이웃이에요.' : `${PIECE_NAMES[journey.layout[selected]!]} 선택 · 다른 칸과 바꾸거나 다시 눌러 취소`}</div>
           <div className="inn-tools"><button type="button" onClick={() => act({ type: 'undo' })} disabled={!journey.history.length}><Undo2 size={16} aria-hidden="true" />되돌리기</button><button type="button" onClick={() => act({ type: 'reset' })}><RotateCcw size={16} aria-hidden="true" />처음 배치</button><button type="button" onClick={() => setHint(getHint(journey.layout, journey))}><Lightbulb size={16} aria-hidden="true" />힌트</button></div>
@@ -287,15 +286,14 @@ function SleepInnSession({ journal, persistenceScope, onBack, onOpenJournal, ret
         </>}
         {journey.phase === 'night' && <>
           <Room journey={journey} />
-          <p className="inn-copy">정리는 건너뛰어도 돼요.</p>
           <div className="inn-night-actions">{([['blanket', '이불 덮기'], ['curtain', '커튼 닫기'], ['lamp', '불 끄기']] as [NightStep, string][]).map(([step, label]) => <button type="button" key={step} aria-pressed={journey.night[step]} onClick={() => act({ type: 'night', step })}><span>{label}</span><span className="inn-night-check">{journey.night[step] ? <Check size={18} aria-hidden="true" /> : <span aria-hidden="true">○</span>}</span></button>)}</div>
           <button type="button" className="inn-button inn-button--primary" onClick={() => act({ type: 'rest' })}><Moon size={18} aria-hidden="true" />바로 쉬기</button>
           <button type="button" className="inn-text-button" onClick={onOpenJournal}>일지로 돌아가기</button>
         </>}
         {journey.phase === 'resting' && <>
           <Room journey={journey} />
-          <p className="inn-rest-message">화면을 닫고 나중에 돌아와도 괜찮아요.</p>
-          <p className="inn-footnote">수면을 측정하지 않아요. 지금 바로 이어가도 돼요.</p>
+          <p className="inn-rest-message">화면을 닫아도 돼요.</p>
+          <p className="inn-footnote">수면은 측정하지 않아요. 바로 이어 해도 돼요.</p>
           <button type="button" className="inn-button inn-button--primary" onClick={() => act({ type: 'awake' }, true)}><Sun size={18} aria-hidden="true" />다시 왔어요</button>
           <button type="button" className="inn-text-button" onClick={handleBack}>{returnLabel || '돌아가기'}</button>
         </>}
@@ -303,16 +301,16 @@ function SleepInnSession({ journal, persistenceScope, onBack, onOpenJournal, ret
           <div className="inn-complete-badge"><Check size={16} aria-hidden="true" />{journey.chapter}장 완성</div>
           <Room journey={journey} />
           <p className="inn-copy">{chapter.completion}</p>
-          <p className="inn-postcard-saved"><Mail size={16} aria-hidden="true" />이 여정의 엽서가 기기에 보관되었어요.</p>
+          <p className="inn-postcard-saved"><Mail size={16} aria-hidden="true" />엽서를 이 기기에 저장했어요.</p>
           {journey.chapter < 5 ? <><div className="inn-next-chapter"><span>이어지는 {journey.chapter + 1}장</span><strong>{nextChapter.title}</strong><p>{nextChapter.subtitle}</p></div><button type="button" className="inn-button inn-button--primary" onClick={() => act({ type: 'nextChapter' }, true)}>다음 이야기<ArrowRight size={18} aria-hidden="true" /></button></> : <><div className="inn-ending"><Mail size={24} aria-hidden="true" /><strong>다섯 장의 이야기를 모두 모았어요.</strong><p>“어디서 지내든, 쉴 곳 하나는 남겨 둘게.”<br />모루가 여관 열쇠를 당신에게 맡겼어요.</p></div><button type="button" className="inn-button inn-button--primary" onClick={() => openView('friends')}>친구에게 엽서 보여주기<Users size={18} aria-hidden="true" /></button></>}
           <button type="button" className="inn-text-button" onClick={onOpenJournal}>일지로 돌아가기</button>
           <div className="inn-complete-actions"><button type="button" onClick={() => openView('archive')}>엽서 다시 보기</button><button type="button" disabled={!validDate(journal.date)} onClick={() => setNewJourneyPrompt(true)}>새 여정 시작</button></div>
           <p className="inn-footnote">나갔다 이어 할 수 있어요. 새로 시작해도 여관과 엽서는 남아요.</p>
         </>}
       </>)}
-      {newJourneyPrompt && <div className="inn-new-journey" role="group" aria-label="새 여정 시작 확인"><h2>이전 여정도 남아요</h2><p>지금 여정은 보관함에서 이어할 수 있어요. 일지와 엽서는 그대로 남아요.</p><button type="button" className="inn-button inn-button--primary" disabled={!validDate(journal.date)} onClick={() => { const next = transition(stateRef.current, { type: 'newJourney', id: newId(), date: journal.date }); if (commit(next, true)) openView('play') }}>보관하고 새로 시작</button><button type="button" className="inn-text-button" onClick={() => setNewJourneyPrompt(false)}>현재 여정 계속하기</button></div>}
+      {newJourneyPrompt && <div className="inn-new-journey" role="group" aria-label="새 여정 시작 확인"><h2>이전 여정도 남아요</h2><p>보관함에서 이어 할 수 있어요. 일지와 엽서는 남아요.</p><button type="button" className="inn-button inn-button--primary" disabled={!validDate(journal.date)} onClick={() => { const next = transition(stateRef.current, { type: 'newJourney', id: newId(), date: journal.date }); if (commit(next, true)) openView('play') }}>보관하고 새로 시작</button><button type="button" className="inn-text-button" onClick={() => setNewJourneyPrompt(false)}>현재 여정 계속하기</button></div>}
       {exitPrompt && <div className="inn-new-journey" role="group" aria-label="저장되지 않은 여관 나가기"><p>마지막 변경은 저장되지 않았어요. 기존 여관은 그대로예요.</p>{!storageBlocked && <button type="button" className="inn-button inn-button--primary" onClick={() => { if (commit(pending.current ?? stateRef.current, true)) onBack() }}>저장하고 돌아가기</button>}<button type="button" className="inn-text-button" onClick={() => setExitPrompt(false)}>계속 머물기</button><button type="button" className="inn-text-button" onClick={() => { pending.current = null; onBack() }}>저장하지 않고 돌아가기</button></div>}
-      <p className="inn-storage-status">{saveError ? '게임 진행 · 저장되지 않은 변경이 있어요' : saved ? '게임 진행 · 이 기기에 저장됨' : '게임 진행은 이 기기에 보관돼요'}</p>
+      <p className="inn-storage-status">{saveError ? '게임 변경 사항 미저장' : saved ? '이 기기에 게임 저장됨' : '게임은 이 기기에 저장돼요'}</p>
       <span className="inn-sr-only" role="status">{announcement}</span>
     </main>
   </section>

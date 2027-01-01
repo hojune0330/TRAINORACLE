@@ -17,7 +17,7 @@ export function readAthleteRecordsSnapshot() {
     ownerId,
     records: ready ? state.records : [] as AthleteRecord[],
     status: ready || empty ? "READY" as const : waiting ? "LOADING" as const : "UNAVAILABLE" as const,
-    message: ready || empty ? null : waiting ? "계정의 경기 기록을 불러오고 있어요." : "계정의 경기 기록을 확인하지 못했어요. 기록 화면에서 저장 상태를 확인해 주세요.",
+    message: ready || empty ? null : waiting ? "계정 경기 기록 불러오는 중" : "경기 기록을 불러오지 못했어요. 기록 화면에서 저장 상태를 확인하세요.",
   }
 }
 

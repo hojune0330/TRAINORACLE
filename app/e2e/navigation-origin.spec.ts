@@ -29,13 +29,13 @@ test("returns every audited child screen to the screen that opened it", async ({
 
   await page.getByRole("navigation", { name: "주 탭" }).getByRole("button", { name: "훈련", exact: true }).click()
   await enterPlanWithoutRecord(page)
-  await expect(page.getByRole("heading", { name: "지금까지 어떻게 달려왔나요?" })).toBeVisible()
+  await expect(page.getByRole("heading", { name: "달리기 경험" })).toBeVisible()
 
   await page.getByRole("button", { name: /훈련 경험 설명 보기/u }).click()
   await page.getByRole("link", { name: "왜 이런 이름인가요?" }).click()
   await expect(page.getByRole("heading", { name: "훈련 경험" })).toBeVisible()
   await page.evaluate(() => window.history.back())
-  await expect(page.getByRole("heading", { name: "지금까지 어떻게 달려왔나요?" })).toBeVisible()
+  await expect(page.getByRole("heading", { name: "달리기 경험" })).toBeVisible()
 
   await page.getByRole("navigation", { name: "주 탭" }).getByRole("button", { name: "홈", exact: true }).click()
   await page.getByRole("dialog", { name: "계획을 저장하지 않고 나갈까요?" }).getByRole("button", { name: "나가기", exact: true }).click()
@@ -63,5 +63,5 @@ test("returns every audited child screen to the screen that opened it", async ({
   await expect(page.getByRole("group", { name: "운동 기록 가져오는 방법", exact: true })
     .getByRole("button", { name: "자동연동", exact: true })).toHaveAttribute("aria-pressed", "true")
   await page.getByRole("button", { name: "뒤로" }).click()
-  await expect(page.getByRole("heading", { name: "무엇을 기록할까요?" })).toBeVisible()
+  await expect(page.getByRole("heading", { name: "기록 선택" })).toBeVisible()
 })

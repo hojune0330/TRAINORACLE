@@ -54,7 +54,7 @@ export function FileObservationCorrection({ entryId }: { readonly entryId: strin
       const next = await readAccountJournalWriteBase(entryId)
       if (run !== epoch.current || owner !== activeLocalAccount()) return
       if (!next?.entry || next.entry.kind !== "post-session" || !next.entry.fileObservation || next.revision < 1) {
-        setMessage("계정에 저장된 원본을 확인하지 못했어요. 연결 상태를 확인해 주세요."); return
+        setMessage("계정 원본을 확인하지 못했어요. 연결을 확인하세요."); return
       }
       setBase(next); setOriginal(next.entry.fileObservation); setDraft(activityOf(next.entry.fileObservation)); setConfirmed([])
     } catch { if (run === epoch.current) setMessage("원본을 불러오지 못했어요. 기존 기록은 바뀌지 않았어요.") }
@@ -119,11 +119,11 @@ export function FileObservationCorrection({ entryId }: { readonly entryId: strin
           ? FILE_WRITE_REJECTION_MESSAGES[result.rejection as keyof typeof FILE_WRITE_REJECTION_MESSAGES]
           : "저장하지 못했어요. 기존 기록과 입력은 그대로 있어요. 원본을 다시 확인해 주세요.")
       } else if (result.storage === "ACCOUNT") {
-        setMessage("정정한 기록을 계정에 저장했어요. 이전 구간 비교는 다시 확인해 주세요.")
+        setMessage("계정에 정정 내용을 저장했어요. 이전 구간 비교를 다시 확인하세요.")
         setPending(false); setDraft(null); setOriginal(null); setBase(null)
       } else if (result.storage === "CONFLICT") {
         setMessage("다른 곳에서 기록이 바뀌었어요. 덮어쓰지 않았어요. 계정의 충돌 확인에서 기록을 비교해 주세요.")
-      } else { setPending(true); setMessage("정정 내용을 기기에 임시 보관했어요. 계정 연결을 확인한 뒤 다시 전송해 주세요.") }
+      } else { setPending(true); setMessage("기기에 임시 저장했어요. 계정 연결을 확인하고 다시 전송하세요.") }
     } catch { if (run === epoch.current) setMessage("저장 결과를 확인하지 못했어요. 다시 전송해도 같은 요청으로 확인해요.") }
     finally { if (run === epoch.current) setBusy(false) }
   }
@@ -143,7 +143,7 @@ export function FileObservationCorrection({ entryId }: { readonly entryId: strin
           onChange={event => setConfirmed(value => event.target.checked ? [...value, field] : value.filter(item => item !== field))} />
         <span>{LABEL[field]}: {description(field, original)} → {description(field, draft.observation!)} 확인</span>
       </label>)}
-      {fields.includes("laps") && <details><summary>수정 전후 구간 수치 확인</summary><div className="file-analysis-table" tabIndex={0} role="region" aria-label="수정 전후 구간">
+      {fields.includes("laps") && <details><summary>수정 전후 구간 비교</summary><div className="file-analysis-table" tabIndex={0} role="region" aria-label="수정 전후 구간">
         <table><thead><tr><th>구간</th><th>이전 거리 / 시간</th><th>수정 거리 / 시간</th></tr></thead><tbody>
           {Array.from({ length: Math.max(original.laps.length, draft.observation!.laps.length) }, (_, index) => <tr key={index}><th>{index + 1}</th>
             {[original, draft.observation!].map((source, side) => <td key={side}>{source.laps[index]?.distanceMeters == null ? "미기록" : `${source.laps[index].distanceMeters}m`} / {source.laps[index]?.durationSeconds == null ? "미기록" : `${source.laps[index].durationSeconds}초`}</td>)}
@@ -153,6 +153,6 @@ export function FileObservationCorrection({ entryId }: { readonly entryId: strin
       <div className="file-analysis-actions">{pending ? <button type="button" disabled={busy} onClick={() => void save(true)}><RefreshCw size={16} aria-hidden="true" /> 같은 정정 다시 전송</button>
         : <button type="button" disabled={busy || fields.length === 0 || fields.some(field => !confirmed.includes(field))} onClick={() => void save()}>확인한 변경 저장</button>}</div>
     </>}
-    <p role="status" aria-live="polite">{busy ? "계정 기록을 확인하고 있어요." : message}</p>
+    <p role="status" aria-live="polite">{busy ? "계정 기록 확인 중" : message}</p>
   </div>
 }

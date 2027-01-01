@@ -337,7 +337,7 @@ function GarminConnectionSession({ onSubviewChange, ownerId, onOpenAccount, onOp
       const connection = result.data.connection
       setStatus(previous => previous ? { ...previous, connection } : previous)
       setConnectReview(false)
-      setMessage(connection.state === "ACTIVE" ? "Garmin 계정이 연결됐어요. 새 운동이 도착하면 선택한 방식으로 일지에 반영해요." : "연결 결과를 다시 확인해 주세요.")
+      setMessage(connection.state === "ACTIVE" ? "Garmin 계정이 연결됐어요. 새 운동이 도착하면 선택한 방식으로 일지에 반영해요." : "연결 결과를 확인하세요.")
     } catch {
       if (current(controller)) {
         receiveGarminReturn(ownerId, request.state, request.code)
@@ -367,7 +367,7 @@ function GarminConnectionSession({ onSubviewChange, ownerId, onOpenAccount, onOp
       if (!("experience" in result.data) || !result.data.experience) { setError("INVALID_RESPONSE"); return }
       const experience = result.data.experience
       setStatus(previous => previous ? { ...previous, experience } : previous)
-      setMessage(mode === "AUTO" ? "자동 저장에 동의했어요. 확인이 필요한 기록만 따로 알려드려요." : "앞으로 받은 운동은 확인 후 저장해요.")
+      setMessage(mode === "AUTO" ? "자동 저장에 동의했어요. 확인할 기록만 알려드려요." : "앞으로 받은 운동은 확인 후 저장해요.")
     } catch { if (current(controller)) setError("UNAVAILABLE") }
     finally { if (current(controller)) setBusy(false) }
   }
@@ -392,12 +392,12 @@ function GarminConnectionSession({ onSubviewChange, ownerId, onOpenAccount, onOp
       if (!("kind" in result.data)) { setError("INVALID_RESPONSE"); return }
       if (result.data.kind === "dismissed") {
         setItems(previous => previous.map(row => row.inboxId === item.inboxId ? { ...row, state: "DISMISSED" } : row))
-        setMessage("이 받은 기록을 목록에서 제외했어요. Garmin 원본과 이미 저장한 일지는 지우지 않아요.")
+        setMessage("목록에서 제외했어요. Garmin 원본과 저장한 일지는 남아요.")
       } else {
         const receipt = result.data
         setReceipts(previous => ({ ...previous, [item.inboxId]: receipt }))
         setItems(previous => previous.map(row => row.inboxId === item.inboxId ? { ...row, state: "CONFIRMED", documentId: receipt.documentId } : row))
-        setMessage(receipt.kind === "already_confirmed" ? "이미 저장된 일지의 결과를 확인했어요. 새 일지는 만들지 않았어요." : "계정에 저장했어요. 일지에서 다시 볼 수 있어요.")
+        setMessage(receipt.kind === "already_confirmed" ? "기존 일지를 확인했어요. 새 일지는 만들지 않았어요." : "계정에 저장했어요. 일지에서 다시 볼 수 있어요.")
       }
       setStatus(previous => previous ? { ...previous, pendingCount: Math.max(0, previous.pendingCount - 1),
         experience: previous.experience ? { ...previous.experience, reviewRequiredCount: Math.max(0, previous.experience.reviewRequiredCount - (item.reviewRequired ? 1 : 0)) } : undefined } : previous)
@@ -475,11 +475,11 @@ function GarminConnectionSession({ onSubviewChange, ownerId, onOpenAccount, onOp
           {homeScreenShortcut && connection?.state !== "ACTIVE" && !needsStorageSetup && <RecordNotice kind="pending" title={homeScreenConnectionNotice.title}>
             <p>{homeScreenConnectionNotice.body}</p>
           </RecordNotice>}
-          {needsStorageSetup && <RecordNotice kind={storageReadiness === "checking" ? "pending" : "blocked"} title={storageReadiness === "checking" ? "기록 보관 상태를 확인하고 있어요" : storageReadiness === "required" ? "운동을 보관할 동의가 한 번 필요해요" : "기록 보관 상태 확인이 필요해요"}>
-            {storageReadiness !== "checking" && <><p>{storageReadiness === "required" ? "연결한 운동을 내 계정에 보관하려면 선택 항목을 확인해 주세요. 저장한 뒤 연결을 이어갈 수 있어요." : "보관 설정에서 현재 상태를 확인해 주세요. 확인 전에는 연결을 시작하지 않아요."}</p>
+          {needsStorageSetup && <RecordNotice kind={storageReadiness === "checking" ? "pending" : "blocked"} title={storageReadiness === "checking" ? "기록 보관 상태 확인 중" : storageReadiness === "required" ? "기록 보관 동의가 필요해요" : "기록 보관 상태 확인 필요"}>
+            {storageReadiness !== "checking" && <><p>{storageReadiness === "required" ? "운동을 내 계정에 보관하려면 선택 항목을 확인하고 저장한 뒤 연결하세요." : "보관 설정을 확인해야 연결할 수 있어요."}</p>
               {onOpenStorageSettings && <RecordAction disabled={busy} onClick={onOpenStorageSettings}>기록 보관 설정 확인</RecordAction>}</>}
           </RecordNotice>}
-          {(view === "list" || view === "settings") && callbackAvailable && !callbackError && <RecordNotice kind="pending" title="Garmin 연결을 확인하고 있어요">{null}</RecordNotice>}
+          {(view === "list" || view === "settings") && callbackAvailable && !callbackError && <RecordNotice kind="pending" title="Garmin 연결 확인 중">{null}</RecordNotice>}
           {view === "list" && connection?.state === "PENDING" && !callbackAvailable && !callbackError && !needsStorageSetup && !error &&
             <p className="garmin-panel__receipt" role="status">{pendingHint}</p>}
           {(view === "list" || view === "settings") && showConnectReview && canStartConnection && <section aria-label="Garmin 연결 및 저장 동의" className="garmin-panel__setup">
@@ -490,10 +490,10 @@ function GarminConnectionSession({ onSubviewChange, ownerId, onOpenAccount, onOp
             <p>Garmin에서 허용한 운동과 세부 수치를 계정에 보관해요. AI 코칭 이용 동의는 포함하지 않아요.</p>
             <label><input type="radio" name="garmin-save" checked={saveMode === "AUTO"} onChange={() => setSaveMode("AUTO")} disabled={busy} />새 운동을 일지에 자동 저장 · 권장</label>
             <label><input type="radio" name="garmin-save" checked={saveMode === "REVIEW"} onChange={() => setSaveMode("REVIEW")} disabled={busy} />받은 운동을 확인 후 저장</label>
-            <p>중복 가능성이나 수정 충돌이 있는 기록은 확인 후 저장해요. 저장 방식은 나중에 바꿀 수 있어요.</p>
+            <p>중복 의심이나 수정 충돌은 확인 후 저장해요. 저장 방식은 바꿀 수 있어요.</p>
             <label><input type="checkbox" aria-describedby="garmin-receipt-scope" checked={receiptScopeAcknowledged} disabled={busy} onChange={event => setReceiptScopeAcknowledged(event.target.checked)} />자동으로 가져오는 운동 범위를 확인했어요</label>
             <div className="garmin-panel__actions"><RecordAction disabled={busy || !receiptScopeAcknowledged} onClick={() => void connect()}>동의하고 Garmin 연결</RecordAction><RecordAction priority="secondary" disabled={busy} onClick={() => { if (inlineConnectReview) setSetupDeferred(true); else closeConnectReview() }}>{inlineConnectReview ? "나중에 연결" : "취소"}</RecordAction></div>
-            <details><summary>받을 수 있는 기록</summary><p>운동의 거리·원본 시간과 제공된 심박·구간·경로를 보여줘요. 시간 기준이나 세부 값이 없으면 확인되지 않은 상태로 표시해요.</p><p>수면·하루 심박·HRV·제조사 운동부하 자동 수집은 아직 준비 중이에요.</p></details>
+            <details><summary>받을 수 있는 기록</summary><p>거리와 원본 시간, 제공된 심박, 구간, 경로를 보여줘요. 시간 기준이나 값이 없으면 미확인으로 표시해요.</p><p>수면, 하루 심박, HRV와 제조사 운동부하는 아직 자동 수집하지 않아요.</p></details>
           </section>}
           {view === "settings" && <div className="garmin-panel__settings">
           <RecordStateList label="Garmin 연결과 수신 상태" items={[
@@ -502,7 +502,7 @@ function GarminConnectionSession({ onSubviewChange, ownerId, onOpenAccount, onOp
             { id: "receipt", state: { phase: "receipt", status: connection ? connection.lastSyncAt ? "received" : "none" : "unknown" },
               detail: connection?.lastSyncAt ? `마지막 수신 확인: ${importedSourceClock(connection.lastSyncAt)}` : undefined },
           ]} />
-          {!featureEnabled || status && !status.capability.enabled ? <p>새 연결과 기록 가져오기는 아직 사용할 수 없어요. 기존 연결 상태 확인과 해제는 할 수 있어요.</p> : null}
+          {!featureEnabled || status && !status.capability.enabled ? <p>기존 연결의 확인과 해제만 가능해요. 새 연결과 가져오기는 아직 지원하지 않아요.</p> : null}
           <div className="garmin-panel__actions">
             <RecordAction priority="secondary" disabled={busy} onClick={() => void load()}>상태 새로고침</RecordAction>
             {canStartConnection && !connectReview && <RecordAction ref={connectTrigger} disabled={busy} onClick={openConnectReview}>{reconnectRequired ? "Garmin 다시 연결" : "Garmin 연결"}</RecordAction>}
@@ -511,7 +511,7 @@ function GarminConnectionSession({ onSubviewChange, ownerId, onOpenAccount, onOp
             <p>{status.experience.saveMode === "AUTO" ? "새 운동을 자동으로 일지에 저장해요." : "받은 운동을 확인 후 저장해요."}</p>
             <p>{status.experience.lastSavedAt ? "마지막 일지 반영: " + importedSourceClock(status.experience.lastSavedAt) : "아직 일지에 반영된 운동이 없어요."}</p>
             {status.experience.reviewRequiredCount > 0 && <p role="status">확인이 필요한 기록 {status.experience.reviewRequiredCount}개</p>}
-            <details><summary>저장 방식 변경</summary><p>자동 저장은 받은 운동을 계정 일지에 반영해요. 기존에 작성한 내용은 덮어쓰지 않아요.</p>
+            <details><summary>저장 방식 변경</summary><p>계정 일지에 자동 저장해도 기존 내용은 덮어쓰지 않아요.</p>
               <RecordAction priority="secondary" disabled={busy || !ready} onClick={() => void changeSaveMode(status.experience!.saveMode === "AUTO" ? "REVIEW" : "AUTO")}>{status.experience.saveMode === "AUTO" ? "확인 후 저장으로 변경" : "동의하고 자동 저장으로 변경"}</RecordAction>
             </details>
           </section>}
@@ -527,20 +527,20 @@ function GarminConnectionSession({ onSubviewChange, ownerId, onOpenAccount, onOp
           {message && <p className="garmin-panel__message" role="status">{message}</p>}
           {loaded && !needsStorageSetup && (view === "list" || view === "review" || view === "saved") && <section aria-label="Garmin 받은 기록">
             {view === "list" ? <h4 className="garmin-panel__inbox-title">받은 운동</h4> : <RecordAction priority="secondary" disabled={busy} onClick={() => void load()}>상태 새로고침</RecordAction>}
-            {!selectedId && view === "review" && <p>시작 시각과 수치를 확인해 주세요. 같은 날짜의 운동도 서로 다른 운동일 수 있어요.</p>}
+            {!selectedId && view === "review" && <p>같은 날에도 다른 운동일 수 있어요. 시작 시각과 수치를 확인하세요.</p>}
             {view === "list" && !error && <div className="garmin-panel__sync">
               <RecordAction priority="secondary" disabled={busy || updatesAvailable} onClick={() => void load()}>수신 상태 새로고침</RecordAction>
               {lastCheckedAt && <span>최근 확인 {checkedAtLabel(lastCheckedAt)}</span>}
             </div>}
             {waitingForFirstWorkout ? <RecordNotice kind="pending" title="아직 받은 운동이 없어요">
-              <p>워치를 Garmin Connect 앱과 동기화해 주세요. 이미 운동이 보인다면 아래에서 누락된 기록을 가져올 수 있어요.</p>
+              <p>워치를 Garmin Connect와 동기화하세요. 앱에 운동이 보이면 누락된 기록을 가져오세요.</p>
               {onOpenImport && <RecordAction disabled={busy} onClick={onOpenImport}>이전 운동 한 번에 가져오기</RecordAction>}
             </RecordNotice> : visibleItems.length === 0 && <RecordNotice kind={view === "list" && items.some(item => item.state === "PENDING") ? "pending" : "empty"} title={view === "list" ? items.some(item => item.state === "PENDING") ? "받은 운동의 일지 저장을 기다리고 있어요" : "지금 표시할 운동이 없어요" : view === "saved" ? "이 목록에 저장된 운동이 없어요" : "이 목록에 확인할 기록이 없어요"}>{view === "list" && items.some(item => item.state === "PENDING") && <p>저장이 확인되면 이곳에서 일지를 열 수 있어요.</p>}</RecordNotice>}
             {view === "list" && !error && <details open={waitingForFirstWorkout || undefined}>
               <summary>가민에 있는 운동이 안 보여요</summary>
               <p>연결 후 Garmin Connect에 새로 올라온 운동만 자동으로 받아요. 새로고침하면 트레인오라클에 도착한 기록을 다시 확인해요.</p>
               <a className="garmin-panel__provider-link" href="https://connect.garmin.com/modern/activities" target="_blank" rel="noopener noreferrer">Garmin Connect에서 확인<span className="sr-only"> (새 탭)</span></a>
-              <p>연결 후 올린 운동도 빠졌다면 연결을 유지한 채 Garmin Connect에서 활동 공유를 허용했는지 확인해 주세요.</p>
+              <p>연결 후 올린 운동도 없다면 연결을 유지하고 Garmin Connect의 활동 공유 권한을 확인하세요.</p>
               {!waitingForFirstWorkout && onOpenImport && <RecordAction priority="secondary" disabled={busy} onClick={onOpenImport}>누락된 운동 가져오기</RecordAction>}
             </details>}
             {visibleItems.map(item => {
@@ -560,22 +560,22 @@ function GarminConnectionSession({ onSubviewChange, ownerId, onOpenAccount, onOp
                   initialTab={detailTab} onTabChange={setDetailTab} />}
                 {selectedId && item.state === "PENDING" && item.clock && <GarminJournalComparison ownerId={ownerId!} date={item.clock.localDate} />}
                 {selectedId && <>
-                {retryChanged ? <RecordNotice kind="conflict" title="이전 요청 이후 원본이나 동의가 바뀌었어요"><p>이전 저장 결과와 현재 기록을 확인한 뒤, 바뀐 원본을 다시 검토해 주세요.</p>
+                {retryChanged ? <RecordNotice kind="conflict" title="이전 요청 이후 원본이나 동의가 바뀌었어요"><p>이전 저장 결과와 현재 기록을 먼저 비교하세요.</p>
                   <RecordAction priority="secondary" disabled={busy} onClick={() => { clearGarminOperation(ownerId!, item.inboxId); setPending(previous => { const next = { ...previous }; delete next[item.inboxId]; return next }); setReviewed(previous => ({ ...previous, [key]: false })) }}>변경된 원본 다시 검토</RecordAction></RecordNotice>
-                  : retry ? <RecordNotice kind="pending" title="이 요청의 결과를 다시 확인해 주세요"><p>응답이 끊긴 요청은 같은 요청 번호로 확인해요. 새 저장 요청은 만들지 않아요.</p>
+                  : retry ? <RecordNotice kind="pending" title="이 요청의 결과를 다시 확인해 주세요"><p>응답이 끊기면 새 요청 없이 같은 요청 번호로 확인해요.</p>
                   <RecordAction disabled={busy || !ready} onClick={() => void mutate(item, retry)}>{retry === "confirm" ? "같은 저장 요청 결과 확인" : "같은 제외 요청 결과 확인"}</RecordAction></RecordNotice>
                   : item.state === "PENDING" && (status?.experience?.saveMode !== "AUTO" || item.reviewRequired) && <>
                     <RecordChoice checked={reviewed[key] === true} onChange={checked => setReviewed(previous => ({ ...previous, [key]: checked }))}
-                      title="이 운동의 시작 시각과 수치를 확인했어요" inputLabel="이 운동의 시작 시각과 수치를 확인했어요" density="row" disabled={busy} disabledReason="요청 결과를 확인 중이에요." />
+                      title="이 운동의 시작 시각과 수치를 확인했어요" inputLabel="이 운동의 시작 시각과 수치를 확인했어요" density="row" disabled={busy} disabledReason="요청 결과 확인 중" />
                     <div className="garmin-panel__actions"><RecordAction disabled={busy || !ready || !reviewed[key]} onClick={() => void mutate(item, "confirm")}>일지에 저장</RecordAction>
                       <RecordAction priority="secondary" disabled={busy || !ready || !reviewed[key]} onClick={() => void mutate(item, "dismiss")}>받은 기록 제외</RecordAction></div>
                   </>}
-                {item.state === "CONFLICT" && <p>다른 수정본이 있어 바로 덮어쓰지 않아요. 일지의 기존 기록과 Garmin 원본을 확인해 주세요.</p>}
+                {item.state === "CONFLICT" && <p>다른 수정본이 있어 덮어쓰지 않았어요. 일지와 Garmin 원본을 비교하세요.</p>}
                 </>}
                 {journalOpenNotice?.inboxId === item.inboxId && <RecordNotice kind="blocked"
                   title={journalOpenNotice.result === "DRAFT_REVIEW" ? "작성 중인 내용을 먼저 확인해 주세요" : "저장된 일지를 아직 열지 못했어요"}>
-                  <p>{journalOpenNotice.result === "DRAFT_REVIEW" ? "이동 전에 작성 중인 내용의 저장 여부를 확인해 주세요. 일지를 다시 저장할 필요는 없어요."
-                    : "계정의 해당 일지를 다시 불러오지 못했어요. 저장 확인 결과는 유지돼요. 연결 상태를 확인한 뒤 다시 열어 주세요."}</p>
+                  <p>{journalOpenNotice.result === "DRAFT_REVIEW" ? "이동 전 작성 중인 내용의 저장 여부를 확인하세요. 일지는 다시 저장하지 않아도 돼요."
+                    : "저장 확인 결과는 남아 있어요. 연결을 확인한 뒤 다시 열어 주세요."}</p>
                 </RecordNotice>}
                 {(canViewDetail || (receipt && onOpenJournalRecord)) && <div className="garmin-panel__saved-actions">
                   {canViewDetail && <RecordAction priority="secondary" disabled={busy}

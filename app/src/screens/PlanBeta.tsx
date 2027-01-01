@@ -233,10 +233,10 @@ export function PlanBeta(props: Omit<React.ComponentProps<typeof PlanBetaContent
       const context = { owner: localAccountScopeSnapshot(), generation: localJournalScopeGeneration() }
       runDraftSafeNavigation(() => setGoalSession(context), false,
         () => localAccountScopeIsCurrent(context.owner) && context.generation === localJournalScopeGeneration())
-    }}><Flag size={18} aria-hidden="true" /><span>10km 한 달 훈련표<small id={goalEntryDescription}>별도 프로그램으로 보기</small></span><ChevronRight size={18} aria-hidden="true" /></button>
+    }}><Flag size={18} aria-hidden="true" /><span>10km 한 달 훈련표<small id={goalEntryDescription} className="sr-only">별도 프로그램으로 보기</small></span><ChevronRight size={18} aria-hidden="true" /></button>
   </div>
   if (goalSession && localAccountScopeIsCurrent(goalSession.owner) && goalSession.generation === localJournalScopeGeneration()) {
-    return <ErrorBoundary><React.Suspense fallback={<p role="status">훈련표를 열고 있어요.</p>}>
+    return <ErrorBoundary><React.Suspense fallback={<p role="status">훈련표 여는 중</p>}>
       <GoalTrainingProgramFlow key={`${goalSession.owner}:${goalSession.generation}`} onClose={closeGoalProgram} onOpenActive={closeGoalProgram} />
     </React.Suspense></ErrorBoundary>
   }
@@ -254,14 +254,14 @@ export function PlanBeta(props: Omit<React.ComponentProps<typeof PlanBetaContent
         void (view.status === "PENDING" ? retry() : service?.hydrate())
       }}
       onUseServer={collection?.legacyPending ? undefined : () => { if (service && view.fingerprint) void service.useServerCurrent(view.fingerprint).then(result => {
-        if (accountPlanService() === service) setError(result === "ACCOUNT" ? null : "서버 계획을 확인하지 못했어요. 두 수정본은 그대로 보존돼 있어요.")
+        if (accountPlanService() === service) setError(result === "ACCOUNT" ? null : "서버 계획을 확인하지 못했어요. 두 수정본은 남아 있어요.")
       }) }} />}
     {error && <p role="alert">{error}</p>}
     {collection?.currentPlan && !historyOpen && ["LOADING", "FAILED"].includes(collection.historyStatus) &&
       <section className="account-plan-storage" aria-label="이전 계획 확인">{historyControls}</section>}
     {collection?.legacyPending && service && "recoverLegacyPending" in service && <AccountPlanLegacyRecovery service={service} view={collection} />}
     {collection?.migrationRequired && !collection.legacyPending && <section aria-label="기존 계획 보관 방식 이전">
-      <p>기존 계정 계획을 계획별 저장 방식으로 옮길 수 있어요. 이전 원본은 삭제하지 않아요.</p>
+      <p>계정 계획을 개별 저장 방식으로 옮겨요. 기존 원본은 남아요.</p>
       <button type="button" disabled={!["READY", "EMPTY"].includes(collection.status)} onClick={async () => {
         if (!service || !("migrateLegacy" in service)) return
         const result = await service.migrateLegacy()
@@ -309,7 +309,7 @@ function LegacyPlanArchiveDownloads({ revision }: { readonly revision: unknown }
   if (read.archives.length === 0) return null
   return <details className="plan-detailed-options">
     <summary>보관한 이전 계획</summary>
-    <p>이전 계획은 원문 그대로 이 기기에 보관돼 있어요. 현재 훈련 계획으로 사용하지 않아요.</p>
+    <p>이전 계획 원본은 이 기기에 남아요. 현재 훈련에는 쓰지 않아요.</p>
     {read.archives.map((entry, index) => <button key={`${entry.archivedAt}:${index}`} className="plan-text-action" type="button" onClick={() => {
       let url: string | undefined
       try {
@@ -323,7 +323,7 @@ function LegacyPlanArchiveDownloads({ revision }: { readonly revision: unknown }
       } catch { setError(true) }
       finally { if (url !== undefined) { const downloadUrl = url; window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000) } }
     }}>이전 계획 {index + 1} 내려받기</button>)}
-    {error && <p role="alert">보관한 계획을 내려받지 못했어요. 원문은 그대로 있으니 다시 시도해 주세요.</p>}
+    {error && <p role="alert">계획 다운로드 실패. 원문은 그대로예요. 다시 시도하세요.</p>}
   </details>
 }
 
@@ -1137,7 +1137,7 @@ function LegacyPlanBeta({
     finally { selectionWrite.current = false; setInitialApplying(false) }
   }
 
-  const recordsView = recordsOpen ? <React.Suspense fallback={<p role="status">경기 기록을 열고 있어요.</p>}>
+  const recordsView = recordsOpen ? <React.Suspense fallback={<p role="status">경기 기록 여는 중</p>}>
       <AthleteRecords preserveMountedDraftsOnBack onBack={() => {
         setAthleteRecords([...readEligibleAccountPaceRecords()])
         setSelectedRecordId(null)
@@ -1160,14 +1160,14 @@ function LegacyPlanBeta({
   }
 
   if (cloudRestorePending && stored === null) {
-    return withGoalEntry(<p role="status" style={{ padding: 24 }}>계정에 저장된 훈련 계획을 확인하고 있어요.</p>)
+    return withGoalEntry(<p role="status" style={{ padding: 24 }}>계정 훈련 계획 확인 중</p>)
   }
 
   if (stored !== null && nextPredecessor === null) {
     return (
       <>
       <ErrorBoundary key={stored.activePlan.candidateId} region recoveryTab="plan">
-      <React.Suspense fallback={<p role="status" style={{ padding: 24 }}>저장된 훈련 계획을 열고 있어요.</p>}>
+      <React.Suspense fallback={<p role="status" style={{ padding: 24 }}>저장한 훈련 계획 여는 중</p>}>
       <PlanActiveState
         state={stored}
         executionFeedback={executionFeedback !== null
@@ -1227,7 +1227,7 @@ function LegacyPlanBeta({
       </React.Suspense>
       </ErrorBoundary>
       {stored.version === 2 && <section aria-label="이전 계획 보관">
-        <p>이전 형식의 계획은 내용만 볼 수 있어요. 원문을 이 기기에 보관한 뒤 새 계획을 만들 수 있어요.</p>
+        <p>이전 형식은 읽기 전용이에요. 기기에 원문을 보관한 뒤 새 계획을 만들 수 있어요.</p>
         <button className="plan-text-action" type="button" disabled={legacyArchiving} onClick={async () => {
           if (legacyArchivePending.current) return
           legacyArchivePending.current = true; setLegacyArchiving(true); setLegacyArchiveError(null)
@@ -1242,8 +1242,8 @@ function LegacyPlanBeta({
               setGenerated(null); setGate(null); setRacePreview(null); setCurrentCheck(null)
               onAdjustedStored()
             } else setLegacyArchiveError(result.kind === "failed" && !result.rollbackComplete
-              ? "보관 상태를 확인하지 못했어요. 새 계획을 시작하지 않았어요. 현재 계획을 다시 확인해 주세요."
-              : "이전 계획을 보관하지 못했어요. 계획은 그대로 두었으니 다시 확인해 주세요.")
+              ? "보관 미확인으로 새 계획을 시작하지 않았어요. 현재 계획을 확인하세요."
+              : "보관에 실패했어요. 기존 계획은 그대로예요. 다시 확인하세요.")
           } finally { legacyArchivePending.current = false; setLegacyArchiving(false) }
         }}>{legacyArchiving ? "이전 계획 보관 중…" : "이전 계획을 보관하고 새 계획 만들기"}</button>
         {legacyArchiveError && <div role="alert"><p>{legacyArchiveError}</p>
@@ -1274,7 +1274,7 @@ function LegacyPlanBeta({
   const nextDraftHeader = nextPredecessor === null ? null : <div className="plan-step-header">
     <button type="button" className="plan-text-action" disabled={selectionSaving}
       onClick={closeNextDraft}>현재 계획으로 돌아가기</button>
-    <p className="plan-caption">새 일정을 시작하기 전까지 현재 계획은 그대로예요.</p>
+    <p className="plan-caption">새 일정을 시작할 때까지 현재 계획은 그대로예요.</p>
     {step === "safety" && !refining && !precisionOpen && !draft.personalSchedule && !blocked && !generated && !racePreview &&
       <NextFrameTime prior={nextPredecessor} onEdit={() => {
         invalidateGenerationRetry(); setScheduleOnly(true); setIntakeMode("precision"); setPrecisionOpen(true)
@@ -1651,9 +1651,9 @@ function LegacyPlanBeta({
         const prepared = await prepareAccountInstantPlanEntry(value)
         if (prepared.kind !== "ready") {
           setInstantEntryError(prepared.kind === "invalid" ? "입력한 종목·기록·날짜를 다시 확인해 주세요."
-            : prepared.kind === "pending" ? "기록 전송을 기다리고 있어요. 연결 후 다시 누르면 저장 여부를 확인해요."
+            : prepared.kind === "pending" ? "기록 전송 대기 중이에요. 연결 후 다시 눌러 저장 여부를 확인하세요."
             : prepared.kind === "cache_failed" ? "계정에 기록은 저장됐지만 이 기기의 기록 사본을 준비하지 못했어요. 내 경기 기록에서 확인한 뒤 다시 시도해 주세요."
-            : "기록을 저장하지 못했어요. 입력은 그대로 남아 있어요. 다시 시도해 주세요.")
+            : "저장에 실패했어요. 입력은 남아 있어요. 다시 시도하세요.")
           return
         }
         draftRevision.current += 1
@@ -1676,7 +1676,7 @@ function LegacyPlanBeta({
         setDraft(nextDraft); setStep(firstUnansweredQuickStep(nextDraft)); setCurrentCheck(null)
         setPrecisionOpen(intakeMode === "precision")
       } catch {
-        setInstantEntryError("기록 준비를 마치지 못했어요. 입력은 그대로 남아 있어요. 다시 시도해 주세요.")
+        setInstantEntryError("기록 준비에 실패했어요. 입력은 남아 있어요. 다시 시도하세요.")
       } finally {
         instantRecordSaveLock.current = false; setInstantRecordSaving(false)
       }

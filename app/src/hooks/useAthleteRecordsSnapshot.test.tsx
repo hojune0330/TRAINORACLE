@@ -86,10 +86,10 @@ it("refreshes the real Home after a late online response without an unrelated re
     return <Home onOpenOracle={vi.fn()} />
   }
   render(<RuntimeHome />)
-  expect(screen.getByText("계정의 경기 기록을 불러오고 있어요.")).toBeVisible()
+  expect(screen.getByText("계정 경기 기록 불러오는 중")).toBeVisible()
   expect(loadAthleteRecords()).toEqual([])
   publish("READY")
-  expect(screen.queryByText("계정의 경기 기록을 불러오고 있어요.")).toBeNull()
+  expect(screen.queryByText("계정 경기 기록 불러오는 중")).toBeNull()
   expect(loadAthleteRecords()).toEqual([record])
 })
 

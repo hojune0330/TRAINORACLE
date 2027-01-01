@@ -83,7 +83,7 @@ export function AdjustedPlanApplyReviewV3({ seed, readReview, locks, isCurrentDr
       <ArrowLeft size={18} aria-hidden="true" />후보로 돌아가기</button>
     <h1 ref={heading} tabIndex={-1} id={`${id}-title`}>{opened.expectedPredecessorFingerprint === undefined
       ? "이 훈련 구성으로 계획을 저장할까요?" : "이 구성으로 다음 계획을 저장할까요?"}</h1>
-    <p>{opened.expectedPredecessorFingerprint === undefined ? "아직 저장하지 않았어요. 날짜와 훈련 방법을 확인해 주세요."
+    <p>{opened.expectedPredecessorFingerprint === undefined ? "저장 전 날짜와 훈련 방법을 확인하세요."
       : "저장해야 다음 일정으로 바뀌어요. 이전 원본과 일지 연결은 남아요."}</p>
     {prepared.kind === "prepared" ? <>
       {comparison ? <>
@@ -109,13 +109,13 @@ export function AdjustedPlanApplyReviewV3({ seed, readReview, locks, isCurrentDr
               date={isoShift(prepared.candidate.startDate, comparison.changed.day - 1)} memoState="PREVIEW" presentation="comparison" />
           </section></details>
         </section>
-      </> : <p role="alert">현재 구성과 변경안을 함께 확인할 수 없어 저장하지 않았어요. 후보로 돌아가 다시 확인해 주세요.</p>}
+      </> : <p role="alert">변경 전후를 비교할 수 없어 저장하지 않았어요. 후보를 다시 확인하세요.</p>}
       <details><summary>전체 일정 확인</summary>{prepared.candidate.sessions.map(session => <section key={`${session.day}-${session.slot}`}>
         <h2>{isoShift(prepared.candidate.startDate, session.day - 1)} · {session.slot === "AM" ? "오전" : "오후"}</h2>
         <AdjustedPrescriptionV3 session={session} explanation={opened.request.preparation.explanation}
           date={isoShift(prepared.candidate.startDate, session.day - 1)} memoState="PREVIEW" presentation="comparison" />
       </section>)}</details>
-    </> : <p role="alert">구성과 설명의 연결을 확인하지 못했어요. 후보로 돌아가 다시 선택해 주세요.</p>}
+    </> : <p role="alert">구성과 설명의 연결을 확인하지 못했어요. 후보를 다시 고르세요.</p>}
     {error && <p role="alert">{error}</p>}
     {opened.expectedPredecessorFingerprint !== undefined && <label><input type="checkbox" checked={environmentConfirmed} disabled={saving}
       onChange={event => { environment.current = event.target.checked; setEnvironmentConfirmed(event.target.checked) }} />

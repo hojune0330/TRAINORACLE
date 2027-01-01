@@ -130,30 +130,29 @@ export function GameLounge({ onBack, backLabel, renderTour, onJournalSaved, navi
   return <section ref={surface} className="game-lounge" data-view={selected ?? tab} data-reduced={store.progress.settings.motion === 'reduce'}>
     <header className="game-lounge__header">
       {(selected || !navigation.managed) && <button type="button" className="game-lounge__back" aria-label={selected ? '게임 목록으로' : backLabel} onClick={selected ? closeDetail : onBack}><ArrowLeft size={22} /></button>}
-      <span>{selected ? '게임 소개' : 'TRAINORACLE'}</span>
-      {selected && <span className="game-lounge__eyebrow">{game!.category}</span>}
+      <span className={selected ? 'sr-only' : undefined}>{selected ? '게임 소개' : 'TRAINORACLE'}</span>
     </header>
     {!game ? <>
       <div className="game-lounge__intro"><div><h1 ref={title} tabIndex={-1}>게임 라운지</h1></div><PartyIcon id="reward-victory-medal" size={76} fallback={<Trophy size={52} />} /></div>
       {errors.map(error => <p key={error} className="game-lounge__error" role="alert">{error}</p>)}
       {tab === 'games' ? <>
-        {(tdCheckpoints.length>0 || savedRun.slot.kind === 'saved') && <section className="game-lounge__resume" aria-label="저장한 게임"><h2>이어서 할 수 있어요</h2>
-          {savedRun.slot.kind === 'saved' && <button onClick={() => { setTourEntry(undefined); setSelected('tour'); setRoute('tour') }}><GameArt id="tour" /><span><strong>러닝 투어</strong><small>저장한 구간에서 다시 출발</small></span><ChevronRight size={18} /></button>}
+        {(tdCheckpoints.length>0 || savedRun.slot.kind === 'saved') && <section className="game-lounge__resume" aria-label="저장한 게임"><h2>이어하기</h2>
+          {savedRun.slot.kind === 'saved' && <button onClick={() => { setTourEntry(undefined); setSelected('tour'); setRoute('tour') }}><GameArt id="tour" /><span><strong>러닝 투어</strong><small>저장한 구간부터</small></span><ChevronRight size={18} /></button>}
           {tdCheckpoints.map(checkpoint=><button key={getTDMap(checkpoint.state).id} onClick={() => {setTdMap(getTDMap(checkpoint.state).id);setSelected('defense');setTdEntry('resume');setRoute('defense')}}><GameArt id="defense"/><span><strong>타워 디펜스 · {getTDMap(checkpoint.state).name}</strong><small>{checkpoint.state.wave+1}웨이브 준비 · 기지 체력 {checkpoint.state.lives}</small></span><ChevronRight size={18}/></button>)}
         </section>}
         <h2 className="sr-only">게임 고르기</h2>
         {showSleepInn && <React.Suspense fallback={null}><SleepInnLoungeEntry onJournalSaved={onJournalSaved} initialOpen={!navigation.managed && !petHomeOpened} onOpened={markPetHomeOpened} onVisibilityChange={setPetHomeVisible} /></React.Suspense>}
-        <label className="game-lounge__search"><span className="sr-only">게임 검색</span><Search aria-hidden="true" size={18} /><input type="search" placeholder="게임 이름이나 종류로 찾기" value={query} onChange={e => setQuery(e.target.value)} /></label>
+        <label className="game-lounge__search"><span className="sr-only">게임 검색</span><Search aria-hidden="true" size={18} /><input type="search" placeholder="이름 또는 종류" value={query} onChange={e => setQuery(e.target.value)} /></label>
         <div className="game-lounge__filters" role="group" aria-label="참가 방식으로 게임 찾기">{(['all', 'solo', 'friends'] as const).map(value => <button key={value} aria-pressed={filter === value} onClick={() => setFilter(value)}>{value === 'all' ? '전체' : value === 'solo' ? '혼자' : '친구와'}</button>)}</div>
         <div className="game-lounge__catalog">{games.map(item => <button key={item.id} className="game-lounge__game" data-game-open={item.id} onClick={e => open(item.id, e.currentTarget)} aria-label={`${item.name} 게임 소개`}>
           <GameArt id={item.id} /><span className="game-lounge__game-copy"><strong>{item.name}</strong>{item.friends && <small>친구와</small>}</span><ChevronRight size={20} /></button>)}</div>
-        {games.length === 0 && !showSleepInn && <div className="game-lounge__empty" role="status"><p>조건에 맞는 게임이 없어요.</p><button className="game-lounge__secondary" onClick={() => { setQuery(''); setFilter('all') }}>전체 게임 보기</button></div>}
-      </> : <div className="game-lounge__records"><h2>내가 해낸 도전</h2>
-        <button className="game-lounge__record" data-game-open="tour" onClick={e => open('tour', e.currentTarget)}><GameArt id="tour" /><span><strong>러닝 투어</strong><b>{completedCities.length ? `${completedCities.length}개 도시 완주` : '아직 완주한 도시가 없어요'}</b>{completedCities.length > 0 && <small>{completedCities.map(c => c.name).join(', ')}</small>}</span><ChevronRight size={18} /></button>
-        {(['push', 'survival'] as const).map(id => { const best = bestSoloRecord(records, id); return <button className="game-lounge__record" data-game-open={id} key={id} onClick={e => open(id, e.currentTarget)}><GameArt id={id} /><span><strong>{loungeGame(id).name}</strong><b>{best ? id === 'push' ? `최고 시리즈 승점 ${best.wins}/4` : `최소 낙하 ${best.falls}회` : '아직 완료한 경기가 없어요'}</b><small>{best ? `${id === 'push' ? '밀어냄' : '점프 회피'} ${best.success}회 · 컴퓨터 상대` : '두 라운드를 마치면 기록이 남아요'}</small></span><ChevronRight size={18} /></button> })}
+        {games.length === 0 && !showSleepInn && <div className="game-lounge__empty" role="status"><p>검색 결과 없음</p><button className="game-lounge__secondary" onClick={() => { setQuery(''); setFilter('all') }}>전체 게임 보기</button></div>}
+      </> : <div className="game-lounge__records"><h2>내 도전</h2>
+        <button className="game-lounge__record" data-game-open="tour" onClick={e => open('tour', e.currentTarget)}><GameArt id="tour" /><span><strong>러닝 투어</strong><b>{completedCities.length ? `${completedCities.length}개 도시 완주` : '완주한 도시 없음'}</b>{completedCities.length > 0 && <small>{completedCities.map(c => c.name).join(', ')}</small>}</span><ChevronRight size={18} /></button>
+        {(['push', 'survival'] as const).map(id => { const best = bestSoloRecord(records, id); return <button className="game-lounge__record" data-game-open={id} key={id} onClick={e => open(id, e.currentTarget)}><GameArt id={id} /><span><strong>{loungeGame(id).name}</strong><b>{best ? id === 'push' ? `최고 시리즈 승점 ${best.wins}/4` : `최소 낙하 ${best.falls}회` : '완료한 경기 없음'}</b><small>{best ? `${id === 'push' ? '밀어냄' : '점프 회피'} ${best.success}회 · 컴퓨터 상대` : '두 라운드 완료 시 저장'}</small></span><ChevronRight size={18} /></button> })}
         {defenseRecords.map(({id, records}) => {
           const best = records.filter(record => record.won).sort((a, b) => b.lives - a.lives)[0]
-          return <button key={id} className="game-lounge__record" data-game-open={`defense-${id}`} onClick={e => { setTdMap(id); open('defense', e.currentTarget) }}><GameArt id="defense" /><span><strong>타워 디펜스 · {getTDMap(id).name}</strong><b>{best ? `6웨이브 방어 · 기지 ${best.lives}/20` : records.length ? `최고 ${Math.max(...records.map(record => record.wave))}웨이브 도전` : '아직 완료한 방어전이 없어요'}</b>{best && <small>막은 적 {best.kills}, 놓친 적 {best.leaks}</small>}</span><ChevronRight size={18} /></button>
+          return <button key={id} className="game-lounge__record" data-game-open={`defense-${id}`} onClick={e => { setTdMap(id); open('defense', e.currentTarget) }}><GameArt id="defense" /><span><strong>타워 디펜스 · {getTDMap(id).name}</strong><b>{best ? `6웨이브 방어 · 기지 ${best.lives}/20` : records.length ? `최고 ${Math.max(...records.map(record => record.wave))}웨이브 도전` : '완료한 방어전 없음'}</b>{best && <small>막은 적 {best.kills}, 놓친 적 {best.leaks}</small>}</span><ChevronRight size={18} /></button>
         })}
         <p className="game-lounge__hint">대결과 디펜스는 이 기기에 저장돼요. 러닝 투어는 계정 저장 설정을 따르고, 친구 전적은 함께한 방에서 비교해요.</p>
       </div>}
@@ -164,9 +163,9 @@ export function GameLounge({ onBack, backLabel, renderTour, onJournalSaved, navi
       <div className="game-lounge__detail-body">
         {game.friends ? <fieldset className="game-lounge__players"><legend className="sr-only">누구와 할까요?</legend>{(['solo', 'friends'] as const).map(value => <label key={value} data-selected={play === value}><input type="radio" name="lounge-players" value={value} checked={play === value} onChange={() => setPlay(value)} /><span><strong>{value === 'solo' ? '혼자 하기' : '친구와 하기'}</strong></span><Check size={20} aria-hidden="true" /></label>)}</fieldset>
           : null}
-        {game.id==='defense'&&<fieldset className="game-lounge__map-choice"><legend>방어할 지역</legend>{(['starlight','forest'] as TDMapId[]).map(id=><button key={id} aria-pressed={tdMap===id} onClick={()=>setTdMap(id)}>{id==='starlight'?'별빛 릴레이 숲':'기존 숲길 관문'}<small>{id==='starlight'?'넓은 전장 · 이동과 확대 · 14지점':'첫 지도 · 8지점'}</small></button>)}</fieldset>}
+        {game.id==='defense'&&<fieldset className="game-lounge__map-choice"><legend>방어할 지역</legend>{(['starlight','forest'] as TDMapId[]).map(id=><button key={id} aria-pressed={tdMap===id} onClick={()=>setTdMap(id)}>{id==='starlight'?'별빛 릴레이 숲':'기존 숲길 관문'}<small>{id==='starlight'?'14지점, 이동과 확대 가능':'첫 지도 · 8지점'}</small></button>)}</fieldset>}
         <p className="game-lounge__short">{game.short.map(line => <span key={line}>{line}</span>)}</p>
-        <details key={game.id} className="game-lounge__how"><summary>자세한 방법<ChevronDown size={18} aria-hidden="true" /></summary><ol>{game.rules.map(rule => <li key={rule}>{rule}</li>)}</ol><p className="game-lounge__goal"><strong>이번 판 목표</strong>{game.outcome}</p></details>
+        <details key={game.id} className="game-lounge__how"><summary>자세한 방법<ChevronDown size={18} aria-hidden="true" /></summary><ol>{game.rules.map(rule => <li key={rule}>{rule}</li>)}</ol><p className="game-lounge__goal"><strong>목표</strong>{game.outcome}</p></details>
         {(game.id==='defense'||game.id==='tour')&&<div className="game-lounge__fantasy"><img src={`${import.meta.env.BASE_URL}game/fantasy-world-v1/panorama.webp`} alt="부유섬과 수정 다리, 별빛 숲의 관문"/><div><strong>별빛 릴레이 숲</strong><button onClick={()=>{setTourEntry('starlight');setRoute('tour')}}>판타지 러닝 코스</button></div></div>}
         {game.id === 'defense' && errors.map(error => <p role="alert" key={error} className="game-lounge__error">{error}</p>)}
       </div>

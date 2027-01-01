@@ -21,7 +21,7 @@ test("switches method in place and saves only the reconfirmed prescription", asy
   await page.goto("/?app=1")
   await page.getByRole("navigation", { name: "주 탭" }).getByRole("button", { name: "훈련" }).click()
   await completeDetailedPlan(page, { event: /^5000m/u, division: /고등부/u,
-    experience: /빠른 훈련과 쉬운 훈련을 나눠 꾸준히 해왔어요/u, focus: /유산소 반복 훈련/u,
+    experience: /강약을 나눠 꾸준히 달렸어요/u, focus: /유산소 반복 훈련/u,
     time: /저녁에 운동해요/u, twice: true })
   await openPlanRefinement(page, "훈련 구성·페이스")
   // The retired support-catalog component has its own contract tests; this
@@ -52,7 +52,7 @@ test("switches method in place and saves only the reconfirmed prescription", asy
   await openMethodChoices()
   await expect(method.getByRole("radio")).toHaveCount(2)
   expect(await undersizedInteractiveTargets(method)).toEqual([])
-  await expect(method.getByText("현재 조건에서 검토가 끝난 상세 훈련이에요. 기록 없이 받는 방식과 비교해 고를 수 있어요.", { exact: true })).toBeVisible()
+  await expect(method.getByText("검토된 상세 훈련과 기록 없는 방식을 비교하세요.", { exact: true })).toBeVisible()
   expect((await method.locator("legend").boundingBox())!.height).toBeLessThanOrEqual(1)
   await summary.scrollIntoViewIfNeeded()
   await page.screenshot({ path: testInfo.outputPath("method-picker-normal.png") })
@@ -123,7 +123,7 @@ test("switches method in place and saves only the reconfirmed prescription", asy
   await expect(recommendation.locator("details")).toHaveAttribute("open")
   await expect(recommendation.getByText("1,111.25초 × 1000m ÷ 5000m")).toBeVisible()
   await expect(recommendation.getByText(/계산값 약 222.25초/u)).toBeVisible()
-  await expect(recommendation.getByText(/휴식은 개인 기록에서 계산한 시간이 아니라/u)).toBeVisible()
+  await expect(recommendation.getByText(/휴식은 개인 기록 대신 훈련 구성에 따라 정해요/u)).toBeVisible()
   const recommendationFont = await recommendationToggle.evaluate(node => parseFloat(getComputedStyle(node).fontSize))
   const badgeFont = await recommendation.locator(".plan-pace-recommendation__badge").evaluate(node => parseFloat(getComputedStyle(node).fontSize))
   await page.evaluate(({ bodySize, captionSize }) => {

@@ -45,7 +45,7 @@ export function PetNightSetup({ home, onCommit, onContinue, onClose, error, onRe
   function remove() {
     if (onCommit(placeObservationItem(home, slot, null), `${selectedSlot.label} 물건을 치웠어요.`)) setNotice(`${selectedSlot.label}을 비웠어요.`)
   }
-  return <PetOverlay title="오늘은 뭘 놓아 둘까?" onClose={onClose}>
+  return <PetOverlay title="잠자리 꾸미기" onClose={onClose}>
     <div className="pet-night-setup">
       <p className="pet-observation-lead">아침에 누가 썼는지 알 수 있어요.</p>
       <div className="pet-night-layout" aria-label="잠자리 물건 배치">
@@ -72,20 +72,20 @@ export function PetNightSetup({ home, onCommit, onContinue, onClose, error, onRe
           }}>
             <ObservationItemArt id={item.id} />
             <strong>{item.label}</strong>
-            <span>{!unlocked ? <><LockKeyhole size={13} /> 함께 자기 {item.unlockDays}일</> : selected ? <><Check size={14} /> 놓여 있어요</> : existingSlot ? `${existingSlot.label}에서 옮기기` : '놓기'}</span>
+            <span>{!unlocked ? <><LockKeyhole size={13} /> 함께 자기 {item.unlockDays}일</> : selected ? <><Check size={14} /> 배치됨</> : existingSlot ? `${existingSlot.label}에서 옮기기` : '놓기'}</span>
           </button>
         })}
       </div>
       <div className="pet-night-placement-footer">
-        <p role="status">{notice || (days > 0 ? `지금까지 ${days}일 함께 잤어요.` : '한 번 놓은 물건은 다음에도 그대로 있어요.')}</p>
+        <p role="status">{notice || (days > 0 ? `함께 잔 날 ${days}일` : '다음에도 이대로 놓여요.')}</p>
         {state.placements[slot] && <button type="button" className="pet-observation-text-action" disabled={!!error} onClick={remove}><X size={16} /> 치우기</button>}
       </div>
       <div className="pet-night-companions" aria-label="오늘 함께 잘 친구들">{companions.map(id => <span key={id}><PetSprite id={id} pose="awake" /><small>{petById(id).name}</small></span>)}</div>
       <label className="pet-night-wake-date"><span>일어날 날짜</span><input type="date" tabIndex={0} min={today} max={tomorrow} value={wakeDate} disabled={!!error} onChange={event => setWakeDate(event.target.value)} aria-describedby="pet-night-wake-help" /></label>
-      <p id="pet-night-wake-help" className="pet-observation-note">{dateOutOfRange ? '일어날 날짜는 오늘이나 내일로 골라 주세요.' : dateTaken ? '이 날짜의 아침은 이미 준비했어요. 다른 날짜를 골라 주세요.' : '오늘이나 내일 중 일어날 날짜를 골라 주세요. 그 날짜부터 아침 모습을 볼 수 있어요.'}</p>
+      <p id="pet-night-wake-help" className="pet-observation-note">{dateOutOfRange ? '오늘이나 내일을 고르세요.' : dateTaken ? '이미 준비한 날이에요. 다른 날짜를 고르세요.' : '오늘이나 내일을 고르세요. 선택한 날부터 아침을 볼 수 있어요.'}</p>
       {error && <div className="pet-home__error" role="alert"><p>{error}</p>{onReload && <button type="button" onClick={onReload}>다시 불러오기</button>}</div>}
       <button type="button" className="pet-primary" disabled={!validDate || !!error} onClick={() => onContinue(wakeDate)}><Moon size={20} /> 이대로 잠자리 준비</button>
-      <p className="pet-observation-note pet-observation-note--center">마음에 드는 물건이어도 안 쓰는 날이 있어요.</p>
+      <p className="pet-observation-note pet-observation-note--center">물건을 안 쓰는 날도 있어요.</p>
     </div>
   </PetOverlay>
 }

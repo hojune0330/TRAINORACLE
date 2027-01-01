@@ -12,7 +12,7 @@ describe("form input names", () => {
     const user = userEvent.setup()
     render(<PostSessionForm />)
 
-    await user.click(screen.getByRole("button", { name: "결과는 생략하고 계속" }))
+    await user.click(screen.getByRole("button", { name: "결과 건너뛰기" }))
     expect(screen.getByRole("textbox", { name: "세션 제목" })).toBeVisible()
     expect(screen.queryByRole("textbox", { name: "거리 (km)" })).toBeNull()
     await user.click(screen.getByRole("button", { name: "다음 질문" }))
@@ -47,7 +47,7 @@ describe("selector state", () => {
   it("exposes the selected energy system and RPE as pressed", async () => {
     const user = userEvent.setup()
     render(<PostSessionForm />)
-    await user.click(screen.getByRole("button", { name: "결과는 생략하고 계속" }))
+    await user.click(screen.getByRole("button", { name: "결과 건너뛰기" }))
     const vo2 = screen.getByRole("button", { name: /VO₂ 강한 유산소 반복/u })
 
     expect(screen.getAllByRole("button", { name: /^(?:REC|BASE|LT|VO₂|GLY|ATP-PC|MIX) /u })

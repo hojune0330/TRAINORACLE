@@ -76,7 +76,7 @@ describe("first-generation MAIN integration", () => {
     expect(localStorage.getItem(store.activePlanBetaStorageKey())).toBeNull()
     view.unmount()
     await reachCandidates({ ...intake, trainingFocus: "GLY_INTENT" })
-    expect(within(initialRegion()).getByRole("status")).toHaveTextContent("처음 시작하는 분께 맞는 해당계 세부 훈련은 아직 준비 중이에요")
+    expect(within(initialRegion()).getByRole("status")).toHaveTextContent("입문자용 해당계 세부 훈련은 준비 중이에요")
     fireEvent.click(screen.getByRole("button", { name: "심폐 반복 목적으로 새 계획 보기" }))
     expect(screen.queryByRole("region", { name: "첫 주요 훈련 조건" })).toBeNull()
     fireEvent.click(screen.getByRole("button", { name: "이 일정으로 시작" }))

@@ -84,7 +84,7 @@ export function FormInputConflictPanel({ review, busy, deleted = false, onRefres
     <fieldset disabled={busy} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
       {(view?.blocked || open.length > 0) && <button type="button" style={button} onClick={onRefresh}>최신 내용 다시 확인</button>}
       {view?.blocked && <>
-        <p role="status">서로 다른 수정본이 있어요. 선택하지 않은 입력도 이 기기에 보관합니다. 기록 완료와는 별개입니다.</p>
+        <p role="status">다른 수정본이 있어요. 선택하지 않은 입력도 기기에 남아요. 기록 완료와는 별개예요.</p>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 260px), 1fr))", gap: 16 }}>
           <section aria-label="이 기기 수정본"><h3 style={{ fontSize: "var(--fs-body)" }}>이 기기 입력</h3><FormDraftPreview body={decodeFormDraft(view.draft)} /></section>
           <section aria-label="계정 수정본"><h3 style={{ fontSize: "var(--fs-body)" }}>계정 입력 · 수정 버전 {view.blocked.currentRevision}</h3>

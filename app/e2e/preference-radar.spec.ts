@@ -25,7 +25,7 @@ async function answerThree(page: Page, axis: string, response: string) {
     await answer.focus()
     await answer.press("Enter")
   }
-  await expect(dialog.getByRole("heading", { name: "내 답을 정리했어요" })).toBeFocused()
+  await expect(dialog.getByRole("heading", { name: "내 답 요약" })).toBeFocused()
   return dialog
 }
 
@@ -90,7 +90,7 @@ test("six real scores render a full radar and a single answer edit preserves the
   await radar.getByRole("button", { name: "계획, 100점, 결과 보기", exact: true }).click()
   await page.getByRole("dialog", { name: "응답 해설", exact: true }).getByRole("button", { name: "내 답 수정", exact: true }).click()
   dialog = page.getByRole("dialog", { name: "계획 선호", exact: true })
-  await expect(dialog.getByRole("heading", { name: "내 답을 정리했어요" })).toBeVisible()
+  await expect(dialog.getByRole("heading", { name: "내 답 요약" })).toBeVisible()
   await dialog.getByText("내 답 확인·수정", { exact: true }).click()
   await dialog.getByRole("button", { name: /달리기 전에 할 내용을 정해두는 것이 좋아요./u }).click()
   await dialog.getByRole("button", { name: "전혀 그렇지 않아요", exact: true }).click()
@@ -147,7 +147,7 @@ test("a real zero stays distinct from missing answers at 320px with large text a
   await checkRadarLayout(page)
   await expect(radar.getByRole("button").first()).toHaveCSS("transition-duration", "0s")
   await page.getByRole("button", { name: "결과 안내 보기", exact: true }).click()
-  await expect(page.getByText("선택한 답으로 정리한 취향이에요. 실력이나 건강을 평가한 결과는 아니에요.")).toBeVisible()
+  await expect(page.getByText("답변으로 본 취향이에요. 실력이나 건강 평가는 아니에요.")).toBeVisible()
   await page.keyboard.press("Escape")
   await expect(page.getByRole("button", { name: "결과 안내 보기", exact: true })).toHaveAttribute("aria-expanded", "false")
   await page.setViewportSize({ width: 320, height: 2400 })

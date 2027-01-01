@@ -46,7 +46,7 @@ it.each([false, true])("rereads the parent source from the open Oracle result (f
     expect(screen.queryByText(/기록을 모두 확인하지 못했어요/u)).toBeNull()
     expect(screen.getByRole("button", { name: "훈련 기록 남기기" })).toBeVisible()
   }
-  expect(screen.queryByText("내 기록을 분석한 결과가 아니에요")).toBeNull()
+  expect(screen.queryByText("내 기록이 아닌 예시")).toBeNull()
   expect(write.mock.calls.filter(([key]) => key === JOURNAL_STORAGE_KEY)).toEqual([])
   expect(fetch).not.toHaveBeenCalled()
 })

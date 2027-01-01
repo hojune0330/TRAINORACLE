@@ -53,7 +53,7 @@ it("keeps the recovery question when the athlete chooses to make a new plan", as
   render(<PlanBeta />)
   await press(/계획 수정|계획 바꾸기/)
   await press(/새 계획 만들기/)
-  await press("이번에 운동할 날짜와 시간 확인")
+  await press("운동 날짜와 시간 확인")
   await press("이 일정으로 정하기")
   fireEvent.click(screen.getByRole("checkbox", { name: "지금 통증이나 몸 상태 이상이 없어요" }))
   await press("새 계획안 보기")

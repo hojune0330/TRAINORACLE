@@ -23,8 +23,8 @@ const messages: Record<CreatorProgramEvaluation["kind"], string> = {
   INVALID_PROGRAM: "현재 표시할 수 없는 프로그램이에요.",
   VERSION_MISMATCH: "프로그램이 변경됐어요. 최신 원본을 확인해 주세요.",
   WITHDRAWN: "새로 시작할 수 없는 프로그램이에요.",
-  RECALLED: "프로그램을 다시 검토하고 있어요. 지금은 시작할 수 없어요.",
-  NOT_REVIEWED: "적용 조건을 검토 중이라 아직 시작할 수 없어요.",
+  RECALLED: "재검토 중이라 지금은 시작할 수 없어요.",
+  NOT_REVIEWED: "적용 조건 검토 중에는 시작할 수 없어요.",
   GRANT_REQUIRED: "개인 계획으로 가져오기가 허용되지 않았어요.",
   UNSUPPORTED_ENTRY: "이 프로그램은 입력한 기록 조건으로 시작할 수 없어요.",
   UNSUPPORTED_EVENT: "선택한 종목과 다른 프로그램이에요.",
@@ -78,8 +78,8 @@ export function CreatorProgramPicker({
                     : `${program.schedule.startsOn} ~ ${program.schedule.endsOn} · ${program.schedule.timeZone}`}
                 </p>
                 <p className="instant-plan__hint">
-                  {entryKinds.has("NO_RECORD") ? "기록 없이 시작 가능한 구성이 있어요."
-                    : entryKinds.has("GOAL_ONLY") ? "목표만 있어도 시작 가능한 구성이 있어요."
+                  {entryKinds.has("NO_RECORD") ? "기록 없이 가능한 구성도 있어요."
+                    : entryKinds.has("GOAL_ONLY") ? "목표만으로 가능한 구성도 있어요."
                     : "같은 종목의 현재 기록이 필요해요."}
                 </p>
                 <p id={statusId} className={selectable ? "instant-plan__hint" : "instant-plan__status"}>
@@ -97,7 +97,7 @@ export function CreatorProgramPicker({
                       setSelectionNotice(null)
                       onChoose({ kind: "CREATOR", programId: program.programId, version: program.version })
                     } else {
-                      setSelectionNotice("프로그램의 제공 조건이 변경됐어요. 목록을 다시 확인해 주세요.")
+                      setSelectionNotice("제공 조건이 바뀌었어요. 목록을 다시 확인하세요.")
                     }
                   }}>
                   내게 맞춰 보기

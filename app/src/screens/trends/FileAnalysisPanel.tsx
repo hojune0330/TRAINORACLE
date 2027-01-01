@@ -35,7 +35,7 @@ function ActivitySegments({ observation }: { readonly observation: ProjectedFile
       </table>
     </div>
     {observation.laps.length > limit && <button type="button" onClick={() => setLimit(value => value + 20)}>구간 20개 더 보기</button>}
-    {observation.laps.length === 0 && <p>전체 기록만 있어 구간별로 나눠 비교할 수 없어요.</p>}
+    {observation.laps.length === 0 && <p>전체 기록만 있어 구간 비교는 안 돼요.</p>}
     <div className="file-analysis-actions">{observation.laps.length > 0 && <FilePlanComparison entryId={observation.journalEntryId} />}<FileObservationCorrection entryId={observation.journalEntryId} /></div>
   </InfoDisclosure>
 }
@@ -71,7 +71,7 @@ export function FileAnalysisPanel({ entries, pendingVerificationCount = 0, onOpe
         {selectedWindow && <button type="button" onClick={() => setSelectedWindow(null)}>전체 기간</button>}
       </InfoDisclosure>
     </div>
-    {!report ? <p role="alert">시작 날짜와 마지막 날짜를 확인해 주세요.</p> : <>
+    {!report ? <p role="alert">시작일과 종료일을 확인하세요.</p> : <>
       <p>{report.includedSourceCount}개 운동 · 중복 사본 {report.duplicateSourceCount}개 제외 · 확인 필요 {report.excludedSourceCount}개</p>
       {report.coverage === "NO_DATA" && <p>가져온 기록이 없어요. 기간을 바꿔 보세요.</p>}
       {report.sports.map(sport => <div key={sport.sport}>
@@ -85,13 +85,13 @@ export function FileAnalysisPanel({ entries, pendingVerificationCount = 0, onOpe
               <div><dt>평균 페이스 · 거리·시간이 함께 있는 {time.paceSecondsPerKm.sampleCount}개</dt><dd>{pace(time.paceSecondsPerKm.value)}</dd></div></dl>}
         </div>)}
       </div>)}
-      <InfoDisclosure title="계산에 쓴 기록과 빠진 항목">
+      <InfoDisclosure title="반영한 기록과 제외 항목">
         <p>평균 페이스는 같은 시간 종류의 기록에서 거리 합계와 시간 합계로 계산해요. 걷기·자전거는 달리기 마일리지에 넣지 않아요.</p>
         {report.exclusions.map(item => <p key={item.reasonCode}>{REASON[item.reasonCode]} · {item.count}개</p>)}
         {report.sports.flatMap(sport => sport.distanceMeters.exclusions.map(item => <p key={`${sport.sport}-${item.reasonCode}`}>{SPORT[sport.sport]} · {REASON[item.reasonCode]} {item.count}개</p>))}
         {report.sports.flatMap(sport => sport.timeSummaries.flatMap(time => time.paceSecondsPerKm.exclusions.map(item =>
           <p key={`${sport.sport}-${time.durationMeaning}-${item.reasonCode}`}>{SPORT[sport.sport]} · {MEANING[time.durationMeaning]} 페이스 · {REASON[item.reasonCode]} {item.count}개</p>)))}
-        <p>이 자료는 파일에 담긴 수행 기록이에요. 개인 최고기록, 에너지 시스템 능력, 회복 상태를 자동으로 판정하지 않아요.</p>
+        <p>파일의 운동 기록이에요. 개인 최고기록, 에너지 시스템 능력, 회복 상태는 자동 판정하지 않아요.</p>
       </InfoDisclosure>
       <AppHeading as="h3" variant="section">운동별 구간</AppHeading>
       {report.observations.slice(0, activityLimit).map(observation => <ActivitySegments key={observation.sourceObservationKey} observation={observation} />)}

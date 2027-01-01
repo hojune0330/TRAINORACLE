@@ -275,7 +275,7 @@ export function ImportActivities({ onBack, onOpenLog, onOpenEntry, onOpenAnalysi
       const activities = stage.drafts.map((draft, row) => row === index ? activity : draft.activity)
       const drafts = accountJournalRecordsEnabled() ? await buildAccountImportDrafts(activities) : buildImportDrafts(activities)
       if (!current()) return
-      if (!drafts) { setReviewError("계정 기록을 확인하지 못했어요. 앞서 고른 내용은 유지했어요. 다시 시도해 주세요."); return }
+      if (!drafts) { setReviewError("계정 기록 확인 실패. 선택은 유지했어요. 다시 시도하세요."); return }
       setStage({ ...stage, drafts })
       const invalidRows: number[] = []
       const retained = new Map([...intents].filter(([row, intent]) => {
@@ -296,7 +296,7 @@ export function ImportActivities({ onBack, onOpenLog, onOpenEntry, onOpenAnalysi
       }))
       setIntents(retained)
       if (invalidRows.length > 0) setReviewError(`운동 ${invalidRows.join(", ")}의 기존 일지가 바뀌었어요. 해당 운동의 저장 방식을 다시 골라 주세요. 나머지 선택은 유지했어요.`)
-    } catch { if (current()) setReviewError("기록을 다시 확인하지 못했어요. 앞서 고른 내용은 유지했어요. 연결을 확인하고 다시 골라 주세요.") }
+    } catch { if (current()) setReviewError("기록 재확인 실패. 선택은 유지했어요. 연결을 확인하고 다시 고르세요.") }
     finally { if (current()) { busyRef.current = false; setBusy(false) } }
   }
 
@@ -313,7 +313,7 @@ export function ImportActivities({ onBack, onOpenLog, onOpenEntry, onOpenAnalysi
       confirmation.current?.dispose(); confirmation.current = null
       setSelected(new Set()); setIntents(new Map())
       setStage({ ...original, drafts })
-      setReviewError("기존 일지와 다시 비교했어요. 저장할 운동과 방식을 새로 골라 주세요. 이미 저장된 기록은 그대로예요.")
+      setReviewError("기존 일지와 다시 비교했어요. 저장할 운동과 방식을 다시 고르세요. 저장된 기록은 그대로예요.")
     } catch {
       if (current()) setReviewError("기존 일지를 확인하지 못했어요. 저장 결과는 유지했어요. 다시 시도해 주세요.")
     } finally { if (current()) { busyRef.current = false; setBusy(false) } }
@@ -424,7 +424,7 @@ export function ImportActivities({ onBack, onOpenLog, onOpenEntry, onOpenAnalysi
               try {
                 const outcome = await confirmation.current!.confirm()
                 if (current() && outcome) setStage({ ...stage, outcome })
-              } catch { if (current()) setReviewError("저장 상태를 확인하지 못했어요. 기존 결과는 유지했어요. 다시 시도해 주세요.") }
+              } catch { if (current()) setReviewError("저장 상태 확인 실패. 기존 결과는 그대로예요. 다시 시도하세요.") }
               finally { if (current()) { busyRef.current = false; setBusy(false); setSaving(undefined) } }
             } : undefined}
             outcome={stage.outcome}

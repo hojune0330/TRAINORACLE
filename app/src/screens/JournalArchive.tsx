@@ -142,8 +142,8 @@ export function JournalArchive({
   const exampleVisible = emptyView === "example"
   const recordObject = activeSection === "BODY" ? "기록을" : "일지를"
   const readMessage = readiness === "LOADING"
-    ? entries.length > 0 ? `저장된 ${recordObject} 보고 있어요. 최신 기록을 불러오는 중이에요.` : `${recordObject} 불러오고 있어요.`
-    : entries.length > 0 ? `저장된 ${recordObject} 보고 있어요. 최신 기록은 아직 확인하지 못했어요.`
+    ? entries.length > 0 ? `저장된 ${recordObject} 표시 중이에요. 최신 기록을 불러와요.` : `${recordObject} 불러오는 중`
+    : entries.length > 0 ? `저장된 ${recordObject} 표시 중이에요. 최신 여부는 미확인이에요.`
       : readiness === "STALE" ? `최신 ${recordObject} 아직 확인하지 못했어요.`
         : `${recordObject} 불러오지 못했어요. 기록이 없는 것은 아니에요.`
   const showLatest = latest !== null && (nav.date !== latest || displayedMonth !== latest.slice(0, 7))
@@ -232,7 +232,7 @@ export function JournalArchive({
           else setBodyNavigationPending(true)
         }} onRecord={onWriteBody ?? (() => onWriteLog?.())} />}
       {activeSection === "BODY" && bodyNavigationPending && <p role="status" className="calendar-guidance">
-        화면을 닫는 중이에요. 잠시 후 다시 눌러 주세요.
+        닫는 중이에요. 잠시 후 다시 누르세요.
       </p>}
       <div hidden={activeSection !== "JOURNAL"}>
       {!unconfirmedEmpty && <>
@@ -278,7 +278,7 @@ export function JournalArchive({
           {exampleVisible ? <CalendarEmptyExample today={today} expanded={emptyView === "example"} onExpand={() => setEmptyView("example")}
             onCalendar={() => setEmptyView("calendar")} onWrite={onWriteLog} hasRealRecords={entries.length > 0} illustrationAllowed={readiness === "READY"} /> : <>
           {entries.length === 0 && readiness === "READY" && <div className="journal-empty-switch">
-            <p>아직 남긴 일지가 없어요.</p>
+            <p>아직 일지가 없어요.</p>
             <button type="button" className="journal-archive__empty-actions track-control"
               aria-label="일지가 쌓인 예시 보기" onClick={() => setEmptyView("example")}>
               {!emptyIllustrationFailed && <img className="journal-archive__empty-illustration"

@@ -13,7 +13,7 @@ import { createSavedFactReceipt } from "../../domain/save-receipt"
 import { initializeCanonicalJournalFixture } from "../../test/canonical-journal-fixture"
 
 function finishPerformedSession(rpe = 6): void {
-  fireEvent.click(screen.getByRole("button", { name: "운동을 마쳤어요" }))
+  fireEvent.click(screen.getByRole("button", { name: "운동 완료" }))
   fireEvent.click(screen.getByRole("button", { name: "오후" }))
   fireEvent.click(screen.getByRole("button", { name: new RegExp(`힘든 정도 ${rpe}/10,`) }))
   fireEvent.click(screen.getByRole("button", { name: "없어요" }))
@@ -28,18 +28,18 @@ describe("quick session journal contract", () => {
 
   it("returns a single time or effort edit straight to review without repeating later answers", () => {
     render(<QuickSessionForm />)
-    fireEvent.click(screen.getByRole("button", { name: "운동을 마쳤어요" }))
+    fireEvent.click(screen.getByRole("button", { name: "운동 완료" }))
     fireEvent.click(screen.getByRole("button", { name: "오후" }))
     fireEvent.click(screen.getByRole("button", { name: /힘든 정도 6\/10,/ }))
     fireEvent.click(screen.getByRole("button", { name: "없어요" }))
     fireEvent.click(screen.getByRole("button", { name: "시간 오후" }))
     fireEvent.click(screen.getByRole("button", { name: "오전" }))
-    expect(screen.getByRole("heading", { name: "이 내용으로 남길까요?" })).toBeVisible()
+    expect(screen.getByRole("heading", { name: "저장 전 확인" })).toBeVisible()
     expect(screen.getByRole("button", { name: "힘든 정도 6/10" })).toBeVisible()
     expect(screen.getByRole("button", { name: "몸 상태 불편한 곳 없음" })).toBeVisible()
     fireEvent.click(screen.getByRole("button", { name: "힘든 정도 6/10" }))
     fireEvent.click(screen.getByRole("button", { name: /힘든 정도 4\/10,/ }))
-    expect(screen.getByRole("heading", { name: "이 내용으로 남길까요?" })).toBeVisible()
+    expect(screen.getByRole("heading", { name: "저장 전 확인" })).toBeVisible()
     expect(loadEntries()).toHaveLength(0)
   })
   it("uses one saved result with the shell reward retry and keeps the same record editable", async () => {
@@ -55,7 +55,7 @@ describe("quick session journal contract", () => {
       </AppShellFrame>
     }
     render(<Fixture />)
-    fireEvent.click(screen.getByRole("button", { name: "오늘은 쉬었어요" }))
+    fireEvent.click(screen.getByRole("button", { name: "휴식" }))
     expect(screen.queryByRole("button", { name: "포인트 다시 확인" })).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole("button", { name: "이대로 저장" }))
     await screen.findByRole("button", { name: "완료" })
@@ -71,7 +71,7 @@ describe("quick session journal contract", () => {
     const originalId = loadEntries()[0]?.id
     fireEvent.click(screen.getByText("내용 추가·수정"))
     fireEvent.click(screen.getByRole("button", { name: "방금 기록 수정" }))
-    expect(screen.getByRole("button", { name: "오늘은 쉬었어요" })).toHaveAttribute("aria-pressed", "true")
+    expect(screen.getByRole("button", { name: "휴식" })).toHaveAttribute("aria-pressed", "true")
     expect(loadEntries()[0]?.id).toBe(originalId)
     expect(document.querySelector("[data-toast-priority]")).toBeNull()
   })
@@ -109,7 +109,7 @@ describe("quick session journal contract", () => {
       </AppShellFrame>
     }
     render(<Fixture />)
-    fireEvent.click(screen.getByRole("button", { name: "운동을 마쳤어요" }))
+    fireEvent.click(screen.getByRole("button", { name: "운동 완료" }))
     fireEvent.click(screen.getByRole("button", { name: "오전" }))
     fireEvent.click(screen.getByRole("button", { name: /^힘든 정도 6\/10,/ }))
     fireEvent.click(screen.getByRole("button", { name: "있어요" }))
@@ -130,7 +130,7 @@ describe("quick session journal contract", () => {
   it("announces confirmed persistence before Done and never on an unsaved answer", async () => {
     const saved = vi.fn(), done = vi.fn()
     render(<QuickSessionForm onSaved={saved} onDone={done} />)
-    fireEvent.click(screen.getByRole("button", { name: "오늘은 쉬었어요" }))
+    fireEvent.click(screen.getByRole("button", { name: "휴식" }))
     expect(saved).not.toHaveBeenCalled()
     fireEvent.click(screen.getByRole("button", { name: "이대로 저장" }))
     await screen.findByRole("button", { name: "완료" })
@@ -151,7 +151,7 @@ describe("quick session journal contract", () => {
     } })
     try {
       render(<QuickSessionForm plannedSessionLink={link.link} targetDate={link.date} />)
-      fireEvent.click(screen.getByRole("button", { name: "계획대로 마쳤어요" }))
+      fireEvent.click(screen.getByRole("button", { name: "계획대로 완료" }))
       fireEvent.click(screen.getByRole("button", { name: "오전" }))
       fireEvent.click(screen.getByRole("button", { name: /^힘든 정도 6\/10,/ }))
       fireEvent.click(screen.getByRole("button", { name: "없어요" }))
@@ -175,10 +175,10 @@ describe("quick session journal contract", () => {
     savePlanBetaState(state)
     const link = createPlannedSessionLogDraft(state, state.activePlan.sessions[0]!, new Date().toISOString())!
     render(<QuickSessionForm plannedSessionLink={link.link} targetDate={link.date} />)
-    fireEvent.click(screen.getByRole("button", { name: "쉬었어요" }))
+    fireEvent.click(screen.getByRole("button", { name: "휴식" }))
     fireEvent.click(screen.getByRole("checkbox", { name: "계획에도 휴식 표시" }))
     fireEvent.click(screen.getByRole("button", { name: /휴식으로 변경/ }))
-    fireEvent.click(screen.getByRole("button", { name: "건너뛰었어요" }))
+    fireEvent.click(screen.getByRole("button", { name: "건너뜀" }))
     expect(screen.getByRole("checkbox", { name: "계획에도 건너뜀 표시" })).not.toBeChecked()
     expect(loadEntries()).toEqual([])
     expect(loadVersionedPlanBetaState()?.progress).toEqual([])
@@ -199,7 +199,7 @@ describe("quick session journal contract", () => {
     })
     try {
       render(<QuickSessionForm plannedSessionLink={link.link} targetDate={link.date} />)
-      fireEvent.click(screen.getByRole("button", { name: "쉬었어요" }))
+      fireEvent.click(screen.getByRole("button", { name: "휴식" }))
       fireEvent.click(screen.getByRole("checkbox", { name: "계획에도 휴식 표시" }))
       fireEvent.click(screen.getByRole("button", { name: "저장하고 계획에 휴식 표시" }))
       await waitFor(() => expect(screen.getByText(/일지는 저장돼 있어요/)).toBeVisible())
@@ -216,9 +216,9 @@ describe("quick session journal contract", () => {
   it("shows one active question and keeps answers editable when moving back", () => {
     const onBack = vi.fn()
     render(<QuickSessionForm onBack={onBack} />)
-    fireEvent.click(screen.getByRole("button", { name: "운동을 마쳤어요" }))
+    fireEvent.click(screen.getByRole("button", { name: "운동 완료" }))
     expect(screen.getByRole("heading", { name: "언제 했나요?" })).toBeVisible()
-    expect(screen.queryByRole("button", { name: "운동을 마쳤어요" })).toBeNull()
+    expect(screen.queryByRole("button", { name: "운동 완료" })).toBeNull()
     fireEvent.click(screen.getByRole("button", { name: "오후" }))
     fireEvent.click(screen.getByRole("button", { name: /^힘든 정도 7\/10,/ }))
     expect(screen.getByRole("heading", { name: "불편하거나 아픈 곳이 있나요?" })).toBeVisible()
@@ -243,11 +243,11 @@ describe("quick session journal contract", () => {
   it("uses one focused task heading and shows nothing but the current question", () => {
     render(<QuickSessionForm />)
 
-    const firstQuestion = screen.getByRole("heading", { name: "오늘 운동은 어떻게 됐나요?" })
+    const firstQuestion = screen.getByRole("heading", { name: "오늘 운동 결과" })
     expect(firstQuestion.tagName).toBe("H2")
-    expect(screen.getAllByRole("heading", { name: "오늘 운동은 어떻게 됐나요?" })).toHaveLength(1)
+    expect(screen.getAllByRole("heading", { name: "오늘 운동 결과" })).toHaveLength(1)
 
-    fireEvent.click(screen.getByRole("button", { name: "운동을 마쳤어요" }))
+    fireEvent.click(screen.getByRole("button", { name: "운동 완료" }))
 
     const nextQuestion = screen.getByRole("heading", { name: "언제 했나요?" })
     expect(nextQuestion.tagName).toBe("H2")
@@ -266,10 +266,10 @@ describe("quick session journal contract", () => {
     click("운동 내용"); click("운동 추가"); click("반복 달리기"); click("내용 반영")
     click("운동 추가"); click("근력 운동"); click("내용 반영")
     click("운동 결과 선택으로")
-    expect(screen.getByRole("heading", { name: "오늘 운동은 어떻게 됐나요?" })).toBeVisible()
+    expect(screen.getByRole("heading", { name: "오늘 운동 결과" })).toBeVisible()
     expect(screen.queryByRole("button", { name: "이대로 저장" })).toBeNull()
     expect(loadEntries()).toEqual([])
-    click("운동을 마쳤어요"); click("오전")
+    click("운동 완료"); click("오전")
     click("모르겠어요")
     expect(screen.getByRole("heading", { name: "불편하거나 아픈 곳이 있나요?" })).toBeVisible()
     expect(screen.queryByRole("button", { name: "이대로 저장" })).toBeNull()
@@ -287,7 +287,7 @@ describe("quick session journal contract", () => {
     const state = stateFixture()
     const draft = createPlannedSessionLogDraft(state, state.activePlan.sessions[0]!, new Date().toISOString())!
     render(<QuickSessionForm plannedSessionLink={draft.link} targetDate={draft.date} />)
-    fireEvent.click(screen.getByRole("button", { name: "일부만 했거나 바꿨어요" }))
+    fireEvent.click(screen.getByRole("button", { name: "일부 완료 또는 변경" }))
     fireEvent.click(screen.getByRole("button", { name: "오전" }))
     fireEvent.click(screen.getByRole("button", { name: /^힘든 정도 8\/10,/ }))
     fireEvent.click(screen.getByRole("button", { name: "없어요" }))
@@ -299,7 +299,7 @@ describe("quick session journal contract", () => {
     expect(screen.queryByRole("button", { name: "이 결과를 계획에도 반영" })).not.toBeInTheDocument()
     fireEvent.click(screen.getByText("내용 추가·수정"))
     fireEvent.click(screen.getByRole("button", { name: "방금 기록 수정" }))
-    fireEvent.click(screen.getByRole("button", { name: "쉬었어요" }))
+    fireEvent.click(screen.getByRole("button", { name: "휴식" }))
     fireEvent.click(screen.getByRole("button", { name: "이대로 저장" }))
     expect(loadEntries()[0]).not.toHaveProperty("planExecutionChange")
   })
@@ -308,7 +308,7 @@ describe("quick session journal contract", () => {
     const state = stateFixture()
     const draft = createPlannedSessionLogDraft(state, state.activePlan.sessions[0]!, new Date().toISOString())!
     render(<QuickSessionForm plannedSessionLink={draft.link} targetDate={draft.date} />)
-    fireEvent.click(screen.getByRole("button", { name: "건너뛰었어요" }))
+    fireEvent.click(screen.getByRole("button", { name: "건너뜀" }))
     expect(screen.getByText("왜 못 했나요? (선택)")).toBeInTheDocument()
     fireEvent.click(screen.getByRole("button", { name: "너무 벅찼어요" }))
     fireEvent.click(screen.getByRole("button", { name: "이대로 저장" }))
@@ -316,7 +316,7 @@ describe("quick session journal contract", () => {
       fieldProvenance: { planChangeReason: { provenance: "EXPLICIT" } } })
     fireEvent.click(screen.getByText("내용 추가·수정"))
     fireEvent.click(screen.getByRole("button", { name: "방금 기록 수정" }))
-    fireEvent.click(screen.getByRole("button", { name: "쉬었어요" }))
+    fireEvent.click(screen.getByRole("button", { name: "휴식" }))
     expect(screen.getByRole("button", { name: "너무 벅찼어요" })).toHaveAttribute("aria-pressed", "false")
     fireEvent.click(screen.getByRole("button", { name: "이대로 저장" }))
     expect(loadEntries()).toHaveLength(1)
@@ -326,7 +326,7 @@ describe("quick session journal contract", () => {
 
   it("does not ask for a reason without a linked plan", () => {
     render(<QuickSessionForm />)
-    fireEvent.click(screen.getByRole("button", { name: "건너뛰었어요" }))
+    fireEvent.click(screen.getByRole("button", { name: "건너뜀" }))
     expect(screen.queryByText("왜 못 했나요? (선택)")).toBeNull()
   })
 
@@ -336,7 +336,7 @@ describe("quick session journal contract", () => {
     render(<QuickSessionForm />)
     expect(runDraftSafeNavigation(navigate)).toBe(true)
     expect(confirm).not.toHaveBeenCalled()
-    fireEvent.click(screen.getByRole("button", { name: "오늘은 쉬었어요" }))
+    fireEvent.click(screen.getByRole("button", { name: "휴식" }))
     fireEvent.click(screen.getByRole("button", { name: "글 추가" }))
     fireEvent.click(screen.getByRole("radio", { name: "훈련 메모" }))
     fireEvent.change(screen.getByLabelText("일지 내용"), { target: { value: "합성 작성 내용" } })
@@ -357,10 +357,10 @@ describe("quick session journal contract", () => {
   it("names private storage setup before the last save rather than promising a saved note", () => {
     sessionStorage.clear()
     render(<QuickSessionForm />)
-    fireEvent.click(screen.getByRole("button", { name: "오늘은 쉬었어요" }))
+    fireEvent.click(screen.getByRole("button", { name: "휴식" }))
     fireEvent.click(screen.getByRole("button", { name: "글 추가" }))
     fireEvent.click(screen.getByRole("radio", { name: "나만의 메모" }))
-    expect(screen.getByText(/처음 한 번, 비밀 메모/)).toBeVisible()
+    expect(screen.getByText(/비밀 메모를 처음 암호화할 때/)).toBeVisible()
     fireEvent.change(screen.getByLabelText("일지 내용"), { target: { value: "합성 비밀 글" } })
     fireEvent.click(screen.getByRole("button", { name: "내용 반영" }))
     expect(screen.getByRole("button", { name: "비밀 메모 보관 준비" })).toBeVisible()
@@ -380,7 +380,7 @@ describe("quick session journal contract", () => {
 
   it("does not save a rest choice before the final confirmation", () => {
     render(<QuickSessionForm />)
-    fireEvent.click(screen.getByRole("button", { name: "오늘은 쉬었어요" }))
+    fireEvent.click(screen.getByRole("button", { name: "휴식" }))
     expect(loadEntries()).toHaveLength(0)
     fireEvent.click(screen.getByRole("button", { name: "더 적기" }))
     expect(screen.getByRole("button", { name: "글 추가" })).toBeVisible()
@@ -391,7 +391,7 @@ describe("quick session journal contract", () => {
   it("adds two different exercises and a note before saving one record", () => {
     render(<QuickSessionForm />)
     const click = (name: string) => fireEvent.click(screen.getByRole("button", { name }))
-    click("운동을 마쳤어요"); click("오전")
+    click("운동 완료"); click("오전")
     fireEvent.click(screen.getByRole("button", { name: /힘든 정도 5\/10,/ }))
     click("없어요")
     expect(loadEntries()).toHaveLength(0)
@@ -450,7 +450,7 @@ describe("quick session journal contract", () => {
   it("finishes rest without asking for a time, RPE, or objective data", () => {
     render(<QuickSessionForm />)
 
-    fireEvent.click(screen.getByRole("button", { name: "오늘은 쉬었어요" }))
+    fireEvent.click(screen.getByRole("button", { name: "휴식" }))
   fireEvent.click(screen.getByRole("button", { name: "이대로 저장" }))
 
     const [entry] = loadEntries()
@@ -466,7 +466,7 @@ describe("quick session journal contract", () => {
   it("keeps 모르겠어요 missing instead of inventing an effort value", () => {
     render(<QuickSessionForm />)
 
-    fireEvent.click(screen.getByRole("button", { name: "가볍게 움직였어요" }))
+    fireEvent.click(screen.getByRole("button", { name: "가벼운 운동" }))
     fireEvent.click(screen.getByRole("button", { name: "시간 미지정" }))
     fireEvent.click(screen.getByRole("button", { name: "모르겠어요" }))
     fireEvent.click(screen.getByRole("button", { name: "없어요" }))
@@ -499,7 +499,7 @@ describe("quick session journal contract", () => {
 
     fireEvent.click(screen.getByText("내용 추가·수정"))
     fireEvent.click(screen.getByRole("button", { name: "방금 기록 수정" }))
-    fireEvent.click(screen.getByRole("button", { name: "일부만 했어요" }))
+    fireEvent.click(screen.getByRole("button", { name: "일부 완료" }))
     fireEvent.click(screen.getByRole("button", { name: "시간 오후" }))
     fireEvent.click(screen.getByRole("button", { name: "오전" }))
     fireEvent.click(screen.getByRole("button", { name: "힘든 정도 6/10" }))
@@ -521,7 +521,7 @@ describe("quick session journal contract", () => {
 
     fireEvent.click(screen.getByText("내용 추가·수정"))
     fireEvent.click(screen.getByRole("button", { name: "방금 기록 수정" }))
-    fireEvent.click(screen.getByRole("button", { name: "오늘은 쉬었어요" }))
+    fireEvent.click(screen.getByRole("button", { name: "휴식" }))
   fireEvent.click(screen.getByRole("button", { name: "이대로 저장" }))
 
     const [entry] = loadEntries()
@@ -537,7 +537,7 @@ describe("quick session journal contract", () => {
 
   it("requires a structured body area when the athlete reports discomfort", async () => {
     render(<QuickSessionForm />)
-    fireEvent.click(screen.getByRole("button", { name: "운동을 마쳤어요" }))
+    fireEvent.click(screen.getByRole("button", { name: "운동 완료" }))
     fireEvent.click(screen.getByRole("button", { name: "오전" }))
     fireEvent.click(screen.getByRole("button", { name: /힘든 정도 5\/10,/ }))
     fireEvent.click(screen.getByRole("button", { name: "있어요" }))
@@ -565,7 +565,7 @@ describe("quick session journal contract", () => {
     })
     render(<QuickSessionForm />)
 
-    fireEvent.click(screen.getByRole("button", { name: "오늘은 쉬었어요" }))
+    fireEvent.click(screen.getByRole("button", { name: "휴식" }))
   fireEvent.click(screen.getByRole("button", { name: "이대로 저장" }))
 
     expect(screen.queryByRole("heading", { name: "오늘 기록을 남겼어요." })).toBeNull()
@@ -578,7 +578,7 @@ describe("quick session journal contract", () => {
     vi.setSystemTime(new Date("2026-09-04T12:00:00"))
     render(<QuickSessionForm targetDate="2026-09-08" />)
 
-    fireEvent.click(screen.getByRole("button", { name: "오늘은 쉬었어요" }))
+    fireEvent.click(screen.getByRole("button", { name: "휴식" }))
   fireEvent.click(screen.getByRole("button", { name: "이대로 저장" }))
 
     expect(screen.getByRole("heading", { name: "9월 8일 기록을 남겼어요." })).toBeVisible()
@@ -593,7 +593,7 @@ describe("quick session journal contract", () => {
     const otherSlot = draft.link.sessionSlot === "AM" ? "오후" : "오전"
 
     render(<QuickSessionForm targetDate={draft.date} plannedSessionLink={draft.link} />)
-    fireEvent.click(screen.getByRole("button", { name: "계획대로 마쳤어요" }))
+    fireEvent.click(screen.getByRole("button", { name: "계획대로 완료" }))
     fireEvent.click(screen.getByRole("button", { name: otherSlot }))
     fireEvent.click(screen.getByRole("button", { name: /힘든 정도 6\/10,/ }))
     fireEvent.click(screen.getByRole("button", { name: "없어요" }))
@@ -610,7 +610,7 @@ describe("quick session journal contract", () => {
     if (draft === null) throw new Error("Missing planned session draft")
 
     render(<QuickSessionForm targetDate={draft.date} plannedSessionLink={draft.link} />)
-    fireEvent.click(screen.getByRole("button", { name: "계획대로 마쳤어요" }))
+    fireEvent.click(screen.getByRole("button", { name: "계획대로 완료" }))
     fireEvent.click(screen.getByRole("button", { name: "시간 미지정" }))
     fireEvent.click(screen.getByRole("button", { name: /힘든 정도 6\/10,/ }))
     fireEvent.click(screen.getByRole("button", { name: "없어요" }))

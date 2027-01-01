@@ -153,8 +153,8 @@ test("native encrypted form input survives reload, protects account switch, and 
 
 test("quick skipped answer survives a closed tab without a completion screen", async ({ page, context }) => {
   await page.goto("/__form_input__?kind=quick")
-  await page.getByRole("button", { name: "운동을 마쳤어요" }).focus()
-  await page.getByRole("button", { name: "운동을 마쳤어요" }).press("Enter")
+  await page.getByRole("button", { name: "운동 완료" }).focus()
+  await page.getByRole("button", { name: "운동 완료" }).press("Enter")
   await page.getByRole("button", { name: "오전", exact: true }).focus()
   await page.getByRole("button", { name: "오전", exact: true }).press("Enter")
   await page.getByRole("button", { name: "모르겠어요" }).focus()

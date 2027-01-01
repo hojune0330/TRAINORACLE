@@ -39,6 +39,6 @@ it("labels the saved goal recommendation as aspirational even when collapsed", (
     targetRepSeconds: 30.375, templateId: "MD-800-01", templateVersion: "1.0.0", displayRoundingPolicyVersion: "seconds-v1",
   }} />)
   expect(screen.getByText(/기준: 800m 목표 기록/u)).toBeVisible()
-  expect(container).toHaveTextContent("현재 달성 가능한 실력을 뜻하지 않아요")
+  expect(container).toHaveTextContent("현재 실력은 아니에요")
   expect(container).not.toHaveTextContent("현재 실력의 기준으로 직접 선택")
 })

@@ -20,7 +20,7 @@ describe("plan beta goal choice", () => {
     const prepare = vi.spyOn(recordSave, "prepareAccountInstantPlanEntry").mockResolvedValue({ kind: "pending" })
     render(<PlanBeta />)
 
-    const choices = within(screen.getByRole("group", { name: "어떤 종목을 준비하세요?" }))
+    const choices = within(screen.getByRole("group", { name: "목표 종목" }))
     const buttons = choices.getAllByRole("button")
     const events = [
       ["5km", 5000], ["10km", 10000], ["하프 마라톤", 21097], ["마라톤", 42195],

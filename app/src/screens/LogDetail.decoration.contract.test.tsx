@@ -245,7 +245,7 @@ describe("real journal decoration surface", () => {
     await openJournalDecorationTools()
 
     // Then
-    expect(screen.getByText("기록을 남기기 전에는 테마만 미리 볼 수 있어요.")).toBeVisible()
+    expect(screen.getByText("기록 전에는 테마 미리보기만 가능해요.")).toBeVisible()
     expect(screen.getByRole("button", { name: "하늘 일지 테마 적용하기" })).toBeVisible()
     await user.click(screen.getByRole("button", { name: "하늘 일지 테마 적용하기" }))
     expect(screen.getByTestId("journal-page-theme").closest("section")).toHaveAttribute("data-theme-id", "THEME_SKY_JOURNAL")

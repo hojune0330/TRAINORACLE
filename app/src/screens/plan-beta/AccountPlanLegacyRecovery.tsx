@@ -22,9 +22,9 @@ export function AccountPlanLegacyRecovery({ service, view }: {
       const result = await service.recoverLegacyPending(() => false, choice)
       if (epoch !== generation.current || service.snapshot().status === "IDLE") return
       setMessage(result === "ACCOUNT" ? "기존 자료를 보존하고 계정 상태를 다시 확인했어요."
-        : result === "HISTORY_CONFLICT" ? "같은 계획의 진행 기록이 계정과 달라요. 어느 쪽도 덮어쓰지 않았어요. 기기 대기본을 남기고 계정 계획을 볼 수 있어요."
-          : result === "PENDING" || result === "REVIEW_REQUIRED" ? "아직 계정 저장이 끝나지 않았어요. 새 계획 선택을 자동 재개하지 않아요. 계획 원본으로 보관할 수 있어요."
-            : "자료를 보존한 채 복구를 멈췄어요. 연결과 계정 상태를 확인한 뒤 다시 시도해 주세요.")
+        : result === "HISTORY_CONFLICT" ? "계정과 진행 기록이 달라 양쪽 모두 보존했어요."
+          : result === "PENDING" || result === "REVIEW_REQUIRED" ? "계정 저장 확인 전이에요. 새 계획 선택은 자동 재개되지 않으며 원본으로 보관할 수 있어요."
+            : "복구가 멈췄지만 자료는 남아 있어요. 연결과 계정을 확인하고 다시 시도하세요.")
     } catch {
       if (epoch === generation.current && service.snapshot().status !== "IDLE") setMessage("복구하지 못했어요. 기존 대기본은 삭제하지 않았어요.")
     } finally {

@@ -80,7 +80,7 @@ describe("record reading flow", () => {
   it("names the task before event choices and keeps the illustration out of the time input", async () => {
     const user = userEvent.setup()
     const { container } = render(<Harness />)
-    expect(screen.getByRole("heading", { level: 1, name: "어떤 기록을 살펴볼까요?" })).toHaveFocus()
+    expect(screen.getByRole("heading", { level: 1, name: "종목 선택" })).toHaveFocus()
     expect(screen.getByText("최고기록의 1km와 400m 평균 시간")).toBeVisible()
     expect(container.querySelector('.contextual-illustration[src$="record-stopwatch-v3.webp"]')).toBeInTheDocument()
     await user.click(screen.getByRole("button", { name: "5000m" }))

@@ -170,7 +170,7 @@ function SleepInnEntryScoped({ date, entryId, draft, sourceJournal, startWithJou
   const openMorningJournal = (wakeDate: string, explicitlyNew = false) => {
     if (draft) {
       if (draft.date === wakeDate) close()
-      else setNotice('아직 쓰고 있는 일지가 있어요. 먼저 그 일지를 마친 뒤 수면을 적어 주세요.')
+      else setNotice('작성 중인 일지를 마친 뒤 수면을 적어 주세요.')
       return
     }
     if (wakeDate !== morningDate) { setNotice('아침 날짜를 다시 확인해 주세요.'); return }
@@ -185,7 +185,7 @@ function SleepInnEntryScoped({ date, entryId, draft, sourceJournal, startWithJou
     if (chosen && (!current || current.kind !== 'evening' || current.date !== wakeDate
       || current.memoPurpose === 'PRIVATE_SELF_ONLY' && current.note === ''
       || !canEditJournalEntry(accountEntry ? { ...current, syncState: 'local' } : current))) {
-      setNotice('이 기록은 일지에서 확인해 주세요. 여기서는 새 기록을 덧붙이지 않아요.'); return
+      setNotice('일지에서 확인하세요. 여기선 새 기록을 추가하지 않아요.'); return
     }
     gameReturn.current = { focus: document.activeElement instanceof HTMLElement ? document.activeElement : null, scrollTop: dialog.current?.scrollTop ?? 0 }
     setMorningChoice(false); setNotice(null); setReceipt(null)
@@ -197,23 +197,23 @@ function SleepInnEntryScoped({ date, entryId, draft, sourceJournal, startWithJou
     onCancel={event => { event.preventDefault(); if (reading) readerExit.current?.(); else if (editing) editorExit.current?.(); else close() }}>
     <div hidden={editing !== null || reading}>
       {morningChoice && morningDate && <section className="pet-home pet-morning-journal-choice" aria-label="아침 수면 기록 고르기">
-        <h2>아침 인사에 연결할 기록</h2>
+        <h2>아침 인사에 연결할 수면 기록</h2>
         <p>{morningDate}</p>
         {morningSelectedId && !morningSelected && <p>고른 기록을 찾을 수 없어요. 다른 기록을 골라 주세요.</p>}
-        <label htmlFor="pet-morning-journal">아침 수면 기록</label>
+        <label className="sr-only" htmlFor="pet-morning-journal">아침 수면 기록</label>
         <select ref={morningSelect} id="pet-morning-journal" value={morningSelected?.id ?? ''} onChange={event => setMorningSelectedId(event.target.value || undefined)}>
           <option value="">기록 고르기</option>{morningSnapshot.entries.map((entry, index) => <option key={entry.id} value={entry.id}>{index + 1}번째 기록 · {entry.sleepH > 0 ? `${entry.sleepH}시간` : '시간 미입력'}</option>)}
         </select>
-        <button type="button" className="pet-primary" disabled={!morningSelected} onClick={() => openMorningJournal(morningDate)}>이 수면 기록 열기</button>
+        <button type="button" className="pet-primary" disabled={!morningSelected} onClick={() => openMorningJournal(morningDate)}>기록 열기</button>
         {!morningSnapshot.entries.length && <><p>이 날짜에 남은 수면 기록이 없어요.</p><button type="button" className="pet-primary" onClick={() => openMorningJournal(morningDate, true)}>새 수면 기록 적기</button></>}
         <button type="button" className="pet-secondary" onClick={() => setMorningChoice(false)}>나중에 고르기</button>
       </section>}
       {!draft && !sourceJournal && (snapshot.entries.length > 1 || selectedMissing || disconnected) && <section style={{ padding: 'var(--space-4)' }} aria-label="연결할 일지 선택">
-        {selectedMissing && <p role="status">연결했던 일지를 찾을 수 없어요. 다른 기록을 고르거나 연결을 해제해 주세요.</p>}
+        {selectedMissing && <p role="status">연결한 일지가 없어요. 다른 기록을 고르거나 연결을 해제하세요.</p>}
         <label htmlFor="sleep-inn-journal-choice">{date}의 컨디션 기록</label>
         <select id="sleep-inn-journal-choice" value={selected?.id ?? ''} style={{ display: 'block', minHeight: 44, width: '100%' }}
           onChange={event => { setSelectedId(event.target.value || null); setNotice(null) }}>
-          <option value="">연결할 일지를 골라 주세요</option>
+          <option value="">연결할 일지 선택</option>
           {snapshot.entries.map((entry, index) => <option key={`${entry.id}-${index}`} value={entry.id}>
             {index + 1}번째 기록 · {entry.sleepH > 0 ? `${entry.sleepH}시간` : '시간 미입력'} · {new Date(entry.savedAt).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })}
           </option>)}
@@ -281,7 +281,7 @@ function PetSourceJournalReader({ date, entryId, onBack, exitRef }: {
   return <section aria-label={entryId ? '저장한 일지' : '이날 일지'} style={{ minHeight: '100%', padding: 'var(--space-4)' }}>
     <button ref={backRef} type="button" className="quick-log__secondary" style={{ minHeight: 44 }} onClick={() => layerRef.current?.close()}>친구 방으로 돌아가기</button>
     <React.Suspense fallback={<p role="status">일지를 여는 중이에요.</p>}>
-      {entryId && !source ? <p role="status">저장한 일지를 지금 찾을 수 없어요. 친구 방으로 돌아가 일지에서 다시 확인해 주세요.</p>
+      {entryId && !source ? <p role="status">저장한 일지를 찾지 못했어요. 친구 방으로 돌아가 일지에서 확인하세요.</p>
         : <SavedLogDetail date={date} initialEntryId={entryId} entries={source ? [source] : undefined} alignInitialEntry={false} readOnly readerControls={null} />}
     </React.Suspense>
   </section>

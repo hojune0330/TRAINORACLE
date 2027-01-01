@@ -144,7 +144,7 @@ describe("separate account surfaces", () => {
     if (mode === "recovery") mocks.recovery = true
     if (mode === "unverified") mocks.quarantined = true
     render(<Account surface="data-rights" />)
-    if (mode === "loading") expect(screen.getByText("계정 상태를 확인하고 있어요.")).toBeVisible()
+    if (mode === "loading") expect(screen.getByText("계정 확인 중")).toBeVisible()
     if (mode === "recovery") expect(await screen.findByTestId("recovery")).toBeVisible()
     if (mode === "unverified") expect(await screen.findByRole("heading", { name: "로그인 확인을 마치지 못했어요" })).toBeVisible()
     expect(mocks.mounts).not.toHaveBeenCalled()

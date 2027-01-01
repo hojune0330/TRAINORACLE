@@ -172,10 +172,10 @@ it("keeps all interest axes directly selectable in the named additional-question
   expect(fixture.service.commitAnswers).not.toHaveBeenCalled()
 })
 const contextButton = () => {
-  if (!screen.queryByRole("button", { name: /훈련·대회 정보 추가|작성하던 추가 맥락 이어가기/ })) {
+  if (!screen.queryByRole("button", { name: /훈련과 대회 정보 추가|추가 응답 이어가기/ })) {
     fireEvent.click(screen.getByRole("button", { name: "내 답" }))
   }
-  return screen.getByRole("button", { name: /훈련·대회 정보 추가|작성하던 추가 맥락 이어가기/ })
+  return screen.getByRole("button", { name: /훈련과 대회 정보 추가|추가 응답 이어가기/ })
 }
 const closeDialog = () => fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "닫기" }))
 const resultScore = (container: HTMLElement) => container.querySelector(".preference-radar__axes .preference-radar__value")
@@ -302,7 +302,7 @@ it.each([OWNER_B, null])("hides prior account readings and open editors immediat
   if (nextOwner) act(() => waiting.publish(ready()))
   fireEvent.click(screen.getByRole("button", { name: "취향" }))
   expect(resultScore(fixture.container)).toBeNull()
-  expect(screen.queryByRole("button", { name: "작성하던 답 이어가기" })).toBeNull()
+  expect(screen.queryByRole("button", { name: "답 이어가기" })).toBeNull()
   fireEvent.click(contextButton())
   fireEvent.click(within(screen.getByRole("dialog", { name: "추가 응답" })).getByRole("button", { name: /^어떤 달리기 방식이 더 좋은가요\?/ }))
   expect(within(screen.getByRole("dialog")).getByRole("button", { name: "멈추지 않고 이어 달리기" })).toHaveAttribute("aria-pressed", "false")
@@ -320,7 +320,7 @@ it("replaces a dirty in-screen result after choosing REMOTE in conflict review",
   fireEvent.click(screen.getByRole("button", { name: "계정의 응답 사용" }))
   await waitFor(() => expect(fixture.service.resolve).toHaveBeenCalledTimes(1))
   await waitFor(() => expect(resultScore(fixture.container)).toHaveTextContent("100"))
-  expect(screen.queryByRole("button", { name: "작성하던 답 이어가기" })).toBeNull()
+  expect(screen.queryByRole("button", { name: "답 이어가기" })).toBeNull()
   expect(fixture.service.commitAnswers).not.toHaveBeenCalled()
   expect(fixture.service.save).not.toHaveBeenCalled()
 })
@@ -405,7 +405,7 @@ it("resumes question two after a same-value first edit and reload, without clear
   fireEvent.click(screen.getByRole("button", { name: social.label }))
   expect(screen.queryByRole("dialog", { name: social.label })).toBeNull()
   fireEvent.click(within(settings).getByRole("button", { name: "닫기" }))
-  fireEvent.click(screen.getByRole("button", { name: "작성하던 답 이어가기" }))
+  fireEvent.click(screen.getByRole("button", { name: "답 이어가기" }))
   const question = ORACLE_QUESTIONS.find(item => item.id === "STRUCTURE_2")!
   const questionDialog = screen.getByRole("dialog", { name: "계획 선호" })
   expect(within(questionDialog).getByRole("heading", { name: question.text })).toBeVisible()
@@ -426,7 +426,7 @@ it("blocks context for a legacy filled draft with identical answers but a newer 
   expect(screen.getByRole("status")).not.toHaveTextContent("계정으로 보내는 중")
   fireEvent.click(contextButton())
   expect(screen.queryByRole("dialog", { name: "추가 응답" })).toBeNull()
-  fireEvent.click(screen.getByRole("button", { name: "작성하던 답 이어가기" }))
+  fireEvent.click(screen.getByRole("button", { name: "답 이어가기" }))
   const question = ORACLE_QUESTIONS.find(item => item.id === "STRUCTURE_1")!
   expect(within(screen.getByRole("dialog")).getByRole("heading", { name: question.text })).toBeVisible()
   expect(within(screen.getByRole("dialog")).getByText("1 / 3")).toBeVisible()

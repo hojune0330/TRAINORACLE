@@ -519,7 +519,7 @@ export function PlanCandidates({
               onConfirm={() => { confirmationRequested.current = true; onConfirmRecord() }} onManageRecords={onManageRecords}
               onUseRpe={onChangeMethod === undefined ? undefined : () => onChangeMethod(null)} recordReturnCount={recordReturnCount} /></div>
           </>}
-          {recordConfirmationPending && <p className="plan-start-date-error" role="alert">새로 고른 기준 기록을 확인한 뒤 계획을 선택해 주세요.</p>}
+          {recordConfirmationPending && <p className="plan-start-date-error" role="alert">먼저 새 기준 기록을 확인하세요.</p>}
           {detailedEvidencePending && !recordConfirmationPending && <p className="plan-start-date-error" role="alert">
             같은 종목의 기록을 확인하거나 ‘기록 없이 계획 받기’를 선택하세요.
           </p>}
@@ -532,7 +532,7 @@ export function PlanCandidates({
     </section>
     <section id={`${purposeId}-schedule`} hidden={visiblePurpose !== "schedule"} aria-labelledby={`${purposeId}-schedule-entry`}>
       <fieldset disabled={selectionUnavailable || initialMainPending || initialApplying || catalogDraftPending} className="plan-purpose-fields">
-        {!hasValidStartDate && <p className="plan-start-date-error" role="alert">{isRealStartDate ? "시작 날짜가 지났어요. 오늘 또는 이후 날짜를 다시 골라 주세요." : "실제 날짜를 고른 뒤 계획을 선택해 주세요."}</p>}
+        {!hasValidStartDate && <p className="plan-start-date-error" role="alert">{isRealStartDate ? "시작일이 지났어요. 오늘 또는 이후 날짜로 다시 고르세요." : "실제 날짜를 고른 뒤 계획을 선택해 주세요."}</p>}
         <label ref={dateRef} className="plan-start-date" htmlFor="plan-start-date">
           <span>계획 시작 날짜</span>
           <input id="plan-start-date" ref={dateInputRef} type="date" min={localToday} value={startDate}
@@ -566,23 +566,23 @@ export function PlanCandidates({
             <TermHelp term="plan-beta-basis" />
           </strong>
           <small>{cycleSummary?.rows.some(row => row.reason === "SHORTER_FOR_TIME")
-            ? "시간이 모자랐던 기록과 새로 정한 시간에 맞춰 짧은 구성을 골랐어요. " + (cycleSummary.paceCue ?? "속도는 그대로예요.")
+            ? "지난 시간 부족과 새 한도에 맞춰 짧은 구성을 골랐어요. " + (cycleSummary.paceCue ?? "속도는 그대로예요.")
             : cycleSummary?.decision?.action === "REDUCE"
-            ? "지난 계획과 연결된 본운동 기록으로 양을 줄였어요. 강도는 바꾸지 않았어요."
+            ? "지난 본운동 기록에 맞춰 양만 줄였어요. 강도는 같아요."
             : cycleSummary?.decision?.scope === "EASY_RESPONSE_V1"
-            ? "가벼운 운동을 마친 뒤 남긴 점수와 그날의 목표를 비교했어요."
+            ? "가벼운 운동 후 남긴 점수를 그날 목표와 비교했어요."
             : cycleSummary?.decision
-            ? "지난 계획의 본운동과 일지를 비교했어요. 기록만으로 속도를 높이지 않았어요."
+            ? "지난 본운동과 일지를 비교했어요. 기록만으로 속도를 높이지 않았어요."
             : prescriptionBinding.kind === "bound"
-            ? `선택하고 확인한 ${selectedEventLabel} 기록만 상세 페이스 계산에 사용 · 연결된 일지 값은 이번 계획 계산에 사용하지 않았어요`
+            ? `확인한 ${selectedEventLabel} 기록만 상세 페이스에 사용했어요. 일지 값은 계산에서 뺐어요`
             : paceBasis.usesRecord
             ? "선택한 페이스는 표시된 구간에만 적용했어요."
-            : "확인한 기준 기록이 없어 개인 기록과 일지 수치는 이번 계획 계산에 사용하지 않았어요"}</small>
+            : "확인한 기준 기록이 없어 개인 기록과 일지 수치를 쓰지 않았어요"}</small>
           {paceBasis.usesGoal
-            ? <small>확인한 목표기록으로 페이스를 계산했어요. 달성한 기록이나 현재 실력을 뜻하지 않아요.</small>
+            ? <small>목표기록 기준이에요. 실제 기록이나 현재 실력은 아니에요.</small>
             : athleteEvidence.goalRecordCount > 0 && <small>목표 기록 {athleteEvidence.goalRecordCount}개 포함 · 현재 수치 계산에는 사용하지 않았어요</small>}
           {intake.competitionDivision !== "NOT_PROVIDED" && <small>
-            참가 부문: {DIVISION_LABELS[intake.competitionDivision].title} · 화면에만 표시하며 훈련 강도와 안전 판단에는 사용하지 않았어요
+            참가 부문: {DIVISION_LABELS[intake.competitionDivision].title} 표시만 하고 강도와 안전 판단엔 쓰지 않아요
           </small>}
           {generated.candidates[0].continuityContext.kind === "PREVIOUS_FRAME_CONTEXT_RETAINED" && <small>
             지난 계획의 선택·진행 집계를 이어받음 · 자동 강도 상승 없음
@@ -639,7 +639,7 @@ export function PlanCandidates({
         <ArrowLeft aria-hidden="true" size={17} />
       </button>
       <div className="plan-heading-row">
-        <h1 ref={headingRef} tabIndex={-1} id="plan-candidates-title">{scheduleMessage ? "운동 시간을 확인해 주세요" : "계획이 준비됐어요"}</h1>
+        <h1 ref={headingRef} tabIndex={-1} id="plan-candidates-title">{scheduleMessage ? "운동 시간 확인" : "계획이 준비됐어요"}</h1>
         <TermHelp term="plan-option" />
       </div>
       {onCloseDraft && <button type="button" className="plan-back" onClick={onCloseDraft} disabled={saving}
@@ -656,7 +656,7 @@ export function PlanCandidates({
         && selectedRecord && deriveRecordCurrentness(selectedRecord, new Date()) !== "CURRENT" && (<>
         <p className="plan-copy" role="status">
           {selectedRecord.achievedOn === null ? "기록 날짜가 없어 개인 페이스는 넣지 않았어요."
-            : "오래된 기록이라 개인 페이스는 넣지 않았어요. 기록은 보관해요."}
+            : "오래된 기록은 보관만 하고 페이스에 쓰지 않았어요."}
         </p>
         {selectedRecord.achievedOn === null && onAddRecordDate && canRevise && <button type="button"
           className="plan-text-action plan-record-date" onClick={onAddRecordDate}><CalendarDays size={18} aria-hidden="true" />기록 날짜 넣기</button>}
@@ -753,7 +753,7 @@ export function PlanCandidates({
         actionState={saving ? { kind: "SAVING" } : saveCode === "ACCOUNT_PLAN_PENDING" ? { kind: "PENDING", message: saveError ?? "계정 저장을 확인하고 있어요." }
           : selectionUnavailable ? { kind: "BLOCKED", message: saveError ?? "계정 저장 상태를 먼저 확인해 주세요." }
           : saveError ? { kind: "FAILED", message: saveError }
-          : initialApplying ? { kind: "BLOCKED", message: "확인한 구성을 계획안에 반영하고 있어요." }
+          : initialApplying ? { kind: "BLOCKED", message: "확인한 구성을 반영하고 있어요." }
           : catalogDraftPending || initialMainPending ? { kind: "BLOCKED", message: "바꾼 훈련을 적용하거나 취소해 주세요." }
           : scheduleMessage ? { kind: "BLOCKED", message: shorter?.changes.some(c => c.dropsWalk)
             ? scheduleMessage + " " + shorter.changes.filter(c => c.dropsWalk)
@@ -841,7 +841,7 @@ function CandidateComparison({
     <section className="plan-candidate-comparison" aria-label="두 계획 핵심 비교">
       <p className="plan-candidate-comparison__intro">
         {catalog.all ? "두 안의 일정과 훈련이 같아요."
-          : catalog.mains && supportChanges ? "본운동은 같아요. 이지런 구성이 달라요."
+          : catalog.mains && supportChanges ? "본운동은 같고 이지런 구성이 달라요."
           : comparison.easyDurationOnly || catalog.mains ? "본운동은 같고 쉬운 훈련 시간만 달라요."
           : comparison.hasUnsupportedCatalog ? "본운동도 다를 수 있어요. 일정을 펼쳐 확인해 주세요."
           : comparison.sameMainValues ? "본운동은 같아요." : "일정이나 본운동이 달라요."}

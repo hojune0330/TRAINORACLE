@@ -32,16 +32,16 @@ export function PetRoomDecor({ home, onPlace, onEarn, onClose, error, onReload }
           const unlocked = owned.some(item => item.id === id)
           return <button type="button" key={id} aria-label={`${ROOM_DECOR[id].name} ${unlocked ? home.roomDecoration === id ? '지금 놓아 둠' : '놓을 수 있어요' : '아직 없어요'}`} aria-pressed={choice === id} onClick={() => setChoice(id)}>
             <DecorArt id={id} /><strong>{ROOM_DECOR[id].name}</strong>
-            <span>{unlocked ? home.roomDecoration === id ? '지금 놓아 둠' : '놓을 수 있어요' : <><LockKeyhole size={12} />아직 없어요</>}</span>
+            <span>{unlocked ? home.roomDecoration === id ? '지금 놓아 둠' : '놓을 수 있어요' : <><LockKeyhole size={12} />잠김</>}</span>
             <span className="pet-decor-options__check">{choice === id && <Check size={16} />}</span>
           </button>
         })}
       </div>
       <div className="pet-decor-memory" aria-live="polite">
-        {choice ? <><strong>{ROOM_DECOR[choice].name}</strong><p>{memory ? `${memory.date.replaceAll('-', '.')} · ${petById(memory.petId).name} · ${ROOM_DECOR[choice].memory}` : ROOM_DECOR[choice].requirement}</p></> : <p>소품 없이 넓게 쓸래.</p>}
+        {choice ? <><strong>{ROOM_DECOR[choice].name}</strong><p>{memory ? `${memory.date.replaceAll('-', '.')} · ${petById(memory.petId).name} · ${ROOM_DECOR[choice].memory}` : ROOM_DECOR[choice].requirement}</p></> : null}
       </div>
       {error && <div role="alert" className="pet-home__error"><p>{error}</p><button type="button" onClick={onReload}>다시 불러오기</button></div>}
-      <button type="button" className="pet-primary" disabled={!!error || !allowed && !canCare} onClick={() => !allowed && choice ? onEarn(ROOM_DECOR[choice].action) : onPlace(choice)}>{!allowed && choice ? canCare ? earnLabel[ROOM_DECOR[choice].action] : '아침 인사 후에 받을 수 있어요' : choice === home.roomDecoration ? '이대로 방으로 가기' : choice ? '이 소품 놓기' : '소품 치우기'}</button>
+      <button type="button" className="pet-primary" disabled={!!error || !allowed && !canCare} onClick={() => !allowed && choice ? onEarn(ROOM_DECOR[choice].action) : onPlace(choice)}>{!allowed && choice ? canCare ? earnLabel[ROOM_DECOR[choice].action] : '아침 인사 후 받기' : choice === home.roomDecoration ? '이대로 방으로 가기' : choice ? '이 소품 놓기' : '소품 치우기'}</button>
       <button type="button" className="pet-text-button" aria-pressed={choice === null} onClick={() => setChoice(null)}>소품 없이 쓰기</button>
       <small>{choice && allowed && choice !== home.roomDecoration && '‘이 소품 놓기’를 눌러야 저장돼요. '}치워도 소품은 남아요.</small>
     </div>

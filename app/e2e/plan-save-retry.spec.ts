@@ -7,7 +7,7 @@ import { closeActiveDayReader, openActiveDayReader, openSessionRecords } from ".
 test.use({ serviceWorkers: "block" })
 
 async function answerMinimumPlanQuestions(page: Page): Promise<void> {
-await completeDetailedPlan(page, { event: /^1500m\b/u, division: /고등부/u, experience: /훈련 계획에 맞춰 달려 본 경험/u, days: /^3일/u, focus: /지속 페이스 훈련/u, time: /날마다 달라요/u })
+await completeDetailedPlan(page, { event: /^1500m\b/u, division: /고등부/u, experience: /계획에 맞춰 달려 봤어요/u, days: /^3일/u, focus: /지속 페이스 훈련/u, time: /날마다 달라요/u })
 }
 
 test("retries a selected plan save and keeps the plan after reload", async ({ page }) => {
@@ -29,7 +29,7 @@ test("retries a selected plan save and keeps the plan after reload", async ({ pa
 
   // When: the athlete selects a candidate, retries, and returns after a reload.
   await page.getByRole("button", { name: /선택하기|이 일정으로 시작/u }).first().click()
-  await expect(page.getByRole("alert")).toContainText("계획을 이 기기에 저장하지 못했어요")
+  await expect(page.getByRole("alert")).toContainText("기기 저장에 실패했어요")
   await page.getByRole("button", { name: "저장 다시 시도" }).click()
   await expect(page.getByRole("heading", { name: /9일 훈련 계획/u })).toBeVisible()
   await expect.poll(() => page.evaluate(
@@ -76,7 +76,7 @@ test("retries a completed-session save without losing the active plan", async ({
   await openSessionRecords(morning)
   await morning.getByRole("button", { name: "완료", exact: true }).click()
   await closeActiveDayReader(page)
-  await expect(page.getByRole("alert")).toContainText("계획을 이 기기에 저장하지 못했어요")
+  await expect(page.getByRole("alert")).toContainText("기기 저장에 실패했어요")
   await page.getByRole("button", { name: "진행 상태 다시 저장하기" }).click()
 
   // Then: the selected plan remains active and its original completion is persisted after reload.

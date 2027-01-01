@@ -198,8 +198,8 @@ export function SoloParty({ onBack, onFriends, initialMode }: { readonly onBack:
     {view && view.mode !== 'defense' && ['ready', 'between'].includes(view.phase) && <div className="solo-party__panel">
       <PartyIcon id="track-island" size={80} />
       <h2>{view.phase === 'ready' ? view.mode === 'survival' ? '연속 장애물을 넘고, 낙하를 줄이세요' : '연습 상대를 밀어 떨어뜨리세요' : '1라운드 완료 · 다음은 커브'}</h2>
-      <p>{view.phase === 'ready' ? '두 라운드를 끝내면 시리즈 기록이 남아요. 떨어져도 2초 뒤 돌아옵니다.' : `트랙에서 ${view.mode === 'survival' ? '점프 회피 ' + view.game.players[0]!.dodges : '밀어냄 ' + view.game.players[0]!.kos} · 낙하 ${view.game.players[0]!.falls}. 다음 라운드는 위치와 에너지를 새로 시작해요.`}</p>
-      <p>{view.mode === 'survival' ? '낙하가 적은 쪽이 승리. 같으면 점프 회피가 많은 쪽이 이겨요. 대시는 전진만 하며 서로 밀리지 않아요.' : '밀어냄이 많으면 승리. 같으면 낙하가 적은 쪽이 이겨요.'} 승리 2점 · 공동 1점으로 두 라운드를 비교해요.</p>
+      <p>{view.phase === 'ready' ? '두 라운드 완료 시 기록 저장. 낙하 2초 후 복귀.' : `트랙에서 ${view.mode === 'survival' ? '점프 회피 ' + view.game.players[0]!.dodges : '밀어냄 ' + view.game.players[0]!.kos} · 낙하 ${view.game.players[0]!.falls}. 다음 라운드는 위치와 에너지를 새로 시작해요.`}</p>
+      <p>{view.mode === 'survival' ? '낙하가 적은 쪽이 승리. 같으면 점프 회피가 많은 쪽이 이겨요. 대시는 전진만 하며 서로 밀리지 않아요.' : '더 많이 밀면 승리해요. 동점이면 덜 떨어진 쪽이 이겨요.'} 승리 2점 · 공동 1점으로 두 라운드를 비교해요.</p>
       <Controls survival={view.mode === 'survival'} />
       <button className="treadmill-game__cta" onClick={begin}>{view.phase === 'ready' ? '1라운드 시작' : '2라운드 시작'}</button>
     </div>}
@@ -208,7 +208,7 @@ export function SoloParty({ onBack, onFriends, initialMode }: { readonly onBack:
         <span><DefenseIcon id="normal" />일반</span><span><DefenseIcon id="rush" />빠른 돌진</span><span><DefenseIcon id="armor" />밀쳐서 껍질 깨기</span>
       </div>
       <h2>{preparation.wave}웨이브 준비</h2>
-      <p>{preparation.wave === 1 ? '12마리 · 껍질 적 1마리' : preparation.wave === 2 ? '16마리 · 돌진 적 4마리와 껍질 적 2마리' : '20마리 · 돌진 적 4마리와 껍질 적 4마리'}<br />놓친 적을 줄이세요. 모두 처리하면 바로 다음 단계로 넘어가요.</p>
+      <p>{preparation.wave === 1 ? '12마리 · 껍질 적 1마리' : preparation.wave === 2 ? '16마리 · 돌진 적 4마리와 껍질 적 2마리' : '20마리 · 돌진 적 4마리와 껍질 적 4마리'}<br />적을 덜 놓치세요. 모두 처리하면 바로 넘어가요.</p>
       <p><strong>껍질은 두 번 눌러 깨세요.</strong> 껍질은 공 피해의 85%를 막아요. 가까이서 밀쳐 깨면 공 피해를 전부 받아요. 바람으로 늦추면 접근하기 쉬워요.</p>
       {preparation.wave > 1 && <p>지금까지 막은 적 {preparation.totals.killed} · 놓친 적 {preparation.totals.passed + preparation.totals.unresolved} · 낙하 {preparation.runner.falls}</p>}
       {preparation.wave > 1 && <DefenseRecap reviews={reviews} expected={preparation.wave - 1} />}
@@ -254,7 +254,7 @@ export function SoloParty({ onBack, onFriends, initialMode }: { readonly onBack:
       <h2>{view.mode !== 'defense' ? '두 라운드 완주!' : '세 웨이브 완주!'}</h2>
       {view.mode !== 'defense' ? <>
         <strong className="solo-party__result">시리즈 승점 {pushSeriesPoints(view.results, 'you')} : {pushSeriesPoints(view.results, 'bot')}</strong>
-        <p>{pushSeriesPoints(view.results, 'you') > pushSeriesPoints(view.results, 'bot') ? '연습 상대에게 승리했어요.' : pushSeriesPoints(view.results, 'you') === pushSeriesPoints(view.results, 'bot') ? '공동 순위예요. 다음에는 낙하를 줄여보세요.' : view.mode === 'survival' ? '다음 목표: 앞의 장애물을 보고 점프하고, 낙하를 줄이세요.' : '다음 목표: 상대가 가까워질 때 밀치고, 공격은 점프로 피하세요.'}</p>
+        <p>{pushSeriesPoints(view.results, 'you') > pushSeriesPoints(view.results, 'bot') ? '연습 상대에게 승리했어요.' : pushSeriesPoints(view.results, 'you') === pushSeriesPoints(view.results, 'bot') ? '공동 순위예요. 낙하를 줄여 보세요.' : view.mode === 'survival' ? '장애물을 미리 보고 점프해 낙하를 줄이세요.' : '가까이서 밀치고 공격은 점프로 피하세요.'}</p>
         {view.results.map((r, i) => { const a = r.find(p => p.id === 'you')!; return <p key={i}>{i + 1}라운드 · {a.rank}위 · {view.mode === 'survival' ? `점프 회피 ${a.dodges}` : `밀어냄 ${a.kos}`} · 낙하 {a.falls}</p> })}
       </> : <><strong className="solo-party__result">막은 적 {view.totals.killed}/48</strong>
         <p>기지 통과 {view.totals.passed} · 시간 안에 못 막음 {view.totals.unresolved}<br />낙하 {view.runner.falls} · 직접 밀치기 적중 {view.totals.pushed}</p>
@@ -269,7 +269,7 @@ export function SoloParty({ onBack, onFriends, initialMode }: { readonly onBack:
     </div>}
     {paused && <GameLeaveDialog title="잠깐 쉬는 중" onCancel={() => setPaused(false)}>
       <p>나가면 진행 중인 판은 기록되지 않아요.</p>
-      {view?.mode === 'defense' && view.phase === 'prepare' ? <button className="treadmill-game__cta" onClick={save}>저장하고 나가기</button> : <p>{view?.mode === 'defense' ? '웨이브 준비 화면에서 저장할 수 있어요.' : '이 종목은 중간 저장 없이 두 라운드를 진행해요.'}</p>}
+      {view?.mode === 'defense' && view.phase === 'prepare' ? <button className="treadmill-game__cta" onClick={save}>저장하고 나가기</button> : <p>{view?.mode === 'defense' ? '웨이브 준비 중에만 저장할 수 있어요.' : '두 라운드 동안 중간 저장은 안 돼요.'}</p>}
       {notice && <p role="alert">{notice}</p>}
       <button className="treadmill-game__ghost" onClick={menu}>{initialMode ? '이번 경기 나가기' : '저장 없이 종목 선택으로'}</button>
     </GameLeaveDialog>}
@@ -278,13 +278,13 @@ export function SoloParty({ onBack, onFriends, initialMode }: { readonly onBack:
 
 function DefenseRecap({ reviews, expected }: { readonly reviews: DefenseReview[]; readonly expected: number }) {
   return <div className="solo-party__recap" aria-label="웨이브별 결과">
-    <details><summary>웨이브별 결과 살펴보기</summary>
+    <details><summary>웨이브별 결과 보기</summary>
     {reviews.length < expected && <p className="solo-party__note">이어하기 전 기록은 합계만 남아요. 이번에 진행한 웨이브만 보여요.</p>}
     <ol>{reviews.map(r => <li key={r.wave}>
       <strong>{r.wave}웨이브 · 막은 적 {r.killed}/{r.killed + r.passed + r.unresolved}</strong>
       <span>기지 통과 {r.passed} · 시간 내 미처리 {r.unresolved} · 낙하 {r.falls}회</span>
       <span>직접 밀치기 적중 {r.pushed}회 · 보급품 {r.collected}개</span>
-      <details><summary>이때 사용한 시설</summary><p>{r.facilities.join(' · ')}</p></details>
+      <details><summary>사용한 시설</summary><p>{r.facilities.join(' · ')}</p></details>
     </li>)}</ol>
     <p className="solo-party__note">밀치기 적중은 처치 수가 아니에요.</p>
     </details>

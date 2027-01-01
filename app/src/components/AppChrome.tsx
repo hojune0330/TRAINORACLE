@@ -209,7 +209,7 @@ export function receiptPresentation(receipt: SavedFactReceipt): {
       }
     case "distance":
       return {
-        title: `${dateLabel === undefined ? "" : `${dateLabel} `}${receipt.distanceKm} km를 저장했어요`,
+        title: `${dateLabel === undefined ? "" : `${dateLabel} `}${receipt.distanceKm}\u00a0km 저장`,
         detail: "직접 입력한 거리만 기록했어요.",
         ...(canOpenRecentTrends ? { actionLabel: "거리 추이 보기" } : {}),
       }

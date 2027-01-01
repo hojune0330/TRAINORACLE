@@ -29,7 +29,7 @@ describe("planned session journal entry", () => {
 
     expect(screen.getByText(/계획의 DAY 1 오전 훈련/u)).toBeInTheDocument()
     await user.click(screen.getByRole("button", { name: "완료" }))
-    await user.click(screen.getByRole("button", { name: "시간대는 기록하지 않고 계속" }))
+    await user.click(screen.getByRole("button", { name: "시간대 건너뛰기" }))
     expect(screen.getByRole("button", { name: "BASE 기초 지구력" })).toHaveAttribute("aria-pressed", "false")
     await advanceToReview(user)
     await user.click(screen.getByRole("button", { name: /저장/u }))

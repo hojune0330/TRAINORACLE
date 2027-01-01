@@ -151,7 +151,7 @@ describe("RestoreBackup — 고르기 단계", () => {
   it("파일이 이 기기에서만 읽힌다는 사실을 알린다", () => {
     render(<RestoreBackup />)
     expect(screen.getByTestId("restore-privacy-notice").textContent)
-      .toMatch(/이 기기에서만\s*읽고 어디로도 올리지 않아요/u)
+      .toMatch(/이 기기에서만\s*읽어요. 업로드하지 않아요/u)
   })
 
   it("백업이 아닌 파일은 실패를 보여주고 일지를 건드리지 않는다", async () => {
@@ -416,7 +416,7 @@ describe("restore backup decorations preview", () => {
     await pick(user, backupFile([postSession("a", "2026-07-21")], FULL_FORMAT, undefined, loadDecorationState()))
 
     await waitFor(() => {
-      expect(screen.getByText("꾸미기는 어떻게 할까요?")).toBeVisible()
+      expect(screen.getByText("꾸미기")).toBeVisible()
     })
     expect(screen.getByRole("radio", { name: /이 기기 꾸미기를 지켜요/u })).toBeVisible()
     expect(screen.getByRole("radio", { name: /백업의 꾸미기로 바꿔요/u })).toBeVisible()

@@ -75,7 +75,7 @@ describe("V3 adjustment editor", () => {
   it("does not silently substitute the baseline when the prior selection can no longer be reviewed", () => {
     const { props, refs } = fixture()
     render(<PrescriptionAdjustmentEditorV3 {...props} initialConfiguration={refs[1]} now={() => 250} />)
-    expect(screen.getByText(/앞서 고른 구성을 현재 검토 기준에서 확인하지 못했어요/)).toBeTruthy()
+    expect(screen.getByText(/이전 선택을 현 기준으로 확인하지 못했어요/)).toBeTruthy()
     expect(screen.getByRole("button", { name: "변경안 적용" })).toBeDisabled()
     expect(props.onApply).not.toHaveBeenCalled()
   })

@@ -73,9 +73,9 @@ for (const viewport of [
     })
 
     await page.keyboard.press("Enter")
-    await page.getByRole("button", { name: /다음 계획을 조정하고 싶어요/u }).click()
+    await page.getByRole("button", { name: /다음 계획 조정 요청/u }).click()
     await page.getByRole("button", { name: /통증은 없고 몸 상태는 평소와 같아요/u }).click()
-    await page.getByRole("button", { name: /훈련량을 조금 줄인 다음 계획/u }).click()
+    await page.getByRole("button", { name: /훈련량 조금 줄이기/u }).click()
 
     await expect(page.getByRole("heading", { name: "바뀌는 것" })).toBeVisible()
     await expect(page.getByRole("heading", { name: "그대로인 것" })).toBeVisible()
@@ -117,11 +117,11 @@ for (const viewport of [
     expect(await activeCandidateId(page)).toBe(candidateBefore)
 
     await page.getByRole("button", { name: "기록 확인·다음 계획 조정" }).click()
-    await expect(page.getByRole("heading", { name: "조정 이유를 선택해 주세요" })).toBeVisible()
+    await expect(page.getByRole("heading", { name: "조정 이유" })).toBeVisible()
     await expect(page.getByText("다음 주기에 사용할 계획안을 저장했어요", { exact: false })).toHaveCount(0)
-    await page.getByRole("button", { name: /다음 계획을 조정하고 싶어요/u }).click()
+    await page.getByRole("button", { name: /다음 계획 조정 요청/u }).click()
     await page.getByRole("button", { name: /통증은 없고 몸 상태는 평소와 같아요/u }).click()
-    await page.getByRole("button", { name: /훈련량을 조금 줄인 다음 계획/u }).click()
+    await page.getByRole("button", { name: /훈련량 조금 줄이기/u }).click()
     await page.getByRole("button", { name: "이 다음 계획 선택하기" }).click()
     await expect(page.getByText("현재 계획과 진행 기록은 그대로예요", { exact: false }))
       .toBeVisible()
@@ -216,9 +216,9 @@ async function openPlan(page: Page): Promise<void> {
 
 async function createBoundActivePlan(page: Page, projectionLength: 7 | 9 | 10): Promise<void> {
   await completeDetailedPlan(page, { event: /^5000m\b/u, division: /일반부/u,
-    experience: /빠른 훈련과 쉬운 훈련을 나눠 꾸준히 해왔어요/u, focus: /유산소 반복 훈련/u,
+    experience: /강약을 나눠 꾸준히 달렸어요/u, focus: /유산소 반복 훈련/u,
     template: /5000m 경기 페이스 상세 훈련 포함/u, time: /아침에 운동해요/u,
-    frame: projectionLength === 7 ? /^7일만 먼저 받기/u : new RegExp(`^${projectionLength}일 계획 받기`, "u") })
+    frame: projectionLength === 7 ? /^7일 먼저/u : new RegExp(`^${projectionLength}일`, "u") })
 
   await openPlanChanges(page)
   await page.getByRole("group", { name: "계획 확인·변경" })

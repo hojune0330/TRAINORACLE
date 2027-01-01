@@ -42,7 +42,7 @@ async function answerQuickPlanQuestions(
 ): Promise<void> {
   const user = userEvent.setup()
   await enterPlanWithoutRecord(options.event)
-  await user.click(screen.getByRole("button", { name: options.experience ?? /훈련 계획에 맞춰 달려 본 경험/u }))
+  await user.click(screen.getByRole("button", { name: options.experience ?? /계획에 맞춰 달려 봤어요/u }))
   await user.click(screen.getByRole("button", { name: options.days ?? /^3일/u }))
   await user.click(screen.getByRole("button", {
     name: riskAnswer === "clear"
@@ -129,7 +129,7 @@ describe("plan beta user flow", () => {
     expect(within(schedule).getByRole("button", { name: /^하루 두 번 바꾸기 · 지금 안 함/u })).toBeVisible()
     const workout = await openRefinementGroup("workout")
     expect(within(workout).getByRole("button", { name: /^훈련 종류 바꾸기 · 지금 혼합 훈련/u })).toBeVisible()
-    expect(within(workout).getByRole("button", { name: /^참가 부문 바꾸기 · 지금 선택하지 않음/u })).toBeVisible()
+    expect(within(workout).getByRole("button", { name: /^참가 부문 바꾸기 · 지금 나중에 선택/u })).toBeVisible()
   })
 
   it("does not ask division, focus, template, frame length, time or two-a-day before the plan exists", async () => {
@@ -138,13 +138,13 @@ describe("plan beta user flow", () => {
 
     await enterPlanWithoutRecord()
     expect(screen.queryByRole("heading", { name: /부문/u })).not.toBeInTheDocument()
-    expect(screen.getByRole("heading", { name: "지금까지 어떻게 달려왔나요?" })).toBeVisible()
-    await user.click(screen.getByRole("button", { name: /훈련 계획에 맞춰 달려 본 경험/u }))
+    expect(screen.getByRole("heading", { name: "달리기 경험" })).toBeVisible()
+    await user.click(screen.getByRole("button", { name: /계획에 맞춰 달려 봤어요/u }))
     expect(screen.getByRole("heading", { name: "이번 9일 중 며칠 훈련할까요?" })).toBeVisible()
     await user.click(screen.getByRole("button", { name: /^3일/u }))
     expect(screen.getByRole("heading", { name: "지금 몸은 어때요?" })).toBeVisible()
     expect(screen.queryByRole("button", { name: /시간·힘든 정도로 받기/u })).not.toBeInTheDocument()
-    expect(screen.queryByRole("button", { name: /9일 계획 받기/u })).not.toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: /9일/u })).not.toBeInTheDocument()
     expect(screen.queryByRole("button", { name: /하루 한 번 운동/u })).not.toBeInTheDocument()
   })
 
@@ -155,13 +155,13 @@ describe("plan beta user flow", () => {
     expect(screen.getByRole("button", { name: "1500m" })).toBeVisible()
     await enterPlanWithoutRecord(/^10km/u)
     expect(within(screen.getByRole("group", { name: "앞서 선택한 답 수정" })).getByRole("button", { name: "목표 10km 답 바꾸기" })).toBeInTheDocument()
-    await user.click(screen.getByRole("button", { name: /달리기를 막 시작했어요/u }))
-    expect(within(screen.getByRole("group", { name: "앞서 선택한 답 수정" })).getByRole("button", { name: "경험 달리기를 막 시작했어요 답 바꾸기" })).toBeInTheDocument()
+    await user.click(screen.getByRole("button", { name: /이제 막 시작했어요/u }))
+    expect(within(screen.getByRole("group", { name: "앞서 선택한 답 수정" })).getByRole("button", { name: "경험 이제 막 시작했어요 답 바꾸기" })).toBeInTheDocument()
     await user.click(screen.getByRole("button", { name: /^4일/u }))
     const answers = within(screen.getByRole("group", { name: "앞서 선택한 답 수정" }))
     expect(answers.getAllByRole("button")).toHaveLength(3)
     expect(answers.getByRole("button", { name: "목표 10km 답 바꾸기" })).toBeInTheDocument()
-    expect(answers.getByRole("button", { name: "경험 달리기를 막 시작했어요 답 바꾸기" })).toBeInTheDocument()
+    expect(answers.getByRole("button", { name: "경험 이제 막 시작했어요 답 바꾸기" })).toBeInTheDocument()
     expect(answers.getByRole("button", { name: "운동할 날 4일 답 바꾸기" })).toBeInTheDocument()
     expect(screen.queryByText(/RPE \d/u)).not.toBeInTheDocument()
     expect(screen.queryByText(/본운동 체감 제안 힘든 정도/u)).not.toBeInTheDocument()
@@ -173,9 +173,9 @@ describe("plan beta user flow", () => {
     const user = userEvent.setup()
     render(<PlanBeta />)
 
-    await answerQuickPlanQuestions("review", { event: /^10km/u, experience: /달리기를 막 시작했어요/u, days: /^3일/u })
+    await answerQuickPlanQuestions("review", { event: /^10km/u, experience: /이제 막 시작했어요/u, days: /^3일/u })
 
-    expect(screen.getByRole("heading", { name: "계획안은 먼저 만들 수 있어요" })).toBeVisible()
+    expect(screen.getByRole("heading", { name: "계획안 미리보기 준비" })).toBeVisible()
     expect(screen.getByText("10km · 처음 · 9일 중 3일")).toBeVisible()
     expect(screen.queryByRole("button", { name: /선택하기|계획 A로 시작|이 일정으로 시작/u })).not.toBeInTheDocument()
     expect(window.localStorage.getItem("trainoracle.plan-beta.v1")).toBeNull()
@@ -194,9 +194,9 @@ describe("plan beta user flow", () => {
     expectGeneratedCandidates()
 
     await openRefinement("달력 길이")
-    expect(screen.getByRole("heading", { name: "며칠짜리 달력을 받을까요?" })).toBeVisible()
+    expect(screen.getByRole("heading", { name: "계획 기간은요?" })).toBeVisible()
     expect(screen.getByRole("button", { name: "계획으로" })).toBeVisible()
-    await user.click(screen.getByRole("button", { name: /7일만 먼저 받기/u }))
+    await user.click(screen.getByRole("button", { name: /7일 먼저/u }))
 
     expectGeneratedCandidates()
     const schedule = await openRefinementGroup("schedule")
@@ -213,7 +213,7 @@ describe("plan beta user flow", () => {
     const generate = vi.spyOn(planBetaFlow, "generatePlanFromDraft")
       .mockImplementationOnce(() => ({ kind: "rejected", code: "STALE_BASE" }))
     await openRefinement("달력 길이")
-    await user.click(screen.getByRole("button", { name: /7일만 먼저 받기/u }))
+    await user.click(screen.getByRole("button", { name: /7일 먼저/u }))
 
     expect(generate).toHaveBeenCalledTimes(1)
     expect(screen.queryByRole("heading", { name: "계획이 준비됐어요" })).not.toBeInTheDocument()
@@ -280,7 +280,7 @@ describe("plan beta user flow", () => {
     expect(preview).toBeEnabled()
     await user.click(preview)
 
-    expect(screen.getByRole("heading", { name: "아직 경기 날짜를 계획에 적용할 수 없어요" })).toBeVisible()
+    expect(screen.getByRole("heading", { name: "경기 날짜는 아직 적용할 수 없어요" })).toBeVisible()
     expect(screen.getByRole("status", { name: "목표 경기 반영 상태" })).toHaveTextContent("계획안을 저장하거나 시작할 수 없고")
     expect(screen.getByText(/m 경기 날짜는 저장하지 않았어요/u)).toBeVisible()
     expect(screen.getByText(/일반 계획안 2개/u)).toBeVisible()
@@ -326,7 +326,7 @@ describe("plan beta user flow", () => {
       },
     }).ok).toBe(true) })
 
-    expect(screen.getByRole("heading", { name: "계획안은 먼저 만들 수 있어요" })).toBeVisible()
+    expect(screen.getByRole("heading", { name: "계획안 미리보기 준비" })).toBeVisible()
     expect(screen.queryByRole("button", { name: "이 일정으로 시작" })).toBeNull()
     expect(screen.queryByRole("button", { name: /지속 페이스 훈련/u })).toBeNull()
     expect(screen.queryByRole("heading", { name: "계획이 준비됐어요" }))
@@ -363,7 +363,7 @@ describe("plan beta user flow", () => {
     await user.click(screen.getByRole("button", { name: /통증은 없고 몸 상태는 평소와 같아요/u }))
     expectGeneratedCandidates()
     const workout = await openRefinementGroup("workout")
-    expect(within(workout).getByRole("button", { name: /^참가 부문 바꾸기 · 지금 선택하지 않음/u })).toBeVisible()
+    expect(within(workout).getByRole("button", { name: /^참가 부문 바꾸기 · 지금 나중에 선택/u })).toBeVisible()
   })
 
   it("requires an exact event before reusing a legacy general-endurance intake", async () => {
@@ -425,7 +425,7 @@ describe("plan beta user flow", () => {
     await user.click(screen.getByRole("button", { name: /통증은 없고 몸 상태는 평소와 같아요/u }))
 
     expect(screen.getByRole("heading", { name: "계획이 준비됐어요" })).toBeVisible()
-    expect(screen.getAllByText(/5km.*10일/u)).not.toHaveLength(0)
+    expect(screen.getByRole("region", { name: /5000m.*10일 훈련/u })).toBeVisible()
     expect(screen.getAllByText(/유산소 반복 훈련/u)).not.toHaveLength(0)
     const schedule = await openRefinementGroup("schedule")
     expect(within(schedule).getByRole("button", { name: /^달력 길이 바꾸기 · 지금 10일/u })).toBeVisible()
@@ -461,11 +461,11 @@ describe("plan beta user flow", () => {
     await openRefinement("훈련 종류")
     await user.click(screen.getByRole("button", { name: /유산소 반복 훈련/u }))
     await openRefinement("달력 길이")
-    await user.click(screen.getByRole("button", { name: /10일 계획 받기/u }))
+    await user.click(screen.getByRole("button", { name: /10일/u }))
     await openRefinement("시간대")
     await user.click(screen.getByRole("button", { name: /저녁에 운동해요/u }))
     await openRefinement("하루 두 번")
-    await user.click(screen.getByRole("button", { name: /하루 두 번 운동할게요/u }))
+    await user.click(screen.getByRole("button", { name: /^하루 두 번 운동.*힘든 훈련은 하나만/u }))
     await user.click(screen.getByRole("button", { name: "이 일정으로 시작" }))
     await act(async () => { await vi.dynamicImportSettled() })
 
@@ -526,7 +526,7 @@ describe("plan beta user flow", () => {
     await user.click(screen.getByRole("button", { name: "표기 풀어보기" }))
 
     expect(screen.getByRole("alert")).toHaveTextContent(
-      "아직 이 표기 형식은 읽지 못해요",
+      "읽을 수 없는 표기예요. 세트, 반복, 회복 단위를 모두 적어 주세요.",
     )
     expect(window.localStorage.getItem("trainoracle.plan-beta.v1")).toBeNull()
   })
@@ -536,7 +536,7 @@ describe("plan beta user flow", () => {
     render(<PlanBeta />)
 
     await enterPlanWithoutRecord()
-    await user.click(screen.getByRole("button", { name: /훈련 계획에 맞춰 달려 본 경험/u }))
+    await user.click(screen.getByRole("button", { name: /계획에 맞춰 달려 봤어요/u }))
     const availableDaysHelp = screen.getByRole("button", {
       name: "이번 계획에서 운동할 날 설명 보기",
     })
@@ -548,16 +548,16 @@ describe("plan beta user flow", () => {
     expectGeneratedCandidates()
 
     await openRefinement("달력 길이")
-    expect(screen.getByRole("heading", { name: "며칠짜리 달력을 받을까요?" })).toBeVisible()
-    expect(screen.getByRole("button", { name: /7일만 먼저 받기/u })).toHaveTextContent("이 계획이 끝나면 다음 계획 만들기")
-    await user.click(screen.getByRole("button", { name: /9일 계획 받기/u }))
+    expect(screen.getByRole("heading", { name: "계획 기간은요?" })).toBeVisible()
+    expect(screen.getByRole("button", { name: /7일 먼저/u })).toHaveTextContent("끝나면 다음 계획 만들기")
+    await user.click(screen.getByRole("button", { name: /9일/u }))
     expectGeneratedCandidates()
 
     await openRefinement("하루 두 번")
     expect(screen.getByRole("heading", {
       name: "하루에 두 번 운동하는 날도 넣을까요?",
     })).toBeVisible()
-    expect(screen.getByRole("button", { name: /하루 두 번 운동할게요.*오전·오후 두 칸.*힘든 훈련은 하나만/u })).toBeVisible()
+    expect(screen.getByRole("button", { name: /하루 두 번 운동.*오전·오후 두 칸.*힘든 훈련은 하나만/u })).toBeVisible()
     expect(screen.queryByText(/오후 RPE 1~2 회복 운동만/u)).toBeNull()
   })
 
@@ -568,7 +568,7 @@ describe("plan beta user flow", () => {
     await enterPlanWithoutRecord(/^5000m/u)
 
     expect(screen.queryByRole("heading", { name: /부문/u })).not.toBeInTheDocument()
-    expect(screen.getByRole("heading", { name: "지금까지 어떻게 달려왔나요?" })).toBeVisible()
+    expect(screen.getByRole("heading", { name: "달리기 경험" })).toBeVisible()
   })
 
   it("shows every supported high-intensity intention inside refine with a help icon", async () => {
@@ -627,7 +627,7 @@ describe("plan beta user flow", () => {
     await user.click(choice)
 
     // Then: PlanBeta fails safe before activation or persistence.
-    expect(screen.getByRole("heading", { name: "계획안은 먼저 만들 수 있어요" })).toBeVisible()
+    expect(screen.getByRole("heading", { name: "계획안 미리보기 준비" })).toBeVisible()
     expect(screen.queryByRole("heading", { name: "계획이 준비됐어요" }))
       .not.toBeInTheDocument()
     expect(window.localStorage.getItem("trainoracle.plan-beta.v1")).toBeNull()
@@ -640,7 +640,7 @@ describe("plan beta user flow", () => {
     await answerMinimumPlanQuestions("review")
 
     expect(screen.getByText("통증·몸 상태 확인 필요", { selector: ".plan-eyebrow" })).toBeVisible()
-    expect(screen.getByRole("heading", { name: "계획안은 먼저 만들 수 있어요" })).toBeVisible()
+    expect(screen.getByRole("heading", { name: "계획안 미리보기 준비" })).toBeVisible()
     expect(screen.getByRole("button", { name: "계획안 만들기" })).toBeDisabled()
     expect(screen.getByRole("checkbox", { name: /계획안은 미리보기/u })).not.toBeChecked()
     expect(screen.queryByRole("heading", {
@@ -675,7 +675,7 @@ describe("plan beta user flow", () => {
 
     await answerMinimumPlanQuestions("clear")
 
-    expect(screen.getByRole("heading", { name: "계획안은 먼저 만들 수 있어요" })).toBeVisible()
+    expect(screen.getByRole("heading", { name: "계획안 미리보기 준비" })).toBeVisible()
     expect(screen.queryByRole("heading", { name: "계획 형태 미리보기" }))
       .not.toBeInTheDocument()
     expect(screen.queryByRole("heading", {
@@ -693,7 +693,7 @@ describe("plan beta user flow", () => {
 
     await answerMinimumPlanQuestions("clear")
 
-    expect(screen.getByRole("heading", { name: "계획안은 먼저 만들 수 있어요" })).toBeVisible()
+    expect(screen.getByRole("heading", { name: "계획안 미리보기 준비" })).toBeVisible()
     expect(screen.queryByRole("heading", { name: "계획 형태 미리보기" }))
       .not.toBeInTheDocument()
     expect(window.localStorage.getItem("trainoracle.plan-beta.v1")).toBeNull()
@@ -734,7 +734,7 @@ describe("plan beta user flow", () => {
 
     expectGeneratedCandidates()
     await openPlanBasis()
-    expect(screen.getByText(/일지 수치는 이번 계획 계산에 사용하지 않았어요/u)).toBeVisible()
+    expect(screen.getByText(/개인 기록과 일지 수치를 쓰지 않았어요/u)).toBeVisible()
     expect(screen.getByText(/경기 기록 0개.*최근 일지 2개 연결/u)).toBeVisible()
   })
 
@@ -791,7 +791,7 @@ describe("plan beta user flow", () => {
     await user.click(choice)
 
     // Then
-    expect(screen.getByRole("heading", { name: "계획안은 먼저 만들 수 있어요" })).toBeVisible()
+    expect(screen.getByRole("heading", { name: "계획안 미리보기 준비" })).toBeVisible()
     expect(window.localStorage.getItem("trainoracle.plan-beta.v1")).toBeNull()
   })
 
@@ -812,7 +812,7 @@ describe("plan beta user flow", () => {
     if (!firstChoice) throw new Error("Expected at least one candidate choice")
     await userEvent.setup().click(firstChoice)
 
-    expect(screen.getByRole("alert")).toHaveTextContent("계획을 이 기기에 저장하지 못했어요")
+    expect(screen.getByRole("alert")).toHaveTextContent("기기 저장에 실패했어요")
     expect(screen.getByRole("button", { name: "저장 다시 시도" })).toBeVisible()
     expect(screen.getByRole("heading", { name: "계획이 준비됐어요" })).toBeVisible()
     expect(window.localStorage.getItem("trainoracle.plan-beta.v1")).toBeNull()
@@ -851,7 +851,7 @@ describe("plan beta user flow", () => {
     await user.click(screen.getByRole("button", { name: "저장 다시 시도" }))
 
     // Then: fresh D9 risk blocks before another write and raw memo text stays private.
-    expect(screen.getByRole("heading", { name: "계획안은 먼저 만들 수 있어요" })).toBeVisible()
+    expect(screen.getByRole("heading", { name: "계획안 미리보기 준비" })).toBeVisible()
     expect(screen.queryByRole("button", { name: "저장 다시 시도" }))
       .not.toBeInTheDocument()
     expect(planWriteCount).toBe(1)
@@ -894,7 +894,7 @@ describe("plan beta user flow", () => {
     await user.click(screen.getByRole("button", { name: "저장 다시 시도" }))
 
     // Then
-    expect(screen.getByRole("heading", { name: "계획안은 먼저 만들 수 있어요" })).toBeVisible()
+    expect(screen.getByRole("heading", { name: "계획안 미리보기 준비" })).toBeVisible()
     expect(planWriteCount).toBe(1)
     expect(window.localStorage.getItem("trainoracle.plan-beta.v1")).toBeNull()
   })

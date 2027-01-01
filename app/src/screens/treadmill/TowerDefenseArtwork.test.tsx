@@ -83,7 +83,7 @@ describe('tower growth decisions and confirmed purchases',()=>{
  it('restores the branch, applies final growth once and replaces purchase controls with a maximum state',()=>{
   const state=newTowerDefense();state.gold=300;buildTower(state,0,'frost');upgradeTower(state,0,'reach');saveTD(localStorage,state,'growth-fixture')
   const {container}=render(<TowerDefense onBack={()=>{}} entry="resume" mapId="forest"/>)
-  expect(screen.getByText('감속 세기와 지속 시간은 강화해도 같아요.')).toBeVisible()
+  expect(screen.getByText('감속 세기와 시간은 그대로예요.')).toBeVisible()
   expect(container.querySelector('.td-current-tower .td-tower-art')).toHaveAttribute('data-branch','reach')
   fireEvent.click(screen.getByRole('button',{name:/^최종 강화 · 115골드/}))
   expect(container.querySelector('.tower-defense')).toHaveAttribute('data-gold','28')

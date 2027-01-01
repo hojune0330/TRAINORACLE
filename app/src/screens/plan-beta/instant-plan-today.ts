@@ -39,7 +39,7 @@ export function projectInstantToday(state: PlanBetaState, today: string, linkedS
     steps: projectInstantExecutionSteps(session),
     ...(session.role === "QUALITY" && session.prescription.kind === "RPE_TIME_RANGE"
       && !(session.prescription.catalogWorkout && resolveCatalogBinding(session.prescription.catalogWorkout)) ? {
-      guidanceNotice: "시간·체감 강도 안내예요. 반복 횟수와 회복 시간은 정해지지 않았어요. 총 시간을 계속 강하게 달리는 시간으로 쓰지 마세요.",
+      guidanceNotice: "시간과 체감 강도만 정했어요. 반복과 회복은 미정이에요. 내내 강하게 달리지 마세요.",
     } : {}),
   }))
   const recorded = projection.filter(session => session.recorded).length

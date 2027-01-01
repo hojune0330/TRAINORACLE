@@ -72,7 +72,7 @@ describe("active plan persistence retry", () => {
     await user.click(within(firstProgress).getByRole("button", { name: "완료" }))
 
     // Then: the choice remains pending and a direct retry preserves it once storage returns.
-    expect(reader.getByRole("alert")).toHaveTextContent("계획을 이 기기에 저장하지 못했어요")
+    expect(reader.getByRole("alert")).toHaveTextContent("기기 저장에 실패했어요")
     expect(reader.getByRole("button", { name: "진행 상태 다시 저장하기" })).toBeVisible()
     expect(reader.getByText("예정", { selector: "em" })).toBeVisible()
 
@@ -129,7 +129,7 @@ describe("active plan persistence retry", () => {
       const reader = within(await screen.findByRole("dialog", { name: "2026년 7월 24일 금요일" }))
       await user.click(reader.getByText("일지·진행 기록", { exact: true }))
       await user.click(within(reader.getByLabelText(/DAY 1.*진행 기록/u)).getByRole("button", { name: "완료" }))
-      expect(await reader.findByRole("alert")).toHaveTextContent("계획을 이 기기에 저장하지 못했어요")
+      expect(await reader.findByRole("alert")).toHaveTextContent("기기 저장에 실패했어요")
       await user.click(reader.getByRole("button", { name: "진행 상태 다시 저장하기" }))
       expect(save).toHaveBeenCalledTimes(2)
       expect(onStateChange).not.toHaveBeenCalled()

@@ -87,7 +87,7 @@ export function MultiAdjustedPlanEditFlowV3({ seed, readReview, locks, readRevie
   }
   return <section className="adjusted-next-flow">
     {discarding && <JournalConfirmationDialog title="변경안을 버리고 돌아갈까요?"
-      description="이 화면에서 바꾼 구성과 가능 시간 입력이 없어져요. 저장된 현재 계획은 바뀌지 않아요."
+      description="바꾼 구성과 입력한 시간이 사라져요. 저장한 계획은 그대로예요."
       confirmLabel="변경안 버리고 돌아가기" onCancel={() => setDiscarding(false)}
       onConfirm={() => { leaving.current = true; setDiscarding(false); onCancel(); return true }} />}
     <button type="button" onClick={() => hasUnsavedChanges ? setDiscarding(true) : onCancel()}><ArrowLeft size={18} aria-hidden="true" />후보로 돌아가기</button>

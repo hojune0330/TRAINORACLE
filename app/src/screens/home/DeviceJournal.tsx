@@ -136,7 +136,7 @@ export function SafeJournalExport({ onOpenRestore }: {
   return (
     <div className="safe-journal-export" role="group" aria-label="일지 파일 백업과 복원" style={{ display: "grid", gap: "var(--space-3)" }}>
       <MenuAction category="journal" icon={Download} label="일지 백업" onClick={downloadSafeJournalExport}
-        detail="메모 원문·목적을 제외한 JSON · 파일은 이 기기에만 저장돼요" />
+        detail="JSON, 메모 원문과 목적 제외. 이 기기에만 저장" />
       {summary.skipped > 0 && (
         <div data-testid="safe-export-skipped" style={{
           marginTop: 8, padding: "8px 10px",
@@ -150,7 +150,7 @@ export function SafeJournalExport({ onOpenRestore }: {
         </div>
       )}
       <MenuAction category="journal" icon={FileDown} label="메모까지 백업"
-        detail="메모 원문·목적을 포함한 JSON" onClick={() => setIsFullExportDialogOpen(true)} />
+        detail="JSON, 메모 원문과 목적 포함" onClick={() => setIsFullExportDialogOpen(true)} />
       {onOpenRestore && (
         <MenuAction category="journal" icon={FolderOpen} label="백업 복원" onClick={onOpenRestore}
           detail="기본 설정에서는 새 일지만 추가해요" />
@@ -225,7 +225,7 @@ async function downloadJournalExport(mode: "SAFE" | "OWNER_FULL_BACKUP"): Promis
   } catch (error) {
     if (!current()) return
     if (error instanceof PrivateMemoUnlockRequiredError) {
-      window.alert("나만의 메모 복구 코드를 열어야 메모 포함 파일을 만들 수 있어요.")
+      window.alert("메모를 포함하려면 먼저 복구 코드로 나만의 메모를 여세요.")
       return
     }
     if (error instanceof BackupJsonExportLimitError) {

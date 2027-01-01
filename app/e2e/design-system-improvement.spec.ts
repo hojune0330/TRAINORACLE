@@ -131,7 +131,7 @@ test("home navigation remains usable when the bundled font cannot load", async (
   expect(blockedFonts).toBeGreaterThan(0)
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   await navigation.getByRole("button", { name: "훈련", exact: true }).click()
-  await expect(page.getByRole("heading", { name: "어떤 종목을 준비하세요?" })).toBeVisible()
+  await expect(page.getByRole("heading", { name: "목표 종목" })).toBeVisible()
   await expect(page.getByRole("button", { name: "5km", exact: true })).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
 })
@@ -139,7 +139,7 @@ test("home navigation remains usable when the bundled font cannot load", async (
 test("review receipt has one modal-owned copy and a keyboard reachable dismissal", async ({ page }) => {
   await page.clock.install()
   await openEntry(page, "quick")
-  await page.getByRole("button", { name: "오늘은 쉬었어요", exact: true }).click()
+  await page.getByRole("button", { name: "휴식", exact: true }).click()
   await openFold(page, "더 적기")
   await page.getByRole("button", { name: "글 추가", exact: true }).click()
   await page.getByRole("textbox", { name: "일지 내용", exact: true }).fill("무릎이 아파")

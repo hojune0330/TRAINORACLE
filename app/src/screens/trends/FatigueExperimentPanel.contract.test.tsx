@@ -19,7 +19,7 @@ describe("experimental fatigue panel", () => {
     expect(screen.getByText("달리거나 착지할 때 몸이 받은 충격의 느낌")).toBeVisible()
     expect(screen.getByText("전체적으로 내가 느끼는 피곤함")).toBeVisible()
     expect(screen.getByText(/다섯 값을 단순히 평균해 보여줘요/u)).not.toBeVisible()
-    expect(screen.getByRole("button", { name: "지금 값 기록하기" })).toBeDisabled()
+    expect(screen.getByRole("button", { name: "기록하기" })).toBeDisabled()
     expect(screen.getByLabelText("신경계 피로")).toHaveValue("")
   })
 
@@ -40,8 +40,8 @@ describe("experimental fatigue panel", () => {
     expect(screen.queryByText(/입력값의 평균 5\/10/u)).not.toBeInTheDocument()
     fireEvent.change(screen.getByLabelText("신경계 피로"), { target: { value: "8" } })
     for (const label of ["대사계 피로", "근육 피로", "충격 부하", "주관적 피로"]) fireEvent.change(screen.getByLabelText(label), { target: { value: "5" } })
-    expect(screen.getByText(/바꾼 값이 아직 저장되지 않았어요/u)).toBeVisible()
-    await user.click(screen.getByRole("button", { name: "지금 값 기록하기" }))
+    expect(screen.getByText(/변경한 값은 저장 전이에요/u)).toBeVisible()
+    await user.click(screen.getByRole("button", { name: "기록하기" }))
 
     expect(screen.getByText(/입력값의 평균 6\/10/u)).toBeVisible()
     expect(screen.getByText(/내가 직접 고른 값/u)).toBeVisible()
@@ -67,7 +67,7 @@ describe("experimental fatigue panel", () => {
       throw new DOMException("quota", "QuotaExceededError")
     })
 
-    await user.click(screen.getByRole("button", { name: "지금 값 기록하기" }))
+    await user.click(screen.getByRole("button", { name: "기록하기" }))
 
     expect(screen.getByRole("alert")).toHaveTextContent(
       "이 기기에 저장하지 못했어요. 입력한 값은 화면에 그대로 있어요.",

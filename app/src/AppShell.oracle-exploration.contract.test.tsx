@@ -109,7 +109,7 @@ describe("AppShell oracle exploration navigation", () => {
     expect(screen.queryByRole("heading", { name: "level 가상 예시 결과" })).toBeNull()
     await user.click(screen.getByRole("button", { name: "예시" }))
     expect(screen.getByRole("heading", { name: "level 가상 예시 결과" })).toBeVisible()
-    expect(screen.getByText("내 기록을 분석한 결과가 아니에요")).toBeVisible()
+    expect(screen.getByText("내 기록이 아닌 예시")).toBeVisible()
   })
   it.each(["LOADING", "FAILED"] as const)("uses the actual athlete-record recovery boundary for a %s level read", async status => {
     const user = userEvent.setup()
@@ -123,17 +123,17 @@ describe("AppShell oracle exploration navigation", () => {
 
     expect(screen.queryByRole("button", { name: "다시 확인" })).toBeNull()
     if (status === "LOADING") {
-      expect(screen.getByRole("status")).toHaveTextContent("계정의 경기 기록을 불러오고 있어요.")
+      expect(screen.getByRole("status")).toHaveTextContent("계정 경기 기록 불러오는 중")
       expect(screen.queryByRole("button", { name: "경기 기록 확인" })).toBeNull()
       return
     }
 
-    expect(screen.getByRole("alert")).toHaveTextContent("계정의 경기 기록을 확인하지 못했어요.")
+    expect(screen.getByRole("alert")).toHaveTextContent("경기 기록을 불러오지 못했어요.")
     for (let attempt = 0; attempt < 2; attempt += 1) {
       await user.click(screen.getByRole("button", { name: "경기 기록 확인" }))
       expect(screen.getByRole("heading", { name: "내 종목 기록" })).toBeVisible()
       await user.click(screen.getByRole("button", { name: "오라클로" }))
-      expect(screen.getByRole("alert")).toHaveTextContent("계정의 경기 기록을 확인하지 못했어요.")
+      expect(screen.getByRole("alert")).toHaveTextContent("경기 기록을 불러오지 못했어요.")
       expect(screen.queryByRole("button", { name: "다시 확인" })).toBeNull()
       expect(screen.queryByText("level 개인 결과")).toBeNull()
     }
@@ -149,13 +149,13 @@ describe("AppShell oracle exploration navigation", () => {
     render(<AppShell />)
     act(() => setActiveLocalAccount("account-a"))
     await user.click(screen.getByRole("button", { name: "홈 내 기록 분석" }))
-    expect(screen.getByText("계정의 경기 기록을 불러오고 있어요.")).toBeVisible()
+    expect(screen.getByText("계정 경기 기록 불러오는 중")).toBeVisible()
     const record = { schemaVersion: 1 as const, id: "late", purpose: "PERSONAL_BEST" as const, eventDistanceM: 5000,
       performanceSeconds: 1000, achievedOn: "2024-03-10", seasonId: null, enteredBy: "ATHLETE" as const,
       verificationState: "SELF_REPORTED" as const, sourceRef: "athlete-record:late", savedAt: "2026-07-27T03:00:00.000Z" }
     read.mockReturnValue({ status: "READY", ownerId: "account-a", records: [record], confirmed: true, documentId: "synthetic", serverRevision: 1 })
     act(() => window.dispatchEvent(new Event(athleteService.ACCOUNT_ATHLETE_RECORD_EVENT)))
-    expect(screen.queryByText("계정의 경기 기록을 불러오고 있어요.")).toBeNull()
+    expect(screen.queryByText("계정 경기 기록 불러오는 중")).toBeNull()
     expect(build).toHaveBeenLastCalledWith(expect.objectContaining({ athleteRecords: [record] }))
     expect(screen.getByRole("combobox", { name: "살펴볼 주제" })).toBeVisible()
   })
@@ -173,7 +173,7 @@ describe("AppShell oracle exploration navigation", () => {
     if (origin === "홈") await user.click(screen.getByRole("button", { name: "예시" }))
 
     expect(screen.getByRole("heading", { name: `${topic} 가상 예시 결과` })).toBeVisible()
-    expect(screen.getByText("내 기록을 분석한 결과가 아니에요")).toBeVisible()
+    expect(screen.getByText("내 기록이 아닌 예시")).toBeVisible()
     expect(screen.queryByRole("heading", { name: heading })).not.toBeInTheDocument()
     expect(window.location.search).toBe("?app=1")
     expect(oracleTabs().getAllByRole("button").map(button => button.textContent)).toEqual([
@@ -321,7 +321,7 @@ describe("AppShell oracle exploration navigation", () => {
     for (const topic of ORACLE_TOPICS) {
       await user.selectOptions(screen.getByRole("combobox", { name: "살펴볼 주제" }), topic.id)
       expect(screen.getByRole("heading", { name: `${topic.id} 가상 예시 결과` })).toBeVisible()
-      expect(screen.getByText("내 기록을 분석한 결과가 아니에요")).toBeVisible()
+      expect(screen.getByText("내 기록이 아닌 예시")).toBeVisible()
     }
     const lastTopic = ORACLE_TOPICS[ORACLE_TOPICS.length - 1]!
     await user.click(screen.getByRole("button", { name: new RegExp(lastTopic.nextLabel) }))

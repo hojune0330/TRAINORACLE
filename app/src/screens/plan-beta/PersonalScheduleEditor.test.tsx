@@ -408,7 +408,7 @@ it.each([false, true])("preserves app and external dates through local start (ch
   const view = render(<PlanBeta />)
   click("직접 설정")
   await enterPlanWithoutRecord("1500m")
-  click(/빠른 훈련과 쉬운 훈련을 나눠 꾸준히 해왔어요/)
+  click(/강약을 나눠 꾸준히 달렸어요/)
   click("날짜 없이 계속")
   click("날짜와 시간 직접 고르기")
   change("시작 날짜", start)

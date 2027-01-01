@@ -48,10 +48,10 @@ it("connects the guest ledger only after successful initial auth and invalidates
   fireEvent.click(screen.getByRole("button", { name: "꾸미기 재료 도구" }))
   fireEvent.click(screen.getByText("포인트와 활동 보상"))
   const rewardDetails = screen.getByText("포인트와 활동 보상").closest("details")!
-  const help = screen.getByText("게스트 포인트는 어디에 보관되나요?")
+  const help = screen.getByText("게스트 포인트 보관")
   expect(help.closest("details")).not.toHaveAttribute("open")
   fireEvent.click(help)
-  expect(screen.getByText("로그인하지 않고 모은 포인트는 이 기기에 남아요. 계정 포인트와는 별도로 보관해요.")).toBeVisible()
+  expect(screen.getByText("게스트 포인트는 계정과 별도로 이 기기에 남아요.")).toBeVisible()
   expect(within(rewardDetails).getByText("5P")).toBeVisible()
   expect(mocks.current).toHaveBeenCalledWith({ throwOnFailure: true })
   expect(mocks.change).toHaveBeenCalledWith(expect.any(Function))

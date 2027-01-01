@@ -26,11 +26,11 @@ import { EngagementStrip } from "./home/EngagementStrip"
 import "../styles/home-menu.css"
 
 const VISIT_NOTICE = {
-  AWARDED: "오늘 방문 +1P가 반영됐어요.",
-  ALREADY_AWARDED: "오늘 방문 1P는 이미 반영돼 있어요.",
+  AWARDED: "오늘 방문 +1P",
+  ALREADY_AWARDED: "오늘 방문 1P는 이미 받았어요.",
   INELIGIBLE: "오늘 날짜를 확인하지 못해 방문 포인트를 반영하지 않았어요.",
   SAVE_FAILED: "방문 포인트를 이 기기에 저장하지 못했어요.",
-  PENDING: "계정 방문 포인트를 확인하고 있어요.",
+  PENDING: "계정 방문 포인트 확인 중",
 } satisfies Record<EngagementAwardResult["kind"], string>
 
 const EMPTY_DECORATION_STATE = createEmptyDecorationState()
@@ -186,14 +186,14 @@ function JournalRewardDetails({ onOpenMore }: Pick<JournalRewardsProps, "onOpenM
 
   const rewardStatusNotice = accountRewardsEnabled() && accountRewardStatus() !== "READY"
     ? accountRewardStatus() === "AUTH_REQUIRED" ? accountAuthState() === "FAILED"
-      ? "인증을 확인하지 못했어요. 게스트 장부로 전환하지 않았어요. 계정에서 로그인 상태를 확인해 주세요."
-      : "로그인 상태를 확인하고 있어요. 확인 전에는 포인트 장부를 열지 않아요."
-      : accountRewardStatus() === "FAILED" ? "계정 포인트를 불러오지 못했어요." : "계정 포인트를 불러오고 있어요."
+      ? "인증 실패로 게스트 장부를 열지 않았어요. 계정에서 로그인을 확인하세요."
+      : "로그인 확인 전까지 포인트 장부를 열지 않아요."
+      : accountRewardStatus() === "FAILED" ? "계정 포인트를 불러오지 못했어요." : "계정 포인트 불러오는 중"
     : null
 
   return (
     <div className="more-screen journal-rewards-screen">
-      {accountAuthState() === "GUEST" && <div className="training-home__support-note"><InfoDisclosure title="게스트 포인트는 어디에 보관되나요?"><p>로그인하지 않고 모은 포인트는 이 기기에 남아요. 계정 포인트와는 별도로 보관해요.</p></InfoDisclosure></div>}
+      {accountAuthState() === "GUEST" && <div className="training-home__support-note"><InfoDisclosure title="게스트 포인트 보관"><p>게스트 포인트는 계정과 별도로 이 기기에 남아요.</p></InfoDisclosure></div>}
       <EngagementStrip
         summary={engagement}
         savedCount={entries.length}

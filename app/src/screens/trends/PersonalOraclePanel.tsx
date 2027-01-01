@@ -48,7 +48,7 @@ export function PersonalOraclePanel({
       {(showRecent || (available.length === 0 && !recent && latestSaved)) && <div className="personal-oracle__insights">
         {showRecent && <article className="personal-oracle__insight">
           <div><span>{recent.loggedOn} 운동 기록</span><h3>힘든 정도 {recent.rpe}/10</h3>
-            <p>직접 남긴 느낌이에요. 체력 점수는 아니에요.</p></div>
+            <p>직접 남긴 느낌으로, 체력 점수가 아니에요.</p></div>
         </article>}
         {!recent && available.length === 0 && latestSaved && <article className="personal-oracle__insight">
           <div><span>최근 훈련 일지</span><h3>{latestSaved.date}</h3></div>
@@ -70,7 +70,7 @@ export function PersonalOraclePanel({
         </summary>
         <div className="personal-oracle__details-grid">
           {available.map(insight => <div key={insight.id}><strong>{INSIGHT_LABEL[insight.id]}</strong><p>{insight.detail}</p><p>{insight.evidence}</p></div>)}
-          <p className="personal-oracle__source">최근 8주 거리·훈련 구성 분석에 사용한 기록 {oracle.structuredSourceCount}건</p>
+          <p className="personal-oracle__source">최근 8주 거리와 구성에 반영한 기록 {oracle.structuredSourceCount}건</p>
           <div>
             <strong>확인한 기준</strong>
             {oracle.knownFacts.map((fact) => <p key={fact}>{fact}</p>)}

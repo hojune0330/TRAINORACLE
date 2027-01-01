@@ -118,7 +118,7 @@ describe("saved receipt date wording", () => {
     render(<SavedToast count={0} phase="enter" receipt={{ kind: "distance", savedDate: "2026-09-08", distanceKm: 3 }} />)
 
     const toast = screen.getByRole("status")
-    expect(toast).toHaveTextContent("9월 8일 3 km를 저장했어요")
+    expect(toast).toHaveTextContent("9월 8일 3 km 저장")
     expect(toast).not.toHaveTextContent("이번 주")
     expect(toast).not.toHaveTextContent("반영")
   })

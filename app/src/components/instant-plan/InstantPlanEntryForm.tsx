@@ -201,26 +201,26 @@ export function InstantPlanEntryForm({
       const minuteValue = minuteText === "" ? 0 : Number(minuteText)
       const secondValue = secondText === "" ? 0 : Number(secondText)
       if (minuteText !== "" && (!/^\d+$/.test(minuteText) || !Number.isFinite(minuteValue))) {
-        nextErrors.minutes = "분은 0 이상의 정수로 입력해 주세요."
+        nextErrors.minutes = "분은 0 이상 정수로 입력하세요."
       }
       if (secondText !== "" && (!/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(secondText)
         || !Number.isFinite(secondValue) || secondValue < 0 || secondValue >= 60)) {
-        nextErrors.seconds = "초는 0 이상 60 미만으로 입력해 주세요. 소수도 가능해요."
+        nextErrors.seconds = "초는 0 이상 60 미만으로 입력하세요. 소수도 가능해요."
       }
       performanceSeconds = minuteValue * 60 + secondValue
       if (!nextErrors.minutes && !nextErrors.seconds
         && (!Number.isFinite(performanceSeconds) || performanceSeconds <= 0)) {
-        nextErrors.minutes = "0초보다 긴 시간을 분과 초로 입력해 주세요."
+        nextErrors.minutes = "분과 초의 합이 0초보다 길어야 해요."
       }
     }
     if (kind === "CURRENT_RECORD" && achievedOn !== "") {
       const submittedToday = readToday?.() ?? today
       if (!isCalendarDate(achievedOn)) {
-        nextErrors.achievedOn = "기록을 달성한 날짜를 올바르게 입력해 주세요."
+        nextErrors.achievedOn = "기록 달성일을 확인하세요."
       } else if (!isCalendarDate(submittedToday)) {
         nextErrors.achievedOn = "오늘 날짜를 확인하지 못했어요. 잠시 후 다시 시도해 주세요."
       } else if (achievedOn > submittedToday) {
-        nextErrors.achievedOn = "달성일은 오늘 또는 이전 날짜로 입력해 주세요."
+        nextErrors.achievedOn = "달성일은 오늘까지 입력할 수 있어요."
       }
     }
 
@@ -275,7 +275,7 @@ export function InstantPlanEntryForm({
           )}
           <div className="contextual-entry-intro">
             <h2 id={`${id}-event-heading`} ref={stepHeadingRef} tabIndex={-1} className="instant-plan__step-heading contextual-entry-intro__copy">
-              어떤 종목을 준비하세요?
+              목표 종목
             </h2>
             {!event && active && !disabled && !isSubmitting && !errors.event && <ContextualIllustration image="otter-explain" />}
           </div>

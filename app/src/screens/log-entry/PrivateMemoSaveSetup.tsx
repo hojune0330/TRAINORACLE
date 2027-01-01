@@ -71,7 +71,7 @@ export function PrivateMemoSaveSetup({ onReady, requested = false }: { readonly 
       <KeyRound size={16} aria-hidden="true" /> 나만의 메모 저장 준비 {open ? <ChevronUp size={16} aria-hidden="true" /> : <ChevronDown size={16} aria-hidden="true" />}
     </button>
     {open && <div id={id + "-panel"} style={{ paddingBlock: 10 }}>
-      <p>로그인 없이 쓰는 비밀 메모는 복구 코드로 암호화해 이 기기에 저장해요. 코드를 잃으면 운영자도 메모를 복구할 수 없어요. 작성한 글은 아직 저장 전이에요.</p>
+      <p>로그인 전에는 복구 코드로 암호화해 이 기기에만 저장해요. 코드를 잃으면 운영자도 복구할 수 없어요. 아직 저장 전이에요.</p>
       <fieldset disabled={busy} style={{ border: 0, padding: 0, margin: 0, minWidth: 0, display: "grid", gap: 8 }}>
         <button type="button" onClick={create} style={buttonStyle}>처음 사용해요 · 코드 만들기</button>
         {!created && <button type="button" aria-expanded={codeEntryOpen} style={buttonStyle} onClick={() => setCodeEntryOpen(value => !value)}>코드가 있어요</button>}

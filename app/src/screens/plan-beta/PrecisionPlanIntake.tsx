@@ -229,7 +229,7 @@ export function PrecisionPlanIntake(props: PrecisionPlanIntakeProps) {
         <p>고르지 않은 항목은 기본값을 써요.</p>
       </header>
       <section className="precision-intake__entry" aria-label="목표와 기록 입력">
-        <div><span>{draft.eventDistanceM === undefined ? "종목을 먼저 선택해 주세요" : `${draft.eventDistanceM}m 목표`}</span></div>
+        <div><span>{draft.eventDistanceM === undefined ? "종목 선택 전" : `${draft.eventDistanceM}m 목표`}</span></div>
         <button type="button" className="app-choice-control" disabled={disabled} onClick={props.onEditEntry}>
           종목과 기록 확인 <Pencil aria-hidden="true" size={15} />
         </button>
@@ -260,10 +260,10 @@ export function PrecisionPlanIntake(props: PrecisionPlanIntakeProps) {
         <ArrowLeft aria-hidden="true" size={17} />설정 목차
       </button>
       <AppHeading as="h1" variant="screen" id="precision-review-title">계획 기준 확인</AppHeading>
-      <p className="precision-intake__review-note">아직 계획은 만들거나 저장하지 않았어요.</p>
-      {!validStartDate && <p role="alert" className="precision-intake__error">시작 날짜를 오늘 또는 이후로 확인해 주세요.</p>}
-      {!validSchedule && <p role="alert" className="precision-intake__error">직접 고른 일정과 시작 날짜, 기간을 다시 확인해 주세요.</p>}
-      {!validRaceDate && <p role="alert" className="precision-intake__error">대회 날짜를 오늘보다 뒤의 실제 날짜로 확인해 주세요.</p>}
+      <p className="precision-intake__review-note">아직 만들거나 저장하지 않았어요.</p>
+      {!validStartDate && <p role="alert" className="precision-intake__error">시작일은 오늘이나 그 뒤로 고르세요.</p>}
+      {!validSchedule && <p role="alert" className="precision-intake__error">선택한 일정, 시작일과 기간을 확인하세요.</p>}
+      {!validRaceDate && <p role="alert" className="precision-intake__error">대회일은 오늘보다 뒤로 고르세요.</p>}
       <PrecisionPlanSummary draft={draft} instantEntry={props.instantEntry} origins={origins} startDate={props.startDate} targetRaceDate={props.targetRaceDate}
         onJump={jumpToField} />
       <div className="precision-intake__footer">
@@ -360,7 +360,7 @@ export function PrecisionPlanIntake(props: PrecisionPlanIntakeProps) {
         {(!valid || !validSchedule) && <p role="alert" className="precision-intake__error">
           {schedule.startDate !== props.startDate && valid
             ? `시작 날짜가 ${props.startDate}로 바뀌었어요. 기존 날짜와 시간대를 다시 확인해 주세요.`
-            : "시작 날짜와 시간대, 시간 한도를 다시 확인해 주세요."}
+            : "시작일, 시간대와 시간 한도를 확인하세요."}
         </p>}
         {editSchedule}
         <button type="button" className="plan-text-action" disabled={disabled}
@@ -373,13 +373,13 @@ export function PrecisionPlanIntake(props: PrecisionPlanIntakeProps) {
         </div>
       </> : <>
       <p className="precision-intake__eyebrow">{chapterName}</p>
-      <AppHeading as="h1" variant="screen" id="precision-question-title">언제부터 계획을 시작할까요?</AppHeading>
+      <AppHeading as="h1" variant="screen" id="precision-question-title">언제 시작할까요?</AppHeading>
       <label className="precision-intake__date-field" htmlFor="precision-start-date">
         <span><CalendarDays aria-hidden="true" size={17} /> 계획 시작 날짜</span>
         <input id="precision-start-date" type="date" min={today} value={props.startDate} disabled={disabled}
           aria-invalid={!valid} onChange={event => update("startDate", event.target.value)} />
       </label>
-      {!valid && <p role="alert" className="precision-intake__error">오늘 또는 이후의 실제 날짜를 골라주세요.</p>}
+      {!valid && <p role="alert" className="precision-intake__error">오늘이나 그 뒤로 고르세요.</p>}
       <div className="precision-intake__footer">
         <button type="button" className="app-choice-control" disabled={disabled} onClick={() => startToday(chapter, question)}>오늘부터 · 기본값</button>
         <button type="button" className="instant-plan__button" disabled={disabled || !valid}
@@ -438,7 +438,7 @@ export function PrecisionPlanIntake(props: PrecisionPlanIntakeProps) {
     />
     {question !== "race-date" && canKeep && <div className="precision-intake__question-actions">
       <button type="button" className="app-choice-control" disabled={disabled} onClick={() => keepCurrentAndContinue(chapter, question)}>
-        현재 값 유지하고 계속
+        이대로 계속
       </button>
     </div>}
     {question === "experience" && !canKeep && <p className="precision-intake__required">훈련 경험은 필수예요.</p>}

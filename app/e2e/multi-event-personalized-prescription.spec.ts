@@ -91,7 +91,7 @@ async function reachExactEventCandidates(
     .getByRole("button", { name: "훈련" })
     .click()
   await completeDetailedPlan(page, { event: new RegExp(`^${eventDistanceM}m`, "u"),
-    division: /일반부/u, experience: /빠른 훈련과 쉬운 훈련을 나눠 꾸준히 해왔어요/u,
+    division: /일반부/u, experience: /강약을 나눠 꾸준히 달렸어요/u,
     focus, time: /아침에 운동해요/u })
   await openPlanRefinement(page, "훈련 구성·페이스")
   const detailChoice = page.getByRole("button", {
@@ -195,7 +195,7 @@ for (const fixture of cases) {
     await explanation.getByRole("tab", { name: "이유·근거" }).click()
     await explanation.locator("summary").filter({ hasText: /^구성·회복의 이유와 근거$/u }).click()
     await expect(explanation.getByText("저장된 처방과 설명 버전이 일치해요.")).toBeVisible()
-    await expect(explanation.getByRole("heading", { name: "회복을 이렇게 넣은 이유", exact: true })).toBeAttached()
+    await expect(explanation.getByRole("heading", { name: "회복을 넣은 이유", exact: true })).toBeAttached()
     await expect(explanation.getByText(new RegExp(`계산에 사용한 기준 기록: ${fixture.eventDistanceM}m`, "u"))).toBeAttached()
     if (process.env.CAPTURE_PLAN_QA === "1") {
       await page.screenshot({ path: testInfo.outputPath(`explanation-${fixture.eventDistanceM}m.png`) })
@@ -229,7 +229,7 @@ for (const fixture of cases) {
       name: /통증 없고 평소와 같음 · (시작|다시 시작) 확인/u,
     })).toHaveCount(0)
     await expect(page.getByRole("status").filter({ hasText: "시작할 수 있어요" })).toHaveCount(0)
-    await expect(activeSession.getByText(/이미 결과를 기록한 세션은 다시 시작하지 않아요/u).first())
+    await expect(activeSession.getByText(/이미 기록한 세션은 다시 시작하지 않아요/u).first())
       .toBeVisible()
     await activeSession.getByRole("button", { name: "휴식" }).click()
     await expect(page.getByRole("button", {

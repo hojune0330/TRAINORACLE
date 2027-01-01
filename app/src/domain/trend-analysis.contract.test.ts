@@ -442,7 +442,7 @@ describe("adopted file distance across distance charts", () => {
     fireEvent.click(within(selector).getByRole("button", { name: distance.buttonLabel }))
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
     expect(screen.getByRole("button", { name: "지표 선택: 거리" })).toHaveAttribute("aria-expanded", "false")
-    fireEvent.click(screen.getByText("월별 수치와 집계 범위 보기"))
+    fireEvent.click(screen.getByText("월별 수치와 집계 범위"))
     expect(screen.getByText(/\uD655\uC778\uD55C \uD30C\uC77C \uAC70\uB9AC \uD3EC\uD568/u)).toBeVisible()
     expect(screen.queryByText(/\uC9C1\uC811 \uAE30\uB85D/u)).not.toBeInTheDocument()
     fireEvent.click(screen.getByText("출처 기록 보기"))

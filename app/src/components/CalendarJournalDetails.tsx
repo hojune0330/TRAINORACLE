@@ -131,7 +131,7 @@ export function CalendarJournalDetails({ entries, date, onOpenDay, onWriteDate, 
       </button>}
     </> : <>
       <p className="calendar-journal-detail__caption">{selectedEntry?.kind === "post-session" && selectedEntry.plannedSessionLink
-        ? "계획에 연결한 실제 기록이에요." : "계획과 별도로 남긴 실제 기록이에요."}</p>
+        ? "훈련 계획에 연결됨" : "계획과 별도로 기록"}</p>
       {day.length > 1 && <div className="calendar-journal-detail__entries app-choice-group" role="group" aria-label="이날 기록 선택">
         {day.map((entry, index) => <button key={entry.id} type="button"
           className="calendar-journal-detail__entry-choice app-choice-control" aria-pressed={selectedEntry?.id === entry.id}

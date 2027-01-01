@@ -40,7 +40,7 @@ const rpeButton = (value: number) => screen.getByRole("button", { name: exactNam
 const hiddenRpeButton = (value: number) => screen.getByRole("button", { name: exactName(value), hidden: true })
 
 async function enterEffort(user: ReturnType<typeof userEvent.setup>) {
-  await user.click(screen.getByRole("button", { name: "결과는 생략하고 계속" }))
+  await user.click(screen.getByRole("button", { name: "결과 건너뛰기" }))
   await user.click(screen.getByRole("button", { name: "다음 질문" }))
   await user.click(screen.getByRole("button", { name: "다음 질문" }))
 }

@@ -41,7 +41,7 @@ describe("guide feedback entry", () => {
 
     const footer = within(screen.getByRole("region", { name: "불편한 점이 있었나요?" }))
     expect(footer.queryByText(/문의 게시판에 의견을 남겨 주세요/u)).toBeNull()
-    expect(footer.getByText(/알려주신 내용만 보내며, 일지 내용은 자동으로 보내지 않아요./u)).toBeVisible()
+    expect(footer.getByText(/작성한 내용만 보내요. 일지는 자동 첨부되지 않아요./u)).toBeVisible()
     expect(screen.getAllByText(/문의 게시판에 의견을 남겨 주세요./u)).toHaveLength(1)
     expect(screen.queryByText(/문의 게시판은 지금 사용할 수 있어요/u)).toBeNull()
   })
@@ -73,9 +73,9 @@ describe("guide feedback entry", () => {
     render(<Guide />)
 
     expect(screen.getByRole("heading", { name: "민지의 일지" })).toBeVisible()
-    await user.click(screen.getByRole("button", { name: /2개월.*5시간 잔 다음 날, 힘든 정도 8/u }))
+    await user.click(screen.getByRole("button", { name: /2개월.*수면과 힘든 정도/u }))
 
-    expect(screen.getByRole("heading", { name: "5시간 잔 다음 날, 힘든 정도 8" })).toBeVisible()
+    expect(screen.getByRole("heading", { name: "수면과 힘든 정도" })).toBeVisible()
     expect(screen.getByText(/잠 때문이라고 확정할 수는 없어요/u)).toBeVisible()
     expect(screen.queryByText(/상관관계/u)).toBeNull()
 
@@ -87,7 +87,7 @@ describe("guide feedback entry", () => {
     const user = userEvent.setup()
     render(<Guide />)
 
-    await user.click(screen.getByRole("button", { name: /2개월.*5시간 잔 다음 날, 힘든 정도 8/u }))
+    await user.click(screen.getByRole("button", { name: /2개월.*수면과 힘든 정도/u }))
     fireEvent.keyDown(window, { key: "Escape" })
 
     expect(screen.getByRole("heading", { name: "민지의 일지" })).toBeVisible()
@@ -98,10 +98,11 @@ describe("guide feedback entry", () => {
     render(<Guide />)
 
     await user.click(screen.getByRole("button", { name: /10개월.*같은 1000m 반복, 힘든 정도 9에서 6/u }))
-    expect(screen.getByText("민지의 가상 예시이며 따라 하는 훈련계획이 아니에요.")).toBeVisible()
-    await user.click(screen.getByRole("button", { name: "훈련 표시 쉽게 보기" }))
+    expect(screen.getByText("가상 예시예요. 따라 하지 마세요.")).toBeVisible()
+    await user.click(screen.getByRole("button", { name: "표기 풀이" }))
 
     expect(screen.getByText("1000m를 여섯 번 뛰는 예시예요.")).toBeVisible()
-    expect(screen.getByText("민지의 가상 기록이며 따라 하라는 계획이 아니에요.")).toBeVisible()
+    expect(screen.getByText("한 번에 3분 20초가 목표예요.")).toBeVisible()
+    expect(screen.getByText("가상 예시예요. 따라 하지 마세요.")).toBeVisible()
   })
 })

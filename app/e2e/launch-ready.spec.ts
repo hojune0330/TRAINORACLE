@@ -83,14 +83,14 @@ test("moves a first visitor from WELCOME to JOURNAL after a real first save", as
   })).toBeVisible()
 
   await page.getByRole("button", { name: "운동 내용도 기록하기" }).click()
-  await expect(page.getByRole("heading", { name: "오늘 운동은 어떻게 됐나요?" })).toBeVisible()
-  await page.getByRole("button", { name: "운동을 마쳤어요" }).click()
+  await expect(page.getByRole("heading", { name: "오늘 운동 결과" })).toBeVisible()
+  await page.getByRole("button", { name: "운동 완료" }).click()
   // A second immediate pointer click at the same position is deliberately
   // rejected as a double tap; use a distinct keyboard answer here.
   await page.getByRole("button", { name: "시간 미지정" }).press("Enter")
   await page.getByRole("button", { name: /힘든 정도 6\/10,/u }).click()
   await page.getByRole("button", { name: "없어요" }).click()
-  await expect(page.getByRole("heading", { name: "이 내용으로 남길까요?" })).toBeVisible()
+  await expect(page.getByRole("heading", { name: "저장 전 확인" })).toBeVisible()
   await page.getByRole("button", { name: "이대로 저장", exact: true }).click()
   await expect(page.getByRole("heading", { name: "오늘 기록을 남겼어요." })).toBeVisible()
   await page.getByRole("button", { name: "완료", exact: true }).click()
@@ -107,9 +107,9 @@ test("moves a first visitor from WELCOME to JOURNAL after a real first save", as
   await expect(page.getByRole("button", { name: "컨디션·메모 기록하기" })).toHaveCount(0)
 
   await page.getByRole("navigation", { name: "주 탭" }).getByRole("button", { name: "기록하기", exact: true }).click()
-  await expect(page.getByRole("heading", { name: "무엇을 기록할까요?" })).toBeVisible()
+  await expect(page.getByRole("heading", { name: "기록 선택" })).toBeVisible()
   await page.getByRole("button", { name: /^컨디션 메모$/u }).click()
-  await expect(page.getByRole("heading", { name: "무엇을 남길까요?" })).toBeVisible()
+  await expect(page.getByRole("heading", { name: "기록 항목" })).toBeVisible()
   await page.getByRole("button", { name: "수면", exact: true }).click()
   await expect(page.getByRole("heading", { name: "어젯밤 수면" })).toBeVisible()
 })
@@ -298,7 +298,7 @@ test("does not let a favorable current answer override recent high pain", async 
 
   await completeQuickPlan(page)
 
-  await expect(page.getByRole("heading", { name: "계획안은 먼저 만들 수 있어요" })).toBeVisible()
+  await expect(page.getByRole("heading", { name: "계획안 미리보기 준비" })).toBeVisible()
   await expect(page.getByRole("heading", {
     name: "지속 페이스 포함",
   })).toHaveCount(0)

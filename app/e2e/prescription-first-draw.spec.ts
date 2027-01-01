@@ -12,7 +12,7 @@ test("task heading and adjustment artwork leave the current workout usable", asy
   await page.getByRole("button", { name: "이 훈련 구성 바꾸기" }).click()
   const dialog = page.getByRole("dialog", { name: "훈련 바꾸기" })
   await expect(dialog.getByRole("heading", { name: "훈련 조절하기" })).toBeVisible()
-  await expect(dialog.getByText("변경안은 적용을 눌러야 반영돼요.")).toBeVisible()
+  await expect(dialog.getByText("변경안은 적용을 눌러야 반영돼요.")).toHaveCount(0)
   const image = dialog.locator('.task-guide img')
   await expect.poll(() => image.evaluate(node => (node as HTMLImageElement).naturalWidth)).toBe(256)
   const preview = dialog.getByRole("region", { name: "훈련 미리보기" })

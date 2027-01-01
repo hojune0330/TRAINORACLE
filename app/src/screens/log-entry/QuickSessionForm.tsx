@@ -63,19 +63,19 @@ type Slot = Exclude<NonNullable<PostSessionEntry["activitySlot"]>, "SINGLE">
 type PainStatus = NonNullable<PostSessionEntry["painCheckStatus"]>
 
 const GENERIC_OUTCOMES: readonly { readonly value: Outcome; readonly label: string; readonly ink: string }[] = [
-  { value: "COMPLETED", label: "운동을 마쳤어요", ink: "운동 완료" },
-  { value: "PARTIAL", label: "일부만 했어요", ink: "일부 완료" },
-  { value: "LIGHT_ACTIVITY", label: "가볍게 움직였어요", ink: "가벼운 운동" },
-  { value: "RESTED", label: "오늘은 쉬었어요", ink: "휴식" },
-  { value: "SKIPPED", label: "건너뛰었어요", ink: "건너뜀" },
+  { value: "COMPLETED", label: "운동 완료", ink: "운동 완료" },
+  { value: "PARTIAL", label: "일부 완료", ink: "일부 완료" },
+  { value: "LIGHT_ACTIVITY", label: "가벼운 운동", ink: "가벼운 운동" },
+  { value: "RESTED", label: "휴식", ink: "휴식" },
+  { value: "SKIPPED", label: "건너뜀", ink: "건너뜀" },
 ]
 
 const PLANNED_OUTCOMES: readonly { readonly value: Outcome; readonly label: string; readonly ink: string }[] = [
-  { value: "COMPLETED", label: "계획대로 마쳤어요", ink: "계획대로 완료" },
-  { value: "PARTIAL", label: "일부만 했거나 바꿨어요", ink: "계획 일부 변경" },
-  { value: "LIGHT_ACTIVITY", label: "가볍게 움직였어요", ink: "가벼운 운동으로 변경" },
-  { value: "RESTED", label: "쉬었어요", ink: "휴식으로 변경" },
-  { value: "SKIPPED", label: "건너뛰었어요", ink: "계획 건너뜀" },
+  { value: "COMPLETED", label: "계획대로 완료", ink: "계획대로 완료" },
+  { value: "PARTIAL", label: "일부 완료 또는 변경", ink: "계획 일부 변경" },
+  { value: "LIGHT_ACTIVITY", label: "가벼운 운동", ink: "가벼운 운동으로 변경" },
+  { value: "RESTED", label: "휴식", ink: "휴식으로 변경" },
+  { value: "SKIPPED", label: "건너뜀", ink: "계획 건너뜀" },
 ]
 
 const RPE_OPTIONS = [
@@ -570,12 +570,12 @@ function QuickSessionFormEditor({
   )
 
   const taskTitle = step === "activity"
-    ? activityQuestion === "outcome" ? `${savedDateLabel(date)} 운동은 어떻게 됐나요?` : "언제 했나요?"
+    ? activityQuestion === "outcome" ? `${savedDateLabel(date)} 운동 결과` : "언제 했나요?"
     : step === "effort"
       ? effortQuestion === "rpe" ? "얼마나 힘들었나요?" : "불편하거나 아픈 곳이 있나요?"
-      : step === "review" ? "이 내용으로 남길까요?"
+      : step === "review" ? "저장 전 확인"
         : step === "exercise" ? "실제로 한 운동"
-          : step === "memo" ? "오늘 남길 말"
+          : step === "memo" ? "메모"
             : "기록을 남겼어요."
 
   const taskFlowActions = step === "review" && outcome !== null ? (

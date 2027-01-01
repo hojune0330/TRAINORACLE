@@ -33,11 +33,11 @@ export function RecommendationCalendar({ days, identity = "preview" }: { readonl
       }} />
     {open && <PlanDayReader date={selected} sessions={[]} canPrevious canNext onClose={() => setOpen(false)}
       onPrevious={() => select(isoShift(selected, -1))} onNext={() => select(isoShift(selected, 1))}
-      notice={<p>아직 선택 전인 계획 후보예요.</p>}>
+      notice={<p>선택 전인 계획이에요.</p>}>
       {day?.sessions.length ? day.sessions.map(session => <section key={session.id} className="calendar-journal-detail">
         <h3>{session.slotLabel} · {labels[session.role]}</h3><p>{session.title}</p>
         {session.notation && <p>{session.notation}</p>}
-      </section>) : <p>이 후보에는 이날 예정된 훈련이 없어요.</p>}
+      </section>) : <p>이날은 훈련이 없어요.</p>}
     </PlanDayReader>}
   </>
 }

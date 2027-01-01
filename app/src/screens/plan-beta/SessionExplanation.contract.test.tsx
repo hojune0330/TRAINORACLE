@@ -203,7 +203,7 @@ describe("session explanation review regressions", () => {
     view.rerender(<SessionExplanationEntry session={session} context={context} initialTab="주기·기록"
       loadEvidence={() => collectSessionExplanationEvidence([entry], f.state, session, { kind: "unavailable" })} />)
     expect(screen.getByText(/^(?:실제 힘든 정도 )?3\/10 · 직접 입력$/u)).toBeVisible()
-    expect(screen.getByText("이전 계획을 불러오지 못했어요. 확인된 기록은 그대로 보여드려요.")).toBeVisible()
+    expect(screen.getByText("이전 계획을 불러오지 못해 확인한 기록만 보여요.")).toBeVisible()
     expect(screen.queryByText(/연결된 일지가 아직 없어요/u)).toBeNull()
     view.rerender(<SessionExplanationEntry session={session} context={context} initialTab="주기·기록" loadEvidence={load} />)
     expect(screen.getByText(/^(?:실제 힘든 정도 )?3\/10 · 직접 입력$/u)).toBeVisible()
@@ -328,7 +328,7 @@ describe("session explanation review regressions", () => {
       loadEvidence={kind === "absent" ? undefined : () => { throw new Error("unavailable") }} />)
     await userEvent.click(screen.getByRole("button", { name: "훈련 방법과 이유" }))
     await userEvent.click(screen.getByRole("tab", { name: "주기·기록" }))
-    expect(screen.getByText(kind === "absent" ? "저장한 계획에서 연결된 일지를 확인할 수 있어요." : "기록을 불러오지 못했어요.")).toBeVisible()
+    expect(screen.getByText(kind === "absent" ? "연결된 일지는 저장한 계획에서 볼 수 있어요." : "기록을 불러오지 못했어요.")).toBeVisible()
     expect(screen.queryByText(/연결된 일지가 아직 없어요/u)).toBeNull()
   })
 
@@ -439,7 +439,7 @@ describe("session explanation review regressions", () => {
     expect(screen.queryByText(/출시 예정/u)).toBeNull()
     await userEvent.click(screen.getByText("구성·회복의 이유와 근거"))
     if (kind === "matching") expect(screen.getByText("저장된 처방과 설명 버전이 일치해요.")).toBeVisible()
-    for (const heading of ["목적", "에너지 공급", "거리·시간·강도·반복을 이렇게 정한 이유", "회복을 이렇게 넣은 이유", "이번 주기에서 맡는 역할", "기대와 한계", "실제로 사용한 내 정보", "연구·코칭 근거"]) {
+    for (const heading of ["목적", "에너지 공급", "거리, 시간, 강도와 반복 기준", "회복을 넣은 이유", "주기 내 역할", "기대와 한계", "실제로 사용한 내 정보", "연구·코칭 근거"]) {
       expect(screen.getByRole("heading", { name: heading })).toBeVisible()
     }
     await userEvent.click(screen.getByRole("tab", { name: "주기·기록" }))

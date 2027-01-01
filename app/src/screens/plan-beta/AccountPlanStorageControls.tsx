@@ -17,7 +17,7 @@ export function AccountPlanHistoryControls({ status, progress, onRetry, onCancel
   if (status === "READY") return null
   return <div className="account-plan-history-controls">
     <p role={status === "FAILED" ? "alert" : "status"}>
-      {status === "FAILED" ? "과거 계획을 불러오지 못했어요. 연결 상태를 확인하고 다시 시도해 주세요."
+      {status === "FAILED" ? "과거 계획을 못 불러왔어요. 연결을 확인하고 다시 시도하세요."
         : status === "LOADING" ? `과거 계획 불러오는 중${progress ? ` (${progress.loaded}/${progress.total})` : ""}` : "과거 계획 확인 대기"}
     </p>
     {status === "LOADING" ? onCancel && <button type="button" onClick={onCancel}>
@@ -53,7 +53,7 @@ export function AccountPlanStorageControls({ status, evidenceRequired = false, o
   storageUnavailable?: boolean;
 }) {
   if (initialRead && !browserSupported) return <PlanReadNotice title="이 브라우저에서는 동기화할 수 없어요"
-    detail="기록이 남아 있을 수 있으니 브라우저 데이터를 지우지 마세요. 최신 브라우저에서 다시 열어 주세요." />
+    detail="기록이 남아 있을 수 있어요. 데이터를 지우지 말고 최신 브라우저에서 열어 주세요." />
   if (initialRead && (status === "IDLE" || status === "LOADING")) {
     return <PlanReadNotice loading title="훈련 계획을 불러오고 있어요" />
   }
@@ -62,12 +62,12 @@ export function AccountPlanStorageControls({ status, evidenceRequired = false, o
   if (initialRead && status === "FAILED") return <PlanReadNotice title="훈련 계획을 불러오지 못했어요"
     detail={"기존 계획은 바꾸지 않았어요.\n연결 상태를 확인하고 다시 시도해 주세요."} onRetry={retryAvailable ? onRetry : undefined} />
   if (initialRead && status === "AUTH_REQUIRED") return <PlanReadNotice title="다시 로그인해 주세요"
-    detail="홈에서 로그인한 뒤 훈련 계획을 다시 확인해 주세요." onRetry={retryAvailable ? onRetry : undefined} />
+    detail="홈에서 로그인한 뒤 계획을 다시 확인하세요." onRetry={retryAvailable ? onRetry : undefined} />
   if (initialRead && status === "INVALID") return <PlanReadNotice title="계획을 읽을 수 없어요"
     detail="저장된 형식을 확인할 수 없어 원본을 그대로 두었어요." onRetry={retryAvailable ? onRetry : undefined} />
   if (!browserSupported) return <section className="account-plan-storage" aria-label="계획 계정 보관">
-    <p role="alert">이 브라우저에서는 계획을 안전하게 동기화할 수 없어요. 브라우저를 최신 버전으로 업데이트한 뒤 다시 열어 주세요.</p>
-    <p>기존 기록은 삭제하지 않았어요. 이 브라우저에 아직 보내지 못한 기록이 있다면 앱이나 브라우저 데이터를 지우지 마세요.</p>
+    <p role="alert">계획을 동기화하려면 브라우저를 업데이트한 뒤 다시 여세요.</p>
+    <p>기존 기록은 남아 있어요. 미전송 기록이 있으면 앱이나 브라우저 데이터를 지우지 마세요.</p>
   </section>
   const confirmed = status === "READY" || status === "EMPTY"
   if (status === "EMPTY" && !evidenceRequired && !collectionCount && !capacity?.plans) return null
@@ -80,10 +80,10 @@ export function AccountPlanStorageControls({ status, evidenceRequired = false, o
     </div>
     {confirmed && capacity && <p>계획 보관 {capacity.plans}개 · {Math.ceil(capacity.bytes / 1000)} / {capacity.limit / 1000} kB
       {capacity.bytes >= capacity.limit * 0.9 ? " · 남은 공간이 적어요. 기존 원본은 자동 삭제하지 않아요." : ""}</p>}
-    {evidenceRequired && <p role="alert">저장한 계획과 진행 기록은 읽을 수 있어요. 현재 훈련을 시작하는 데 필요한 조건과 근거는 아직 확인되지 않아 원본만 표시해요.</p>}
+    {evidenceRequired && <p role="alert">시작 조건과 근거를 확인하기 전에는 저장한 계획과 진행 기록 원본만 보여요.</p>}
     {status === "REJECTED" && <p role="alert">계정에 저장되지 않았어요. 기기 원본과 저장 요청은 그대로예요.</p>}
     {status === "CONFLICT" && <>
-      <p>기기 수정본과 서버 계획을 모두 보존했어요. 서버 계획을 선택해도 기기 충돌본은 삭제하지 않아요.</p>
+      <p>서버 계획을 봐도 기기 수정본은 남아요.</p>
       {onUseServer && <button type="button" onClick={onUseServer}>기기 수정본 보존하고 서버 계획 보기</button>}
     </>}
     {retryAvailable && ["FAILED", "PENDING", "AUTH_REQUIRED"].includes(status) &&

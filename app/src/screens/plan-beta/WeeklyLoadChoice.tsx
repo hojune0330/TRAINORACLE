@@ -39,7 +39,7 @@ export function WeeklyLoadChoice({ plan, intake, start, previous, onApply }: {
             {isoShift(start, change.day - 1).slice(5).replace("-", "/")} {duration(change.from)} → {duration(change.to)}
           </div>)}
         </> : <p>{limit * 60 >= maximum ? "이미 이 시간 안에 끝나요." :
-          "이지런만 줄여서는 맞출 수 없어요. 운동할 날이나 훈련 횟수를 다시 골라 주세요."}</p>}
+          "이지런만 줄여선 안 맞아요. 운동일이나 횟수를 다시 고르세요."}</p>}
       </div>}
       {proposal && <button type="button" className="plan-load__confirm" onClick={() => onApply(proposal.plan)}>
         {duration(proposal.after)} 계획으로 바꾸기

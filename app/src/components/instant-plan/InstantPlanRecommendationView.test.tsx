@@ -170,7 +170,7 @@ describe("InstantPlanRecommendationView", () => {
     fireEvent.click(screen.getByText("전체 훈련 시간·목표"))
     expect(screen.getByText("내 목표").nextElementSibling).toHaveTextContent("5km 22:00")
     expect(screen.getByText("이 계획의 목적").nextElementSibling).toHaveTextContent("검토된 시작 단계")
-    expect(screen.getByText(/목표 기록은 현재 능력/)).toBeVisible()
+    expect(screen.getByText(/목표는 현재 실력과 다르며/)).toBeVisible()
   })
 
   it("does not invent a current record for a goal-only result", () => {

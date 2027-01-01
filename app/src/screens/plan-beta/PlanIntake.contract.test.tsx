@@ -21,7 +21,7 @@ describe("question-first plan preparation", () => {
     const onDivision = vi.fn()
     render(<PlanIntake step="division" draft={{}} {...callbacks} onDivision={onDivision} />)
     const choices = within(screen.getByRole("group", { name: "대회 부문이 있나요?" }))
-    expect(screen.getByText(/강도나 안전 판단에는 쓰지 않아요/u)).toBeVisible()
+    expect(screen.getByText(/강도와 안전 판단엔 쓰지 않아요/u)).toBeVisible()
     expect(choices.queryAllByText("대회 참가 부문")).toHaveLength(0)
     for (const name of ["초등부", "중등부", "고등부", "대학부", "일반부"]) {
       expect(choices.getByRole("button", { name })).toBeVisible()
@@ -91,7 +91,7 @@ describe("question-first plan preparation", () => {
     render(<PlanIntake step="experience" draft={{}} {...callbacks} />)
     expect(screen.queryByText("추천")).not.toBeInTheDocument()
     expect(screen.queryByText(/구조화된/)).not.toBeInTheDocument()
-    await userEvent.setup().click(screen.getByRole("button", { name: /빠른 훈련과 쉬운 훈련/ }))
+    await userEvent.setup().click(screen.getByRole("button", { name: /강약을 나눠 꾸준히 달렸어요/ }))
     expect(callbacks.onExperience).toHaveBeenCalledWith("EXPERIENCED")
   })
 
@@ -161,7 +161,7 @@ describe("two-a-day intake", () => {
 
     const single = screen.getByRole("button", { name: /하루 한 번 운동/u, pressed: true })
     expect(single).not.toHaveTextContent("하루에 운동 하나")
-    const double = screen.getByRole("button", { name: /하루 두 번 운동할게요/u, pressed: false })
+    const double = screen.getByRole("button", { name: /하루 두 번 운동/u, pressed: false })
     expect(double).toHaveAccessibleName(/오전·오후 두 칸.*힘든 훈련은 하나만/u)
     expect(double).toBeVisible()
     expect(onSecondSession).not.toHaveBeenCalled()
@@ -202,7 +202,7 @@ describe("competition division intake", () => {
     await userEvent.click(help)
     expect(screen.getByText(/나이·성숙도.*의료 판단에 사용하지 않아요/u)).toBeVisible()
     expect(screen.getByRole("button", { name: /고등부/u })).toBeVisible()
-    await screen.getByRole("button", { name: /선택하지 않음.*나중에 입력/u }).click()
+    await screen.getByRole("button", { name: /나중에 선택/u }).click()
     expect(onDivision).toHaveBeenCalledWith("NOT_PROVIDED")
   })
 })
@@ -232,16 +232,16 @@ describe("plan length intake", () => {
       />,
     )
 
-    expect(screen.getByRole("button", { name: /7일만 먼저 받기/u }))
-      .toHaveTextContent("이 계획이 끝나면 다음 계획 만들기")
+    expect(screen.getByRole("button", { name: /7일 먼저/u }))
+      .toHaveTextContent("끝나면 다음 계획 만들기")
     expect(onFrameLength).not.toHaveBeenCalled()
     for (const [index, days] of [7, 9, 10].entries()) {
       const choice = screen.getByRole("button", {
-        name: days === 7 ? /7일만 먼저 받기/u : new RegExp(`${days}일 계획 받기`, "u"),
+        name: days === 7 ? /7일 먼저/u : new RegExp(`${days}일`, "u"),
         pressed: false,
       })
       expect(choice).toBeVisible()
-      if (days !== 7) expect(choice).toHaveAccessibleName(/한 번에 받아요/u)
+      if (days !== 7) expect(choice).not.toHaveAccessibleName(/한 번에 받아요/u)
       await user.click(choice)
       expect(onFrameLength).toHaveBeenNthCalledWith(index + 1, days)
     }

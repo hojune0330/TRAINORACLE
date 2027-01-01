@@ -59,7 +59,7 @@ function ExerciseRows({ exercise }: { readonly exercise: Review["actualExercises
 }
 
 function ReviewEvidence({ review, withMetrics = true }: { readonly review: Review; readonly withMetrics?: boolean }) {
-  return <section><h3>실제로 남긴 기록</h3>{withMetrics && <ReviewMetrics review={review} />}
+  return <section><h3>실제 기록</h3>{withMetrics && <ReviewMetrics review={review} />}
     {review.repetitionComparison?.kind === "compared" && <section>
       <h4>반복·회복 비교</h4>
       <ul>{review.repetitionComparison.facts.slice(0, 3).map(fact => <li key={fact}>{fact}</li>)}</ul>
@@ -76,8 +76,8 @@ function ReviewEvidence({ review, withMetrics = true }: { readonly review: Revie
 function ReviewReasons({ review, nested = false }: { readonly review: Review; readonly nested?: boolean }) {
   return <><section>{!nested && <h3>이렇게 안내하는 이유</h3>}<p>{review.explanation}</p></section>
     {review.facts.length > 0 && <details><summary>사용한 기록</summary><ul>{review.facts.map(fact => <li key={fact}>{fact}</li>)}</ul></details>}
-    <details><summary>아직 판단하지 않은 내용</summary><ul>{review.unknowns.map(item => <li key={item}>{item}</li>)}</ul>
-      <p>메모 원문은 읽지 않아요. 이 화면만으로 회복 완료나 체력 변화를 판단하지 않아요.</p></details></>
+    <details><summary>판단을 보류한 내용</summary><ul>{review.unknowns.map(item => <li key={item}>{item}</li>)}</ul>
+      <p>메모 원문은 읽지 않아요. 이 화면만으로 회복이나 체력 변화를 판단하지 않아요.</p></details></>
 }
 
 export function ExecutionReviewContent({ review, originalMethod }: { readonly review: Review; readonly originalMethod?: ReactNode }) {

@@ -162,14 +162,14 @@ export function PetCareScene({ id, action, turn, onComplete, onClose, error, onR
     </div>
     {error && <div role="alert" className="pet-home__error"><p>{error}</p><button type="button" onClick={onReload}>다시 불러오기</button></div>}
     <div className="pet-activity__controls">
-      {phase === 'done' && keepsake && onDecorate && <div className="pet-keepsake-earned" role="status"><DecorArt id={keepsake} /><div><strong>새 소품! {ROOM_DECOR[keepsake].name}</strong><p>처음 함께한 날을 방에 남겨 봐.</p><button type="button" className="pet-text-button" onClick={onDecorate}>소품 놓으러 가기</button></div></div>}
+      {phase === 'done' && keepsake && onDecorate && <div className="pet-keepsake-earned" role="status"><DecorArt id={keepsake} /><div><strong>새 소품! {ROOM_DECOR[keepsake].name}</strong><button type="button" className="pet-text-button" onClick={onDecorate}>소품 놓으러 가기</button></div></div>}
       {phase === 'done' && action === 'play' && onPlayAgain && <button type="button" className="pet-secondary" disabled={!!error} onClick={onPlayAgain}>한 번 더 놀기</button>}
-      {phase === 'done' ? <><p role="status">돌본 기록을 저장했어요. 같은 날은 한 번만 세어요.</p>{action === 'pet' && <p>더 쓰다듬어도 좋아.</p>}<button ref={doneButton} type="button" className="pet-primary" onClick={onClose}>{action === 'feed' && reaction.playing ? '간식 두고 방으로 가기' : '방으로 가기'}</button></>
-        : action === 'pet' ? <><p>손을 좌우로 움직이거나 친구를 톡톡 눌러 줘. <strong>{passes}/3</strong></p><button type="button" className="pet-secondary" disabled={!!error} onClick={stroke}>살살 한 번 더</button></>
-          : action === 'feed' ? <p>그릇을 끌어다 놓거나, 그릇과 놓을 자리를 차례로 눌러도 돼.</p>
+      {phase === 'done' ? <><p role="status">돌봄 저장 완료. 하루 한 번만 세요.</p>{action === 'pet' && <p>더 쓰다듬어도 좋아.</p>}<button ref={doneButton} type="button" className="pet-primary" onClick={onClose}>{action === 'feed' && reaction.playing ? '간식 두고 방으로 가기' : '방으로 가기'}</button></>
+        : action === 'pet' ? <><p>좌우로 쓰다듬거나 톡톡 눌러 줘. <strong>{passes}/3</strong></p><button type="button" className="pet-secondary" disabled={!!error} onClick={stroke}>살살 한 번 더</button></>
+          : action === 'feed' ? <p>그릇을 끌거나 그릇과 자리를 차례로 눌러 줘.</p>
             : play.style === 'hide' && phase === 'peek' ? <button type="button" className="pet-primary" disabled={!!error} onClick={() => { setPhase('find'); setHint('') }}>봤어! 숨겨 봐</button>
               : phase === 'catch' ? <button type="button" className="pet-primary" disabled={!!error} onClick={complete}>친구가 보낸 공 받기</button>
-                : <p>{moving ? '친구가 공을 보내는 중이에요.' : play.style === 'fetch' ? '공을 보낼 곳을 골라 줘. 친구가 가져오면 받아 주자.' : '실수해도 괜찮아. 점수나 시간 제한은 없어.'}</p>}
+                : <p>{moving ? '친구가 공을 보내는 중이에요.' : play.style === 'fetch' ? '보낼 곳을 골라 줘. 돌아오면 받아 줘.' : '점수와 시간 제한은 없어.'}</p>}
       {phase !== 'done' && <button type="button" className="pet-activity__leave" onClick={onClose}>그만하고 방으로</button>}
     </div>
   </PetOverlay>

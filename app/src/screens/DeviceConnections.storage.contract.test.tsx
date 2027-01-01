@@ -84,7 +84,7 @@ describe("watch connection outside account settings", () => {
     })
     const { rerender } = render(<DeviceConnections ownerId={owner} />)
     rerender(<DeviceConnections ownerId={owner} />)
-    expect(screen.getByText("기록 보관 상태를 확인하고 있어요")).toBeVisible()
+    expect(screen.getByText("기록 보관 상태 확인 중")).toBeVisible()
     expect(requestGarminIntegration).not.toHaveBeenCalled()
     vi.mocked(isAccountStoragePaused).mockReturnValue(false)
     await act(async () => finish({ ok:true, consent:{ ...receipt, healthStorage:true, journalTextStorage:true } }))

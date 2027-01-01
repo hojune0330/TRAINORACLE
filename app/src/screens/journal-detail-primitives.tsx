@@ -21,7 +21,7 @@ export function ImportedChip() {
   return (
     <span
       data-testid="imported-chip"
-      title="워치 파일에서 가져온 기록이에요. 직접 확인한 값만 통계에 들어가요."
+      title="워치 파일 기록 중 직접 확인한 값만 통계에 반영돼요."
       className="journal-chip"
     >가져옴</span>
   )

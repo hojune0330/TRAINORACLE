@@ -50,7 +50,7 @@ describe("personal oracle panel", () => {
     expect(screen.queryByText(/0가지 유형/)).not.toBeInTheDocument()
     expect(screen.queryByText(/예정 1회 중 완료 표시 0회/u)).not.toBeInTheDocument()
     fireEvent.click(screen.getByText("집계 기준"))
-    expect(screen.getByText(/최근 8주 거리·훈련 구성 분석에 사용한 기록 1건/)).toBeVisible()
+    expect(screen.getByText(/최근 8주 거리와 구성에 반영한 기록 1건/)).toBeVisible()
     expect(screen.getByText(/계획의 예정값, 완료 표시, 실제 일지값을 서로 섞지 않았습니다/)).toBeVisible()
     expect(screen.getByText(/비밀 메모 원문/)).toBeVisible()
     expect(screen.getByText(/계획·안전 판단은 자동으로 바꾸지/)).toBeVisible()
@@ -66,7 +66,7 @@ describe("personal oracle panel", () => {
       fieldProvenance: { rpe: { provenance: "EXPLICIT" as const } } }
     render(<PersonalOraclePanel observations={projectStructuredJournalObservations([entry])} today="2026-08-28"
       planState={stateFixture()} savedSessions={[{ id: entry.id, date: entry.date }]} onOpenPlan={vi.fn()} />)
-    expect(screen.getByText("최근 8주 훈련 일지 1건을 남겼어요.")).toBeVisible()
+    expect(screen.getByText("최근 8주 훈련 일지 1건")).toBeVisible()
     expect(screen.getByRole("heading", { name: "힘든 정도 6/10" })).toBeVisible()
     expect(screen.queryByText(/훈련 일지 0건/)).not.toBeInTheDocument()
     expect(screen.queryByText(/예정 1회 중 완료 표시 0회/)).not.toBeInTheDocument()
@@ -79,7 +79,7 @@ describe("personal oracle panel", () => {
       { id: "rest", date: "2026-08-28" }, { id: "rest", date: "2026-08-28" },
       { id: "old", date: "2025-08-28" }, { id: "future", date: "2027-08-28" },
     ]} />)
-    expect(screen.getByText("최근 8주 훈련 일지 1건을 남겼어요.")).toBeVisible()
+    expect(screen.getByText("최근 8주 훈련 일지 1건")).toBeVisible()
     expect(screen.getByRole("heading", { name: "2026-08-28" })).toBeVisible()
     const recent = screen.getByRole("button", { name: "최근 일지 읽기" })
     expect(recent).toHaveClass("category-card--row")

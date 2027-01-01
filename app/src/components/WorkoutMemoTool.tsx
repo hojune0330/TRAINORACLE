@@ -177,7 +177,7 @@ function WorkoutMemoExporter({ session, date, state = "PREVIEW", reviewedExplana
           if (current()) setMessage("공유창에 전달했어요.")
         } else {
           downloadMemo(blob, name)
-          if (current()) setMessage(action === "share" ? "이 브라우저에서는 파일 공유 대신 이미지를 내려받아요." : "이미지 다운로드를 시작했어요.")
+          if (current()) setMessage(action === "share" ? "파일 공유가 안 돼 이미지를 내려받아요." : "이미지 다운로드를 시작했어요.")
         }
       }
     } catch (error) {
@@ -185,7 +185,7 @@ function WorkoutMemoExporter({ session, date, state = "PREVIEW", reviewedExplana
       if (!current() || canceled) return
       setFailed(true)
       if (action === "copy") { setFallback(true); setMessage("자동 복사가 막혔어요. 아래 글을 선택해 복사해 주세요.") }
-      else setMessage("이미지를 내보내지 못했어요. 텍스트 복사를 이용하거나 다시 시도해 주세요.")
+      else setMessage("이미지 내보내기에 실패했어요. 글을 복사하거나 다시 시도하세요.")
     } finally {
       if (current()) { lock.current = false; setBusy(false) }
     }
@@ -234,7 +234,7 @@ function WorkoutMemoExporter({ session, date, state = "PREVIEW", reviewedExplana
       {message && <p role={failed ? "alert" : "status"}>{message}</p>}
       {fallback && <textarea readOnly aria-label="복사할 훈련 메모" value={text} onFocus={event => event.currentTarget.select()} />}
       {allowExport && <details className="workout-memo-tool__help"><summary>가져가는 내용<ChevronDown size={18} aria-hidden="true" /></summary>
-        <p>지금 보이는 훈련을 담아요. 준비·정리 운동까지 담으려면 자세히를 골라 주세요. 일지에 쓴 글이나 계정·건강 정보는 넣지 않아요.</p>
+        <p>화면 속 훈련만 담아요. 준비와 정리 운동은 ‘자세히’를 선택하세요. 일지 글, 계정과 건강 정보는 제외해요.</p>
       </details>}
       </div>}
     </div>}

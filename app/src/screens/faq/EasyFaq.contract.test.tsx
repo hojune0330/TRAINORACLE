@@ -78,10 +78,10 @@ describe("easy FAQ", () => {
 
     await user.click(screen.getByText("지금 무료인가요?"))
     expect(screen.getByText(/Google이나 이메일 확인 링크/u)).toBeVisible()
-    expect(screen.getByText(/로그인하면 기록을 계정과 연결해 안전하게 남길 준비가 돼요/u)).toBeVisible()
+    expect(screen.getByText(/기록을 계정에 연결하려면/u)).toBeVisible()
 
     await user.click(screen.getByText("지금 무엇을 할 수 있나요?"))
-    expect(screen.getByText(/로그인한 상태로 쓰는 걸 권해요/u)).toBeVisible()
+    expect(screen.getByText(/백업과 복원, 꾸미기, 로그인/u)).toBeVisible()
     expect(screen.getByText(/정식 문서는 더보기와 가입 화면에서 언제든 확인/u)).toBeVisible()
   })
 

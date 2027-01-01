@@ -303,7 +303,7 @@ export function PlanAdaptationFlow({
       {history.mayLoad && step !== "closed" && (canRead || step === "cycle") && (
         <div ref={activeStepRef} className="plan-adaptation__panel active-content-scroll-target" aria-live="polite">
           {step === "reason" && (
-            <DecisionStep title={availability.kind === "available" ? "조정 이유를 선택해 주세요" : "이번 주기 기록 확인"} onBack={reset}>
+            <DecisionStep title={availability.kind === "available" ? "조정 이유" : "이번 주기 기록 확인"} onBack={reset}>
               {availability.kind === "unavailable" && (
                 <p className="plan-adaptation__notice" role="status">{unavailableMessage(availability.code)}</p>
               )}
@@ -311,19 +311,19 @@ export function PlanAdaptationFlow({
                 PB<TermHelp term="pb" /> · SB<TermHelp term="sb" /> 뜻 확인
               </p>}
               {canUseRecord && <PlanChoice
-                title="최근 기록이 좋아졌어요"
+                title="최근 기록 향상"
                 detail="계획을 시작한 뒤 세운 같은 종목 기록"
                 selected={false}
                 onClick={() => chooseReason("PB_SB")}
               />}
               {canRequest && <PlanChoice
-                title="다음 계획을 조정하고 싶어요"
+                title="다음 계획 조정 요청"
                 detail="훈련량만 비교해요."
                 selected={false}
                 onClick={() => chooseReason("EXPLICIT_REQUEST")}
               />}
               <PlanChoice
-                title="이번 주기 수행 기록을 볼래요"
+                title="이번 주기 수행 기록"
                 detail="계획과 실제 힘든 정도"
                 selected={false}
                 onClick={() => setStep("cycle")}
@@ -338,7 +338,7 @@ export function PlanAdaptationFlow({
               )}
               {cycleResponse.historyReadIncomplete && <PlanEvidenceHistoryNotice status={history.status} onRetry={history.retry} />}
               {canRead && history.journalReadComplete ? <PlanCycleEvidence response={cycleResponse} sessions={state.activePlan.sessions} />
-                : <p role="status">일지를 아직 모두 불러오지 못했어요. 조회가 끝나면 비교가 나타나요.</p>}
+                : <p role="status">일지를 모두 불러오면 비교가 나타나요.</p>}
               {availability.kind === "unavailable" && onPrepareNextFrame && canPrepareOrdinary && pendingReady && !pendingFailed && matchingPending === null && <PlanChoice
                 title="다음 주기 계획 만들기"
                 detail="시작하기 전까지 지금 계획은 그대로예요."
@@ -348,8 +348,8 @@ export function PlanAdaptationFlow({
               />}
               {availability.kind === "unavailable" && currentContext.kind === "current" && <InfoDisclosure title="어떤 계획을 기준으로 하나요?">
                 <p>{state.version === 3
-                  ? "같은 조건으로 이어가요. 힘든 날이 있었어도 훈련량을 자동으로 바꾸지 않아요."
-                  : "지금 계획과 수행 여부를 기준으로 이어가요. 바꾼 훈련을 그대로 복사하거나 자동으로 줄이지는 않아요."}</p>
+                  ? "같은 조건으로 이어가요. 힘든 날이 있어도 훈련량은 자동으로 바꾸지 않아요."
+                  : "현 계획과 수행 여부가 기준이에요. 바꾼 훈련을 복사하거나 자동으로 줄이지 않아요."}</p>
                 <p>{currentContext.origin.kind === "unavailable"
                   ? "변경 전 계획을 모두 확인하지 못했어요. 확인하지 못한 구성은 새 계획에 쓰지 않아요."
                   : currentContext.origin.changeCount > 0
@@ -400,7 +400,7 @@ export function PlanAdaptationFlow({
           )}
 
           {step === "safety" && (
-            <DecisionStep title="현재 몸 상태를 확인해 주세요" onBack={() => setStep(reason === "PB_SB" ? "record" : "reason")}>
+            <DecisionStep title="지금 몸 상태는 어떤가요?" onBack={() => setStep(reason === "PB_SB" ? "record" : "reason")}>
               <PlanChoice
                 title="통증은 없고 몸 상태는 평소와 같아요"
                 detail="저장된 통증 기록도 함께 확인해요."
@@ -428,7 +428,7 @@ export function PlanAdaptationFlow({
           )}
 
           {step === "choice" && (
-            <DecisionStep title="다음 계획의 기준을 선택해 주세요" onBack={() => {
+            <DecisionStep title="다음 계획의 기준" onBack={() => {
               requestEpoch.current += 1
               inFlight.current = false
               setBusy(false)
@@ -437,10 +437,10 @@ export function PlanAdaptationFlow({
               <PlanChoice
                 disabled={busy}
                 title={reason === "PB_SB"
-                  ? "기록 갱신을 반영한 다음 계획안"
+                  ? "새 기록 반영"
                   : state.activePlan.candidateKind === "BALANCED"
-                    ? "훈련량을 조금 줄인 다음 계획"
-                    : "기본 훈련량 범위로 돌아간 다음 계획"}
+                    ? "훈련량 조금 줄이기"
+                    : "기본 훈련량 범위로 복귀"}
                 detail={reason === "PB_SB"
                   ? "강도, 양, 횟수를 한꺼번에 올리지 않아요."
                   : state.activePlan.candidateKind === "BALANCED"
@@ -529,13 +529,13 @@ function unavailableMessage(code: string): string {
     case "CATALOG_TRANSFORM_UNAVAILABLE":
       return "상세 훈련은 연결된 수행 기록을 확인해 다음 주기로 이어가요. 자동으로 더 강하게 만들지는 않아요."
     case "COACH_CONNECTION_REQUIRED":
-      return "이 계획은 지도자 확인이 필요해요. 인증된 지도자 연결이 없어 선수 화면에서는 선택할 수 없고 현재 계획은 그대로예요."
+      return "지도자 확인이 필요해요. 인증된 지도자 연결 없이는 선수가 선택할 수 없어요. 현재 계획은 그대로예요."
     case "ADAPTATION_CONTEXT_MISMATCH":
       return "저장된 비교안이 현재 계획과 달라 사용할 수 없어요. 현재 계획과 기록은 그대로예요."
     case "ADAPTATION_CONTEXT_UNAVAILABLE":
       return "비교할 다음 계획안을 불러오지 못했어요. 현재 계획과 수행 기록은 그대로예요."
     case "NO_REGISTERED_TRANSFORM":
-      return "이 계획에서 제안할 수 있는 다음 주기 조정안이 아직 없어요. 현재 계획과 기록은 그대로예요."
+      return "이번엔 조정안이 없어요. 현재 계획과 기록은 그대로예요."
     case "RECORD_NOT_ELIGIBLE":
       return "이 기록은 이번 조정의 기준으로 사용할 수 없어요. 계획 시작 뒤의 같은 종목 기록인지 확인해 주세요."
     default:

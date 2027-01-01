@@ -48,7 +48,7 @@ export function GoalProgramEntry({ today, readToday, onPreview, onBack, disabled
       setTooClose(true)
       setError(mode === "DEADLINE"
         ? `9.5일 훈련 세 번을 마치려면 ${result.requiredStartDate}에 시작해야 해요. 남은 기간에 훈련을 몰아넣지는 않아요.`
-        : "시작일은 오늘 또는 이후 날짜로 골라 주세요.")
+        : "시작일은 오늘부터 선택할 수 있어요.")
       return
     }
     setError(null)

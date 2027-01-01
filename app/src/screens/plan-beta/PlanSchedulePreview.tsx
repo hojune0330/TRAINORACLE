@@ -519,10 +519,10 @@ export function PlanSchedulePreview({
           returnedFromJournal={focusSession?.day === session.day && focusSession.slot === session.slot}
           hideMemoDate={isValidIsoDate(reader.date)}
           allowMemoExport={allowMemoExport} />)}
-        {!readerDay?.sessions.length && <p>이 계획에는 이날 예정된 훈련이 없어요.</p>}
+        {!readerDay?.sessions.length && <p>이날은 예정된 훈련이 없어요.</p>}
         {journalEntries.some(entry => entry.date === reader.date) || (journalEntriesComplete && readerJournalDate === reader.date)
           ? <CalendarJournalDetails date={reader.date} entries={journalEntries} />
-          : <p className="plan-caption" role={journalEntriesComplete ? undefined : "status"}>{journalEntriesComplete ? "이 날짜에 남긴 일지가 없어요." : "일지를 모두 읽지 못해 기록 여부를 확인할 수 없어요."}</p>}
+          : <p className="plan-caption" role={journalEntriesComplete ? undefined : "status"}>{journalEntriesComplete ? "이날 일지가 없어요." : "일지를 다 읽지 못해 기록 여부를 알 수 없어요."}</p>}
         </>}
       </PlanDayReader>
 
@@ -728,7 +728,7 @@ export function PlanSchedulePreview({
                         <PlanFlowCodeHelp primary="OFF" kind="off" />
                         <strong>비워 둔 날</strong>
                       </div>
-                      <span>훈련을 더 채우지 않고 회복 상태를 확인하세요.</span>
+                      <span>훈련을 추가하지 말고 회복 상태를 확인하세요.</span>
                     </div>
                   )}
                 </div>
@@ -1059,7 +1059,7 @@ function PlanSessionGuidance({ sessionProgress }: {
 }) {
   return <details className="plan-session-guidance">
     <summary>약어</summary>
-    <p>AM 오전 · PM 오후. 주요 훈련의 종류와 방법은 날짜를 눌러 확인해요.</p>
+    <p>AM 오전, PM 오후. 날짜를 누르면 주요 훈련과 방법이 보여요.</p>
     <ul className="plan-training-flow__legend" aria-label="훈련 구분">
       <li><PlanFlowCodeHelp primary="MAIN" kind="main" variant="legend" /></li>
       <li><PlanFlowCodeHelp primary="BASE" kind="base" variant="legend" /></li>

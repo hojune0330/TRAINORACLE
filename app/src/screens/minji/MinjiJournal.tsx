@@ -54,7 +54,7 @@ export function MinjiJournal({ onWriteLog, onOpenDecorations }: { readonly onWri
   return (
     <section className="minji-index" aria-labelledby="minji-index-title">
       <AppHeading id="minji-index-title">민지의 일지</AppHeading>
-      <JournalShareTool card={exampleShareCard(MINJI_JOURNAL_PAGES[0]!)} label="예시 꾸미고 공유해 보기" showPreview
+      <JournalShareTool card={exampleShareCard(MINJI_JOURNAL_PAGES[0]!)} label="예시 꾸미고 공유" showPreview
         primaryAction={onWriteLog && <button type="button" className="minji-primary" onClick={onWriteLog}><PenLine size={18} aria-hidden="true" />내 일지 쓰기</button>} />
       <DecorationGuide onOpenDecorations={onOpenDecorations} />
       <AppHeading as="h2" variant="section">다른 날의 일지</AppHeading>
@@ -106,7 +106,7 @@ function exampleShareCard(page: MinjiJournalPage): JournalShareCard {
 function DecorationGuide({ onOpenDecorations }: { readonly onOpenDecorations?: () => void }) {
   return <details className="minji-decoration-guide">
     <summary><Palette size={18} aria-hidden="true" />일지 꾸미는 법</summary>
-    <ol><li>일지를 저장하고 <strong>꾸미기</strong>를 열어요.</li><li>종이, 그림, 글 스티커를 고르고 끌어서 위치와 크기를 바꿔요.</li><li><strong>공유 카드 만들기</strong>에서는 숫자만 골라 담은 이미지를 저장해요.</li></ol>
+    <ol><li>일지를 저장하고 <strong>꾸미기</strong>를 열어요.</li><li>종이, 그림, 글 스티커를 고르고 끌어서 위치와 크기를 바꿔요.</li><li><strong>공유 카드 만들기</strong>에서 수치만 골라 이미지로 저장해요.</li></ol>
     <p>일지와 공유 카드는 따로 꾸며요. 예시는 내 일지나 포인트에 영향을 주지 않아요. 일부 재료는 포인트가 필요해요.</p>
     {onOpenDecorations && <button type="button" onClick={onOpenDecorations}><Palette size={18} aria-hidden="true" />내 꾸미기 열기</button>}
   </details>
@@ -159,7 +159,7 @@ function MinjiPage({ page, position, headingRef, onClose, onPrevious, onNext, on
       {...pageTurn.touchHandlers}
     >
       <header className="minji-page__header">
-        <div><span>가상 기록 · 예시 꾸미기</span><small>{position} / {MINJI_JOURNAL_PAGES.length}</small></div>
+        <div><span>가상 일지</span><small>{position} / {MINJI_JOURNAL_PAGES.length}</small></div>
         <button type="button" onClick={onClose} aria-label="민지의 일지 닫기" title="닫기"><X aria-hidden="true" size={14} /></button>
       </header>
       <DecoratedJournalPageFrame date={page.date} state={state} frameTopRef={paperTopRef}>
@@ -170,7 +170,7 @@ function MinjiPage({ page, position, headingRef, onClose, onPrevious, onNext, on
           </h1>
           <ul aria-label="오늘 적은 기록">{page.facts.map((fact) => <li key={fact}>{fact}</li>)}</ul>
           <blockquote>{page.quote}</blockquote>
-          <details className="minji-page__context"><summary>그날의 기분과 상황</summary><div className="minji-page__vibe" aria-label="기분, 몸 상태, 날씨">
+          <details className="minji-page__context"><summary>기분과 상황</summary><div className="minji-page__vibe" aria-label="기분, 몸 상태, 날씨">
             <span>기분 <strong>{page.mood}</strong></span>
             <span>몸 상태 <strong>{page.bodyCondition}</strong></span>
             <span>날씨 <strong>{page.weather}</strong></span>
@@ -179,13 +179,13 @@ function MinjiPage({ page, position, headingRef, onClose, onPrevious, onNext, on
           {page.notation !== undefined && (
             <div className="minji-page__notation">
               <code>{page.notation.raw}</code>
-              <p className="minji-page__notation-warning">민지의 가상 예시이며 따라 하는 훈련계획이 아니에요.</p>
-              <button type="button" aria-expanded={notationOpen} aria-controls={`minji-notation-${page.id}`} onClick={() => setOpenNotationPageId((openPageId) => openPageId === page.id ? null : page.id)}>훈련 표시 쉽게 보기</button>
+              <p className="minji-page__notation-warning">가상 예시예요. 따라 하지 마세요.</p>
+              <button type="button" aria-expanded={notationOpen} aria-controls={`minji-notation-${page.id}`} onClick={() => setOpenNotationPageId((openPageId) => openPageId === page.id ? null : page.id)}>표기 풀이</button>
               {notationOpen && <div id={`minji-notation-${page.id}`}>{page.notation.lines.map((line) => <p key={line}>{line}</p>)}</div>}
             </div>
           )}
           <details className="minji-page__decorations">
-            <summary>이 페이지에 쓴 꾸미기</summary>
+            <summary>꾸미기 재료</summary>
             <p>{page.decorationPreset.name}</p>
             <div>{decorationNames.map((name) => <span key={name}>{name}</span>)}</div>
           </details>
@@ -212,7 +212,7 @@ function MinjiPage({ page, position, headingRef, onClose, onPrevious, onNext, on
       />
       <div className="minji-page__next-actions">
         {onWriteLog && <button type="button" className="minji-primary" onClick={onWriteLog}><PenLine size={18} aria-hidden="true" />내 일지 쓰기</button>}
-        <JournalShareTool key={page.id} card={exampleShareCard(page)} label="이 예시로 공유 카드 만들기" />
+        <JournalShareTool key={page.id} card={exampleShareCard(page)} label="예시 카드 만들기" />
         <DecorationGuide onOpenDecorations={onOpenDecorations} />
       </div>
     </article>

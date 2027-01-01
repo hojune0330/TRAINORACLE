@@ -187,7 +187,7 @@ it.each([4, 5, 6] as const)("V%s actual apply, schedule progress, account archiv
   await act(() => runtime.service!.hydrate())
   expect(screen.getByRole("heading", { name: "보관한 훈련 일정" })).toBeVisible()
   expect(screen.getByText("완료", { exact: true })).toBeVisible()
-  expect(screen.getByText(/현재 훈련을 시작하는 데 필요한 조건과 근거/u)).toBeVisible()
+  expect(screen.getByText(/시작 조건과 근거/u)).toBeVisible()
   expect(screen.queryByRole("button", { name: "완료" })).toBeNull()
   expect(readPlanBetaStateFromStorage().kind).toBe("invalid")
   fireEvent.click(screen.getByRole("button", { name: "현재 계획 보관" }))

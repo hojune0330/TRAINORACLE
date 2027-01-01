@@ -22,7 +22,7 @@ test("precision choices stay readable and save only after the chosen candidate s
   }
   await expect(page.getByRole("navigation", { name: "직접 설정 목차 이동" })).toBeVisible()
   await page.screenshot({ path: info.outputPath("precision-question.png"), fullPage: true })
-  await answer(/빠른 훈련과 쉬운 훈련을 나눠 꾸준히 해왔어요/u)
+  await answer(/강약을 나눠 꾸준히 달렸어요/u)
   await answer("날짜 없이 계속")
   await answer("오늘부터 · 기본값")
   await answer(/^7일/u)

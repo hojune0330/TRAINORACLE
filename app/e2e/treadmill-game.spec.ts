@@ -445,12 +445,12 @@ test("clears three stages with real keys, shows trade-offs and resets the build"
       // held input at this boundary; a still-held browser key would repeat.
       await page.keyboard.up("ArrowRight")
       if (checkpoints === 0) {
-        await expect(page.getByRole("heading", { name: "이번 판의 능력을 바꿔요" })).toBeVisible()
+        await expect(page.getByRole("heading", { name: "이번 판 강화" })).toBeVisible()
         await expect(page.locator("[data-upgrade]")).toHaveCount(0)
         await page.screenshot({ path: info.outputPath("upgrade-intro.png"), fullPage: true })
       }
       await page.clock.runFor(2500)
-      await expect(page.getByRole("heading", { name: "어떤 능력을 키울까요?" })).toBeVisible()
+      await expect(page.getByRole("heading", { name: "강화 선택" })).toBeVisible()
       await expect(page.getByRole("button", { name: /일정한 박자/ })).toContainText("회복 속도")
       await expect(page.getByRole("button", { name: /일정한 박자/ })).toContainText("대시 대기")
       const time = await page.getByLabel("경기 진행 시간").textContent()
@@ -465,10 +465,10 @@ test("clears three stages with real keys, shows trade-offs and resets the build"
       await page.getByRole("button", { name: /일정한 박자/ }).click()
       await expect(page.locator(".treadmill-game")).toHaveAttribute("data-mode", "upgrade")
       await expect(page.getByRole("button", { name: /일정한 박자/ })).toHaveAttribute("aria-pressed", "true")
-      await expect(page.getByText("미리보기 · 아직 적용 전")).toBeVisible()
+      await expect(page.getByText("미리보기 (적용 전)")).toBeVisible()
       if (checkpoints === 0) await page.screenshot({ path: info.outputPath("upgrade-preview.png"), fullPage: true })
       await page.getByRole("button", { name: "장착하고 출발", exact: true }).click()
-      await expect(page.getByRole("heading", { name: "어떤 능력을 키울까요?" })).toHaveCount(0)
+      await expect(page.getByRole("heading", { name: "강화 선택" })).toHaveCount(0)
       await expect(page.getByRole("list", { name: `코스 ${checkpoints + 2}/3 · ${checkpoints === 0 ? "진흙" : "가시밭"}` })).toBeVisible()
       await expect(page.getByRole("button", { name: "계속", exact: true })).toHaveCount(0)
       await expect(page.getByText("일정한 박자 장착!", { exact: true })).toBeVisible()
@@ -531,7 +531,7 @@ async function replay(page: Page, plan: Step[], afterResume?: (index: number) =>
     else {
       await page.keyboard.up("ArrowRight")
       await page.clock.runFor(2500)
-      await expect(page.getByRole("heading", { name: "어떤 능력을 키울까요?" })).toBeVisible()
+      await expect(page.getByRole("heading", { name: "강화 선택" })).toBeVisible()
       await page.getByRole("button", { name: /일정한 박자/ }).click()
       await page.getByRole("button", { name: "장착하고 출발", exact: true }).click()
       now += (await afterResume?.(checkpoints)) ?? 0

@@ -64,7 +64,7 @@ it("stops displaying an active plan removed in another tab", async () => {
 it.each(["changed", "deleted", "cleared"])("preserves a partially answered draft when another tab's plan is %s", async mode => {
   render(<PlanBeta />)
   await enterPlanWithoutRecord("5km")
-  const question = screen.getByRole("button", { name: /훈련 계획에 맞춰 달려 본 경험/u })
+  const question = screen.getByRole("button", { name: /계획에 맞춰 달려 봤어요/u })
   expect(question).toBeVisible()
   if (mode === "changed") expect(savePlanBetaState(stateFixture())).toEqual({ ok: true })
   else localStorage.removeItem(activePlanBetaStorageKey())
@@ -76,7 +76,7 @@ it.each(["changed", "deleted", "cleared"])("preserves a partially answered draft
 it.each(["unreadable", "invalid"])("protects a draft during a %s plan read and restores it after retry", async mode => {
   render(<PlanBeta />)
   await enterPlanWithoutRecord("5km")
-  const question = screen.getByRole("button", { name: /훈련 계획에 맞춰 달려 본 경험/u })
+  const question = screen.getByRole("button", { name: /계획에 맞춰 달려 봤어요/u })
   const originalGet = Storage.prototype.getItem
   const read = vi.spyOn(Storage.prototype, "getItem").mockImplementation(function (this: Storage, key: string) {
     if (key === activePlanBetaStorageKey()) {
@@ -131,7 +131,7 @@ it("preserves an unfinished next-frame draft when its predecessor is removed in 
 it("discards the previous scope's draft when the account changes", async () => {
   render(<PlanBeta />)
   await enterPlanWithoutRecord("5km")
-  const question = screen.getByRole("button", { name: /훈련 계획에 맞춰 달려 본 경험/u })
+  const question = screen.getByRole("button", { name: /계획에 맞춰 달려 봤어요/u })
   act(() => setActiveLocalAccount("11111111-1111-4111-8111-111111111111"))
   expect(question).not.toBeInTheDocument()
   expect(screen.getByRole("button", { name: "5km" })).toBeVisible()
@@ -197,7 +197,7 @@ it("keeps a failed legacy archive visible and lets the athlete retry without los
   const archive = vi.spyOn(legacyArchive, "archiveLegacyPlanForNewEntry").mockResolvedValueOnce({ kind: "failed", rollbackComplete: true })
   render(<PlanBeta />)
   await user.click(screen.getByRole("button", { name: "이전 계획을 보관하고 새 계획 만들기" }))
-  expect(screen.getByRole("alert")).toHaveTextContent("이전 계획을 보관하지 못했어요")
+  expect(screen.getByRole("alert")).toHaveTextContent("보관에 실패했어요")
   expect(localStorage.getItem(activePlanBetaStorageKey())).toBe(raw)
   expect(await screen.findByRole("heading", { name: "9일 훈련 계획" })).toBeVisible()
   await user.click(screen.getByRole("button", { name: "이전 계획을 보관하고 새 계획 만들기" }))

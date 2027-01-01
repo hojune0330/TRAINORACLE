@@ -174,8 +174,8 @@ describe("journal archive surface", () => {
     expect(screen.queryByRole("button", { name: "일지 다시 불러오기" })).toBeNull()
 
     view.rerender(<JournalArchive {...props} entries={ENTRIES} readiness={readiness} />)
-    expect(screen.getByText(/저장된 기록을 보고 있어요/u)).toBeVisible()
-    expect(screen.queryByText(/저장된 일지를 보고 있어요/u)).toBeNull()
+    expect(screen.getByText(/저장된 기록을 표시 중이에요/u)).toBeVisible()
+    expect(screen.queryByText(/저장된 일지를 표시 중이에요/u)).toBeNull()
   })
 
   it.each(["LOADING", "ERROR", "STALE"] as const)("does not render an empty calendar or example before %s resolves", (readiness) => {
@@ -184,7 +184,7 @@ describe("journal archive surface", () => {
     render(<JournalArchive entries={[]} readiness={readiness} onRetry={retry}
       selection={{ selectedMonth: null, selectedWeekStart: null }} onSelectionChange={vi.fn()}
       onOpenDay={vi.fn()} onBack={back} />)
-    expect(screen.getByRole(readiness === "ERROR" ? "alert" : "status")).toHaveTextContent(/확인하지 못|불러오지 못|불러오고 있어요/)
+    expect(screen.getByRole(readiness === "ERROR" ? "alert" : "status")).toHaveTextContent(/확인하지 못|불러오지 못|불러오는 중/)
     expect(screen.queryByRole("grid")).toBeNull()
     expect(screen.queryByRole("radio", { name: "기록 묶음" })).toBeNull()
     expect(screen.queryByRole("button", { name: "내 달력" })).toBeNull()
@@ -204,7 +204,7 @@ describe("journal archive surface", () => {
       onOpenDay={vi.fn()} onBack={vi.fn()} />)
     expect(screen.getByRole("grid", { name: "2026년 7월 달력" })).toBeVisible()
     expect(screen.getByRole("button", { name: /2026년 7월 10일.*훈련 후 2건/ })).toBeVisible()
-    expect(screen.getByText(/저장된 일지를 보고 있어요/)).toBeVisible()
+    expect(screen.getByText(/저장된 일지를 표시 중이에요/)).toBeVisible()
     expect(screen.queryByRole("button", { name: "내 달력" })).toBeNull()
   })
 
@@ -325,7 +325,7 @@ describe("journal archive surface", () => {
     expect(screen.getByRole("heading", { name: "일지가 쌓인 달력" })).toBeVisible()
 
     for (const { readiness, message } of [
-      { readiness: "LOADING", message: "일지를 불러오고 있어요." },
+      { readiness: "LOADING", message: "일지를 불러오는 중" },
       { readiness: "STALE", message: "최신 일지를 아직 확인하지 못했어요." },
       { readiness: "ERROR", message: "일지를 불러오지 못했어요. 기록이 없는 것은 아니에요." },
     ] as const) {
@@ -354,7 +354,7 @@ describe("journal archive surface", () => {
       onSelectionChange={onSelectionChange} onOpenDay={onOpenDay} onBack={vi.fn()} />)
     expect(screen.getByRole("grid", { name: `${now.getFullYear()}년 ${now.getMonth() + 1}월 달력` })).toBeVisible()
     expect(screen.queryByText("예시 · 내 기록에 저장되지 않아요")).toBeNull()
-    const empty = screen.getByText("아직 남긴 일지가 없어요.")
+    const empty = screen.getByText("아직 일지가 없어요.")
     const example = screen.getByRole("button", { name: "일지가 쌓인 예시 보기" })
     expect(empty).toAppearBefore(screen.getByRole("grid"))
     expect(example).toAppearBefore(screen.getByRole("grid"))
@@ -389,10 +389,10 @@ describe("journal archive surface", () => {
       rerender(view(ENTRIES))
       move("이전 달", 8)
       expect(screen.getByText("2025년 12월에 남긴 일지가 없어요.")).toBeVisible()
-      expect(screen.queryByText("아직 남긴 일지가 없어요.")).toBeNull()
+      expect(screen.queryByText("아직 일지가 없어요.")).toBeNull()
       unmount()
       render(view([]))
-      expect(screen.getByText("아직 남긴 일지가 없어요.")).toBeVisible()
+      expect(screen.getByText("아직 일지가 없어요.")).toBeVisible()
       expect(screen.queryByText(/월에 남긴 일지가 없어요/u)).toBeNull()
     } finally { vi.useRealTimers() }
   })

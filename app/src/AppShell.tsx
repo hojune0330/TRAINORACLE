@@ -97,7 +97,7 @@ const ImportedRecords = React.lazy(() => import("./screens/ImportedRecords").the
 const JOURNAL_REWARD_MESSAGE = {
   AWARDED: "기록한 날 +4P가 반영됐어요.",
   ALREADY_AWARDED: "이날의 4P는 이미 받았어요.",
-  INELIGIBLE: "기록은 저장됐어요. 포인트는 훈련·회복 항목을 남긴 날에만 쌓여요.",
+  INELIGIBLE: "포인트는 훈련이나 회복 항목을 기록한 날만 쌓여요.",
   SAVE_FAILED: "기록은 저장됐지만 포인트는 이 기기에 반영하지 못했어요.",
   PENDING: "기록은 보관됐어요. 계정 포인트를 확인하고 있어요.",
 } satisfies Record<EngagementAwardResult["kind"], string>
@@ -1185,8 +1185,8 @@ export function AppShell({ multiPlanRuntime, systemStatus }: {
   const homeExample = getOracleTopic("focus")
   // A completion checklist is not an Oracle insight. Plans remain in Training.
   const homeOraclePreview = !homeCandidate && !homeSourceUnavailable && homePlanState !== null ? null : <HomeOraclePreview
-    question={homeCandidate ? getOracleTopic(homeCandidate.topic).question : homeSourceUnavailable ? "내 기록을 확인할까요?" : homeExample.question}
-    answer={homeCandidate?.result.headline ?? (homeSourceUnavailable ? homePlanReadUnavailable ? "저장한 훈련 계획을 확인하지 못했어요." : "기록 확인 후 오라클 결과를 볼 수 있어요." : homeExample.example.headline)}
+    question={homeCandidate ? getOracleTopic(homeCandidate.topic).question : homeSourceUnavailable ? "기록 확인 필요" : homeExample.question}
+    answer={homeCandidate?.result.headline ?? (homeSourceUnavailable ? homePlanReadUnavailable ? "저장한 훈련 계획을 확인하지 못했어요." : "기록을 확인해야 결과가 보여요." : homeExample.example.headline)}
     sourceLabel={homeCandidate ? `${homeCandidate.result.source}${homeCandidate.topic === "focus" ? ` · ${homeCandidate.result.rows[0]?.label.split(" · ")[0]}~${homeCandidate.result.rows.at(-1)?.label.split(" · ")[0]}` : ""} · 확인일 ${todayISO()}` : homeSourceUnavailable ? "확인되지 않은 자료는 결과에 넣지 않아요." : homeExample.example.source}
     kind={homeCandidate ? homeCandidate.result.status === "partial" ? "partial" : "personal" : homeSourceUnavailable ? "unavailable" : "example"}
     unavailableActionLabel={homePlanReadUnavailable ? "저장한 계획 확인"

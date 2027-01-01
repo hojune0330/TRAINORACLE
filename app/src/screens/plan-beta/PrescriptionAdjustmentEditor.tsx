@@ -39,14 +39,14 @@ export type PrescriptionAdjustmentEditorProps = {
 }
 
 const ERRORS: Record<AdjustmentErrorCode, string> = {
-  INVALID_AUTHORITY: "검토된 조정 근거를 확인할 수 없어요. 다시 확인해 주세요.",
-  POLICY_MISMATCH: "조정 기준이 바뀌었거나 확인되지 않아요. 닫은 뒤 다시 열어 주세요.",
-  POLICY_EXPIRED: "조정 기준의 유효 시간이 지났거나 아직 시작되지 않았어요. 기준을 다시 확인해 주세요.",
-  CONTEXT_MISMATCH: "훈련 대상이나 적용 조건이 바뀌었어요. 닫은 뒤 다시 열어 주세요.",
-  CONFIGURATION_MISMATCH: "선택한 구성과 검토된 내용이 일치하지 않아요. 구성을 다시 확인해 주세요.",
+  INVALID_AUTHORITY: "검토 근거를 찾지 못했어요. 다시 확인하세요.",
+  POLICY_MISMATCH: "조정 기준이 바뀌었거나 불분명해요. 닫고 다시 여세요.",
+  POLICY_EXPIRED: "조정 기준의 유효 기간이 아니에요. 기준을 확인하세요.",
+  CONTEXT_MISMATCH: "훈련 대상이나 조건이 바뀌었어요. 닫고 다시 여세요.",
+  CONFIGURATION_MISMATCH: "선택한 구성이 검토 내용과 달라요. 구성을 확인하세요.",
   EDGE_NOT_ALLOWED: "현재 처방에서 이 구성으로 바꾸는 조정은 허용되지 않아요.",
-  DRAFT_MISMATCH: "변경안과 검토된 내용이 일치하지 않아요. 구성을 다시 확인해 주세요.",
-  CURRENT_MISMATCH: "현재 처방이 바뀌었어요. 변경안은 그대로 두었으니 닫은 뒤 다시 열어 주세요.",
+  DRAFT_MISMATCH: "변경안이 검토 내용과 달라요. 구성을 확인하세요.",
+  CURRENT_MISMATCH: "현재 처방이 바뀌었어요. 변경안은 그대로예요. 닫고 다시 여세요.",
   EXPLICIT_ACTION_REQUIRED: "적용 버튼으로 변경안을 직접 확인해 주세요.",
 }
 const DIMENSIONS = { repetitions: { label: "반복 횟수", metric: "totalRepetitions", unit: "회" },
@@ -240,7 +240,7 @@ export function PrescriptionAdjustmentEditor(props: PrescriptionAdjustmentEditor
       }
       result = applyAdjustmentDraft({ authority: live.authority, draft, current: live.current,
         contextKey: live.contextKey, nowMs, action: "USER_EXPLICIT" })
-    } catch { setError("조정 정보를 확인하지 못했어요. 변경안을 유지했으니 다시 확인해 주세요."); return }
+    } catch { setError("조정 정보를 확인하지 못했어요. 변경안은 그대로예요. 다시 확인하세요."); return }
     if (result.kind === "rejected") { setError(ERRORS[result.code]); return }
     pending.current = true
     setApplying(true)
@@ -250,7 +250,7 @@ export function PrescriptionAdjustmentEditor(props: PrescriptionAdjustmentEditor
       completed.current = true
       if (mounted.current) setClosed(true)
     } catch {
-      if (mounted.current) setError("변경안을 적용하지 못했어요. 변경안은 유지했으니 현재 처방을 확인하고 다시 시도해 주세요.")
+      if (mounted.current) setError("변경안을 적용하지 못했어요. 변경안은 그대로예요. 현재 처방 확인 후 다시 시도하세요.")
     } finally {
       pending.current = false
       if (mounted.current) setApplying(false)
@@ -273,7 +273,7 @@ export function PrescriptionAdjustmentEditor(props: PrescriptionAdjustmentEditor
     onCancel={event => { event.preventDefault(); if (discarding) setDiscarding(false); else requestCancel() }}>
     {discarding ? <div className="prescription-adjustment__discard">
       <h2 id={`${id}-discard`}>변경안을 버릴까요?</h2>
-      <p id={`${id}-discard-description`}>적용하지 않은 변경안만 없어져요. 현재 처방은 바뀌지 않아요.</p>
+      <p id={`${id}-discard-description`}>미적용 변경안만 사라져요. 현재 처방은 그대로예요.</p>
       <div className="prescription-adjustment__actions">
         <button ref={keepEditing} type="button" onClick={() => setDiscarding(false)}>계속 수정</button>
         <button type="button" onClick={cancel}>변경안 버리기</button>
@@ -288,9 +288,8 @@ export function PrescriptionAdjustmentEditor(props: PrescriptionAdjustmentEditor
         {notice !== null && <p role="alert" className="prescription-adjustment__error">{notice}</p>}
         {opened.current === null && <p role="alert">현재 처방을 확인할 수 없어요. 닫은 뒤 다시 확인해 주세요.</p>}
         {opened.current !== null && <TaskGuide as="h3" title={choices.length > 0 && !blocked ? "훈련 조절하기" : "현재 훈련 확인"}
-          description={choices.length > 0 && !blocked && notice === null ? "변경안은 적용을 눌러야 반영돼요." : undefined}
           illustration={choices.length > 0 && !blocked && notice === null ? "otter-check" : undefined} />}
-        <div className="prescription-adjustment__preview-tools"><p role="status">{draft ? "아직 계획에 반영하지 않은 변경안이에요." : "현재 훈련이에요."}</p>
+        <div className="prescription-adjustment__preview-tools"><p role="status">{draft ? "적용 전 변경안" : "현재 훈련"}</p>
           <div className="prescription-adjustment__history" role="group" aria-label="변경안 되돌리기">
             <button type="button" className="prescription-adjustment__icon" title="되돌리기" aria-label="되돌리기" disabled={blocked || !history.past.length} onClick={() => travel("undo")}><Undo2 size={18} aria-hidden="true" /></button>
             <button type="button" className="prescription-adjustment__icon" title="다시 하기" aria-label="다시 하기" disabled={blocked || !history.future.length} onClick={() => travel("redo")}><Redo2 size={18} aria-hidden="true" /></button>

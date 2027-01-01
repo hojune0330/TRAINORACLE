@@ -21,7 +21,7 @@ it("shows the first saved workout automatically and opens its exact journal", as
     : success({ schemaVersion: GARMIN_VERSION, items: rows, nextCursor: null })
   render(<GarminConnectionPanel ownerId={owner} configured featureEnabled transport={transport} onOpenJournalRecord={open} onOpenImport={openImport} />)
   await screen.findByText("아직 받은 운동이 없어요")
-  expect(screen.getByText(/워치를 Garmin Connect 앱과 동기화/)).toBeVisible()
+  expect(screen.getByText(/워치를 Garmin Connect와 동기화/)).toBeVisible()
   expect(screen.queryByRole("checkbox", { name: /운동 범위를 확인/ })).toBeNull()
   fireEvent.click(screen.getByRole("button", { name: "이전 운동 한 번에 가져오기" }))
   expect(openImport).toHaveBeenCalledOnce()

@@ -180,8 +180,8 @@ describe("next-frame adaptation flow", () => {
     const { state } = await createBoundActivePlan()
     render(<PlanAdaptationFlow state={state} />)
     await openAdaptation(user)
-    expect(screen.queryByRole("button", { name: /최근 기록이 좋아졌어요/u })).not.toBeInTheDocument()
-    expect(screen.getByRole("button", { name: /다음 계획을 조정하고 싶어요/u })).toBeEnabled()
+    expect(screen.queryByRole("button", { name: /최근 기록 향상/u })).not.toBeInTheDocument()
+    expect(screen.getByRole("button", { name: /다음 계획 조정 요청/u })).toBeEnabled()
   })
 
   it("recovers from preparation errors without leaving the user waiting", async () => {
@@ -203,13 +203,13 @@ describe("next-frame adaptation flow", () => {
     const onPrepare = vi.fn(() => new Promise<PrepareNextFrameResult>(done => { resolve = done }))
     render(<PlanAdaptationFlow state={state} onPrepare={onPrepare} />)
     await openAdaptation(user)
-    await user.click(screen.getByRole("button", { name: /다음 계획을 조정하고 싶어요/u }))
+    await user.click(screen.getByRole("button", { name: /다음 계획 조정 요청/u }))
     await user.click(screen.getByRole("button", { name: /통증은 없고 몸 상태는 평소와 같아요/u }))
-    await user.dblClick(screen.getByRole("button", { name: /훈련량을 조금 줄인 다음 계획/u }))
+    await user.dblClick(screen.getByRole("button", { name: /훈련량 조금 줄이기/u }))
     expect(onPrepare).toHaveBeenCalledTimes(1)
     await user.click(screen.getByRole("button", { name: "이전 단계" }))
     await act(async () => resolve({ kind: "unavailable", code: "TEST_LATE_RESPONSE" }))
-    expect(screen.getByRole("heading", { name: "현재 몸 상태를 확인해 주세요" })).toBeVisible()
+    expect(screen.getByRole("heading", { name: "지금 몸 상태는 어떤가요?" })).toBeVisible()
     expect(screen.queryByText(/다음 계획안을 만들지 못했어요/u)).not.toBeInTheDocument()
   })
 
@@ -251,7 +251,7 @@ describe("next-frame adaptation flow", () => {
     await user.click(screen.getByRole("button", { name: "현재 계획으로 돌아가기" }))
     await openAdaptation(user)
     expect(await screen.findByRole("status")).toHaveTextContent("다음 주기에 사용할 계획안을 저장했어요")
-    expect(screen.queryByRole("heading", { name: "조정 이유를 선택해 주세요" })).not.toBeInTheDocument()
+    expect(screen.queryByRole("heading", { name: "조정 이유" })).not.toBeInTheDocument()
   })
 
   it("does not treat a pending storage read failure as absence and retries on reopening", async () => {
@@ -272,7 +272,7 @@ describe("next-frame adaptation flow", () => {
       render(<PlanAdaptationFlow state={state} />)
       await openAdaptation(user)
       expect(await screen.findByRole("status")).toHaveTextContent("선택해 둔 다음 계획을 확인하지 못했어요")
-      expect(screen.queryByRole("heading", { name: "조정 이유를 선택해 주세요" })).not.toBeInTheDocument()
+      expect(screen.queryByRole("heading", { name: "조정 이유" })).not.toBeInTheDocument()
       fail = false
       await user.click(screen.getByRole("button", { name: "현재 계획으로 돌아가기" }))
       await openAdaptation(user)
@@ -309,7 +309,7 @@ describe("next-frame adaptation flow", () => {
     await chooseReduction(user)
     expect(onPrepare).toHaveBeenCalledTimes(2)
     await act(async () => resolve[0]!({ kind: "unavailable", code: "TEST_OBSOLETE" }))
-    expect(screen.getByRole("button", { name: /훈련량을 조금 줄인 다음 계획/u })).toBeDisabled()
+    expect(screen.getByRole("button", { name: /훈련량 조금 줄이기/u })).toBeDisabled()
     await act(async () => resolve[1]!({ kind: "unavailable", code: "TEST_CURRENT" }))
     expect(await screen.findByRole("status")).toHaveTextContent("현재 조건에 맞는 다음 계획안을 만들지 못했어요")
   })
@@ -322,8 +322,8 @@ describe("next-frame adaptation flow", () => {
     render(<PlanAdaptationFlow state={state} onPrepare={onPrepare} onLoadEntries={() => []} />)
     await openAdaptation(user)
     expect(screen.getByText(/비교할 다음 계획안을 불러오지 못했어요/u)).toBeVisible()
-    expect(screen.queryByRole("button", { name: /최근 기록이 좋아졌어요/u })).not.toBeInTheDocument()
-    expect(screen.queryByRole("button", { name: /다음 계획을 조정하고 싶어요/u })).not.toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: /최근 기록 향상/u })).not.toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: /다음 계획 조정 요청/u })).not.toBeInTheDocument()
     expect(screen.getByRole("heading", { name: "이번 주기 기록 요약" })).toBeVisible()
     expect(onPrepare).not.toHaveBeenCalled()
   })
@@ -336,7 +336,7 @@ describe("next-frame adaptation flow", () => {
     render(<PlanAdaptationFlow state={state} onPrepare={onPrepare} onLoadEntries={() => []} />)
     await openAdaptation(user)
     expect(screen.getByText(/바꾼 훈련을 반영한 다음 주기 조정은 아직 지원하지 않아요/u)).toBeVisible()
-    expect(screen.queryByRole("button", { name: /다음 계획을 조정하고 싶어요/u })).not.toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: /다음 계획 조정 요청/u })).not.toBeInTheDocument()
     expect(screen.getByRole("heading", { name: "이번 주기 기록 요약" })).toBeVisible()
     expect(onPrepare).not.toHaveBeenCalled()
     expect(JSON.stringify(state)).toBe(before)
@@ -362,18 +362,18 @@ describe("next-frame adaptation flow", () => {
     const before = JSON.stringify(state)
     render(<PlanAdaptationFlow state={state} onLoadEntries={() => entries} onPrepare={onPrepare} />)
     await openAdaptation(user)
-    await user.click(screen.getByRole("button", { name: /이번 주기 수행 기록을 볼래요/u }))
+    await user.click(screen.getByRole("button", { name: /이번 주기 수행 기록/u }))
     expect(screen.getByText("반복 기록의 힘든 정도가 계획보다 높았어요")).toBeVisible()
     expect(screen.getAllByText("계획보다 높음")).toHaveLength(2)
     expect(onPrepare).not.toHaveBeenCalled()
     expect(screen.queryByRole("button", { name: /훈련량을 줄인 계획안 확인/u })).toBeNull()
     expect(screen.getByRole("button", { name: /현재 기준 유지/u })).toBeVisible()
     await user.click(screen.getByRole("button", { name: "이전 단계" }))
-    await user.click(screen.getByRole("button", { name: /다음 계획을 조정하고 싶어요/u }))
-    expect(screen.getByRole("heading", { name: "현재 몸 상태를 확인해 주세요" })).toBeVisible()
+    await user.click(screen.getByRole("button", { name: /다음 계획 조정 요청/u }))
+    expect(screen.getByRole("heading", { name: "지금 몸 상태는 어떤가요?" })).toBeVisible()
     expect(onPrepare).not.toHaveBeenCalled()
     await user.click(screen.getByRole("button", { name: /통증은 없고 몸 상태는 평소와 같아요/u }))
-    await user.click(screen.getByRole("button", { name: /훈련량을 조금 줄인 다음 계획/u }))
+    await user.click(screen.getByRole("button", { name: /훈련량 조금 줄이기/u }))
     await waitFor(() => expect(onPrepare).toHaveBeenCalledTimes(1))
     expect(onPrepare).toHaveBeenCalledWith(expect.objectContaining({ reason: "EXPLICIT_REQUEST", state }))
     expect(JSON.stringify(state)).toBe(before)
@@ -384,7 +384,7 @@ describe("next-frame adaptation flow", () => {
     render(<PlanAdaptationFlow state={state} onLoadEntries={() => []} />)
 
     await openAdaptation(user)
-    await user.click(screen.getByRole("button", { name: /이번 주기 수행 기록을 볼래요/u }))
+    await user.click(screen.getByRole("button", { name: /이번 주기 수행 기록/u }))
 
     expect(screen.getByRole("heading", { name: "이번 주기 기록 요약" })).toBeVisible()
     expect(screen.getByText("현재 계획과 연결해 비교할 일지가 없어요")).toBeVisible()
@@ -399,16 +399,16 @@ describe("next-frame adaptation flow", () => {
     render(<PlanAdaptationFlow state={state} />)
 
     await openAdaptation(user)
-    expect(screen.getByRole("heading", { name: "조정 이유를 선택해 주세요" })).toBeVisible()
-    expect(screen.queryByText("훈련량을 조금 줄인 다음 계획")).not.toBeInTheDocument()
+    expect(screen.getByRole("heading", { name: "조정 이유" })).toBeVisible()
+    expect(screen.queryByText("훈련량 조금 줄이기")).not.toBeInTheDocument()
     expect(screen.queryByRole("textbox")).not.toBeInTheDocument()
 
-    await user.click(screen.getByRole("button", { name: /다음 계획을 조정하고 싶어요/u }))
-    expect(screen.getByRole("heading", { name: "현재 몸 상태를 확인해 주세요" })).toBeVisible()
-    expect(screen.queryByText("훈련량을 조금 줄인 다음 계획")).not.toBeInTheDocument()
+    await user.click(screen.getByRole("button", { name: /다음 계획 조정 요청/u }))
+    expect(screen.getByRole("heading", { name: "지금 몸 상태는 어떤가요?" })).toBeVisible()
+    expect(screen.queryByText("훈련량 조금 줄이기")).not.toBeInTheDocument()
     await user.click(screen.getByRole("button", { name: /통증은 없고 몸 상태는 평소와 같아요/u }))
-    expect(screen.getByRole("heading", { name: "다음 계획의 기준을 선택해 주세요" })).toBeVisible()
-    expect(screen.queryByText("최근 기록이 좋아졌어요")).not.toBeInTheDocument()
+    expect(screen.getByRole("heading", { name: "다음 계획의 기준" })).toBeVisible()
+    expect(screen.queryByText("최근 기록 향상")).not.toBeInTheDocument()
     expect(screen.queryByRole("textbox")).not.toBeInTheDocument()
 
     await user.click(screen.getByRole("button", { name: /현재 계획과 같은 기준 유지/u }))
@@ -428,16 +428,16 @@ describe("next-frame adaptation flow", () => {
     render(<PlanAdaptationFlow state={scopedState} onLoadRecords={() => records} />)
 
     await openAdaptation(user)
-    await user.click(screen.getByRole("button", { name: /최근 기록이 좋아졌어요/u }))
+    await user.click(screen.getByRole("button", { name: /최근 기록 향상/u }))
 
     expect(screen.getByRole("button", { name: /5000m.*2026-08-11/u })).toBeVisible()
     expect(screen.queryByText("2026-08-10 달성", { exact: false })).not.toBeInTheDocument()
     expect(screen.queryByText("1500m", { exact: false })).not.toBeInTheDocument()
 
     await user.click(screen.getByRole("button", { name: /5000m.*2026-08-11/u }))
-    expect(screen.getByRole("heading", { name: "현재 몸 상태를 확인해 주세요" })).toBeVisible()
+    expect(screen.getByRole("heading", { name: "지금 몸 상태는 어떤가요?" })).toBeVisible()
     await user.click(screen.getByRole("button", { name: /통증은 없고 몸 상태는 평소와 같아요/u }))
-    expect(screen.getByRole("heading", { name: "다음 계획의 기준을 선택해 주세요" })).toBeVisible()
+    expect(screen.getByRole("heading", { name: "다음 계획의 기준" })).toBeVisible()
   })
 
   it("reviews only changed sessions and accepts a SELF proposal without a second schedule", async () => {
@@ -446,9 +446,9 @@ describe("next-frame adaptation flow", () => {
     render(<PlanAdaptationFlow state={state} />)
 
     await openAdaptation(user)
-    await user.click(screen.getByRole("button", { name: /다음 계획을 조정하고 싶어요/u }))
+    await user.click(screen.getByRole("button", { name: /다음 계획 조정 요청/u }))
     await user.click(screen.getByRole("button", { name: /통증은 없고 몸 상태는 평소와 같아요/u }))
-    await user.click(screen.getByRole("button", { name: /훈련량을 조금 줄인 다음 계획/u }))
+    await user.click(screen.getByRole("button", { name: /훈련량 조금 줄이기/u }))
 
     const changedSection = (await screen.findByRole("heading", { name: "바뀌는 것" })).parentElement
     if (changedSection === null) throw new Error("Changed-session section missing")
@@ -486,11 +486,11 @@ describe("next-frame adaptation flow", () => {
     )
 
     await openAdaptation(user)
-    await user.click(screen.getByRole("button", { name: /다음 계획을 조정하고 싶어요/u }))
+    await user.click(screen.getByRole("button", { name: /다음 계획 조정 요청/u }))
     await user.click(screen.getByRole("button", { name: /통증은 없고 몸 상태는 평소와 같아요/u }))
-    await user.click(screen.getByRole("button", { name: /훈련량을 조금 줄인 다음 계획/u }))
+    await user.click(screen.getByRole("button", { name: /훈련량 조금 줄이기/u }))
 
-    expect(await screen.findByRole("status")).toHaveTextContent("인증된 지도자 연결이 없어")
+    expect(await screen.findByRole("status")).toHaveTextContent("인증된 지도자 연결 없이는 선수가 선택할 수 없어요")
     expect(screen.queryByRole("button", { name: "이 다음 계획 선택하기" })).not.toBeInTheDocument()
   })
 
@@ -510,16 +510,16 @@ describe("next-frame adaptation flow", () => {
     const firstRender = render(<PlanAdaptationFlow state={state} />)
 
     await openAdaptation(user)
-    await user.click(screen.getByRole("button", { name: /다음 계획을 조정하고 싶어요/u }))
+    await user.click(screen.getByRole("button", { name: /다음 계획 조정 요청/u }))
     await user.click(screen.getByRole("button", { name: /통증·부상·몸 이상이 있거나 잘 모르겠어요/u }))
 
     expect(await screen.findByRole("status")).toHaveTextContent("현재 안전 상태를 먼저 확인해야 해서")
     firstRender.unmount()
     render(<PlanAdaptationFlow state={heldState} />)
     await openAdaptation(user)
-    await user.click(screen.getByRole("button", { name: /다음 계획을 조정하고 싶어요/u }))
+    await user.click(screen.getByRole("button", { name: /다음 계획 조정 요청/u }))
     await user.click(screen.getByRole("button", { name: /통증은 없고 몸 상태는 평소와 같아요/u }))
-    await user.click(screen.getByRole("button", { name: /훈련량을 조금 줄인 다음 계획/u }))
+    await user.click(screen.getByRole("button", { name: /훈련량 조금 줄이기/u }))
 
     await waitFor(() => {
       expect(screen.getByRole("status")).toHaveTextContent("안전 상태를 다시 확인해야 해서")
@@ -551,7 +551,7 @@ describe("next-frame adaptation flow", () => {
     const laterRender = render(<PlanAdaptationFlow state={laterFrame} />)
 
     await openAdaptation(user)
-    expect(screen.getByRole("heading", { name: "조정 이유를 선택해 주세요" })).toBeVisible()
+    expect(screen.getByRole("heading", { name: "조정 이유" })).toBeVisible()
     expect(screen.queryByText(/다음 주기에 사용할 계획안을 저장했어요/u)).not.toBeInTheDocument()
     await chooseAndAcceptReduction(user)
     expect(await screen.findByRole("status")).toHaveTextContent("현재 계획과 진행 기록은 그대로예요")
@@ -589,9 +589,9 @@ async function chooseAndAcceptReduction(user: ReturnType<typeof userEvent.setup>
 }
 
 async function chooseReduction(user: ReturnType<typeof userEvent.setup>): Promise<void> {
-  await user.click(screen.getByRole("button", { name: /다음 계획을 조정하고 싶어요/u }))
+  await user.click(screen.getByRole("button", { name: /다음 계획 조정 요청/u }))
   await user.click(screen.getByRole("button", { name: /통증은 없고 몸 상태는 평소와 같아요/u }))
-  await user.click(screen.getByRole("button", { name: /훈련량을 조금 줄인 다음 계획/u }))
+  await user.click(screen.getByRole("button", { name: /훈련량 조금 줄이기/u }))
 }
 
 async function createBoundActivePlan(kind: "BALANCED" | "CONSERVATIVE" = "BALANCED"): Promise<{ readonly state: PlanBetaState }> {

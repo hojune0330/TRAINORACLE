@@ -295,12 +295,12 @@ function EveningCheckinEditor({ onBack, onExit, onDone, targetDate, initialEntry
   }
 
   const stepTitle: Record<EveningStep, string> = {
-    choose: "무엇을 남길까요?",
+    choose: "기록 항목",
     sleep: "어젯밤 수면",
     condition: "오늘 몸 상태",
     mood: "오늘 기분",
     metrics: "체중 · 안정시 심박",
-    memo: "오늘 남길 메모",
+    memo: "메모",
     review: "입력 확인",
   }
   const painPartCount = Object.values(painSignals).filter((level) => level > 0).length
@@ -444,7 +444,7 @@ function EveningCheckinEditor({ onBack, onExit, onDone, targetDate, initialEntry
               onChange={(event) => updateSleepText(event.target.value)}
               style={{ ...inputStyle(), borderRadius: "var(--r-action)", fontFamily: "var(--mono)", maxWidth: 220, textAlign: "right" }} />
             {sleepInputError && <p id="sleep-time-error" role="alert" style={{ fontSize: "var(--fs-caption)", color: "var(--err)", lineHeight: 1.5, margin: "var(--space-1) 0 0" }}>
-              0은 비워 두고, 1시간 미만도 입력할 수 있어요. 최대 24시간이에요.
+              최대 24시간. 1시간 미만도 가능해요. 0은 비워 두세요.
             </p>}
             {sleepText !== "" && <button type="button" className="quick-log__secondary" onClick={() => updateSleepText("")}>시간 입력 안 함</button>}
           </FormSec>
@@ -492,13 +492,13 @@ function EveningCheckinEditor({ onBack, onExit, onDone, targetDate, initialEntry
               <label htmlFor="evening-weight">체중 (kg)</label>
               <input id="evening-weight" ref={weightRef} inputMode="decimal" aria-label="체중 (kg)" aria-invalid={metricsChecked && weightInvalid} aria-describedby={metricsChecked && weightInvalid ? "evening-weight-error" : "evening-weight-hint"} type="text" value={weight} onChange={(event) => setWeight(event.target.value)} style={{ ...inputStyle(), textAlign: "right" }} />
               {metricsChecked && weightInvalid
-                ? <p id="evening-weight-error" role="alert">0보다 큰 숫자로 입력해 주세요. 안 쟀다면 비워 두세요.</p>
+                ? <p id="evening-weight-error" role="alert">0보다 큰 수만 입력하세요. 안 쟀다면 비워 두세요.</p>
                 : <div id="evening-weight-hint" style={{ fontFamily: "var(--mono)", fontSize: "var(--fs-caption)", color: "var(--ink-2)", letterSpacing: "0.02em", marginTop: 4 }}>안 쟀다면 비워 두세요.</div>}
             </div>
             <div>
               <label htmlFor="evening-hr">안정시 심박 (bpm)</label>
               <input id="evening-hr" ref={hrRef} inputMode="numeric" aria-label="안정시 심박 (bpm)" aria-invalid={metricsChecked && hrInvalid} aria-describedby={metricsChecked && hrInvalid ? "evening-hr-error evening-hr-hint" : "evening-hr-hint"} type="text" value={hr} onChange={(event) => setHr(event.target.value)} style={{ ...inputStyle(), textAlign: "right" }} />
-              {metricsChecked && hrInvalid && <p id="evening-hr-error" role="alert">0보다 큰 숫자로 입력해 주세요. 안 쟀다면 비워 두세요.</p>}
+              {metricsChecked && hrInvalid && <p id="evening-hr-error" role="alert">0보다 큰 수만 입력하세요. 안 쟀다면 비워 두세요.</p>}
               <div id="evening-hr-hint" style={{ fontFamily: "var(--mono)", fontSize: "var(--fs-caption)", color: "var(--ink-2)", letterSpacing: "0.02em", marginTop: 4 }}>아침에 안정된 상태에서 잰 값</div>
             </div>
           </div>

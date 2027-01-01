@@ -20,7 +20,7 @@ export function PetMorningGreeting({ id, wakeDate, journal, onRecord, onRest, on
   const recorded = journal?.date === wakeDate && journal.status === 'recorded'
   return <section className="pet-morning-greeting" aria-label="내 수면 기록과 아침 인사">
     <div className="pet-morning-greeting__friend"><PetSprite id={id} pose="happy" motion="hello" /><div><small>{petById(id).name}의 아침 인사</small><p>{morningGreeting(journal, wakeDate)}</p></div></div>
-    <small>{wakeDate.replaceAll('-', '.')} 아침 · {recorded ? '일지에 남긴 수면을 보고 인사해요.' : '수면은 일지에 직접 적어요.'}</small>
+    <small>{wakeDate.replaceAll('-', '.')} 아침 · {recorded ? '수면 일지에 맞춘 인사예요.' : '수면은 일지에 직접 적어요.'}</small>
     <div className="pet-morning-greeting__actions">
       {onRecord && <button type="button" className="pet-primary" onClick={onRecord}>{recorded ? '수면 기록 보기·수정' : '어떻게 잤는지 적기'}</button>}
       <button type="button" className="pet-secondary" onClick={onRest}>같이 쉬기</button>
@@ -39,7 +39,7 @@ export function PetQuietRest({ id, onClose }: { id: PetId; onClose: () => void }
       <PropArt item="pillow" className="pet-quiet-rest__cushion" />
       <button type="button" aria-label={petById(id).name + ' 토닥이기'} onClick={() => setPats(value => value + 1)}><PetSprite id={id} pose={pats ? 'happy' : 'sleeping'} className={pats ? '' : 'pet-sprite--sleeping-still'} motion={pats ? 'pet' : undefined} replay={pats} /></button>
     </div>
-    <p className="pet-small">정해진 시간은 없어요. 언제든 나가도 돼요.</p>
+    <p className="pet-small">시간 제한 없이 언제든 나갈 수 있어요.</p>
     <button type="button" className="pet-primary" onClick={onClose}>방으로 돌아가기</button>
   </PetOverlay>
 }

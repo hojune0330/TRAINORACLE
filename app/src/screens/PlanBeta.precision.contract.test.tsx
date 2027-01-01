@@ -40,7 +40,7 @@ describe("precision intake shares generation and explicit activation", () => {
     fireEvent.click(screen.getByText("다른 방법", { selector: "summary" }))
     fireEvent.click(screen.getByRole("button", { name: "직접 설정" }))
     await enterPlanWithoutRecord("1500m")
-    fireEvent.click(screen.getByRole("button", { name: /빠른 훈련과 쉬운 훈련을 나눠 꾸준히 해왔어요/u }))
+    fireEvent.click(screen.getByRole("button", { name: /강약을 나눠 꾸준히 달렸어요/u }))
     fireEvent.click(screen.getByRole("button", { name: "날짜 없이 계속" }))
     fireEvent.click(screen.getByRole("button", { name: "오늘부터 · 기본값" }))
     fireEvent.click(screen.getByRole("button", { name: /^7일/u }))

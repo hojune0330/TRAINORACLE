@@ -55,7 +55,7 @@ function PublicProfileContent({ handle }: { readonly handle: string }) {
     window.location.assign(url)
   }
 
-  if (data === undefined) return <main style={pageStyle}><p role="status">공개 프로필을 불러오고 있어요.</p></main>
+  if (data === undefined) return <main style={pageStyle}><p role="status">공개 프로필 불러오는 중</p></main>
   if (data === null) return (
     <main style={pageStyle}>
       <button type="button" onClick={goHome} style={backStyle}><ArrowLeft aria-hidden="true" size={17} /> TrainOracle로 돌아가기</button>
@@ -93,7 +93,7 @@ function PublicProfileContent({ handle }: { readonly handle: string }) {
       <section aria-labelledby="shared-plans-title" style={{ marginTop: 24 }}>
         <h2 id="shared-plans-title" style={{ fontFamily: "var(--sans)", fontSize: 17, letterSpacing: 0 }}>공유한 훈련 계획</h2>
         {data.cards.length === 0 ? (
-          <p style={bodyStyle}>아직 공개한 계획 요약이 없어요.</p>
+          <p style={bodyStyle}>공개한 계획 요약이 없어요.</p>
         ) : data.cards.map(card => (
           <article key={card.shareSlug} style={cardStyle}>
             <div style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "flex-start" }}>
@@ -118,7 +118,7 @@ function PublicProfileContent({ handle }: { readonly handle: string }) {
           <h2 id="friend-oracle-title" style={{ fontFamily: "var(--sans)", fontSize: 17, margin: 0, letterSpacing: 0 }}>함께 달리기 오라클</h2>
         </div>
         {publicSnapshot === null ? (
-          <p style={bodyStyle}>이 사용자는 친구 비교용 기록을 공개하지 않았어요.</p>
+          <p style={bodyStyle}>친구 비교용 기록을 공개하지 않았어요.</p>
         ) : !ownReady ? (
           <p role="status" style={bodyStyle}>{authStatus === "LOADING" ? "로그인 확인 중" : authStatus === "FAILED" ? "로그인 상태를 확인하지 못했어요. TrainOracle로 돌아가 다시 확인해 주세요." : ownRecords.message}</p>
         ) : comparison === null ? (
@@ -133,7 +133,7 @@ function PublicProfileContent({ handle }: { readonly handle: string }) {
             {showComparison && (
               <div style={oraclePanelStyle} role="region" aria-label="친구와 함께 달리기 비교 결과">
                 <h3 style={oracleHeadingStyle}>확인된 사실</h3>
-                {comparison.facts.length === 0 ? <p style={bodyStyle}>나란히 비교할 공개 항목이 아직 없어요.</p> : <FactList items={comparison.facts} />}
+                {comparison.facts.length === 0 ? <p style={bodyStyle}>비교할 공개 항목이 없어요.</p> : <FactList items={comparison.facts} />}
                 <h3 style={oracleHeadingStyle}>함께 달릴 때</h3>
                 <FactList items={comparison.togetherPlan} />
                 {comparison.unknowns.length > 0 && <><h3 style={oracleHeadingStyle}>지금은 모르는 것</h3><FactList items={comparison.unknowns} /></>}

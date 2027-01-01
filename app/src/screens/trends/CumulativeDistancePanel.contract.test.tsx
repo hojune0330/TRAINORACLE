@@ -78,7 +78,7 @@ describe("cumulative distance panel", () => {
   it("shows missing days as missing and gives the heatmap a numerical alternative", () => {
     render(<CumulativeDistancePanel observations={observations} today="2026-08-28" mode="full" />)
 
-    expect(screen.getByRole("listitem", { name: "1일, 집계 가능한 거리 기록 없음" })).toBeVisible()
+    expect(screen.getByRole("listitem", { name: "1일, 집계할 거리 없음" })).toBeVisible()
     expect(screen.getByRole("listitem", { name: "27일, 5.5킬로미터, 기록 1건" })).toBeVisible()
     expect(screen.getAllByText("표로 보기")).toHaveLength(2)
   })
@@ -125,8 +125,8 @@ describe("cumulative distance panel", () => {
     const { container } = render(<CumulativeDistancePanel observations={[rejected]} today="2026-08-28" mode="full" />)
     expect(container.querySelectorAll(".app-metric__value")).toHaveLength(0)
     expect(screen.queryByRole("img")).toBeNull()
-    expect(screen.getAllByText("집계 기준에 맞지 않아 제외한 기록 1건")).toHaveLength(2)
-    fireEvent.click(screen.getByText("집계 기준과 제외된 기록 보기"))
+    expect(screen.getAllByText("집계에서 제외한 기록 1건")).toHaveLength(2)
+    fireEvent.click(screen.getByText("집계 기준과 제외 기록"))
     expect(screen.getByText(/올해: 2026-01-01~2026-08-28 · 반영 0건 · 제외 1건/u)).toBeVisible()
   })
 

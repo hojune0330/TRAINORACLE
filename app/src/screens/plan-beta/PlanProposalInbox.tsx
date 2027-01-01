@@ -70,7 +70,7 @@ export function PlanProposalInbox({
     <section style={{ margin: "16px 20px", padding: 14, border: "1px solid var(--ink)" }} aria-label="계획 제안">
       <h2 style={{ margin: 0, fontFamily: "var(--sans)", fontSize: 17 }}>확인할 계획 제안</h2>
       <p style={{ margin: "6px 0 12px", fontFamily: "var(--sans)", fontSize: 12, lineHeight: 1.6, color: "var(--ink-3)" }}>
-        최신 제안을 먼저 보여줘요. 확인하기 전에는 현재 계획이 바뀌지 않아요.
+        최신순이에요. 확인 전엔 현재 계획이 바뀌지 않아요.
       </p>
       {proposals.map((proposal) => (
         <article key={proposal.id} style={{ padding: "12px 0", borderTop: "1px solid var(--hair)" }}>

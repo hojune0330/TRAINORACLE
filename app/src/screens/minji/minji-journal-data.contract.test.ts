@@ -36,12 +36,12 @@ describe("Minji journal showcase data", () => {
 
   it("uses concrete observations for every title, mood, and diary note", () => {
     expect(MINJI_JOURNAL_PAGES.map((page) => page.title)).toEqual([
-      "4.6km를 달린 첫 기록",
+      "첫 4.6km",
       "훈련 4일과 휴식 3일",
-      "5시간 잔 다음 날, 힘든 정도 8",
-      "오른쪽 무릎이 불편해 쉰 날",
+      "수면과 힘든 정도",
+      "오른쪽 무릎 통증",
       "같은 1000m 반복, 힘든 정도 9에서 6",
-      "경기 전 확인한 세 경기 기록",
+      "지난 세 경기",
     ])
     expect(MINJI_JOURNAL_PAGES.map((page) => page.mood)).toEqual([
       "첫 기록을 남겨 뿌듯함",

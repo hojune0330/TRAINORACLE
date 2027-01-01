@@ -29,8 +29,8 @@ export function ImportedActivityMetrics({ observation }: { readonly observation:
       <div><dt>{TIME[observation.durationMeaning]}</dt><dd>{originalQuantity(observation.durationSeconds, "s")}</dd></div>
     </dl>
     {summaries.length > 0 ? <ImportedActivityMetricRows values={summaries} caption="파일이 제공한 요약 수치" />
-      : <p>파일에 별도의 요약 수치가 없어요. 센서 표본이 있으면 차트에서 확인할 수 있어요.</p>}
-    {summaries.some(item => item.metric === "runCadence" || item.metric === "cadenceRpm") && <p>케이던스는 파일의 단위를 유지해요. 걸음 수로 바꾸거나 두 배로 환산하지 않아요.</p>}
+      : <p>요약 수치가 없어요. 센서 표본이 있다면 차트에서 확인하세요.</p>}
+    {summaries.some(item => item.metric === "runCadence" || item.metric === "cadenceRpm") && <p>케이던스는 원본 단위예요. 걸음 수나 두 배로 환산하지 않아요.</p>}
   </div>
 }
 

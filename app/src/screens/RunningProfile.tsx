@@ -183,7 +183,7 @@ export function RunningProfile({ stage, today, onStageChange, onBack, onClose }:
       </section>}
 
       {stage === "overview" && <section className="running-profile__stage">
-        <AppHeading variant="screen" accent ref={heading} tabIndex={-1}>나는 어떻게 달리는 사람일까?</AppHeading>
+        <AppHeading variant="screen" accent ref={heading} tabIndex={-1}>내 러닝 취향</AppHeading>
         <div className="running-profile__map app-choice-group" aria-label="프로필의 네 가지 내용">
           {SECTIONS.map(({ id, label, icon: Icon }) => <button className="app-choice-control" key={id} type="button" onClick={() => onStageChange(id)}><Icon size={22} aria-hidden="true" /><span>{label}</span><ChevronRight size={16} aria-hidden="true" /></button>)}
         </div>
@@ -224,7 +224,7 @@ export function RunningProfile({ stage, today, onStageChange, onBack, onClose }:
             </InfoDisclosure>
           </> : <>
             <p className="running-profile__source">{stage === "records" ? "입력된 경기 기록" : stage === "training" ? "출처를 확인한 훈련 일지" : "일지에 적은 체감 강도 · RPE"}</p>
-            <AppHeading variant="screen" accent ref={heading} tabIndex={-1}>{stage === "records" ? "기록으로 확인하는 나" : stage === "training" ? "최근 어떤 훈련을 했을까?" : "훈련이 어떻게 느껴졌을까?"}</AppHeading>
+            <AppHeading variant="screen" accent ref={heading} tabIndex={-1}>{stage === "records" ? "내 경기 기록" : stage === "training" ? "최근 훈련" : "체감 강도 변화"}</AppHeading>
             {unavailable ? <p role="status">{stage === "records" ? recordSnapshot.message : "일지를 모두 확인하지 못했어요. 없는 기록으로 판단하지 않아요."}</p>
               : stage === "records" && recordSnapshot.records.length > 0 && result?.status === "missing"
                 ? <p>저장한 기록은 있어요. 실제 경기의 달성일이 있어야 비교할 수 있어요. 목표 기록은 비교에서 제외해요.</p>
@@ -238,7 +238,7 @@ export function RunningProfile({ stage, today, onStageChange, onBack, onClose }:
         <p>CS·ASR, 재능, 근섬유 유형은 여기서 추정하지 않아요. 월별 RPE 차이는 훈련 조건이 같다는 뜻도, 훈련 효과의 증명도 아니에요.</p>
         <p>메모 원문은 읽지 않으며, 응답과 결과는 친구에게 자동 공유하지 않아요.</p>
       </InfoDisclosure>
-      {!owner && <p className="running-profile__source running-profile__privacy">저장 없는 체험이에요. 닫거나 새로고침하면 응답이 사라져요.</p>}
+      {!owner && <p className="running-profile__source running-profile__privacy">저장 없는 체험. 닫거나 새로고침하면 응답이 사라져요.</p>}
     </main>
   </div>
 }

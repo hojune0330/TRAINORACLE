@@ -65,7 +65,7 @@ describe("custom-only body metadata transitions in journal forms", () => {
     const user = userEvent.setup()
     render(<QuickSessionForm targetDate="2026-10-12" />)
 
-    await user.click(screen.getByRole("button", { name: "운동을 마쳤어요" }))
+    await user.click(screen.getByRole("button", { name: "운동 완료" }))
     await user.click(screen.getByRole("button", { name: "오전" }))
     await user.click(screen.getByRole("button", { name: /힘든 정도 6\/10,/ }))
     await user.click(screen.getByRole("button", { name: "있어요" }))
@@ -73,7 +73,7 @@ describe("custom-only body metadata transitions in journal forms", () => {
     await user.click(screen.getByRole("button", { name: "이 상태로 기록" }))
 
     await user.click(screen.getByRole("button", { name: /완료$/ }))
-    await user.click(screen.getByRole("button", { name: "오늘은 쉬었어요" }))
+    await user.click(screen.getByRole("button", { name: "휴식" }))
     await user.click(screen.getByRole("button", { name: "이대로 저장" }))
 
     await waitFor(() => expect(loadEntries()).toHaveLength(1))

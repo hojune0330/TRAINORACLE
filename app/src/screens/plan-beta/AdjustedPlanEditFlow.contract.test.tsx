@@ -61,6 +61,6 @@ it("rejects a changed plan context between editing and final selection", async (
   render(<AdjustedPlanEditFlow {...props} isCurrentDraft={() => current} />)
   await stage(); current = false
   await act(async () => { fireEvent.click(screen.getByRole("button", { name: "이 구성으로 계획 저장" })) })
-  expect(screen.getByRole("alert")).toHaveTextContent("계획을 적용하지 않았어요")
+  expect(screen.getByRole("alert")).toHaveTextContent("적용하지 않았어요")
   expect(localStorage.getItem(activePlanBetaStorageKey())).toBeNull()
 })

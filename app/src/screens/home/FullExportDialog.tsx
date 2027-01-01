@@ -64,7 +64,7 @@ export function FullExportDialog({ onClose, onConfirm }: {
     }}>
     <h2 id={titleId} className="journal-confirmation__title">메모까지 포함할까요?</h2>
     <p id={descriptionId} className="journal-confirmation__description">
-      이 파일에는 메모 원문과 메모 목적이 함께 들어가요. 받을 사람을 확인한 뒤 파일을 만들어요.
+      메모 원문과 목적이 포함돼요. 파일을 만들기 전에 받을 사람을 확인하세요.
     </p>
     <div className="journal-confirmation__actions">
       <button ref={cancelRef} type="button" className="journal-confirmation__button" onClick={() => closeLayerRef.current?.()}>취소</button>

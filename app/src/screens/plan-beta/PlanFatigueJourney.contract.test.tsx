@@ -34,7 +34,7 @@ function candidateProps(): React.ComponentProps<typeof PlanCandidates> {
 describe("batch2 purpose-first plan journey", () => {
   it("retires a failed save when the runner chooses the other plan", async () => {
     render(<PlanBeta />)
-    for (const name of ["800m", "기록 없이", /훈련 계획에 맞춰 달려 본 경험/, /^5일/, /통증은 없고 몸 상태는 평소와 같아요/]) {
+    for (const name of ["800m", "기록 없이", /계획에 맞춰 달려 봤어요/, /^5일/, /통증은 없고 몸 상태는 평소와 같아요/]) {
       fireEvent.click(await screen.findByRole("button", { name }))
     }
     const start = await screen.findByRole("button", { name: "이 일정으로 시작" })
@@ -67,10 +67,10 @@ describe("batch2 purpose-first plan journey", () => {
     expect(screen.getByRole("button", { name: "개인 계획 파일 불러오기" })).toBeVisible()
     fireEvent.click(screen.getByRole("button", { name: "800m" }))
     fireEvent.click(screen.getByRole("button", { name: "기록 없이" }))
-    expect(await screen.findByRole("heading", { name: "지금까지 어떻게 달려왔나요?" })).toBeVisible()
+    expect(await screen.findByRole("heading", { name: "달리기 경험" })).toBeVisible()
     expect(screen.queryByRole("button", { name: "개인 계획 파일 불러오기" })).toBeNull()
     expect(screen.queryByText(/일 달력 보기/)).toBeNull()
-    fireEvent.click(screen.getByRole("button", { name: /달리기를 막 시작했어요/ }))
+    fireEvent.click(screen.getByRole("button", { name: /이제 막 시작했어요/ }))
     fireEvent.click(screen.getByRole("button", { name: "3일" }))
     expect(screen.getByRole("heading", { name: "지금 몸은 어때요?" })).toBeVisible()
     expect(screen.queryByRole("button", { name: "개인 계획 파일 불러오기" })).toBeNull()

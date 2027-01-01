@@ -22,7 +22,7 @@ try {
     await page.goto('http://127.0.0.1:51842/?app=1&uitest=1', { waitUntil: 'domcontentloaded', timeout: 60_000 })
     await page.getByRole('navigation', { name: '주 탭' }).getByRole('button', { name: '기록하기', exact: true }).click()
     await page.getByTestId('entry-choice-evening').click()
-    await expect(page.getByRole('heading', { name: '무엇을 남길까요?' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: '기록 항목' })).toBeVisible()
     await page.screenshot({ path: resolve(root, `.scratch/condition-review/choose-${width}.png`), fullPage: true })
     await page.getByRole('button', { name: '체중·심박', exact: true }).click()
     await expect(page.locator('label[for="evening-weight"]')).toBeVisible()
@@ -50,7 +50,7 @@ try {
       await page.getByRole('button', { name: '입력 확인으로', exact: true }).click()
     }
     await page.getByRole('button', { name: '← 뒤로', exact: true }).click()
-    await expect(page.getByRole('heading', { name: '무엇을 남길까요?' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: '기록 항목' })).toBeVisible()
     await page.getByRole('button', { name: '메모 쓰기', exact: true }).click()
     await page.getByRole('radio', { name: '나만의 메모', exact: true }).check()
     await page.getByRole('textbox', { name: '오늘의 메모', exact: true }).fill('합성 메모')

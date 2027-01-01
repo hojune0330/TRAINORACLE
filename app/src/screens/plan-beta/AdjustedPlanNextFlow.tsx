@@ -64,11 +64,11 @@ export function AdjustedPlanNextFlow({ loaded, adjustmentResolver, readEvidence 
     if (!draft || check === null) return
     const result = matchingAdjustmentEntry(adjustmentResolver, { ...draft.draft, currentCheck: check,
       candidateId, startDate: draft.continuity.nextStartDate })
-    if (!result) { setError("이 후보의 조정 구성과 검토 근거를 확인하지 못했어요. 현재 계획은 그대로예요."); return }
+    if (!result) { setError("구성과 검토 근거를 확인하지 못했어요. 현재 계획은 그대로예요."); return }
     const prepared = draft.detailedContinuity[draft.draft.generated.candidates.findIndex(c => c.candidateId === candidateId)]
     if (prepared?.kind !== "prepared" || !evidenceCurrent()) { setError(planErrorMessage("CYCLE_EVIDENCE_CHANGED")); return }
     const rebound = rebindAdjustedCycleRequest(prepared, result.seed, result.readReview)
-    if (rebound.kind !== "rebound") { setError("이전 수정 구성의 현재 검토 근거를 확인하지 못했어요. 다른 훈련으로 대신 저장하지 않아요."); return }
+    if (rebound.kind !== "rebound") { setError("이전 수정안의 근거를 확인하지 못했어요. 다른 훈련으로 대신 저장하지 않아요."); return }
     setError(null); setEntry({ request: rebound.request, readReview: () => result.readReview(rebound.receipt), locks: result.locks })
   }
   return <section className="adjusted-next-flow" aria-labelledby="adjusted-next-title">
@@ -100,13 +100,13 @@ export function AdjustedPlanNextFlow({ loaded, adjustmentResolver, readEvidence 
         <option value="">기록을 사용하지 않음</option>
         {records.map(record => <option key={record.id} value={record.id}>{record.eventDistanceM}m · {record.performanceSeconds}초</option>)}
       </select>
-      <p>선택한 기록도 날짜·종목·출처를 다시 확인해요. 확인되지 않으면 개인 페이스를 만들지 않아요.</p>
+      <p>날짜, 종목, 출처를 확인한 기록만 개인 페이스에 써요.</p>
       <button type="submit" disabled={check === null}><ArrowRight size={18} aria-hidden="true" />다음 계획 비교하기</button>
     </form> : <>
       <p>{draft.continuity.nextStartDate} 시작 · 이전 주기에서 미기록 {draft.continuity.missingRequiredOutcomes}회</p>
       <p>연결된 일지 {draft.cycleResponse.linkedResultCount}건 · 겹친 기록 {draft.cycleResponse.conflictCount}건 · 연결 미확인 {draft.cycleResponse.rejectedLinkCount}건</p>
       <PlanCycleEvidence response={draft.cycleResponse} />
-      <p>수정한 주요 훈련은 유지해요. 일지에 남긴 힘든 정도를 목표로 쓰거나 훈련량을 자동으로 늘리지 않아요.</p>
+      <p>수정한 주요 훈련은 유지해요. 일지의 힘든 정도를 목표로 쓰거나 자동으로 양을 늘리지 않아요.</p>
       <button type="button" onClick={() => { setDraft(null); setError(null) }}><ArrowLeft size={18} aria-hidden="true" />시작일·기록 다시 선택</button>
       {draft.draft.generated.candidates.map((candidate, index) => {
         const label = candidateLabel(candidate.kind, candidate.selectedEnergyIntent)
@@ -128,7 +128,7 @@ export function AdjustedPlanNextFlow({ loaded, adjustmentResolver, readEvidence 
             <SlidersHorizontal size={18} aria-hidden="true" />{label.title} 구성 확인</button>
         </section>
       })}
-      {!adjustmentResolver && <p role="status">다음 계획의 조정 기능은 검토된 구성 연결을 준비 중이에요. 비교해도 현재 계획은 바뀌지 않아요.</p>}
+      {!adjustmentResolver && <p role="status">조정 기능은 준비 중이에요. 비교해도 현재 계획은 그대로예요.</p>}
     </>}
     {error && <p role="alert">{error}</p>}
   </section>

@@ -57,11 +57,11 @@ export function NotationReader({ onBack }: { readonly onBack: () => void }) {
         <TermHelp term="training-notation" />
       </div>
       <p className="plan-copy">
-        세트 수와 반복 횟수, 거리, 회복 시간을 보여줘요. 입력을 저장하거나 개인 계획을 만들지 않아요.
+        입력을 저장하거나 개인 계획을 만들지 않아요.
       </p>
 
       <label className="plan-notation-field" htmlFor="plan-notation-input">
-        <span>훈련표 표기</span>
+        <span className="sr-only">훈련표 표기</span>
         <input
           id="plan-notation-input"
           value={input}
@@ -85,8 +85,8 @@ export function NotationReader({ onBack }: { readonly onBack: () => void }) {
 
       {hasTried && result === null && (
         <p className="plan-notation-error" role="alert">
-          아직 이 표기 형식은 읽지 못해요. 예시처럼 세트·반복·회복 단위를 모두 적어 주세요.
-          곱셈은 <code>×</code> 대신 <code>x</code>로 써도 되고, 따옴표도 <code>&quot;</code>·<code>&apos;</code>로 써도 읽어요.
+          읽을 수 없는 표기예요. 세트, 반복, 회복 단위를 모두 적어 주세요.
+          곱셈은 <code>×</code> 대신 <code>x</code>로 써도 되고, 따옴표도 <code>&quot;</code> 또는 <code>&apos;</code>로 써도 읽어요.
         </p>
       )}
 
@@ -95,10 +95,10 @@ export function NotationReader({ onBack }: { readonly onBack: () => void }) {
       )}
 
       <details className="plan-session-guidance plan-notation-boundary">
-        <summary>이 화면에서 하지 않는 것</summary>
+        <summary>해석 범위</summary>
         <p>
-          개인 최고기록이나 목표기록으로 페이스를 계산하지 않아요. 자동으로 훈련을 배정하거나
-          초안 훈련 템플릿을 활성화하지도 않아요. 몸 상태를 확인하거나 안전 판단을 대신하지 않습니다.
+          개인 최고기록이나 목표기록으로 페이스를 계산하거나 훈련을 자동 배정하지 않아요.
+          초안 템플릿을 활성화하거나 몸 상태와 안전을 판단하지 않아요.
         </p>
       </details>
     </section>
@@ -114,7 +114,7 @@ function NotationFacts({
 }) {
   return (
     <section className="plan-notation-results" aria-live="polite" aria-label="훈련표 표기 결과">
-      <h2>표기에서 확인한 내용</h2>
+      <h2>해석 결과</h2>
       <dl className="plan-notation-facts">
         <Fact label="세트" value={`${formatNumber(notation.setCount)}세트`} />
         <Fact label="세트마다 반복" value={`${formatNumber(notation.repetitionsPerSet)}회`} />
@@ -139,8 +139,7 @@ function NotationFacts({
         )}
       </dl>
       <p className="plan-notation-race-pace">
-        {formatNumber(notation.paceTargetEventDistanceM)}m RP는 그 거리 경기 페이스를 뜻하는 표기예요.
-        이 결과는 개인 페이스 숫자를 계산한 것이 아닙니다.
+        {formatNumber(notation.paceTargetEventDistanceM)}m RP는 해당 거리의 경기 페이스예요. 개인 페이스를 계산한 값은 아니에요.
       </p>
     </section>
   )

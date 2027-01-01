@@ -65,7 +65,7 @@ function ProviderDetailSession({ ownerId, item: initialItem, documentId, transpo
   const summary = item?.source?.summary
   const positions = samples?.flatMap((sample, index) => Object.hasOwn(sample, "latitude") || Object.hasOwn(sample, "longitude") ? [{ sample, index }] : []) ?? []
   const sensorChart = observation ? <>
-        {samples === null && !error ? <p>센서 자료를 확인하고 있어요.</p> : samples !== null ? <ImportedActivitySensorChart samples={chartSamples} range={null} onClearRange={() => {}}
+        {samples === null && !error ? <p>센서 자료 확인 중</p> : samples !== null ? <ImportedActivitySensorChart samples={chartSamples} range={null} onClearRange={() => {}}
           markers={item?.source?.lapStartOffsetsSeconds.flatMap((offset, index) => { const instant = Date.parse(observation.startedAt) + offset * 1000; return Number.isFinite(instant) && Math.abs(instant) <= 8640000000000000 ? [{ timestamp: new Date(instant).toISOString(), label: `원본 구간 ${index + 1} 시작 · 운동 시작 뒤 ${offset}초` }] : [] })}
           timeDescription="원본 운동 시작 시각에 표본의 경과 초를 더해 UTC로 표시해요. 표에는 원래 초와 값을 남겨요. 빈 값을 잇거나 걸음 수를 환산하지 않아요."
           sampleClock={sample => `운동 시작 뒤 ${sampleElapsedTime(samples[sample.sourceIndex]!.offsetSeconds)} · ${sample.timestamp ? importedSourceClock(sample.timestamp) : "시각 범위 확인 불가"}`} /> : null}
@@ -102,7 +102,7 @@ function ProviderDetailSession({ ownerId, item: initialItem, documentId, transpo
       </div>
       <div id={`${titleId}-panel-1`} role="tabpanel" aria-labelledby={`${titleId}-1`} hidden={view !== 1}>
         <h4>원본 구간 {observation.laps.length}개</h4>
-        <p>원본 순서를 유지해요. 구간 종료 시각이 제공되지 않아 구간별 차트 범위를 새로 계산하지 않아요.</p>
+        <p>원본 순서대로 표시해요. 종료 시각이 없어 구간별 차트 범위는 계산하지 않아요.</p>
         {!!item?.source?.lapStartOffsetsSeconds.length && <details><summary>원본 구간 시작 표시</summary><p>{item.source.lapStartOffsetsSeconds.slice(0, lapCount).map((offset, index) => `${index + 1}구간: 운동 시작 뒤 ${offset}초`).join(" · ")}</p>
           {lapCount < item.source.lapStartOffsetsSeconds.length && <RecordAction priority="secondary" onClick={() => setLapCount(value => value + 20)}>시작 표시 20개 더 보기</RecordAction>}</details>}
         {observation.laps.length ? <table className="imported-activity-detail__table"><caption>Garmin이 전달한 구간 기록</caption><thead><tr><th scope="col">구간</th><th scope="col">거리</th><th scope="col">원본 시간</th></tr></thead><tbody>{observation.laps.slice(0, lapCount).map((lap, index) => <tr key={index}><th scope="row">{index + 1}</th><td>{originalQuantity(lap.distanceMeters, "m")}</td><td>{originalQuantity(lap.durationSeconds, "s")}<small>{meaning[lap.durationMeaning]}</small></td></tr>)}</tbody></table> : <p>받은 구간 기록이 없어요.</p>}
@@ -160,7 +160,7 @@ function GarminJournalDetailIdentity({ entryId, durationMissing }: { readonly en
     ? <GarminJournalPreview key={`${owner}:${generation}:${identity.documentId}`} ownerId={identity.owner} documentId={identity.documentId} durationMissing={durationMissing} />
     : !owner || journalOwner(entryId) !== owner ? <p>이 기록을 보관한 계정에서 확인해 주세요.</p>
       : failed ? <RecordNotice kind="error" title="운동 상세를 불러오지 못했어요"><RecordAction onClick={() => setAttempt(value => value + 1)}>다시 불러오기</RecordAction></RecordNotice>
-        : <p role="status">운동 상세를 확인하고 있어요.</p>
+        : <p role="status">운동 상세 확인 중</p>
 }
 
 /** Read the verified summary once; fetch sensor parts only when the reader opens it. */
@@ -191,7 +191,7 @@ export function GarminJournalPreview({ ownerId, documentId, durationMissing, tra
       {!open && <RecordAction priority="secondary" onClick={() => { setOpen(true); if (details.current) details.current.open = true; requestAnimationFrame(() => detailTitle.current?.focus({ preventScroll: true })) }}>Garmin 원본 시간 보기</RecordAction>}
     </RecordNotice>}
     {error && <RecordNotice kind="error" title="원본 확인을 완료하지 못했어요"><p>{garminErrorMessage[error]}</p><RecordAction priority="secondary" onClick={() => setAttempt(value => value + 1)}>다시 불러오기</RecordAction></RecordNotice>}
-    {!item && !error && <p role="status">운동 원본을 확인하고 있어요.</p>}
+    {!item && !error && <p role="status">운동 원본 확인 중</p>}
     {item && <details ref={details} className="garmin-detail__raw" open={open} onToggle={event => setOpen(event.currentTarget.open)}><summary ref={detailTitle} tabIndex={0}>운동 상세</summary>
       {open && <GarminActivityDetail ownerId={ownerId} item={item} transport={transport} />}
     </details>}

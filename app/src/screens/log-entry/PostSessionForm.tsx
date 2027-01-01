@@ -265,13 +265,13 @@ function PostSessionFormEditor({ onBack, onExit, onDone, targetDate, initialEntr
   const [emptyNotice, setEmptyNotice] = React.useState(false)
   const addableReviewItems = reviewItems.filter(item => !item.answered)
   const taskTitle: Record<PostSessionTask, string> = {
-    outcome: "오늘 운동은 어떻게 됐나요?",
+    outcome: "오늘 운동 결과",
     slot: "언제 운동했나요?",
     content: "실제로 한 운동",
-    measurements: "거리와 시간을 남겨요",
+    measurements: "거리와 시간",
     effort: "몸에 느껴진 강도",
     body: "운동 후 몸 상태",
-    memo: "오늘 남길 메모",
+    memo: "메모",
     review: "입력 확인",
   }
   const editReviewItem = (key: PostSessionTask) => {
@@ -431,7 +431,7 @@ function PostSessionFormEditor({ onBack, onExit, onDone, targetDate, initialEntr
   return (
     <div className="post-session-form" ref={formStart} style={{ paddingBottom: task === "review" ? 100 : 24 }} aria-busy={saving} {...answerActivation}>
       <fieldset disabled={saving} style={{ border: 0, margin: 0, padding: 0, minWidth: 0 }}>
-      <TopBar onBack={goBackFlow} onExit={navigation.exit}>훈련 후 · 기록</TopBar>
+      <TopBar onBack={goBackFlow} onExit={navigation.exit}>훈련 기록</TopBar>
       {navigation.dialog}
       <FormFinalizationRecovery recovery={finalization} onBack={draft.back(onBack)} />
       <div style={{ padding: "8px 20px 0" }}>
@@ -452,13 +452,13 @@ function PostSessionFormEditor({ onBack, onExit, onDone, targetDate, initialEntr
             {task === "outcome" && (returnsToReview
               ? <button type="button" className="quick-log__primary" onClick={reviewNow}>입력 확인으로</button>
               : <>
-                <button type="button" className="quick-log__secondary" onClick={skipOutcome}>결과는 생략하고 계속</button>
+                <button type="button" className="quick-log__secondary" onClick={skipOutcome}>결과 건너뛰기</button>
                 <button type="button" className="quick-log__primary" onClick={reviewNow}>지금 입력 확인</button>
               </>)}
             {task === "slot" && (returnsToReview
               ? <button type="button" className="quick-log__primary" onClick={reviewNow}>입력 확인으로</button>
               : <>
-                <button type="button" className="quick-log__secondary" onClick={() => setTask("content")}>시간대는 기록하지 않고 계속</button>
+                <button type="button" className="quick-log__secondary" onClick={() => setTask("content")}>시간대 건너뛰기</button>
                 <button type="button" className="quick-log__primary" onClick={reviewNow}>지금 입력 확인</button>
               </>)}
             {task !== "outcome" && task !== "slot" && (returnsToReview
@@ -471,8 +471,7 @@ function PostSessionFormEditor({ onBack, onExit, onDone, targetDate, initialEntr
         )}>
 
       {task === "review" && <div className="post-session-review" aria-label="저장 전 입력 확인">
-        {emptyNotice && answeredReviewItems.length === 0 && <p role="alert">아직 입력한 내용이 없어요. 남길 항목 하나를 골라 주세요.</p>}
-        {answeredReviewItems.length > 0 && <p>입력한 내용만 저장해요.</p>}
+        {emptyNotice && answeredReviewItems.length === 0 && <p role="alert">아직 입력한 내용이 없어요. 항목을 하나 고르세요.</p>}
         {memo.reviewMessage !== null && <p role="status" className="post-session-review__notice">
           {memo.reviewMessage} {accountEnabled ? "계정 저장 여부는 저장 결과에서 확인해 주세요." : "저장은 이 기기에만 됩니다."}
         </p>}

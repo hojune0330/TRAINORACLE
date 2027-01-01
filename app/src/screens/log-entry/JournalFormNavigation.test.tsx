@@ -75,7 +75,7 @@ describe("journal form departure", () => {
     fireEvent.change(screen.getByRole("textbox", { name: "수면 시간" }), { target: { value: "6.5" } })
     fireEvent.click(screen.getByRole("button", { name: "입력 확인으로" }))
     fireEvent.click(screen.getByRole("button", { name: "← 뒤로" }))
-    expect(screen.getByRole("heading", { name: "무엇을 남길까요?" })).toBeVisible()
+    expect(screen.getByRole("heading", { name: "기록 항목" })).toBeVisible()
     fireEvent.click(screen.getByRole("button", { name: "수면" }))
     expect(screen.getByRole("heading", { name: "어젯밤 수면" })).toBeVisible()
     expect(screen.getByRole("textbox", { name: "수면 시간" })).toHaveValue("6.5")
@@ -192,7 +192,7 @@ describe("journal form departure", () => {
   it("keeps an incomplete quick record on its unanswered question instead of saving or leaving", async () => {
     const onExit = vi.fn(), onDone = vi.fn(), onSaved = vi.fn()
     render(<QuickSessionForm targetDate={targetDate} onExit={onExit} onDone={onDone} onSaved={onSaved} />)
-    fireEvent.click(screen.getByRole("button", { name: "운동을 마쳤어요" }))
+    fireEvent.click(screen.getByRole("button", { name: "운동 완료" }))
     const exit = openExit()
     fireEvent.click(within(exit.dialog).getByRole("button", { name: "저장하고 나가기" }))
     await popTo(exit.returnState)

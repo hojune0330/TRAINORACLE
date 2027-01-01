@@ -10,7 +10,7 @@ describe("accessible trend table presentation", () => {
       caption="주간 거리"
       rows={[
         { key: "week-1", label: "8.17", value: "5킬로미터, 기록 1건" },
-        { key: "week-2", label: "8.24", value: "집계 가능한 거리 기록 없음" },
+        { key: "week-2", label: "8.24", value: "집계할 거리 없음" },
       ]}
     />)
 
@@ -26,6 +26,6 @@ describe("accessible trend table presentation", () => {
     const table = screen.getByRole("table", { name: "주간 거리" })
     expect(table).toHaveTextContent("8.17")
     expect(table).toHaveTextContent("5킬로미터, 기록 1건")
-    expect(table).toHaveTextContent("집계 가능한 거리 기록 없음")
+    expect(table).toHaveTextContent("집계할 거리 없음")
   })
 })

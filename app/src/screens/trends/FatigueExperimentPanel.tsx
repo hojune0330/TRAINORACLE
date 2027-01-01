@@ -64,7 +64,7 @@ export function FatigueExperimentPanel({ now = () => new Date().toISOString() }:
     <section className="fatigue-experiment" aria-labelledby="fatigue-experiment-title">
       <h3 id="fatigue-experiment-title">피로도 항목별 기록</h3>
       <p className="fatigue-experiment__intro">
-        다섯 항목 모두 지금 느끼는 정도를 직접 고르는 값이에요. 센서 측정값이나 진단이 아니에요.
+        지금 느끼는 피로를 고르세요. 센서 측정값이나 진단은 아니에요.
       </p>
       <div className="fatigue-experiment__fields">
         {FIELDS.map((field) => (
@@ -79,7 +79,7 @@ export function FatigueExperimentPanel({ now = () => new Date().toISOString() }:
                 value={draftVector[field.key] ?? ""}
                 onChange={(event) => updateVector(field.key, event.target.value === "" ? null : Number(event.target.value))}
               >
-                <option value="">아직 고르지 않음</option>
+                <option value="">선택 전</option>
                 {Array.from({ length: 11 }, (_, value) => <option key={value} value={value}>{value} / 10</option>)}
               </select>
           </label>
@@ -87,7 +87,7 @@ export function FatigueExperimentPanel({ now = () => new Date().toISOString() }:
       </div>
       {isDirty && (
         <p role="status" className="fatigue-experiment__draft-status">
-          바꾼 값이 아직 저장되지 않았어요.
+          변경한 값은 저장 전이에요.
         </p>
       )}
       <button
@@ -96,7 +96,7 @@ export function FatigueExperimentPanel({ now = () => new Date().toISOString() }:
         disabled={!allAnswered}
         className="fatigue-experiment__save"
       >
-        지금 값 기록하기
+        기록하기
       </button>
       {saveError && (
         <p role="alert" className="fatigue-experiment__error">
@@ -105,7 +105,7 @@ export function FatigueExperimentPanel({ now = () => new Date().toISOString() }:
       )}
       <EvidenceReceipt evidence={state.evidence} />
       {!allAnswered && <p className="fatigue-experiment__empty-evidence">다섯 항목을 모두 골라야 저장돼요. 모르면 건너뛰세요.</p>}
-      <InfoDisclosure title="이 항목과 평균은 어떤 뜻인가요?">
+      <InfoDisclosure title="항목과 평균의 의미">
         <p>직접 고른 느낌이에요. 신경계나 대사계 측정값, 검증된 설문 점수가 아니에요.</p>
         <p className="fatigue-experiment__composite-note">다섯 값을 단순히 평균해 보여줘요. 정확한 측정값이나 다음 훈련 지시가 아니에요.</p>
         <p>이 기기에 마지막 기록 한 건만 남아요. 새로 저장하면 이전 값을 대체해요.</p>

@@ -45,7 +45,7 @@ export function PetJournalSaveLink({ journal }: { readonly journal: SavedPetJour
   const morning = ready && progress.friend.pose === 'waking'
   const summary = error ? '일지는 저장됐어요. 친구 진행은 반영하지 못했어요.'
     : !currentDay ? (ready && canMeet ? `친구 만남 기회 ${progress.credits}번` : '')
-      : ready && progress.recordedToday ? (progress.credits > 0 ? `친구 만남 기회 ${progress.credits}번이 있어요` : `친구 만나기 ${progress.days % 7}/7일`)
+      : ready && progress.recordedToday ? (progress.credits > 0 ? `친구 만남 기회 ${progress.credits}번` : `친구 만나기 ${progress.days % 7}/7일`)
         : progress.status === 'UNAVAILABLE' ? '일지는 저장됐어요. 친구 진행을 확인하지 못했어요.'
           : ''
   const retry = async () => {

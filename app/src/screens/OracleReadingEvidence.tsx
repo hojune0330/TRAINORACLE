@@ -59,8 +59,8 @@ const needLabels: Readonly<Record<string, string>> = {
   finite: "유효한 수치 확인",
 }
 const stateLabels: Readonly<Record<OracleReadingStatus, string>> = {
-  SUFFICIENT: "확인한 자료 있음", PARTIAL: "일부 자료만 확인됨", MISSING: "입력된 자료 없음",
-  UNAVAILABLE: "지금 자료를 확인할 수 없음", REVOKED: "자료 사용 동의가 철회됨",
+  SUFFICIENT: "자료 확인됨", PARTIAL: "일부만 확인", MISSING: "입력 자료 없음",
+  UNAVAILABLE: "현재 확인 불가", REVOKED: "자료 사용 동의 철회",
 }
 const provenanceLabels: Readonly<Record<OracleReaderProvenance, string>> = {
   EXPLICIT: "직접 입력한 자료", CONFIRMED_FILE: "확인한 파일 자료", VERIFIED_RECORD: "확인된 경기 기록",
@@ -97,11 +97,11 @@ export function OracleReadingEvidence({ reading }: OracleReadingEvidenceProps) {
   const revoked = reading.status === "REVOKED" || states.some(([, state]) => state === "REVOKED")
   const refs = revoked ? [] : uniqueRefs(reading.facts.flatMap(fact => fact.sourceRefs))
   const missing = [...new Set(reading.missingInputs.map(missingLabel))]
-  return <InfoDisclosure title="이 풀이의 자료">
+  return <InfoDisclosure title="풀이 자료">
     <p>{stateLabels[revoked ? "REVOKED" : reading.status]}</p>
     {states.length > 0 ? <dl aria-label="자료별 확인 상태">{states.map(([source, state]) => <div key={source}>
       <dt>{sourceLabel(source)}</dt><dd>{stateLabels[state]}</dd>
-    </div>)}</dl> : <p>개인 입력 자료의 확인 상태가 제공되지 않았어요.</p>}
+    </div>)}</dl> : <p>입력 자료의 확인 상태가 제공되지 않았어요.</p>}
     {missing.length > 0 && <><h3>더 확인할 자료</h3><ul>{missing.map(label => <li key={label}>{label}</li>)}</ul>
       <p>자료를 받지 못했거나 확인할 수 없을 때는 입력 여부를 알 수 없어요.</p></>}
     {revoked ? <p>철회된 풀이의 기록 출처와 식별자는 표시하지 않아요.</p> : <>

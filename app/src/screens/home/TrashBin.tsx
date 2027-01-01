@@ -102,7 +102,7 @@ export function TrashBin({ onChanged }: { readonly onChanged?: () => void } = {}
     <div data-testid="trash-bin" style={{ padding: "28px 0 0" }}>
       <SectionLb>— 휴지통 · {items.length}건</SectionLb>
       <div style={{ margin: "0 20px", fontFamily: "var(--mono)", fontSize: "var(--fs-mono-xs)", color: "var(--ink-4)", lineHeight: 1.6 }}>
-        지운 일지는 {TRASH_RETENTION_DAYS}일 동안 여기 남아요. 되돌리면 내용은 그대로 돌아와요.
+        지운 일지는 {TRASH_RETENTION_DAYS}일 동안 보관돼요. 그대로 복원할 수 있어요.
       </div>
       <div style={{ margin: "10px 20px 0", borderTop: "1px solid var(--ink)" }}>
         {items.map((item) => {

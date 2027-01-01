@@ -68,7 +68,7 @@ describe("FileAnalysisPanel independent UI contract", () => {
     expect(within(panel).getByText("10km")).toBeVisible()
     expect(within(panel).getByText("8분/km")).toBeVisible()
     expect(within(panel).getByText(/거리·시간이 함께 있는 2개/u)).toBeVisible()
-    fireEvent.click(within(panel).getByText("계산에 쓴 기록과 빠진 항목"))
+    fireEvent.click(within(panel).getByText("반영한 기록과 제외 항목"))
     expect(within(panel).getByText(/거리 합계와 시간 합계로 계산/u)).toBeVisible()
     const segment = within(panel).getAllByText(`${date} · 달리기 · 1개 구간`)[0]!
     fireEvent.click(segment)
@@ -90,7 +90,7 @@ describe("FileAnalysisPanel independent UI contract", () => {
 
   it("discloses missing time and zero-denominator exclusions in metric details", () => {
     render(<FileAnalysisPanel entries={[entry("missing-time", 5000, null), entry("zero-distance", 0, 300)]} />)
-    fireEvent.click(screen.getByText("계산에 쓴 기록과 빠진 항목"))
+    fireEvent.click(screen.getByText("반영한 기록과 제외 항목"))
     expect(screen.getByText(/시간 없음.*1개/u)).toBeVisible()
     expect(screen.getByText(/거리 0.*1개/u)).toBeVisible()
     expect(screen.getByText(/거리·시간이 함께 있는 0개/u)).toBeVisible()
@@ -99,11 +99,11 @@ describe("FileAnalysisPanel independent UI contract", () => {
   it("shows period errors and conflicting source exclusions instead of a winner", () => {
     render(<FileAnalysisPanel entries={[entry("same", 1000, 300), { ...entry("same", 2000, 300), id: "copy" }]} />)
     expect(screen.getByText(/0개 운동.*확인 필요 1개/u)).toBeVisible()
-    fireEvent.click(screen.getByText("계산에 쓴 기록과 빠진 항목"))
+    fireEvent.click(screen.getByText("반영한 기록과 제외 항목"))
     expect(screen.getByText(/같은 운동의 서로 다른 기록 확인 필요/u)).toBeVisible()
     fireEvent.click(screen.getByText(/기간 바꾸기/u))
     fireEvent.change(screen.getByLabelText("시작 날짜"), { target: { value: "2026-09-20" } })
-    expect(screen.getByRole("alert")).toHaveTextContent("시작 날짜와 마지막 날짜")
+    expect(screen.getByRole("alert")).toHaveTextContent("시작일과 종료일을 확인하세요.")
   })
 
   it("honors the kill gate and does not fabricate a report for an empty list", () => {

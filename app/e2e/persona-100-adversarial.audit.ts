@@ -17,7 +17,7 @@ const SOURCE = { head: git("rev-parse", "HEAD"), trackedChanges: git("diff", "--
 const WIDTHS = [320, 360, 375, 390, 768, 1280]
 const EVENTS = [800, 1500, 3000, 5000, 10000, 21097, 42195]
 const EXPERIENCE = ["NEW_TO_RUNNING", "DEVELOPING", "EXPERIENCED"]
-const EXPERIENCE_LABEL = [/달리기를 막 시작했어요/u, /훈련 계획에 맞춰 달려 본 경험/u, /빠른 훈련과 쉬운 훈련을 나눠 꾸준히 해왔어요/u]
+const EXPERIENCE_LABEL = [/이제 막 시작했어요/u, /계획에 맞춰 달려 봤어요/u, /강약을 나눠 꾸준히 달렸어요/u]
 const FOCUS = [/혼합 훈련/u, /기초 지구력/u, /지속 페이스 훈련/u,
   /유산소 반복 훈련/u, /고강도 반복 훈련/u, /스피드 훈련/u, /회복 운동/u]
 const ENTRY = ["홈", "훈련", "일지", "분석"]
@@ -111,7 +111,7 @@ async function picker(page: Page, e: Evidence) {
   }
   const select = root.getByRole("group", { name: "훈련", exact: true })
   if (!await select.count()) {
-    await expect(root.getByRole("status")).toContainText("맞는 대체 훈련이 아직 없어요")
+    await expect(root.getByRole("status")).toContainText("맞는 대안이 없어 현재 훈련을 유지해요")
     await expect(chosenTile(root, "바꿀 날")).toBeEnabled()
     e.numeric.push({ kind: "no-eligible-catalog-configuration", text: await root.innerText() })
     return
@@ -274,7 +274,7 @@ for (let n = 1; n <= 100; n++) {
       if (p.entry === "일지" || p.entry === "분석") {
         const action = page.getByRole("button", { name: p.entry === "일지" ? "내 첫 기록 남기기" : "첫 기록 남기기", exact: true })
         await click(page, e, action, "empty-state-record-entry")
-        await expect(page.getByRole("heading", { name: "무엇을 기록할까요?" })).toBeVisible()
+        await expect(page.getByRole("heading", { name: "기록 선택" })).toBeVisible()
         e.steps.push({ phase: "record-entry", detail: await page.locator("main").innerText() })
         const back = page.getByRole("button", { name: /뒤로|이전/u }).first()
         if (await back.isVisible()) { await back.click(); e.steps.push({ phase: "record-entry-back", detail: await page.locator("main").innerText() }) }
@@ -311,7 +311,7 @@ for (let n = 1; n <= 100; n++) {
         ? /통증.*부상.*몸 이상이 있거나 잘 모르겠어요/u : /통증은 없고 몸 상태는 평소와 같아요/u }).click()
       if (p.safety === "REVIEW_REQUIRED") {
         e.phase = "intentional-safety-block"
-        await expect(page.getByRole("heading", { name: "계획안은 먼저 만들 수 있어요" })).toBeVisible()
+        await expect(page.getByRole("heading", { name: "계획안 미리보기 준비" })).toBeVisible()
         expect(await page.evaluate(() => localStorage.getItem("trainoracle.plan-beta.v1"))).toBeNull()
         e.safetyBlocked = true
         await audit(page, e, "safety-block")
@@ -321,8 +321,8 @@ for (let n = 1; n <= 100; n++) {
         e.generated = true
         await refinePlan(page, "훈련 종류", FOCUS[p.focusIndex]!)
         if (p.currentEntry && await page.getByRole("button", { name: "이 기록으로 개인 페이스 적용" }).isVisible()) await page.getByRole("button", { name: "이 기록으로 개인 페이스 적용" }).click()
-        if (!p.currentEntry && p.frame !== 9) await refinePlan(page, "달력 길이", p.frame === 7 ? /7일만 먼저 받기/u : /10일 계획 받기/u)
-        if (p.twice) await refinePlan(page, "하루 두 번", /하루 두 번 운동할게요/u)
+        if (!p.currentEntry && p.frame !== 9) await refinePlan(page, "달력 길이", p.frame === 7 ? /7일 먼저/u : /10일/u)
+        if (p.twice) await refinePlan(page, "하루 두 번", /^하루 두 번 운동.*힘든 훈련은 하나만/u)
         if (p.habit === "tab-return") {
           e.phase = "tab-return"
           const before = await page.locator("main").innerText()
@@ -337,8 +337,8 @@ for (let n = 1; n <= 100; n++) {
             await page.locator(".plan-choice").filter({ hasText: p.days === "EVERY_DAY" ? /^매일/u : new RegExp(`^${p.days}일`, "u") }).click()
             await page.getByRole("button", { name: /통증은 없고 몸 상태는 평소와 같아요/u }).click()
             await refinePlan(page, "훈련 종류", FOCUS[p.focusIndex]!)
-            if (p.frame !== 9) await refinePlan(page, "달력 길이", p.frame === 7 ? /7일만 먼저 받기/u : /10일 계획 받기/u)
-            if (p.twice) await refinePlan(page, "하루 두 번", /하루 두 번 운동할게요/u)
+            if (p.frame !== 9) await refinePlan(page, "달력 길이", p.frame === 7 ? /7일 먼저/u : /10일/u)
+            if (p.twice) await refinePlan(page, "하루 두 번", /^하루 두 번 운동.*힘든 훈련은 하나만/u)
           }
         }
         if (p.habit === "keyboard-cancel") { await page.keyboard.press("Tab"); await page.keyboard.press("Escape") }
@@ -367,7 +367,7 @@ for (let n = 1; n <= 100; n++) {
             const diary = page.getByRole("button", { name: /(?:오전|오후) 훈련 기록 남기기/u }).first()
             if (await diary.isVisible()) {
               await click(page, e, diary, "linked-journal")
-              await expect(page.getByRole("button", { name: "계획대로 마쳤어요", exact: true })).toBeVisible()
+              await expect(page.getByRole("button", { name: "계획대로 완료", exact: true })).toBeVisible()
               e.steps.push({ phase: "linked-journal", detail: await page.locator("main").innerText() })
               await audit(page, e, "linked-journal")
             }

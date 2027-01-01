@@ -57,7 +57,7 @@ function LearningContent({ destination, onBack }: OracleLearningReaderProps) {
   const go = (next: number) => { pageChanged.current = true; setIndex(next) }
   return <article className="oracle-learning" aria-label={ORACLE_LEARNING_TITLES[destination]}>
     <header>{!complete && <p className="oracle-learning__meta">{`${index + 1} / ${length} · ${isQuiz ? "학습 퀴즈" : page?.category}`}</p>}
-      <AppHeading as="h2" variant="screen" accent ref={heading} tabIndex={-1}>{complete ? allChecked ? "문제 풀이를 마쳤어요" : "퀴즈를 둘러봤어요" : quiz?.question ?? page?.title}</AppHeading></header>
+      <AppHeading as="h2" variant="screen" accent ref={heading} tabIndex={-1}>{complete ? allChecked ? "풀이 완료" : "퀴즈를 둘러봤어요" : quiz?.question ?? page?.title}</AppHeading></header>
     {(isQuiz || destination === "EXAMPLE") && <p className="oracle-learning__notice">{ORACLE_SYNTHETIC_NOTICE}</p>}
     {isQuiz ? complete ? <><p>답 확인 {checkedCount} / {length}문제{!allChecked && ". 이전으로 돌아가 남은 답을 확인하세요."}</p>
       <p>답과 정답 수는 저장하지 않아요. 체력이나 훈련 수준을 평가하지 않아요.</p>
@@ -70,7 +70,7 @@ function LearningContent({ destination, onBack }: OracleLearningReaderProps) {
       <div role="status" aria-live="polite" aria-atomic="true" className="oracle-learning__feedback">{answer?.checked && <>
         <p><strong>{answer.selected === quiz.correctIndex ? "맞아요." : "다시 살펴볼까요?"}</strong> 정답: {quiz.choices[quiz.correctIndex]}</p><p>{quiz.explanation}</p><p className="oracle-learning__meta">근거 · {quiz.basis}</p>
       </>}</div>
-      <p className="oracle-learning__meta">답은 이 화면에서만 유지하며 능력 점수로 저장하지 않아요.</p>
+      <p className="oracle-learning__meta">답은 이 화면에만 남고 능력 점수로 저장되지 않아요.</p>
     </> : page && <PageContent page={page} />}
     <footer className="oracle-learning__navigation">
       <button type="button" onClick={onBack}><ArrowLeft size={16} aria-hidden="true" />돌아가기</button>

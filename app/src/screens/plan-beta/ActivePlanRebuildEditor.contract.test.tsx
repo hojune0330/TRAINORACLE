@@ -142,7 +142,7 @@ describe("active plan rebuild editor", () => {
     render(<ActivePlanRebuildEditor state={state} onCancel={vi.fn()} onApplied={vi.fn()} />)
     await user.click(screen.getByRole("checkbox"))
     expect(screen.getByRole("button", { name: "새 계획안 보기" })).toBeDisabled()
-    await user.click(screen.getByRole("button", { name: "이번에 운동할 날짜와 시간 확인" }))
+    await user.click(screen.getByRole("button", { name: "운동 날짜와 시간 확인" }))
     const limit = screen.getByRole("textbox", { name: /하루 최대/ })
     expect(limit).toHaveValue("60")
     await user.clear(limit)

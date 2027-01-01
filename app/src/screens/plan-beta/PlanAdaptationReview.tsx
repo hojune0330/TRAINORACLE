@@ -58,7 +58,7 @@ export function PlanAdaptationReview({
       </section>
       <section aria-labelledby="adaptation-uncertainty-title">
         <h3 id="adaptation-uncertainty-title">불확실한 점</h3>
-        <p>두 계획안의 차이만 보여줘요. 회복 상태나 경기 결과를 예측하지 않아요.</p>
+        <p>계획안 차이만 비교해요. 회복 상태나 경기 결과는 예측하지 않아요.</p>
       </section>
       {selfSelectable ? (
         <button className="instant-plan__button plan-adaptation__accept" type="button" disabled={busy} onClick={onAccept}>

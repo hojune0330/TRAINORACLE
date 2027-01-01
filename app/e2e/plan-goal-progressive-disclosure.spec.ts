@@ -8,7 +8,7 @@ test("shows the seven initial plan events from 800m through marathon", async ({ 
   // Given: a new athlete has opened the plan flow.
   await page.goto("/?app=1")
   await page.getByRole("navigation", { name: "주 탭" }).getByRole("button", { name: "훈련", exact: true }).click()
-  const choices = page.getByRole("group", { name: "어떤 종목을 준비하세요?" }).getByRole("button")
+  const choices = page.getByRole("group", { name: "목표 종목" }).getByRole("button")
   await expect(choices).toHaveText(["5km", "10km", "하프 마라톤", "마라톤", "800m", "1500m", "3000m"])
   await page.screenshot({
     path: testInfo.outputPath("supported-plan-events.png"),
@@ -22,7 +22,7 @@ test("creates a mobile marathon beta plan without inventing pace numbers", async
   await page.getByRole("navigation", { name: "주 탭" }).getByRole("button", { name: "훈련", exact: true }).click()
   await enterPlanWithoutRecord(page, /^마라톤/u)
   await expect(page.getByRole("button", { name: /일반부/u })).toHaveCount(0)
-  await page.getByRole("button", { name: /훈련 계획에 맞춰 달려 본 경험/u }).click()
+  await page.getByRole("button", { name: /계획에 맞춰 달려 봤어요/u }).click()
   // A deliberate keyboard choice is separate from the preceding same-position
   // pointer activation, which the intake protects against as a double tap.
   await page.getByRole("button", { name: /^5일/u }).press("Enter")
@@ -46,7 +46,7 @@ test("creates a mobile marathon beta plan without inventing pace numbers", async
   await page.getByRole("button", { name: "이 훈련을 하는 이유", exact: true }).first().click()
   const reader = page.locator(".session-explanation[open]")
   await reader.getByRole("tab", { name: "이유·근거" }).click()
-  await reader.getByText("이번 주기에서 맡는 역할", { exact: true }).click()
+  await reader.getByText("주기 내 역할", { exact: true }).click()
   await expect(reader.getByRole("paragraph").filter({ hasText: /대상 종목은 42195m/u })).toBeAttached()
   await reader.getByText("근거와 설명 버전", { exact: true }).click()
   await expect(reader.getByRole("paragraph").filter({ hasText: /^설명 버전 /u })).toBeVisible()
@@ -62,6 +62,6 @@ test("creates a mobile marathon beta plan without inventing pace numbers", async
     expect(binding.inputs.paceReferences ?? []).toEqual([])
   }
   await reader.getByRole("tab", { name: "주기·기록" }).click()
-  await expect(reader.getByText(/미기록을 0이나 훈련 실패로 계산하지 않아요/u)).toBeAttached()
+  await expect(reader.getByText(/미기록을 0이나 실패로 보지 않아요/u)).toBeAttached()
   await reader.getByRole("button", { name: "훈련 일정으로 돌아가기" }).click()
 })

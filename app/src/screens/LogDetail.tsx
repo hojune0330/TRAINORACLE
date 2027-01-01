@@ -113,7 +113,7 @@ function savedClock(iso: string): string {
 }
 
 function compactSummary(parts: readonly (string | null | undefined | false)[]): string {
-  return parts.filter((part): part is string => typeof part === "string" && part.length > 0).join(" · ") || "세부 내용 펼쳐보기"
+  return parts.filter((part): part is string => typeof part === "string" && part.length > 0).join(" · ") || "세부 내용"
 }
 
 // A quick entry keeps its default title even if the logged time slot changed.
@@ -452,7 +452,7 @@ function LogDetailJournal({ date, onBack, onAddEntry, onEditEntry, onJournalSave
 
   return (
     <div className={`journal-detail-page${decorationStudio ? " paper-grid" : " journal-detail-page--reader"}`}>
-      {sleepInnOpen && <React.Suspense fallback={<p role="status">친구 방을 여는 중이에요.</p>}>
+      {sleepInnOpen && <React.Suspense fallback={<p role="status">친구 방 여는 중</p>}>
         <SleepInnEntry key={date} date={date} entryId={entries.find(entry => entry.id === initialEntryId && entry.kind === "evening")?.id}
           sourceJournal={{ entryId: initialEntryId }}
           onBack={() => { setSleepInnOpen(false); setRev(value => value + 1) }} onJournalSaved={entry => { onJournalSaved?.(entry); setRev(value => value + 1) }} />
@@ -480,7 +480,7 @@ function LogDetailJournal({ date, onBack, onAddEntry, onEditEntry, onJournalSave
             type="button"
             aria-pressed={allEntriesExpanded}
             onClick={toggleAllEntries}
-          >{allEntriesExpanded ? "간단히 보기" : "모두 펼쳐보기"}</button>
+          >{allEntriesExpanded ? "간단히 보기" : "모두 펼치기"}</button>
         </div>
       )}
 
@@ -508,7 +508,7 @@ function LogDetailJournal({ date, onBack, onAddEntry, onEditEntry, onJournalSave
         기록을 아직 모두 확인하지 못했어요. {entries.length > 0 && "현재 불러온 내용만 표시해요."}
       </p>}
       {snapshot.complete && initialEntryId !== undefined && targetKey === undefined && !justDeleted && <p role="alert">
-        선택한 일지를 찾지 못했어요. 삭제되었거나 지금 계정에서 볼 수 없는 기록일 수 있어요.
+        일지를 찾지 못했어요. 삭제됐거나 이 계정에서 볼 수 없는 기록일 수 있어요.
       </p>}
       {snapshot.complete && entries.length === 0 && !justDeleted && (
         <div className="journal-empty-state">
@@ -674,7 +674,7 @@ function LogDetailJournal({ date, onBack, onAddEntry, onEditEntry, onJournalSave
                   REVIEW · 통증 4 이상 기록됨<TermHelp term="review" />
                 </div>
                 <div className="journal-entry-review__copy">
-                  이 날 강한 통증이 적혀 있어요. 통증이 계속되면 훈련 전에 지도자·보호자와 꼭 상의해 주세요. 기록은 그대로 보관돼요.
+                  통증이 계속되면 훈련 전에 지도자나 보호자와 꼭 상의하세요. 기록은 그대로 보관돼요.
                 </div>
               </div>
             )}

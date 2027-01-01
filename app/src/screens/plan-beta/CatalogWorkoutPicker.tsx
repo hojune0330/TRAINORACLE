@@ -87,7 +87,7 @@ export function CatalogWorkoutPicker(props: PickerProps) {
   const content = <>
     <WorkoutTiles days label="바꿀 날" tiles={sessions.map(s => dayTile(s, props.startDate))} value={actualAddress} disabled={disabled || pending}
       onChoose={value => { setAddress(value); setPreferredReview(null); setMessage("") }} />
-    {pending && <small>변경을 적용하거나 취소하면 다른 날짜를 고를 수 있어요.</small>}
+    {pending && <small>적용하거나 취소한 뒤 다른 날짜를 고르세요.</small>}
     <CatalogWorkoutEditor key={`${generated.pairId}:${actualAddress}:${resetRevision}`} {...props} session={session}
       environmentReviewRequired={props.reviewedConditionKeys === undefined || props.startDate === undefined ? undefined
         : catalogScheduleConditions(generated, props.startDate, localAccountScopeSnapshot()).some(condition =>
@@ -167,8 +167,8 @@ export function CatalogWorkoutEditor({ generated, intake, records, onChange, onS
   const tiles = React.useMemo(() => poolKey.split(",").filter(Boolean).map(id => catalogTile(id, intake)), [poolKey, intake.eventDistanceM, intake.experienceBand])
   if (session.prescription.kind !== "RPE_TIME_RANGE") return null
   if (!entry) return <p role="status">{pool.length === 0
-    ? "이 종목·경험 수준에 맞는 대체 훈련이 아직 없어요. 현재 훈련은 그대로예요."
-    : "이 구성은 현재 조건에서 고를 수 없어요. 현재 훈련은 그대로예요. 다른 날짜를 확인해 주세요."}</p>
+    ? "종목과 경험에 맞는 대안이 없어 현재 훈련을 유지해요."
+    : "현재 조건에 맞지 않아 훈련을 유지해요. 다른 날짜를 확인하세요."}</p>
   const pairedPrescriptions = generated?.candidates.flatMap(candidate => {
     const target = candidate.sessions.find(s => s.day === session.day && s.slot === session.slot)
     return target?.prescription.kind === "RPE_TIME_RANGE" ? [target.prescription] : []
@@ -225,7 +225,7 @@ export function CatalogWorkoutEditor({ generated, intake, records, onChange, onS
     inputs.availableSeconds, inputs.fiveK, eligibleDraws.map(e => e.id)])
   const reset = (id: string) => { setChoice(id); setConfirmed([]); setSeconds({}); setRecoveries({}); setPaceReferences(undefined); setDurationDecision(null) }
   const reason = (code: string) => requirementLabels[code] ? "운동 환경·경험 확인이 필요해요."
-    : code === "TIME_BUDGET_EXCEEDED" ? "처음 계획보다 긴 구성이에요. 아래에서 시간을 확인하거나 다른 구성을 골라 주세요."
+    : code === "TIME_BUDGET_EXCEEDED" ? "처음보다 길어졌어요. 시간을 확인하거나 다른 구성을 고르세요."
       : code === "TIME_BUDGET_UNCONFIRMED" ? "미정 구간을 정하면 전체 시간을 계산해요."
         : code === "EXPERIENCE_SCOPE" ? "현재 선택한 훈련 경험에 맞는 다른 구성을 골라 주세요." : "현재 계획의 조건에 맞지 않는 구성이에요."
   return <div className="catalog-workout-picker catalog-workout-picker__editor">
@@ -244,7 +244,7 @@ export function CatalogWorkoutEditor({ generated, intake, records, onChange, onS
       <option value="">기록 없이 체감 강도로</option>
       {recordId && !record && <option value={recordId}>이 계획에 저장된 기준 기록</option>}
       {fiveKRecords.map(r => <option key={r.id} value={r.id}>{r.achievedOn} · {formatRecordTime(r.performanceSeconds)}</option>)}
-    </select></label><p>구간별로 고른 기준은 해제되고, 적용 가능한 구간에 이 기록을 사용해요.</p></details>}
+    </select></label><p>구간별 기준을 해제하고 가능한 구간에 이 기록을 적용해요.</p></details>}
     <CatalogPaceReferences catalogId={entry.id} inputs={inputs} records={records} disabled={disabled} onChange={(segmentId, value) => {
       setPaceReferences(previous => [...(previous ?? []).filter(r => r.segmentId !== segmentId), ...(value ? [value] : [])])
       setSeconds(previous => Object.fromEntries(Object.entries(previous).filter(([key]) => key !== segmentId)))
@@ -254,7 +254,7 @@ export function CatalogWorkoutEditor({ generated, intake, records, onChange, onS
       onChange={e => setConfirmed(e.target.checked ? [...confirmed, r] : confirmed.filter(x => x !== r))} />{requirementLabels[r] ?? "별도 운동 조건을 확인해 주세요."}</label>)}
     {environmentDateChanged && <p role="status">날짜나 훈련 조건을 다시 확인해야 해요. 입력한 시간은 그대로 남아 있어요.</p>}
     {missing.length > 0 && <fieldset className="catalog-workout-picker__required"><legend>이 훈련을 적용하려면 구간 시간을 정해 주세요</legend>
-      <p>같은 구간의 반복에 적용해요. 경기 기록으로 계산할 수 없는 구간은 직접 정해요.</p>
+      <p>같은 구간의 반복에 적용해요. 계산할 수 없는 구간은 직접 정하세요.</p>
       {missing.map(s => <label key={s.segmentId}>{s.kind === "RECOVERY" ? `회복 ${s.distanceM ? `${s.distanceM}m` : "구간"}` : `${s.distanceM}m 운동 구간`} · 초
         <input type="number" inputMode="decimal" min="0.01" max="86400" step="any" disabled={disabled}
           value={(s.kind === "RECOVERY" ? recoveries : seconds)[s.segmentId] ?? ""}
@@ -271,9 +271,9 @@ export function CatalogWorkoutEditor({ generated, intake, records, onChange, onS
     {longRunWithoutWalk && preview?.totals.seconds && <p role="status">
       걷는 구간이 빠져요. {notationTime(preview.totals.seconds.maximum, "PLAIN")} 동안 이어서 달려요.
     </p>}
-    {!preview && <p role="status">입력한 시간을 확인해 주세요. 0보다 큰 초 단위 숫자로 입력해요.</p>}
+    {!preview && <p role="status">0보다 큰 초 단위 숫자를 입력하세요.</p>}
     {unavailable.length ? <p role="status">{[...new Set(unavailable.map(reason))].join(" ")}</p> : null}
-    {preview && !canApply && !unavailable.length && (pending || !binding) && <p role="status">이 일정에는 적용할 수 없는 구성이에요. 같은 목적의 다른 훈련을 골라 주세요.</p>}
+    {preview && !canApply && !unavailable.length && (pending || !binding) && <p role="status">이 일정에는 적용할 수 없어요. 같은 목적의 다른 훈련을 고르세요.</p>}
     {preview?.unresolved.includes("RECORD_NOT_CURRENT") && <p role="status">오래된 기록이라 참고 페이스에 사용하지 않았어요.</p>}
     <div className="catalog-workout-picker__actions">
       <button className="app-choice-control" type="button" disabled={disabled || applyDisabled || !canApply || !pending && !!binding} onClick={() => {

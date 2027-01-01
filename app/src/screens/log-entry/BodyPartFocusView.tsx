@@ -364,7 +364,7 @@ export function BodyPartFocusView({
         </div>}
       </div>}
 
-      <p className="body-part-focus-dialog__question">통증은 어느 정도인가요?</p>
+      <p className="body-part-focus-dialog__question">통증 정도</p>
       <p id={scaleDescriptionId} className="body-part-focus-dialog__scale-range">
         <span>약함</span><span aria-hidden="true">→</span><span>심함</span>
       </p>

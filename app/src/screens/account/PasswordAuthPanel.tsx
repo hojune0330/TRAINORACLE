@@ -81,7 +81,7 @@ export function PasswordAuthPanel({ mode, returnIntent = null, disabled = false,
       <label className="account-password__show"><input type="checkbox" checked={showPassword} disabled={muted} onChange={event => setShowPassword(event.target.checked)} />비밀번호 보기</label>
       <button className="account-auth__primary" type="submit" disabled={muted}>{busy ? "확인하는 중…" : mode === "signup" ? "회원가입" : "로그인"}</button>
       {mode === "login" && <button className="account-auth__text-action" type="button" disabled={muted} onClick={() => { clearSecrets(); setStep("reset-email"); setNotice(null); setError(false) }}>비밀번호 찾기</button>}
-      {mode === "signup" && <p className="account-auth__privacy-note">이메일 확인 뒤 나이와 필수 약관을 확인하면 가입이 완료돼요. 간편 로그인으로 가입했다면 같은 방법으로 로그인해 주세요.</p>}
+      {mode === "signup" && <p className="account-auth__privacy-note">이메일, 나이, 필수 약관 확인 후 가입돼요. 간편 로그인으로 가입했다면 같은 방법으로 로그인하세요.</p>}
     </form> : step === "confirmation" ? <>
       <h2>이메일을 확인해 주세요</h2>
       <p>확인 메일의 링크를 열어 가입을 이어가세요. 메일이 안 보이면 스팸함도 확인해 주세요.</p>

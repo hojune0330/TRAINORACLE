@@ -63,7 +63,7 @@ async function enterGoal() {
   await user.click(button("10km"))
   await user.click(button("목표만 있어요"))
   await user.click(button("50분 목표"))
-  await user.click(button(/빠른 훈련과 쉬운 훈련을 나눠 꾸준히 해왔어요/))
+  await user.click(button(/강약을 나눠 꾸준히 달렸어요/))
   await user.click(button(/^매일/))
   await user.click(button(/통증은 없고 몸 상태는 평소와 같아요/))
   expect(button(/목표 페이스로 보기/)).toHaveTextContent("1km 5분")

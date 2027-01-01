@@ -76,7 +76,7 @@ function CharacterStory({ character, label }: { readonly character: Character; r
       <ContextualIllustration image={character.image} size="medium" />
       <span className="preference-character__copy">
         <span className="preference-character__name">{character.name}</span>
-        <span className="preference-character__action">캐릭터 이야기 <Chevron size={16} aria-hidden="true" /></span>
+        <span className="preference-character__action"><Chevron size={16} aria-hidden="true" /></span>
       </span>
     </button>
     <p id={id} className="preference-character__story" hidden={!open}>{character.story}</p>

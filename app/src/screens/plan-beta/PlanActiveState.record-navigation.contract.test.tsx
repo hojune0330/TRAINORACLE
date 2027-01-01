@@ -86,7 +86,7 @@ type State = React.ComponentProps<typeof PlanActiveState>["state"]
 type Feedback = PlanExecutionFeedback
 const FeedbackActiveState = PlanActiveState
 const successorMessage = "선택한 다음 계획을 시작했어요. 이전 계획은 이 기기의 계획 이력에 보관했어요."
-const samePlanMessage = "이미 시작된 다음 계획을 그대로 보여드려요."
+const samePlanMessage = "이미 시작한 다음 계획이에요."
 const OWNER_A = "a1111111-1111-4111-8111-111111111111"
 const OWNER_B = "b2222222-2222-4222-8222-222222222222"
 function v3State(state: State): PlanBetaStateV3 {
@@ -123,7 +123,7 @@ it("keeps the exact successor confirmation once after the actual child remounts 
   render(<KeyedParent previous={previous} successor={successor} changed={changed} />)
   fireEvent.click(screen.getByRole("button", { name: "다음 계획 시작" }))
   await waitFor(() => expect(screen.getByTestId("active-candidate")).toHaveTextContent(successor.activePlan.candidateId))
-  expect(screen.getAllByRole("status")).toHaveLength(1)
+  await waitFor(() => expect(screen.getAllByRole("status")).toHaveLength(1))
   expect(screen.getByRole("status")).toHaveTextContent(successorMessage)
   expect(changed).toHaveBeenCalledExactlyOnceWith(successor, { candidateId: successor.activePlan.candidateId,
     generatedAt: successor.generatedAt, owner: null, scopeGeneration: localJournalScopeGeneration(), message: successorMessage })
@@ -192,6 +192,6 @@ it("keeps the existing message clearing when the athlete starts a new execution 
   await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent(successorMessage))
   vi.mocked(activateAcceptedNextFrameSuccessor).mockResolvedValue({ kind: "blocked", code: "INCOMPLETE_FRAME" })
   fireEvent.click(screen.getByRole("button", { name: "다음 계획 시작" }))
-  await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("현재 화면에 보이는 훈련을 먼저 기록해 주세요"))
+  await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("먼저 화면의 훈련을 기록하세요"))
   expect(screen.queryByRole("status")).toBeNull()
 })

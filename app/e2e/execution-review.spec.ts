@@ -41,7 +41,7 @@ for (const width of [375, 320, 1024]) test(`coaching reader preserves original p
   await page.screenshot({ path: testInfo.outputPath(`coaching-summary-${width}.png`) })
   await dialog.getByRole("button", { name: "다음 내용" }).click()
   await expect(dialog.getByRole("heading", { name: "당시 계획한 훈련" })).toBeVisible()
-  await expect(dialog.getByRole("heading", { name: "실제로 남긴 기록" })).toBeVisible()
+  await expect(dialog.getByRole("heading", { name: "실제 기록" })).toBeVisible()
   await dialog.getByRole("tab", { name: "이유" }).click()
   await expect(dialog.getByRole("heading", { name: "이렇게 안내하는 이유" })).toBeVisible()
   await dialog.getByText("사용한 기록", { exact: true }).click()

@@ -74,7 +74,7 @@ it("shows an empty app what a plan looks like, asks for the event and keeps ever
   expect(screen.getByText("예시")).toBeVisible()
   expect(screen.getByText("2분씩 6회")).toBeVisible()
   expect(screen.getByRole("img", { name: /^계획 예시 10일\. 1일 기본, 2일 휴식, 3일 휴식, 4일 주요/ })).toBeVisible()
-  const events = within(screen.getByRole("group", { name: "어떤 종목을 준비하세요?" })).getAllByRole("button")
+  const events = within(screen.getByRole("group", { name: "목표 종목" })).getAllByRole("button")
   expect(events.map(event => event.textContent)).toEqual(["5km", "10km", "하프", "마라톤", "800m", "1500m", "3000m"])
   events.forEach(event => fireEvent.click(event))
   expect(startPlan.mock.calls.flat()).toEqual([5000, 10000, 21097, 42195, 800, 1500, 3000])
@@ -91,7 +91,7 @@ it("shows an empty app what a plan looks like, asks for the event and keeps ever
 it("never hides an unfinished memo or connection facts behind the first question", () => {
   const memo = <textarea aria-label="오늘의 메모" />
   const view = render(<TrainingHome model={BASE} onOpenPlan={vi.fn()} inlineMemo={memo} memoInUse keepRecordStart recordStart={<p>연결 확인 필요</p>} />)
-  expect(screen.getByRole("group", { name: "어떤 종목을 준비하세요?" })).toBeVisible()
+  expect(screen.getByRole("group", { name: "목표 종목" })).toBeVisible()
   expect(screen.getByRole("textbox", { name: "오늘의 메모" })).toBeVisible()
   expect(screen.getByText("연결 확인 필요")).toBeVisible()
   view.unmount()
@@ -109,7 +109,7 @@ it("never hides an unfinished memo or connection facts behind the first question
 
 it("starts only where a plan may start", () => {
   render(<TrainingHome model={BASE} onOpenPlan={vi.fn()} onWriteLog={vi.fn()} safetyNotice={<p>안전 안내</p>} inlineMemo={<textarea aria-label="오늘의 메모" />} />)
-  expect(screen.queryByRole("group", { name: "어떤 종목을 준비하세요?" })).toBeNull()
+  expect(screen.queryByRole("group", { name: "목표 종목" })).toBeNull()
   expect(screen.getByRole("textbox", { name: "오늘의 메모" })).toBeVisible()
   expect(screen.getByRole("button", { name: "운동 내용도 기록하기" })).toBeVisible()
 })

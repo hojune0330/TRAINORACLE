@@ -17,10 +17,10 @@ import './friend-arena.css'
 
 const errors: Record<string, string> = {
   'room-missing': '방이 끝났거나 서버가 재시작됐어요. 새 초대 링크로 만나 주세요.',
-  'room-full': '이미 두 명이 있는 방이에요. 원래 참가한 탭에서 다시 열어 주세요.',
-  'in-progress': '경기 중인 방이에요. 이번 판이 끝나면 다시 입장해 주세요.',
-  capacity: '지금 새 방을 만들 수 없어요. 잠시 뒤 다시 시도해 주세요.',
-  'client-update': '장애물 생존은 두 명 모두 최신 초대 링크로 접속해야 해요. 친구에게 이 방의 링크를 다시 전달해 주세요.',
+  'room-full': '이미 두 명이 있어요. 처음 참가한 탭을 여세요.',
+  'in-progress': '경기 중이에요. 끝나면 다시 입장하세요.',
+  capacity: '방을 만들지 못했어요. 잠시 후 다시 시도하세요.',
+  'client-update': '두 명 모두 최신 링크로 접속해야 해요. 이 방의 링크를 다시 보내세요.',
 }
 export function FriendArena({ onBack, initialMode = 'push' }: { readonly onBack: () => void; readonly initialMode?: ArenaMode }) {
   const [name, setName] = React.useState(''), [attempt, setAttempt] = React.useState(0)
@@ -87,10 +87,10 @@ export function FriendArena({ onBack, initialMode = 'push' }: { readonly onBack:
         clearTimeout(timeout)
         if (disposed) return
         setConnected(false); resetInput()
-        if (event.code === 4009) { terminal = true; setError('다른 탭에서 이어서 접속했어요. 한 탭에서만 플레이해 주세요.') }
+        if (event.code === 4009) { terminal = true; setError('다른 탭에서 접속했어요. 한 탭만 사용하세요.') }
         if (event.code === 4004) { terminal = true; setError(errors['room-missing']!) }
         if (!terminal && retries++ < 12) retry = setTimeout(connect, Math.min(5000, 1000 * retries))
-        else { setStatus('연결 끊김'); if (!terminal) setError('서버에 연결하지 못했어요. 네트워크를 확인한 뒤 다시 연결해 주세요.') }
+        else { setStatus('연결 끊김'); if (!terminal) setError('연결 실패. 네트워크를 확인하고 다시 연결하세요.') }
       }
     }
     setError(''); connect()
@@ -149,24 +149,24 @@ export function FriendArena({ onBack, initialMode = 'push' }: { readonly onBack:
   }, [playing])
 
   const inviteUrl = snapshot ? `${location.origin}${location.pathname}?app=1#arena=${snapshot.room}` : ''
-  const copy = async () => { try { await navigator.clipboard.writeText(inviteUrl); setCopied(true) } catch { setError('아래 초대 링크를 길게 눌러 복사해 주세요.') } }
+  const copy = async () => { try { await navigator.clipboard.writeText(inviteUrl); setCopied(true) } catch { setError('초대 링크를 길게 눌러 복사하세요.') } }
   const share = async () => { try { await navigator.share({ title: '러닝 파티 · 같이 한 판!', url: inviteUrl }) } catch { /* canceled share keeps the room */ } }
   const point = (e: React.PointerEvent) => ({ x: e.clientX, y: e.clientY, time: performance.now() })
   return <section className="treadmill-game friend-arena game-entry-surface" data-room={Boolean(snapshot)} data-screen={playing ? 'play' : 'map'} data-phase={game?.phase ?? 'lobby'}>
     <header className="treadmill-game__header">
       <button type="button" className="treadmill-game__icon" onClick={requestExit} aria-label="친구 경기 나가기"><ArrowLeft size={20} /></button>
-      <div className="treadmill-game__title"><span>친구와 1:1 · 개인 대결</span><h1>{invited.current && !snapshot ? '초대받은 게임' : PARTY_MODES[mode].name}</h1></div><Users size={24} aria-hidden="true" />
+      <div className="treadmill-game__title"><span>친구와 1:1</span><h1>{invited.current && !snapshot ? '초대받은 게임' : PARTY_MODES[mode].name}</h1></div><Users size={24} aria-hidden="true" />
     </header>
     {error && <p role="alert" className="arena-error">{error}</p>}
     {!connected && attempt > 0 && <p role="status" className="arena-connection">{status} {playing && '경기는 계속돼요. 5초 이상 끊기면 무승부 중단됩니다.'}</p>}
     {!snapshot && <div className="arena-lobby">
       {!invited.current && <GameModeArtwork mode={mode} />}
       <h2>{room.current ? '초대받은 방' : '친구 초대'}</h2>
-      <p>{invited.current ? '입장하면 방장이 고른 게임을 확인할 수 있어요.' : PARTY_MODES[mode].goal}<br />한 판 90초. 떨어져도 다시 시작해요.</p>
+      <p>{invited.current ? '입장하면 방장이 고른 게임이 보여요.' : PARTY_MODES[mode].goal}<br />한 판 90초. 떨어져도 다시 시작해요.</p>
       <label>게임에서 쓸 이름<input maxLength={12} value={name} placeholder="러너" onChange={e => setName(e.target.value)} autoComplete="off" /></label>
       <button className="treadmill-game__cta" disabled={!arenaEndpoint() || (attempt > 0 && !error)} onClick={() => setAttempt(n => n + 1)}>{room.current ? '초대받은 방 입장' : '방 만들고 친구 초대'}</button>
-      {!arenaEndpoint() && <p role="status">친구 경기 서버를 준비 중이에요. 혼자 연습은 계속 이용할 수 있어요.</p>}
-      <p className="arena-note">로그인 없이 같은 조건으로 대결해요. 계정 포인트와는 무관해요.<br />서버 재시작 시 방과 기록이 종료될 수 있어요.</p>
+      {!arenaEndpoint() && <p role="status">서버 준비 중. 혼자 연습은 가능해요.</p>}
+      <p className="arena-note">로그인 없이 같은 조건으로 겨뤄요. 포인트는 그대로예요.<br />서버 재시작 시 방과 기록이 사라질 수 있어요.</p>
     </div>}
     {snapshot && !playing && <PartyLobby snapshot={snapshot} self={self} connected={connected} inviteUrl={inviteUrl} copied={copied} send={send} onCopy={() => void copy()} onShare={() => void share()} />}
     {playing && game && <div className="arena-field">
@@ -178,7 +178,7 @@ export function FriendArena({ onBack, initialMode = 'push' }: { readonly onBack:
         onPointerUp={e => { gestures.current.up(e.pointerId, point(e)); input() }}
         onPointerCancel={e => { gestures.current.cancel(e.pointerId); input() }}
         onLostPointerCapture={e => { gestures.current.cancel(e.pointerId); input() }} />
-      <div className="arena-hud"><strong>{Math.ceil(game.duration - Math.max(0, game.time))}초</strong><span>시간 끝까지 무한 리젠</span>
+      <div className="arena-hud"><strong>{Math.ceil(game.duration - Math.max(0, game.time))}초</strong><span>무제한 부활</span>
         <div className="arena-scoreboard">{game.players.map(p => <div key={p.id} data-self={p.id === self}><b>{snapshot.members.find(m => m.id === p.id)?.name}{p.id === self ? ' (나)' : ''}</b><span>{mode === 'survival' ? `점프 회피 ${p.dodges}` : `밀어냄 ${p.kos}`} · 낙하 {p.falls}</span></div>)}</div>
         <label>내 에너지 {Math.ceil(me?.energy ?? 100)}<progress max={100} value={me?.energy ?? 100} /></label>
       </div>

@@ -25,7 +25,7 @@ function distanceText(summary: CumulativeDistanceSummary): string {
 
 function distanceAccessibleText(summary: CumulativeDistanceSummary): string {
   return summary.totalKm === null
-    ? "집계 가능한 거리 기록 없음"
+    ? "집계할 거리 없음"
     : `${summary.totalKm}킬로미터, 기록 ${summary.includedSourceCount}건`
 }
 
@@ -99,7 +99,7 @@ export function CumulativeDistancePanel({
           ))}
         </div> : recordStart}
         {hasSources && <details className="distance-overview__details">
-          <summary>집계 근거 보기</summary>
+          <summary>집계 근거</summary>
           {totals.map(item => <p key={item.label}>{item.label}: {item.summary.window.startDate}~{item.summary.window.endDate} · 반영 {item.summary.includedSourceCount}건 · 제외 {item.summary.excludedSourceCount}건 · 중복 사본 {item.summary.duplicateSourceCount}개 · 충돌 {item.summary.conflictingSourceCount}건</p>)}
           <p>가져온 값과 출처가 확인되지 않은 값은 아직 제외해요. 기간별 건수는 서로 겹칠 수 있어 더하지 않아요.</p>
         </details>}
@@ -158,10 +158,10 @@ export function CumulativeDistancePanel({
       {dashboard.days.some(bucket => bucket.totalKm !== null) && <DailyDistanceHeatmap buckets={dashboard.days} month={today.slice(0, 7)} />}
 
       {hasSources && <details className="distance-overview__details">
-        <summary>집계 기준과 제외된 기록 보기</summary>
-        <p>직접 적어 출처가 확인된 거리만 더해요. 미기록은 0 km로 바꾸지 않아요.</p>
+        <summary>집계 기준과 제외 기록</summary>
+        <p>출처가 확인된 직접 입력 거리만 더해요. 미기록은 0km가 아니에요.</p>
         {!hasTotals && totals.map(item => <p key={item.label}>{item.label}: {item.summary.window.startDate}~{item.summary.window.endDate} · 반영 {item.summary.includedSourceCount}건 · 제외 {item.summary.excludedSourceCount}건 · 중복 사본 {item.summary.duplicateSourceCount}개 · 충돌 {item.summary.conflictingSourceCount}건</p>)}
-        {dashboard.plan !== null && <p className="distance-overview__plan-note"><CalendarDays aria-hidden="true" size={15} />계획 시작일부터 화면의 마지막 계획 날짜까지 합친 거리예요. 정확히 9.5일을 시간 단위로 계산한 값은 아니에요.</p>}
+        {dashboard.plan !== null && <p className="distance-overview__plan-note"><CalendarDays aria-hidden="true" size={15} />계획 시작일부터 표의 마지막 날까지 합산해요. 정확히 9.5일간의 수치는 아니에요.</p>}
         <p>가져온 값, 출처가 없는 예전 값, 잘못된 숫자, 같은 ID인데 내용이 충돌한 기록은 합계에서 제외해요.</p>
         <p>비밀 메모 원문과 메모가 있다는 사실은 읽거나 점수로 쓰지 않아요.</p>
       </details>}
@@ -248,7 +248,7 @@ function DistanceSeries({ title, buckets, labelForBucket, emptyMessage, control 
       />
       </>}
       {values.length === 0 && emptyMessage && <p className="distance-overview__empty">{emptyMessage}</p>}
-      {excluded > 0 && <p className="distance-overview__excluded">집계 기준에 맞지 않아 제외한 기록 {excluded}건</p>}
+      {excluded > 0 && <p className="distance-overview__excluded">집계에서 제외한 기록 {excluded}건</p>}
     </div>
   )
 }

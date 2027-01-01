@@ -41,10 +41,10 @@ export function EngagementStrip({
       <section className="engagement-strip engagement-strip--untouched" aria-label="기록 습관">
         <p>{savedCount > 0 ? `남긴 기록 ${savedCount}건` : "포인트로 일지를 꾸며요."}</p>
         <VisitAction summary={summary} notice={notice} onRecordVisit={onRecordVisit} />
-        <InfoDisclosure title="포인트는 어떻게 쌓이나요?"><p>
+        <InfoDisclosure title="포인트 적립 기준"><p>
           {savedCount > 0
-            ? "포인트는 훈련·회복 항목을 남긴 날에 쌓여요. 메모 내용은 포인트 판단에 사용하지 않아요."
-            : "첫 기록을 남기면 일지를 꾸밀 수 있어요. 훈련 기록 또는 몸 상태·회복 체크를 남긴 날마다 4P가 쌓여요."}
+            ? "훈련이나 회복을 기록한 날 적립해요. 메모 내용은 포인트 판단에 사용하지 않아요."
+            : "첫 기록부터 일지를 꾸밀 수 있어요. 훈련이나 몸 상태, 회복 체크를 남긴 날마다 4P를 받아요."}
           {" "}<span>
             거리·속도·훈련 강도에는 점수를 매기지 않아요.
           </span>
@@ -113,7 +113,7 @@ export function EngagementStrip({
           <strong>누적 배지</strong>
           {badges.map((badge) => <span key={badge.id}>{badge.name}</span>)}
         </div>
-        {nextBadge !== null && <small>다음 배지까지 기록한 날 {nextBadge.remainingJournalDays}일</small>}
+        {nextBadge !== null && <small>다음 배지까지 기록 {nextBadge.remainingJournalDays}일</small>}
         {onShare !== undefined && summary.journalDays > 0 && (
           <button type="button" onClick={onShare}>
             <Share2 aria-hidden="true" size={16} />
@@ -132,12 +132,12 @@ export function EngagementStrip({
           </button>
         )}
       </p>
-      <InfoDisclosure title="포인트는 어떻게 쌓이나요?"><p>
+      <InfoDisclosure title="포인트 적립 기준"><p>
         {savedCount === 0 && summary.journalDays > 0
-          ? "일지를 삭제해도 이미 받은 일지 작성 포인트는 그대로 유지돼요."
+          ? "일지를 삭제해도 포인트는 그대로 유지돼요."
           : summary.journalRecordedToday
           ? "오늘 기록한 날 4P를 받았어요."
-          : "오늘 훈련 기록 또는 몸 상태·회복 체크를 남기면 기록한 날 4P가 한 번 쌓여요."}
+          : "훈련이나 몸 상태, 회복 체크를 기록한 날 4P를 한 번 받아요."}
         {" "}<span>
           거리·속도·훈련 강도에는 점수를 매기지 않아요.
         </span>

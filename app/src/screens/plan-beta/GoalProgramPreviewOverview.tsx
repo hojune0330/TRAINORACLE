@@ -39,8 +39,8 @@ export function GoalProgramPreviewOverview({ source, disabled = false, onEditSch
         ["기준", source.inputs.goalPaceConfirmed ? `목표 속도 1km ${tenKGoalPaceLabel(source.goalMinutes).replace("/km", "")}` : "시간과 힘든 정도"],
         ["경험", EXPERIENCE_LABELS[source.inputs.experienceBand].title],
       ] as const).map(([label, text]) => <div key={label}><dt>{label}</dt><dd>{text}</dd></div>)}</dl>
-      <p>{scheduleOrigin === "DEFAULT" ? "3일은 훈련일 기본값이에요. 개인에게 필요한 횟수를 계산한 값은 아니에요." : scheduleOrigin === "USER" ? "훈련할 날 수는 직접 선택한 값이에요." : "훈련일이 직접 선택인지 기본값인지는 확인할 수 없어요."}</p>
-      <p>10km {source.goalMinutes}분은 입력한 목표예요. 지금 실력을 계산한 값은 아니에요.</p>
+      <p>{scheduleOrigin === "DEFAULT" ? "기본값 3일은 개인별로 계산한 횟수가 아니에요." : scheduleOrigin === "USER" ? "직접 고른 훈련일 수예요." : "직접 고른 날 수인지 기본값인지 알 수 없어요."}</p>
+      <p>10km {source.goalMinutes}분은 입력한 목표예요. 현재 실력이 아니에요.</p>
     </details>
     {source.window.deadline && <p className="goal-preview__deadline">대회 {dayLabel(source.window.deadline)}. {workouts.some(d => d.date === source.window.deadline)
       ? "대회와 훈련이 겹쳐요. 훈련표를 다시 확인해 주세요."
@@ -58,7 +58,7 @@ export function GoalProgramSession({ session, date, label }: { session: PlanSess
   const damaged = binding !== undefined && calculation === null, drawn = !damaged && sessionPicture(session) !== null
   return <section className="goal-preview__session" aria-label="선택한 훈련 구간">
     {!damaged && <WorkoutBoard session={session} heading={3} when={`${label} ${dayLabel(date)} ${sessionSlotLabel(session.slot)}`} />}
-    {damaged ? <p role="alert">이 훈련의 구간을 확인하지 못했어요. 확인되지 않은 시간이나 속도는 표시하지 않아요.</p> : drawn ? <div className="coach-brief__detail">
+    {damaged ? <p role="alert">구간을 확인하지 못해 시간과 속도를 표시하지 않아요.</p> : drawn ? <div className="coach-brief__detail">
       <WorkoutBrief session={session} />
     </div> : <>
       {session.prescription.kind === "RPE_TIME_RANGE" && session.role === "QUALITY" && <p>총시간 내내 강하게 뛰지 마세요. 반복과 회복은 따로 정해 주세요.</p>}

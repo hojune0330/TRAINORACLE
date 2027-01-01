@@ -44,17 +44,17 @@ export const EXPERIENCE_LABELS: Record<ExperienceBand, {
   readonly short: string
 }> = {
   NEW_TO_RUNNING: {
-    title: "달리기를 막 시작했어요",
+    title: "이제 막 시작했어요",
     detail: "습관을 만드는 중",
     short: "처음",
   },
   DEVELOPING: {
-    title: "훈련 계획에 맞춰 달려 본 경험이 있어요",
+    title: "계획에 맞춰 달려 봤어요",
     detail: "꾸준히 달리고 있어요",
     short: "계획 경험 있음",
   },
   EXPERIENCED: {
-    title: "빠른 훈련과 쉬운 훈련을 나눠 꾸준히 해왔어요",
+    title: "강약을 나눠 꾸준히 달렸어요",
     detail: "반복 달리기와 대회 경험이 많아요",
     short: "경험자",
   },
@@ -68,12 +68,12 @@ export const ENERGY_INTENT_LABELS: Record<PlannedEnergyIntent, {
 }> = {
   MIXED_INTENT: {
     title: "혼합 훈련",
-    detail: "빠른 달리기와 가벼운 달리기를 조합",
+    detail: "빠른 달리기와 가벼운 달리기",
     term: "energy-system",
   },
   BASE_INTENT: {
     title: "기초 지구력",
-    detail: "대화하며 뛸 수 있는 속도로",
+    detail: "대화할 수 있는 속도로",
     term: "base",
   },
   LT_INTENT: {
@@ -83,12 +83,12 @@ export const ENERGY_INTENT_LABELS: Record<PlannedEnergyIntent, {
   },
   VO2_INTENT: {
     title: "유산소 반복 훈련",
-    detail: "빠른 구간과 천천히 움직이는 구간을 번갈아",
+    detail: "빠르게, 천천히 번갈아",
     term: "vo2",
   },
   GLY_INTENT: {
     title: "고강도 반복 훈련",
-    detail: "짧고 강한 구간을 여러 번",
+    detail: "짧고 강하게 반복",
     term: "gly",
   },
   ATP_PC_INTENT: {
@@ -176,7 +176,7 @@ export function sessionGuidance(session: PlanSession): string {
   }
   switch (session.role) {
     case "REST":
-      return "놓친 훈련을 보충하지 않는 날입니다. 쉬거나 일상 수준으로 가볍게 움직이세요."
+      return "놓친 훈련은 보충하지 마세요. 쉬거나 일상 수준으로 가볍게 움직이세요."
     case "EASY":
       return session.plannedEnergyIntent === "RECOVERY_INTENT"
         ? `표시된 총 시간 동안 RPE ${session.prescription.rpe.minimum}~${session.prescription.rpe.maximum}로 움직이세요. 빨리 걷기, 걷는 속도보다 조금 빠른 조깅, 천천히 자전거 타기, 완만한 산길 걷기처럼 숨이 편한 움직임이면 됩니다.`
@@ -196,11 +196,11 @@ export function sessionExecution(session: PlanSession): string {
   }
   switch (session.role) {
     case "REST":
-      return "달리기 일정은 없습니다. 쉬거나 일상 수준으로 가볍게 움직이세요."
+      return "달리기 없는 날이에요. 쉬거나 일상 수준으로 가볍게 움직이세요."
     case "EASY":
       return session.plannedEnergyIntent === "RECOVERY_INTENT"
         ? "표시된 시간 동안 숨이 편한 걷기·가벼운 조깅·느린 자전거 중 하나로 움직이세요."
-        : "표시된 시간 동안 친구와 대화할 수 있는 정도로 편하게 달리세요."
+        : "표시된 시간 동안 대화할 수 있게 편히 달리세요."
     case "QUALITY":
       return "준비·본운동·정리 순서대로 타이머를 맞춰 진행하세요."
   }
@@ -251,7 +251,7 @@ export function sessionExecutionSteps(session: PlanSession, plain = false): read
     {
       role: "PREPARATION",
       title: "준비",
-      detail: "표시된 총 시간 안에서 걷거나 천천히 달리며 몸이 부드럽게 움직이는지 확인하세요.",
+      detail: "총시간 안에서 걷거나 천천히 달리며 몸이 부드럽게 움직이는지 확인하세요.",
     },
     {
       role: "MAIN",
@@ -393,7 +393,7 @@ export function candidateSharedSessionSummary(candidate: CandidateSummarySource)
 
 export function candidateDurationSummary(candidate: CandidateSummarySource): string {
   const facts = candidateSessionFacts(candidate)
-  if (facts.hasUnknownDuration) return "전체 시간 확인 필요 · 일부 운동의 시간을 읽지 못했어요"
+  if (facts.hasUnknownDuration) return "일부 운동 시간을 읽지 못해 전체 시간 확인 필요"
   const frameLabel = facts.projectionLengthDays === undefined
     ? ""
     : `${facts.projectionLengthDays}일 동안 `

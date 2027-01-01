@@ -133,7 +133,7 @@ function SelfHostedCoachingSession({ ownerId, onReviewJournal, onReviewPlan, tra
     <div className="self-hosted-coaching__heading"><Sparkles aria-hidden="true" size={22} /><h2 id={titleId}>내 기록 AI 풀이</h2></div>
     <p>선택한 기록을 회사가 관리하는 서버의 AI로 살펴봐요.</p>
     {!ownerId ? <p role="status">로그인 후 내 계정의 확인된 기록을 선택할 수 있어요.</p> : <>
-      {busy === "status" && <p role="status">현재 계정의 동의와 기록 출처를 확인하고 있어요.</p>}
+      {busy === "status" && <p role="status">계정 동의와 기록 출처 확인 중</p>}
       {status && <>
         {!status.capability.enabled && <p className="self-hosted-coaching__notice" role="status">{reason(status.capability.reason)}. 아직 AI 풀이를 요청할 수 없어요.</p>}
         {mode === "coach" && <fieldset disabled={!ready || busy !== null}>
@@ -163,7 +163,7 @@ function SelfHostedCoachingSession({ ownerId, onReviewJournal, onReviewPlan, tra
         <h3 tabIndex={-1} ref={resultHeading}>선택한 기록의 AI 풀이</h3><p>{result.summary}</p>
         <dl>{result.facts.map(fact => <div key={fact.id}><dt>{fact.label}</dt><dd>{fact.value} {fact.unit}</dd>
           <small>근거: {fact.sourceDocumentIds.map(id => status?.records.find(record => record.documentId === id)?.date ?? "선택 기록").join(", ")}</small></div>)}</dl>
-        <p className="self-hosted-coaching__boundary">훈련 계획과 몸 상태 판단은 바뀌지 않았어요. 다음 행동은 기존 화면에서 직접 확인해요.</p>
+        <p className="self-hosted-coaching__boundary">훈련 계획과 몸 상태 판단은 그대로예요.</p>
         {result.attribution.map(item => <p className="self-hosted-coaching__attribution" key={item}>{item}</p>)}
         <details ref={sourceDetails}><summary ref={sourceSummary} tabIndex={0}>이 풀이에 사용한 기록</summary><ul className="self-hosted-coaching__sources">{result.sourceDocumentIds.map(id => {
           const record = status?.records.find(item => item.documentId === id)

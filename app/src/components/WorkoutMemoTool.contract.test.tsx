@@ -263,7 +263,7 @@ describe("workout memo read-only actions", () => {
     render(<WorkoutMemoTool session={memoSessionFixture()} />); open()
     fireEvent.click(screen.getByRole("button", { name: "공유" }))
     await waitFor(() => expect(downloadMemo).toHaveBeenCalledTimes(1))
-    expect(screen.getByRole("status")).toHaveTextContent("파일 공유 대신")
+    expect(screen.getByRole("status")).toHaveTextContent("파일 공유가 안 돼 이미지를 내려받아요")
   })
   it("does not call a cancelled share an error", async () => {
     Object.defineProperty(navigator, "canShare", { configurable: true, value: () => true })
@@ -299,7 +299,7 @@ describe("workout memo read-only actions", () => {
     vi.mocked(renderWorkoutMemoPng).mockRejectedValueOnce(new Error("canvas failed"))
     render(<WorkoutMemoTool session={memoSessionFixture()} />); open()
     fireEvent.click(screen.getByRole("button", { name: "이미지 저장" }))
-    expect(await screen.findByRole("alert")).toHaveTextContent("내보내지 못했어요")
+    expect(await screen.findByRole("alert")).toHaveTextContent("이미지 내보내기에 실패했어요")
     expect(downloadMemo).not.toHaveBeenCalled()
   })
   it("opens the existing pace calculator from More", () => {

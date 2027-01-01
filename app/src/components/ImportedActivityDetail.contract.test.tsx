@@ -37,7 +37,7 @@ describe("stored imported activity detail", () => {
     openSource()
     expect(screen.getByText("파일에서 가져옴 · TCX")).toBeVisible()
     expect(screen.getByText("표기된 원천").nextElementSibling).toHaveTextContent("Garmin · COROS")
-    expect(screen.getByText("원천은 기록에 저장된 표기이며, 제공자 인증 여부를 뜻하지 않아요.")).toBeVisible()
+    expect(screen.getByText("원천은 기록에 적힌 표기예요. 제공자 인증을 뜻하지 않아요.")).toBeVisible()
     expect(screen.queryByText(/인증된 기기|자동 연동|AI 허용/u)).toBeNull()
     expect(JSON.stringify(source)).toBe(before)
     view.rerender(<ImportedActivityDetail observation={observation()} />)

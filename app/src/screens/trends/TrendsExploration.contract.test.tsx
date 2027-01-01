@@ -104,7 +104,7 @@ describe("Trends exploration hub", () => {
 
     expect(screen.queryAllByRole("button", { name: / · 결과 보기$/u })).toHaveLength(0)
     await user.click(screen.getByRole("button", { name: "예시 결과 보기" }))
-    expect(screen.getByText("예시 · 가상 기록")).toBeVisible()
+    expect(screen.getByText("가상 기록")).toBeVisible()
     await user.click(screen.getByRole("button", { name: "읽을거리" }))
     expect(screen.getByText("내 관심 주제·기록할 요일")).toBeVisible()
     const topicButtons = screen.getAllByRole("button", { name: /결과 보기/u })
@@ -171,7 +171,7 @@ describe("Trends exploration hub", () => {
 
     const menu = within(screen.getByRole("navigation", { name: "오라클 메뉴" }))
     const firstVisit = within(screen.getByRole("region", { name: "첫 운동 기록" }))
-    const shortcut = firstVisit.getByRole("button", { name: "러닝 취향 보기" })
+    const shortcut = firstVisit.getByRole("button", { name: "러닝 취향" })
     expect(shortcut).toBeVisible()
     await user.click(menu.getByRole("button", { name: "취향" }))
     expect(onOpenRunningProfile).toHaveBeenCalledOnce()

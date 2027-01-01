@@ -59,7 +59,7 @@ describe("catalog picker actionable and truthful review", () => {
     const snapshot = JSON.stringify(source.generated), onChange = vi.fn()
     render(<CatalogWorkoutPicker generated={source.generated} intake={source.intake} records={[]} onChange={onChange} />)
     openPicker()
-    expect(screen.getByRole("status")).toHaveTextContent("이 종목·경험 수준에 맞는 대체 훈련이 아직 없어요. 현재 훈련은 그대로예요.")
+    expect(screen.getByRole("status")).toHaveTextContent("종목과 경험에 맞는 대안이 없어 현재 훈련을 유지해요.")
     expect(screen.queryByRole("group", { name: "훈련" })).toBeNull()
     const easy = source.generated.candidates[0].sessions.find(s => s.role === "EASY")!
     expect(tileOf("바꿀 날", `${easy.day}:${easy.slot}`)).toBeEnabled()

@@ -159,7 +159,7 @@ export function OracleReturnPanel({ currentFingerprints = {}, onOpenTopic, compa
                 <Check size={15} aria-hidden="true" />{PARTICIPATION_LABELS["rest-recorded"]}
               </button>
             </>}
-          <p className="oracle-return-panel__note"><RotateCcw size={14} aria-hidden="true" /> 쉬는 날도 누적 기록을 지우지 않고 보존합니다.</p>
+          <p className="oracle-return-panel__note"><RotateCcw size={14} aria-hidden="true" /> 쉬어도 누적 기록은 남아요.</p>
         </div>
       </details>
     </>}

@@ -20,12 +20,12 @@ afterEach(() => { cleanup(); localStorage.clear(); setActiveLocalAccount(null) }
 
 it("orients the first choice without repeating art or losing focus in the input step", () => {
   const { container } = render(<Harness />)
-  expect(screen.getByRole("heading", { name: "어떤 종목의 기록인가요?" })).toHaveFocus()
+  expect(screen.getByRole("heading", { name: "기록 종목" })).toHaveFocus()
   expect(screen.queryByText("기록으로 거리별 평균 시간을 계산해요.")).toBeNull()
   expect(screen.getByRole("group", { name: "직접 입력할 종목" })).toBeVisible()
   expect(container.querySelector("img")?.getAttribute("src")).toMatch(/pace-stopwatch-v3.webp$/u)
   fireEvent.click(screen.getByRole("button", { name: "800m" }))
-  expect(screen.getByRole("heading", { name: "800m 기록을 입력해 주세요" })).toHaveFocus()
+  expect(screen.getByRole("heading", { name: "800m 기록" })).toHaveFocus()
   expect(container.querySelector("img")).toBeNull()
   expect(screen.queryByText("기록으로 거리별 평균 시간을 계산해요.")).toBeNull()
   expect(screen.getByRole("textbox", { name: "초" })).toHaveValue("")
@@ -52,7 +52,7 @@ it("reuses a saved record from the first screen without entering the same event 
   render(<Harness />)
   fireEvent.click(screen.getByRole("button", { name: "내 기록 사용" }))
   fireEvent.click(screen.getByRole("button", { name: /2:01.5/ }))
-  expect(screen.getByRole("heading", { name: "내 기록으로 페이스 계산" })).toBeVisible()
+  expect(screen.getByRole("heading", { name: "내 페이스" })).toBeVisible()
   expect(screen.getByText("저장한 경기 기록 · 2026-10-01")).toBeVisible()
   expect(screen.getByText("0:30.4")).toBeVisible()
   expect(localStorage.getItem(activeAthleteRecordsStorageKey())).toBe(before)
@@ -170,6 +170,6 @@ it("updates source-derived tables when a different record is selected", () => {
 
 it("offers only tools that work, and says once that nothing is saved", () => {
   render(<Harness initial="result" request={{ record }} />)
-  expect(screen.getByText("저장되지 않는 계산이에요.")).toBeVisible()
+  expect(screen.getByText("계산 결과는 저장하지 않아요.")).toBeVisible()
   expect(screen.queryByRole("button", { name: /트랙 안내/u })).not.toBeInTheDocument()
 })

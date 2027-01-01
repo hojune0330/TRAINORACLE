@@ -119,7 +119,7 @@ export function DailyContextTags({ date, bodyOnly = false }: { readonly date: st
         <button type="button" onClick={retryRead}>다시 불러오기</button>
       </>}
       {visibleSaveMessage && <p role={visibleSaveFailed ? "alert" : "status"}>{visibleSaveMessage}</p>}
-      {!bodyOnly && <p>날씨는 직접 골라요. 위치정보를 사용하지 않아요.</p>}
+      {!bodyOnly && <p>위치정보를 사용하지 않아요.</p>}
     </section>
   )
 }

@@ -24,7 +24,7 @@ export function PrescriptionStructure({ sequence }: { readonly sequence: Prescri
         {" · "}본운동에 연결된 회복: {totals.plannedRecoverySeconds === null ? "시간 미지정" : secondsText(totals.plannedRecoverySeconds)}
         {recoveryDistances?.plannedRecoveryDistanceM != null && recoveryDistances.plannedRecoveryDistanceM > 0 && ` · 회복 거리 ${recoveryDistances.plannedRecoveryDistanceM}m`}
       </p>
-      {totals.mainSessionTotalExcludingWarmupCooldown === null && <p className="session-explanation__note prescription-structure__boundary">거리와 시간을 임의로 환산하지 않아 전체 수행시간은 확정하지 않아요. 준비·정리는 본운동 합계에 더하지 않았어요.</p>}
+      {totals.mainSessionTotalExcludingWarmupCooldown === null && <p className="session-explanation__note prescription-structure__boundary">거리와 시간을 환산하지 않아 전체 시간은 미정이에요. 본운동 합계는 준비와 정리를 제외해요.</p>}
     </div>
   )
 }

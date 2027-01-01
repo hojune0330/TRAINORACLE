@@ -30,7 +30,7 @@ describe("OraclePersonalResult", () => {
     expect(screen.getByRole("img")).toBeVisible()
     expect(screen.getByRole("table")).toBeInTheDocument()
     expect(screen.getByRole("button", { name: "기록 남기기" })).toBeVisible()
-    expect(screen.getByRole("button", { name: /예시로 읽는 방법/ })).toBeVisible()
+    expect(screen.getByRole("button", { name: /예시로 읽는 법/ })).toBeVisible()
   })
 
   it("says once what is missing and closes explanation by default", () => {
@@ -40,6 +40,6 @@ describe("OraclePersonalResult", () => {
     expect(screen.queryByText(/필요한 입력/u)).toBeNull()
     expect(screen.queryByRole("img")).not.toBeInTheDocument()
     expect(screen.queryByRole("table")).not.toBeInTheDocument()
-    expect(screen.getByText("이 결과의 기준과 한계").closest("details")).not.toHaveAttribute("open")
+    expect(screen.getByText("기준과 한계").closest("details")).not.toHaveAttribute("open")
   })
 })

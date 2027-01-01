@@ -18,7 +18,7 @@ it("offers history-only preservation and never invents a successful fresh select
   await waitFor(() => expect(f.recover).toHaveBeenCalledOnce())
   const call = f.recover.mock.calls[0] as unknown as [() => boolean, string]
   expect(call[0]()).toBe(false); expect(call[1]).toBe("HISTORY")
-  await screen.findByText(/아직 계정 저장이 끝나지 않았어요/u)
+  await screen.findByText(/계정 저장 확인 전이에요/u)
 })
 
 it("says explicitly that accepting the server is not an online copy of the pending original", async () => {
@@ -32,6 +32,6 @@ it("says explicitly that accepting the server is not an online copy of the pendi
 it("keeps history conflicts visible and never calls them saved", async () => {
   const f = fixture("HISTORY_CONFLICT"); render(<AccountPlanLegacyRecovery {...f} />)
   fireEvent.click(screen.getByRole("button", { name: "계획 원본으로 보관" }))
-  await screen.findByText(/어느 쪽도 덮어쓰지 않았어요/u)
+  await screen.findByText(/양쪽 모두 보존했어요/u)
   expect(screen.queryByText(/계정 상태를 다시 확인했어요/u)).toBeNull()
 })

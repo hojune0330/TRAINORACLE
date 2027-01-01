@@ -55,12 +55,12 @@ export function AdjustedPlanNextFlowV3({ loaded, resolver, readEvidence, onBack,
     if (!draft || check === null) return
     const matched = matchingAdjustmentEntryV3(resolver, { ...draft.draft, currentCheck: check,
       candidateId, startDate: draft.continuity.nextStartDate })
-    if (!matched) { setError("이 후보에 적용할 훈련 구성과 근거를 확인하지 못했어요. 현재 일정은 그대로예요."); return }
+    if (!matched) { setError("구성과 검토 근거를 확인하지 못했어요. 현재 일정은 그대로예요."); return }
     const prepared = draft.detailedContinuity[draft.draft.generated.candidates.findIndex(c => c.candidateId === candidateId)]
     if (prepared?.kind !== "prepared" || !evidenceCurrent()) { setError(planErrorMessage("CYCLE_EVIDENCE_CHANGED")); return }
     const readReview = matched.readAdjustmentReview ?? (() => matched.readReview())
     const rebound = rebindAdjustedCycleRequestV3(prepared, matched.seed, readReview)
-    if (rebound.kind !== "rebound") { setError("이전 수정 구성의 현재 검토 근거를 확인하지 못했어요. 다른 훈련으로 대신 저장하지 않아요."); return }
+    if (rebound.kind !== "rebound") { setError("이전 수정안의 근거를 확인하지 못했어요. 다른 훈련으로 대신 저장하지 않아요."); return }
     setError(null); setEntry({ ...matched, seed: rebound.request, readReview: () => readReview(rebound.receipt) })
   }
   return <section className="adjusted-next-flow" aria-labelledby={`${id}-title`}>
@@ -92,13 +92,13 @@ export function AdjustedPlanNextFlowV3({ loaded, resolver, readEvidence, onBack,
         <option value="">기록을 사용하지 않음</option>
         {records.map(r => <option key={r.id} value={r.id}>{r.eventDistanceM}m · {r.performanceSeconds}초</option>)}
       </select>
-      <p>선택한 기록의 날짜·종목·출처를 다시 확인해요. 현재 사용할 수 없는 기록으로 개인 페이스를 만들지 않아요.</p>
+      <p>날짜, 종목, 출처를 확인해 사용 가능한 기록만 개인 페이스에 써요.</p>
       <button type="submit" disabled={check === null}><ArrowRight size={18} aria-hidden="true" />다음 계획 비교하기</button>
     </form> : <>
       <p>{draft.continuity.nextStartDate} 시작 · 이전 주기 미기록 {draft.continuity.missingRequiredOutcomes}회</p>
       <p>연결된 일지 {draft.cycleResponse.linkedResultCount}건 · 겹친 기록 {draft.cycleResponse.conflictCount}건 · 연결 미확인 {draft.cycleResponse.rejectedLinkCount}건</p>
       <PlanCycleEvidence response={draft.cycleResponse} />
-      <p>수정한 주요 훈련은 유지해요. 일지에 남긴 힘든 정도를 다음 훈련의 목표로 쓰지 않아요.</p>
+      <p>수정한 주요 훈련은 유지해요. 일지의 힘든 정도는 다음 목표로 쓰지 않아요.</p>
       <p>미기록은 완료로 계산하지 않아요. 이전 기록만으로 강도·양·횟수를 자동으로 늘리지 않아요.</p>
       <button type="button" onClick={() => { setDraft(null); setError(null) }}><ArrowLeft size={18} aria-hidden="true" />시작일·기록 다시 선택</button>
       {draft.draft.generated.candidates.map((candidate, index) => {

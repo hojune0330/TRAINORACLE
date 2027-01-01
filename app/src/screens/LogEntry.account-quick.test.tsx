@@ -22,7 +22,7 @@ it.each(["ACCOUNT", "PENDING", "CONFLICT"] as const)("completes Quick only after
   mocks.persist.mockResolvedValue({ ok: true, storage })
   const onDone = vi.fn()
   render(<LogEntry entryType="quick-session" initialEntry={initial} onDone={onDone} />)
-  fireEvent.click(screen.getByRole("button", { name: "오늘은 쉬었어요" }))
+  fireEvent.click(screen.getByRole("button", { name: "휴식" }))
   fireEvent.click(screen.getByRole("button", { name: "이대로 저장" }))
   if (storage !== "ACCOUNT") {
     const notice = await screen.findByText(storage === "PENDING" ? /계정 전송 대기 중이에요/ : /수정 충돌을 확인해 주세요/)
@@ -52,7 +52,7 @@ it("preserves the two-argument classic callback when Quick has no review message
   mocks.enabled = false
   const onDone = vi.fn()
   render(<LogEntry entryType="quick-session" onDone={onDone} />)
-  fireEvent.click(screen.getByRole("button", { name: "오늘은 쉬었어요" }))
+  fireEvent.click(screen.getByRole("button", { name: "휴식" }))
   fireEvent.click(screen.getByRole("button", { name: "이대로 저장" }))
   fireEvent.click(screen.getByRole("button", { name: "완료" }))
   expect(onDone).toHaveBeenCalledExactlyOnceWith("post-session", expect.objectContaining({ syncState: "local" }))

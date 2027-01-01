@@ -198,7 +198,7 @@ describe("Account session exit", () => {
 
     render(<Account surface="manage" onOpenImport={openImport} />)
 
-    expect(await screen.findByText("로그인한 계정의 가입 상태를 확인하고 있어요.")).toBeVisible()
+    expect(await screen.findByText("가입 상태 확인 중")).toBeVisible()
     await waitFor(() => expect(mocks.loadSetup).toHaveBeenCalled())
     expect(screen.queryByRole("button", { name: "합성 삭제 완료" })).not.toBeInTheDocument()
     expect(screen.queryByRole("heading", { name: "내 워치와 운동 기록" })).not.toBeInTheDocument()

@@ -172,7 +172,7 @@ it("the real cycle view recovers archived evidence with one open, no invented ne
   await waitFor(() => expect(screen.getByRole("button", { name: "이번 주기 기록 확인" })).toBeEnabled())
   expect(f.loadHistory).not.toHaveBeenCalled()
   await user.click(screen.getByRole("button", { name: "이번 주기 기록 확인" }))
-  expect(await screen.findByText("이전 계획과 연결된 기록을 확인하고 있어요.")).toBeVisible()
+  expect(await screen.findByText("이전 계획과 연결된 기록 확인 중")).toBeVisible()
   await act(async () => f.complete())
   expect(within(screen.getByRole("list", { name: /비교$/u })).getAllByRole("listitem")).toHaveLength(1)
   expect(screen.getByRole("heading", { name: "이번 주기 기록 요약" })).toBeVisible()
@@ -231,7 +231,7 @@ it("late account journals update the open cycle without a second click and never
   await waitFor(() => expect(screen.getByRole("button", { name: "이번 주기 기록 확인" })).toBeEnabled())
   await user.click(screen.getByRole("button", { name: "이번 주기 기록 확인" }))
   await act(async () => f.complete())
-  expect(screen.getByText("일지를 아직 모두 불러오지 못했어요. 조회가 끝나면 비교가 나타나요.")).toBeVisible()
+  expect(screen.getByText("일지를 모두 불러오면 비교가 나타나요.")).toBeVisible()
   expect(screen.queryByText("현재 계획과 연결해 비교할 일지가 없어요")).toBeNull()
   await act(async () => { entries = f.entries; setAccountJournalProjectionStatus("synthetic-a", "READY") })
   expect(screen.queryByRole("list", { name: /비교$/u })).toBeNull()
@@ -247,7 +247,7 @@ it("initial account-read failure gives honest recovery guidance instead of a non
     return <PlanEvidenceHistoryNotice status={history.status} onRetry={history.retry} />
   }
   render(<View />)
-  expect(screen.getByText(/계정의 계획을 불러오지 못했어요/u)).toBeVisible()
+  expect(screen.getByText(/계획을 불러오지 못했어요/u)).toBeVisible()
   expect(screen.queryByRole("button", { name: "이전 계획 다시 불러오기" })).toBeNull()
   expect(f.loadHistory).not.toHaveBeenCalled()
 })

@@ -89,7 +89,7 @@ const EVENTS: readonly (readonly [EventDistance, string])[] = [[5000, "5km"], [1
 export function EventChoices({ onChoose }: { readonly onChoose: (event: EventDistance) => void }) {
   const id = useId()
   return <div className="home-events">
-    <h2 id={id}>어떤 종목을 준비하세요?</h2>
+    <h2 id={id}>목표 종목</h2>
     <div className="home-events__choices app-choice-group" role="group" aria-labelledby={id}>
       {EVENTS.map(([event, label]) => <button key={event} type="button" onClick={() => onChoose(event)}>{label}</button>)}
     </div>

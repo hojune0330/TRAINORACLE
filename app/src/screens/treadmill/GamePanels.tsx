@@ -201,7 +201,7 @@ export function GameMenu({ progress, status, onClose, onSettings, onCharacter, o
         <p className="treadmill-game__fine">모습만 다르고 속도, 점프, 판정은 같아요.</p>
         <h3>소리와 진동</h3>
         <Toggle label="효과음" checked={s.sound} onChange={sound => onSettings({ sound })} />
-        <Toggle label="진동" hint="부딪히거나 떨어질 때 (지원하는 기기만)" checked={s.vibration} onChange={vibration => onSettings({ vibration })} />
+        <Toggle label="진동" hint="충돌과 낙하 시 (지원 기기만)" checked={s.vibration} onChange={vibration => onSettings({ vibration })} />
         <h3>화면</h3>
         <Choice label="시점" value={s.view} onChange={view => onSettings({ view })}
           options={[{ value: "auto", label: "2.5D 도시" }, { value: "flat", label: "클래식 옆모습" }]} />
@@ -211,7 +211,7 @@ export function GameMenu({ progress, status, onClose, onSettings, onCharacter, o
           options={[{ value: "system", label: "기기 설정" }, { value: "reduce", label: "항상 줄이기" }]} />
         <h3>조작</h3>
         <p>화면 꾹 달리기 · 위로 스와이프 점프 · 두 번 누르기 대시</p>
-        <Toggle label="점프 타이밍 표시" hint="바닥의 금색 띠가 빛날 때 점프하면 넘어요" checked={s.jumpGuide} onChange={jumpGuide => onSettings({ jumpGuide })} />
+        <Toggle label="점프 타이밍 표시" hint="금색 띠가 빛날 때 점프하세요." checked={s.jumpGuide} onChange={jumpGuide => onSettings({ jumpGuide })} />
         <h3>저장</h3>
         <p className="treadmill-game__fine"><span className="treadmill-game__sync" data-status={status}>{storageLabel(status)}</span><br />
           별, 도시 기록, 캐릭터, 설정만 저장해요. 점수와 별은 실제 훈련이나 포인트(P)와 무관해요.</p>
@@ -258,15 +258,15 @@ export function GameMenu({ progress, status, onClose, onSettings, onCharacter, o
       {tab === "help" && <div role="tabpanel" id="treadmill-panel-help" aria-labelledby="treadmill-tab-help" className="treadmill-game__panel treadmill-game__help">
         <h3>목표</h3>
         <p>도시마다 30초씩 세 구간, 총 90초를 완주해요. 장애물을 피한 횟수와 연속 횟수를 기록해요. 콤보 배수는 없어요.</p>
-        <h3>보급소를 이용하는 이유</h3>
+        <h3>보급소</h3>
         <p>다음 장애물 묶음에 쓸 에너지를 준비하는 곳이에요. 각 구간 10초·20초에 3초 동안 열려요. 초록 구역에서 착지한 채 손을 {TREADMILL_RULES.aidRestSeconds}초 놓으면 한 번만 최대 +{TREADMILL_RULES.aidEnergy}를 받아요. 기본 달리기 5초와 점프 4회에 드는 양이고, 에너지 100을 넘겨 쌓이지 않아요. 계속 달리거나 공중에 있으면 받을 수 없어요.</p>
         <p>손을 놓으면 뒤로 밀려요. 앞쪽 공간을 확보하고 받자마자 다시 달리세요. 보급소 밖에서도 손을 놓으면 회복돼요. 구간 완주 후 안전 발판에서 최대 +30을 회복해요.</p>
         <p className="treadmill-game__fine">보급량과 시간은 게임의 선택을 위한 규칙이에요. 실제 달리기의 수분·영양 섭취 기준이 아니에요.</p>
         <h3>조작</h3>
         <ul className="treadmill-game__rules">
-          <li><b><Footprints size={18} aria-hidden="true" /></b><span><strong>화면 꾹 · 달리기</strong>장면 어디든 누르면 앞으로 가고 에너지를 써요. 떼면 회복하지만 뒤로 밀려요.</span></li>
-          <li><b><MoveUp size={18} aria-hidden="true" /></b><span><strong>위로 스와이프 · 점프</strong>위나 대각선 위로 쓸어 올려요. 누른 채 올려도 돼요. 에너지 {TREADMILL_RULES.jumpCost}을 써요 (강화에 따라 달라져요).</span></li>
-          <li><b><ChevronsRight size={18} aria-hidden="true" /></b><span><strong>두 번 누르기 · 대시</strong>같은 곳을 빠르게 두 번 눌러요. 쓰고 나면 잠시 충전돼요.</span></li>
+          <li><b><Footprints size={18} aria-hidden="true" /></b><span><strong>화면 꾹 · 달리기</strong>어디든 누르면 에너지를 써서 달려요. 떼면 회복하며 뒤로 밀려요.</span></li>
+          <li><b><MoveUp size={18} aria-hidden="true" /></b><span><strong>위로 스와이프 · 점프</strong>누른 채로도 위나 대각선 위로 쓸 수 있어요. 에너지 {TREADMILL_RULES.jumpCost}을 써요 (강화에 따라 달라져요).</span></li>
+          <li><b><ChevronsRight size={18} aria-hidden="true" /></b><span><strong>두 번 누르기 · 대시</strong>같은 곳을 빠르게 두 번 누르세요. 잠시 후 재충전돼요.</span></li>
           <li><b><Pause size={18} aria-hidden="true" /></b><span><strong>일시정지</strong>오른쪽 위 버튼, 키보드 Esc·P. 다른 앱으로 가도 자동으로 멈춰요.</span></li>
         </ul>
         <p className="treadmill-game__fine">키보드: → 달리기 · Space/↑ 점프 · D 대시 · Esc 정지</p>
@@ -285,9 +285,9 @@ export function GameMenu({ progress, status, onClose, onSettings, onCharacter, o
         <h3>별과 해금</h3>
         <ul className="treadmill-game__bullets">
           <li><Star size={12} aria-hidden="true" /> 완주 1개 · 한 번만 부딪히면 2개 · 부딪힘 없이 3개</li>
-          <li>도시를 완주하면 다음 도시가 열려요. 부산을 완주하면 시즌 2 월드 투어가 열려요.</li>
-          <li>도시 완주와 별 개수로 캐릭터가 열려요. 캐릭터는 모습만 달라요.</li>
-          <li>도시가 뒤로 갈수록 바닥이 조금 빨라지고 장애물이 늘어요.</li>
+          <li>완주하면 다음 도시가 열려요. 부산 다음은 시즌 2 월드 투어예요.</li>
+          <li>완주와 별 개수로 캐릭터가 열려요. 외형만 달라요.</li>
+          <li>뒤로 갈수록 바닥이 빨라지고 장애물이 늘어요.</li>
           <li>2·3구간에서 떨어지면 그 구간부터 다시 할 수 있어요. 강화는 그대로, 그 판의 별은 1개까지예요.</li>
           <li>한 판에 {MINIGAME_REWARD_RULES.minRunSeconds}초 이상 플레이하면 결과와 상관없이 메달 {MINIGAME_REWARD_RULES.medalsPerRun}개를 받아요. 하루 {MINIGAME_REWARD_RULES.runMedalsPerDay}회까지 받으며 상점에서 달리기 효과에 써요.</li>
         </ul>
@@ -308,7 +308,7 @@ export function GameMenu({ progress, status, onClose, onSettings, onCharacter, o
             <a href={item.file} target="_blank" rel="noreferrer">라이선스 전문 보기</a>
           </li>)}
         </ul>
-        <p className="treadmill-game__fine">앱 전체에 포함된 소프트웨어 전체 목록:
+        <p className="treadmill-game__fine">앱 전체 목록
           <a href="legal/third-party-notices.html" target="_blank" rel="noreferrer">오픈소스 소프트웨어 고지</a>(더보기에서도 볼 수 있어요)</p>
       </div>}
     </section>

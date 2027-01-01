@@ -24,7 +24,7 @@ describe("calendar structured actual records", () => {
     const linked = { ...session, distanceKm: "5.904450604826131", plannedSessionLink: { plannedSessionId: "s" },
       fieldProvenance: { distanceKm: { provenance: "DERIVED", derivedFrom: ["import:activity-file"], derivationRuleId: "import:GPX:test" } } } as unknown as JournalEntry
     render(<CalendarJournalDetails date={date} entries={[linked]} />)
-    expect(screen.getByText("계획에 연결한 실제 기록이에요.")).toBeVisible()
+    expect(screen.getByText("훈련 계획에 연결됨")).toBeVisible()
     expect(screen.queryByText(/계획과 별도로/)).toBeNull()
     expect(document.body.textContent).not.toContain("5.9044")
   })
@@ -119,7 +119,7 @@ describe("calendar structured actual records", () => {
     expect(screen.queryByText("기록 내용을 확인할 수 있어요")).not.toBeInTheDocument()
     expect(screen.queryByText(/메모는 원래 일지에서 확인해요/u)).not.toBeInTheDocument()
     expect(screen.getByRole("button", { name: "일지·메모 원문 열기" })).toBeVisible()
-    expect(screen.getByText("계획과 별도로 남긴 실제 기록이에요.")).toBeVisible() // unlinked record
+    expect(screen.getByText("계획과 별도로 기록")).toBeVisible() // unlinked record
     expect(document.body.textContent).not.toContain("PRIVATE")
   })
 

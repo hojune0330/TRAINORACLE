@@ -19,8 +19,8 @@ export function PartyLobby({ snapshot: s, self, connected, inviteUrl, copied, se
         <span>{game.mode === 'survival' ? `낙하 ${p.falls} · 점프 회피 ${p.dodges}` : `밀어냄 ${p.kos} · 낙하 ${p.falls}`}</span>
       </li>)}</ol>
       <p className="arena-note">{PARTY_MODES[modeOf(game.mode)].ranking}. 같으면 공동 순위예요.</p>
-    </> : game?.phase === 'interrupted' ? <><h2>경기가 중단됐어요</h2><p>참가자 이탈 또는 서버 지연으로 승패를 정하지 않았어요. 다시 준비하면 같은 방에서 만날 수 있어요.</p></>
-      : <><h2><Users size={24} /> {PARTY_MODES[mode].name} 대기실</h2><p>친구와 1:1 · 개인 대결 · 한 판 90초</p><p>{PARTY_MODES[mode].goal}</p></>}
+    </> : game?.phase === 'interrupted' ? <><h2>경기가 중단됐어요</h2><p>참가자가 나갔거나 서버가 늦어져 승패가 없어요. 같은 방에서 다시 준비하세요.</p></>
+      : <><h2><Users size={24} /> {PARTY_MODES[mode].name} 대기실</h2><p>친구와 1:1, 90초</p><p>{PARTY_MODES[mode].goal}</p></>}
     {series.rounds > 0 && <div className="arena-series" aria-label="이 멤버들의 최근 전적"><strong>이 멤버들과 최근 {series.rounds}판</strong>
       <span>{series.players.map(p => `${p.name} ${p.wins}승`).join(' : ')} · 공동 {series.players[0]?.ties ?? 0}판</span></div>}
     <ul className="arena-members" aria-label="참가자 자리">{s.members.map(m => <li key={m.id} data-self={m.id === self}>
@@ -54,7 +54,7 @@ export function PartyLobby({ snapshot: s, self, connected, inviteUrl, copied, se
     </div>
     <div className="arena-ready"><strong>{PARTY_MODES[mode].name} · {ready}/2명 준비</strong>
       {(!isHost || ready < 2 || s.members.length < 2) && (
-        <p className="arena-note">{s.members.length < 2 ? '친구가 입장하면 함께 출발할 수 있어요.' : ready < 2 ? '두 명 모두 준비 완료를 눌러 주세요.' : '방장이 출발하면 경기가 시작돼요.'}</p>
+        <p className="arena-note">{s.members.length < 2 ? '친구 입장 후 출발할 수 있어요.' : ready < 2 ? '둘 다 준비 완료를 누르세요.' : '방장의 출발을 기다리세요.'}</p>
       )}
       <button className={member?.ready ? 'treadmill-game__ghost' : 'treadmill-game__cta'} disabled={!connected} onClick={() => send({type:'ready',ready:!member?.ready})}>{member?.ready ? '준비 취소' : game ? '한 판 더 · 준비' : '준비 완료'}</button>
       {isHost && <button className={ready === 2 ? 'treadmill-game__cta' : 'treadmill-game__ghost'} disabled={!connected || ready !== 2 || s.members.length !== 2} onClick={() => send({type:'start'})}>함께 출발</button>}

@@ -53,8 +53,8 @@ export function AdjustedPlanApplyReview({ request, readReview, isCurrentDraft, l
       if (!valid.current) return
       if (result.kind === "saved") { valid.current = false; live.current.onSaved(result.state) }
       else setError(result.code === "PLAN_STORAGE_STATE_UNCERTAIN"
-        ? "저장 상태를 확인하지 못했어요. 계획 화면을 다시 열어 저장 여부를 확인해 주세요."
-        : "계획을 적용하지 않았어요. 기록이나 검토 기준이 바뀌었을 수 있으니 다시 확인해 주세요.")
+        ? "저장 여부는 계획 화면을 다시 열어 확인하세요."
+        : "적용하지 않았어요. 기록과 검토 기준을 다시 확인하세요.")
     } finally { inFlight.current = false; if (valid.current) setSaving(false) }
   }
   return <section aria-labelledby="adjusted-apply-title">
@@ -62,7 +62,7 @@ export function AdjustedPlanApplyReview({ request, readReview, isCurrentDraft, l
     <h1 id="adjusted-apply-title">{opened.expectedPredecessorFingerprint === undefined
       ? "변경한 훈련을 계획에 적용할까요?" : "이 구성으로 다음 계획을 저장할까요?"}</h1>
     <p>{opened.expectedPredecessorFingerprint === undefined
-      ? "아직 저장하지 않았어요. 아래 훈련만 바뀌고 다른 날짜의 훈련은 그대로예요."
+      ? "저장 전이에요. 아래 훈련만 바뀌어요."
       : "저장해야 현재 계획의 원본을 보관하고 검토한 다음 계획으로 바꿔요."}</p>
     {prepared.kind === "prepared" ? prepared.candidate.sessions.filter(session =>
       session.day === prepared.candidate.changedSlot.day && session.slot === prepared.candidate.changedSlot.slot).map(session =>

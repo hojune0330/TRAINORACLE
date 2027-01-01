@@ -88,7 +88,7 @@ export function UpgradeChoice({ state, nextStage, onPick, reduced = false, chara
       <span className="treadmill-game__ribbon" data-tone="gold">{state.stage + 1}구간 통과!</span>
       {explaining ? <div className="upgrade-choice__intro" role="status">
         <PartyEffect id="fx-upgrade-burst" reduced={reduced} />
-        <h2 id="treadmill-upgrade-title">이번 판의 능력을 바꿔요</h2>
+        <h2 id="treadmill-upgrade-title">이번 판 강화</h2>
         <div className="upgrade-choice__effects" aria-label="강화 효과 미리보기">
           {TREADMILL_UPGRADES.map(item => {
             const story = UPGRADE_STORIES[item.id]
@@ -98,7 +98,7 @@ export function UpgradeChoice({ state, nextStage, onPick, reduced = false, chara
         <p>장비를 장착하면 다음 구간이 시작돼요.</p>
         <button type="button" className="treadmill-game__text-button" onClick={() => setExplaining(false)}>바로 고르기<ArrowRight size={16} aria-hidden="true" /></button>
       </div> : <>
-        <h2 id="treadmill-upgrade-title">어떤 능력을 키울까요?</h2>
+        <h2 id="treadmill-upgrade-title">강화 선택</h2>
         <p className="treadmill-game__pick-next" data-stage={nextStage.surface}><b>다음</b>{nextStage.name} · {TREADMILL_RULES.stageSeconds}초</p>
         <EquippedGearSummary state={state} compact />
         <div className="treadmill-game__upgrades" aria-label="강화 미리보기 선택">
@@ -121,12 +121,12 @@ export function UpgradeChoice({ state, nextStage, onPick, reduced = false, chara
         </div>
         <section id={previewId} className="upgrade-choice__preview" aria-label="장착 전후 미리보기" aria-live="polite">
           {selected && selectedStory && next ? <>
-            <header><strong>{selectedStory.detail}</strong><span>미리보기 · 아직 적용 전</span></header>
+            <header><strong>{selectedStory.detail}</strong><span>미리보기 (적용 전)</span></header>
             <div className="upgrade-choice__portraits">
               <figure><CharacterPortrait character={character} upgrades={state.upgrades} size={80} label="현재 장비 모습" /><figcaption>현재</figcaption></figure>
               <ArrowRight size={20} aria-hidden="true" />
               <figure data-preview="true"><CharacterPortrait character={character} upgrades={next.upgrades} size={80} label={`${selectedStory.detail} 장착 후 모습`} /><figcaption>장착 후</figcaption></figure>
-              <p><GearArt upgrade={selected} /><span>{selectedStory.appearance}<small>{state.upgrades.includes(selected) ? "같은 장비의 효과 누적 · 외형은 유지" : "새 장비가 캐릭터에 보여요"}</small></span></p>
+              <p><GearArt upgrade={selected} /><span>{selectedStory.appearance}<small>{state.upgrades.includes(selected) ? "같은 장비의 효과 누적 · 외형은 유지" : "외형 변경"}</small></span></p>
             </div>
             <table className="upgrade-choice__stats">
               <caption className="sr-only">현재 능력과 {selectedStory.detail} 장착 후 능력 비교</caption>
@@ -140,14 +140,14 @@ export function UpgradeChoice({ state, nextStage, onPick, reduced = false, chara
               })}</tbody>
             </table>
             {selected !== "economy" && <p className="upgrade-choice__note">추진력·밀림의 100%는 기본 장비 기준이에요.</p>}
-            {selected === "spring" && <p className={atJumpFloor ? "upgrade-choice__limit" : "upgrade-choice__note"}>{atJumpFloor ? "점프 에너지는 이미 최저 2예요. 다시 골라도 더 줄지 않고 달리기 추진력만 낮아져요." : "점프 높이는 그대로예요. 점프에 쓰는 에너지만 줄어요."}</p>}
+            {selected === "spring" && <p className={atJumpFloor ? "upgrade-choice__limit" : "upgrade-choice__note"}>{atJumpFloor ? "점프 에너지는 최저 2예요. 다시 고르면 달리기 추진력만 줄어요." : "점프 높이는 같고 에너지만 덜 써요."}</p>}
             <div className="upgrade-choice__apply">
               <button type="button" className="treadmill-game__cta" disabled={committing} onClick={() => { if (!committing) { setCommitting(true); onPick(selected) } }}>장착하고 출발<ArrowRight size={18} aria-hidden="true" /></button>
               <button type="button" className="treadmill-game__text-button" disabled={committing} onClick={() => setSelected(null)}>미리보기 취소</button>
             </div>
           </> : <p className="upgrade-choice__empty">장비를 눌러 외형과 능력 변화를 비교하세요.</p>}
         </section>
-        <p className="upgrade-choice__footer">구간 완주 → 안전 발판 회복 최대 +{TREADMILL_RULES.checkpointRefill}<br />장비 효과는 이번 판에만 적용돼요.</p>
+        <p className="upgrade-choice__footer">구간 완주 → 안전 발판 회복 최대 +{TREADMILL_RULES.checkpointRefill}<br />이번 판에만 적용돼요.</p>
         <button type="button" className="treadmill-game__text-button" disabled={committing} onClick={() => setExplaining(true)}>효과 다시 보기</button>
       </>}
     </section>

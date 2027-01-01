@@ -66,7 +66,7 @@ export function OracleExplore({ topicId, onBack, onSelectTopic, onPersonalAction
         <ArrowLeft size={20} aria-hidden="true" />
       </button>
       <span className="app-chrome-title">오라클</span>
-      <span className="oracle-explore__header-note">{mode === "example" ? "예시" : "내 기록"}</span>
+      <span className="oracle-explore__header-note sr-only">{mode === "example" ? "예시" : "내 기록"}</span>
     </header>
 
     <div className="oracle-explore__body">
@@ -105,8 +105,8 @@ export function OracleExplore({ topicId, onBack, onSelectTopic, onPersonalAction
       /> : <>
       <section key={topicId} className="oracle-explore__result" aria-labelledby={headlineId}>
         <div className="oracle-explore__example-label">
-          <span>{rows.length > 0 ? "예시 기록" : "예시 상황"}</span>
-          <p>내 기록을 분석한 결과가 아니에요</p>
+          <span className="sr-only">{rows.length > 0 ? "예시 기록" : "예시 상황"}</span>
+          <span>내 기록이 아닌 예시</span>
         </div>
         <AppHeading variant="screen" accent id={headlineId} aria-live="polite" aria-atomic="true">{example.headline}</AppHeading>
         <p>{example.summary}</p>
@@ -144,7 +144,7 @@ export function OracleExplore({ topicId, onBack, onSelectTopic, onPersonalAction
           <ArrowRight size={18} aria-hidden="true" />
         </button>
       </div>
-      <InfoDisclosure key={`explanation-${topicId}`} title="예시의 기준과 읽는 방법">
+      <InfoDisclosure key={`explanation-${topicId}`} title="예시 읽는 법과 기준">
         <p>{example.detail}</p>
       </InfoDisclosure>
       </>}

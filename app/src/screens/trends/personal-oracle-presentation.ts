@@ -34,7 +34,7 @@ export function personalOraclePresentation({ observations, today, planState, sav
     && item.loggedOn >= since && item.loggedOn <= today && eligibleMetricValue(item, "RPE") !== null)
     .sort((a, b) => b.loggedOn.localeCompare(a.loggedOn) || (b.sourceRef.observedAt ?? "").localeCompare(a.sourceRef.observedAt ?? ""))[0]
   const available = oracle.insights.filter(insight => insight.available && insight.id !== "PLAN_FOLLOW_THROUGH")
-  const receipt = savedCount > 0 ? `최근 8주 훈련 일지 ${savedCount}건을 남겼어요.` : null
+  const receipt = savedCount > 0 ? `최근 8주 훈련 일지 ${savedCount}건` : null
   const metricItems = available.map(insight => {
     const period = insight.id === "DISTANCE_FLOW" ? "최근 4주" : "최근 8주"
     const prefix = `${period} `

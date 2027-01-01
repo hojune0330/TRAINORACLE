@@ -169,13 +169,13 @@ async function chooseNewPendingDate(user: ReturnType<typeof userEvent.setup>, da
   expect(screen.getByLabelText("시작일")).toHaveValue(START)
   fireEvent.change(screen.getByLabelText("시작일"), { target: { value: date } })
   await user.click(screen.getByRole("button", { name: "다음" }))
-  await user.click(screen.getByRole("button", { name: /빠른 훈련과 쉬운 훈련/u }))
+  await user.click(screen.getByRole("button", { name: /강약을 나눠 꾸준히 달렸어요/u }))
   await user.click(screen.getByRole("button", { name: /시간 기준으로 훈련/u }))
 }
 
 async function chooseGoalDateAndExperience(user: ReturnType<typeof userEvent.setup>, goal = 45, date = "2026-10-18") {
   await chooseGoalDate(user, goal, date)
-  await user.click(screen.getByRole("button", { name: /빠른 훈련과 쉬운 훈련/u }))
+  await user.click(screen.getByRole("button", { name: /강약을 나눠 꾸준히 달렸어요/u }))
   await user.click(screen.getByRole("button", { name: /시간 기준으로 훈련/u }))
 }
 
@@ -292,7 +292,7 @@ describe("GoalTrainingProgramFlow", () => {
     expect(screen.getByRole("alert")).toBeVisible()
     await user.click(screen.getByRole("button", { name: "변경 취소" }))
     expect(screen.getByRole("button", { name: "훈련 횟수 바꾸기" })).toHaveFocus()
-    expect(screen.getByText(/^3일은 훈련일 기본값이에요/u)).toBeInTheDocument()
+    expect(screen.getByText(/^기본값 3일은 개인별로 계산한 횟수가 아니에요/u)).toBeInTheDocument()
     await user.click(screen.getByRole("button", { name: "훈련 횟수 바꾸기" }))
     expect(screen.getByRole("radio", { name: "3일" })).toBeChecked()
     expect(mocks.createPreview).toHaveBeenCalledTimes(2)
@@ -346,7 +346,7 @@ describe("GoalTrainingProgramFlow", () => {
     }))
     expect(screen.getByText("시작 전 미리보기")).toBeVisible()
     await user.click(screen.getByText("계획을 만든 기준"))
-    expect(screen.getByText(/^3일은 훈련일 기본값이에요/u)).toBeVisible()
+    expect(screen.getByText(/^기본값 3일은 개인별로 계산한 횟수가 아니에요/u)).toBeVisible()
     expect(mocks.generate).not.toHaveBeenCalled()
     expect(mocks.save).not.toHaveBeenCalled()
     expect(mocks.apply).not.toHaveBeenCalled()
@@ -359,7 +359,7 @@ describe("GoalTrainingProgramFlow", () => {
     await user.click(screen.getByRole("button", { name: "대회 날짜에 맞추기" }))
     fireEvent.change(screen.getByLabelText("대회 날짜"), { target: { value: "2026-11-15" } })
     await user.click(screen.getByRole("button", { name: "다음" }))
-    await user.click(screen.getByRole("button", { name: "달리기를 막 시작했어요" }))
+    await user.click(screen.getByRole("button", { name: "이제 막 시작했어요" }))
     await user.click(screen.getByRole("button", { name: /시간 기준으로 훈련/u }))
     const deadline = screen.getByText(/^대회 11\/15 /u)
     expect(deadline).toHaveTextContent("강한 훈련은 대회 3일 전까지만 넣어요. 훈련량은 자동으로 줄이지 않아요.")
@@ -511,7 +511,7 @@ describe("GoalTrainingProgramFlow", () => {
     renderFlow()
     await chooseGoalDate(user)
     expect(screen.getByRole("heading", { name: "달리기 경험은 어느 정도인가요?" })).toBeVisible()
-    await user.click(screen.getByRole("button", { name: /빠른 훈련과 쉬운 훈련/u }))
+    await user.click(screen.getByRole("button", { name: /강약을 나눠 꾸준히 달렸어요/u }))
     expect(screen.getByRole("heading", { name: "어떤 방식으로 훈련할까요?" })).toHaveFocus()
     expect(screen.getByRole("button", { name: /목표 속도로 연습/u })).toHaveTextContent("1km에 4분 30초")
     expect(mocks.createPreview).not.toHaveBeenCalled()
@@ -777,7 +777,7 @@ describe("GoalTrainingProgramFlow", () => {
     const user = userEvent.setup()
     renderFlow()
     await chooseGoalDate(user, 45, START)
-    await user.click(screen.getByRole("button", { name: /빠른 훈련과 쉬운 훈련/u }))
+    await user.click(screen.getByRole("button", { name: /강약을 나눠 꾸준히 달렸어요/u }))
     mocks.today = "2026-10-12"
     mocks.createPreview.mockReturnValueOnce({ kind: "start-in-past", requiredStartDate: START, suggestedStartDate: mocks.today })
     await user.click(screen.getByRole("button", { name: /목표 속도로 연습/u }))

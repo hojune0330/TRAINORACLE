@@ -41,20 +41,18 @@ export function AppIntroduction({ onOpenPlan, onOpenJournal, onOpenRewards,
     {(onOpenPlan || onOpenJournal) && <nav className="app-introduction__start" aria-label="앱의 주요 기능">
       {onOpenPlan && <CategoryCard category="training" icon={CalendarDays}
         title="훈련 계획 받아보기" aria-label="훈련 계획 받아보기"
-        aria-describedby="intro-plan-description"
-        description={<span id="intro-plan-description">먼저 목표를 골라요.</span>}
+        aria-description="먼저 목표를 골라요."
         onClick={open(onOpenPlan)} />}
       {onOpenJournal && <CategoryCard category="journal" icon={NotebookPen}
         title="러닝 일지 쓰기" aria-label="러닝 일지 쓰기"
-        aria-describedby="intro-journal-description"
-        description={<span id="intro-journal-description">거리와 느낌을 남겨요.</span>}
+        aria-description="거리와 느낌을 남겨요."
         onClick={open(onOpenJournal)} />}
     </nav>}
 
     <div className="app-introduction__decoration">
       <CategoryIcon category="journal" icon={Sticker} />
       <div>
-        <AppHeading as="h3" variant="section">스티커와 글씨로 일지 꾸미기</AppHeading>
+        <AppHeading as="h3" variant="section" className={onOpenRewards ? "sr-only" : undefined}>스티커와 글씨로 일지 꾸미기</AppHeading>
         {onOpenRewards && <button type="button" className="app-introduction__decoration-action"
           onClick={open(onOpenRewards)}>꾸미기 둘러보기</button>}
       </div>

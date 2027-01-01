@@ -30,8 +30,8 @@ export type MultiAdjustmentEntryV3 = {
 }
 const identity = (value: unknown) => canonicalJsonFingerprint("trainoracle.multi-adjusted-apply-ui.v3", value)
 const availabilityMessage = (code: string) => code === "AVAILABILITY_LIMIT_EXCEEDED"
-  ? "가능 시간을 넘어요. 다른 구성을 고르거나 가능한 시간을 바꿔 주세요."
-  : code === "AVAILABILITY_DURATION_UNRESOLVED" ? "전체 시간을 계산할 수 없어 정한 시간 안에 마칠 수 있는지 확인하지 못했어요."
+  ? "가능 시간을 넘어요. 구성이나 시간을 바꿔 주세요."
+  : code === "AVAILABILITY_DURATION_UNRESOLVED" ? "전체 시간을 계산하지 못해 시간 내 완료 여부를 알 수 없어요."
     : "가능 시간은 0보다 큰 숫자로 입력해 주세요."
 function readLimits(values: Readonly<Record<string, string>>): SessionAvailabilityLimitV3[] {
   return Object.entries(values).filter(([, value]) => value.trim() !== "").map(([key, value]) => {
@@ -105,13 +105,13 @@ export function MultiAdjustedPlanApplyReviewV3({ seed, readReview, locks, isCurr
   return <section className="adjusted-next-flow" aria-labelledby={`${id}-title`} aria-busy={saving}>
     <button type="button" disabled={saving} onClick={() => { valid.current = false; onCancel() }}><ArrowLeft size={18} aria-hidden="true" />후보로 돌아가기</button>
     <h1 ref={heading} tabIndex={-1} id={`${id}-title`}>{opened.expectedPredecessorFingerprint === undefined ? "고른 훈련들로 계획을 저장할까요?" : "고른 훈련들로 다음 계획을 저장할까요?"}</h1>
-    <p>{opened.expectedPredecessorFingerprint === undefined ? "아직 저장하지 않았어요. 날짜와 훈련 방법을 확인해 주세요."
+    <p>{opened.expectedPredecessorFingerprint === undefined ? "저장 전 날짜와 훈련 방법을 확인하세요."
       : "저장해야 다음 일정으로 바뀌어요. 이전 원본과 일지 연결은 남아요."}</p>
     {prepared.kind === "prepared" ? <>
       <MultiPlanLayoutSummaryV3 before={opened.request.preparations[0]!.candidate.sessions}
         after={prepared.candidate.sessions} startDate={prepared.candidate.startDate} />
       <details><summary>가능 시간 정하기 · 선택</summary>
-        <p>처음 안내한 시간은 예상치예요. 시간을 직접 정하면 준비·회복·정리까지 그 안에 들어오는 구성만 저장해요. 비워 두면 시간 제한을 두지 않아요.</p>
+        <p>처음 안내한 시간은 예상치예요. 시간을 정하면 준비, 회복, 정리까지 가능한 구성만 저장해요. 비우면 제한이 없어요.</p>
         <div className="plan-availability-fields">{prepared.candidate.sessions.map(session => {
           const key = `${session.day}:${session.slot}`, fieldId = `${id}-time-${session.day}-${session.slot}`
           const seconds = exactSessionSecondsV3(session)
@@ -148,13 +148,13 @@ export function MultiAdjustedPlanApplyReviewV3({ seed, readReview, locks, isCurr
             </section>
           </details>
         </section>
-      }) : <p role="alert">현재 구성과 변경안을 함께 확인하지 못했어요. 후보로 돌아가 다시 확인해 주세요.</p>}
+      }) : <p role="alert">현재 구성과 변경안을 비교할 수 없어요. 후보에서 다시 확인하세요.</p>}
       <details><summary>전체 일정 확인</summary>{prepared.candidate.sessions.map(session => <section key={`${session.day}-${session.slot}`}>
         <h2>{isoShift(prepared.candidate.startDate, session.day - 1)} · {session.slot === "AM" ? "오전" : "오후"}</h2>
         <AdjustedPrescriptionV3 session={session} explanation={opened.request.preparations.find(p => p.address.day === session.day && p.address.slot === session.slot)?.explanation}
           date={isoShift(prepared.candidate.startDate, session.day - 1)} memoState="PREVIEW" presentation="comparison" />
       </section>)}</details>
-    </> : <p role="alert">구성과 설명의 연결을 확인하지 못했어요. 후보로 돌아가 다시 선택해 주세요.</p>}
+    </> : <p role="alert">구성과 설명이 맞는지 알 수 없어요. 후보에서 다시 고르세요.</p>}
     {error && <p role="alert">{error}</p>}
     {availability?.kind === "rejected" && <p role="alert">{availabilityMessage(availability.code)}</p>}
     {opened.expectedPredecessorFingerprint !== undefined && <label><input type="checkbox" checked={environmentConfirmed} disabled={saving}

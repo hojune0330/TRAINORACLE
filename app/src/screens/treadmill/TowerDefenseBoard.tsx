@@ -64,7 +64,7 @@ export function TowerDefenseBoard({state,live,selected,onSelect,paused,sound}:{s
  const focus=(index:number)=>{onSelect(index);if(map.id!=='forest')move({...fieldPoint(map.pads[index]!),zoom:Math.max(1,cameraRef.current.zoom),follow:false})}
  const rect=cameraRect(camera),path=map.path.map(p=>{const f=fieldPoint(p);return `${f.x},${f.y}`}).join(' ')
  const padShortcuts=<div className="td-pad-list" aria-label="건설 지점 바로가기">{map.pads.map((_,i)=>{const t=state.towers.find(tower=>tower.pad===i);return <button key={i} className="td-pad-shortcut" aria-label={`${i+1}번 건설 지점`} aria-description={t?`${TD_TOWERS[t.kind].name} ${t.level}레벨`:'타워를 지을 수 있는 빈 지점'} aria-pressed={selected===i} onClick={()=>fallback?onSelect(i):focus(i)}>{i+1}{t&&<span aria-hidden="true">●</span>}</button>})}</div>
- if(fallback)return <div className="td-map-workspace"><p className="td-render-note" role="status">그래픽을 불러오지 못해 간소한 전장으로 표시해요. 아래 건설 지점 번호로 선택할 수 있어요.</p><DefenseFallbackBoard state={state} selected={selected}/>{padShortcuts}</div>
+ if(fallback)return <div className="td-map-workspace"><p className="td-render-note" role="status">그래픽 로딩 실패로 간단히 표시해요. 아래 번호로 지점을 고르세요.</p><DefenseFallbackBoard state={state} selected={selected}/>{padShortcuts}</div>
  return <div className="td-map-workspace">
   <div className="td-camera-tools" aria-label="전장 시점">
    <button aria-label="전장 확대" disabled={camera.zoom>=1.65} onClick={()=>move(zoomAt(camera,world,camera.zoom*1.25))}>＋</button>

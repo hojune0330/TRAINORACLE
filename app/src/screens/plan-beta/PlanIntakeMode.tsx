@@ -33,11 +33,11 @@ export function PlanIntakeMode({ value, disabled = false, onChange }: {
           <Check className="plan-intake-mode__check" size={18} />
         </span>
         <span id={`${id}-${mode}-label`} className="plan-intake-mode__label">{label}</span>
-        <span id={`${id}-${mode}-caption`} className="plan-intake-mode__caption">{caption}</span>
+        <span id={`${id}-${mode}-caption`} className="sr-only">{caption}</span>
       </button>)}
     </div>
     <div className="plan-intake-mode__support">
-      <p className="plan-intake-mode__next" aria-live="polite">
+      <p className="plan-intake-mode__next sr-only" aria-live="polite">
         {value === "precision" && <span>종목과 기록을 고른 뒤 일정을 정해요.</span>}
       </p>
       <button ref={differenceButton} type="button" className="plan-intake-mode__difference"
@@ -46,7 +46,7 @@ export function PlanIntakeMode({ value, disabled = false, onChange }: {
         <CircleHelp size={21} aria-hidden="true"/>
       </button>
     </div>
-    {disabled && <p className="plan-intake-mode__busy" role="status">기록을 준비하는 동안 입력 방식은 잠시 바꿀 수 없어요.</p>}
+    {disabled && <p className="plan-intake-mode__busy" role="status">기록 준비 중엔 방식을 바꿀 수 없어요.</p>}
     {differenceOpen && createPortal(<IntakeModeDifference onClose={() => setDifferenceOpen(false)}
       returnFocusTo={() => differenceButton.current} />, document.body)}
   </div>
@@ -75,7 +75,7 @@ function IntakeModeDifference({ onClose, returnFocusTo }: {
           <div><dt><SlidersHorizontal size={18} aria-hidden="true" />직접 설정</dt>
             <dd>기본 질문에 대회 날짜, 일정과 훈련 구성을 더해요.</dd></div>
         </dl>
-        <p>두 방식 모두 몸 상태를 확인한 뒤 계획안을 만들어요. 방식을 바꿔도 입력한 내용은 유지돼요.</p>
+        <p>두 방식 모두 몸 상태를 확인한 뒤 계획을 만들어요. 전환해도 입력은 유지돼요.</p>
       </div>
     </div>
   </dialog>

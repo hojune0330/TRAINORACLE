@@ -16,7 +16,7 @@ it("distinguishes pending, failed and evidence-required state without an activat
   expect(retry).toHaveBeenCalledOnce()
   ui.rerender(<AccountPlanStorageControls status="FAILED" evidenceRequired onRetry={retry} />)
   expect(screen.getByRole("status")).toHaveTextContent("실패")
-  expect(screen.getByRole("alert")).toHaveTextContent("현재 훈련을 시작하는 데 필요한 조건과 근거는 아직 확인되지 않아 원본만 표시")
+  expect(screen.getByRole("alert")).toHaveTextContent("시작 조건과 근거를 확인하기 전에는 저장한 계획과 진행 기록 원본만 보여요.")
   expect(screen.queryByRole("button", { name: /활성|현재로/ })).toBeNull()
 })
 it("shows rejected writes as preserved but not account-saved, without automatic resubmission", () => {

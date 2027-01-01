@@ -35,16 +35,16 @@ type Cycle = 1 | 2 | 3
 
 function failureMessage(code: string): string {
   if (code === "ACCOUNT_STORAGE_UNSUPPORTED" || /UNSUPPORTED|UPGRADE_REQUIRED/u.test(code)) return "계정 저장이 아직 지원되지 않아요. 훈련표는 미리보기로 볼 수 있어요."
-  if (/PENDING/u.test(code)) return "동기화 대기 중이에요. 입력은 유지했어요. 연결된 뒤 저장 상태를 다시 확인해 주세요."
+  if (/PENDING/u.test(code)) return "동기화 대기 중이에요. 입력은 남아 있어요. 연결 후 저장 여부를 확인하세요."
   if (/AUTH_REQUIRED/u.test(code)) return "로그인이 만료됐어요. 다시 로그인한 뒤 저장 상태를 확인해 주세요."
   if (/LOADING/u.test(code)) return "저장된 훈련표를 확인하는 중이에요. 잠시 후 다시 시도해 주세요."
-  if (code === "EXISTING_PROGRAM_REQUIRES_REVIEW") return "다른 훈련표가 이미 보관돼 있어요. 먼저 현재 훈련표를 파일로 보관해 주세요. 파일 불러오기로 기존 훈련표를 덮어쓰지는 않아요."
-  if (/HISTORY_CAPACITY/u.test(code)) return "이 기기의 훈련표 보관 한도에 도달했어요. 기존 자료를 지우지 않고 새 저장을 멈췄어요."
-  if (/BACKUP/u.test(code)) return "이 훈련표 파일을 확인하지 못했어요. 다른 형식이거나 수정된 파일인지 확인해 주세요."
+  if (code === "EXISTING_PROGRAM_REQUIRES_REVIEW") return "다른 훈련표가 있어요. 먼저 현재 훈련표를 파일로 보관하세요. 불러와도 기존 훈련표는 그대로예요."
+  if (/HISTORY_CAPACITY/u.test(code)) return "기기 보관 한도에 도달해 저장을 멈췄어요. 기존 자료는 남아 있어요."
+  if (/BACKUP/u.test(code)) return "훈련표를 확인하지 못했어요. 파일 형식과 수정 여부를 확인하세요."
   if (code === "DURATION_CONFIRMATION_REQUIRED") return "준비·회복·정리를 포함한 전체 훈련시간을 먼저 확인해 주세요."
-  if (code === "GOAL_RACE_PACE_UNAVAILABLE") return "이 조건에 맞는 목표 속도 훈련을 찾지 못했어요. 시간 기준 훈련표를 보거나 조건을 바꿔 주세요."
-  if (/STALE|CHANGED|CONFLICT/u.test(code)) return "다른 화면에서 계획이 바뀌었어요. 저장된 내용을 다시 확인한 뒤 시도해 주세요."
-  if (/SAFETY|RISK|BODY_CONFIRMATION|PAIN/u.test(code)) return "몸 상태 확인이 필요해 계획을 시작하지 않았어요. 훈련표는 미리보기로만 확인해 주세요."
+  if (code === "GOAL_RACE_PACE_UNAVAILABLE") return "조건에 맞는 목표 속도 훈련이 없어요. 시간 기준을 보거나 조건을 바꾸세요."
+  if (/STALE|CHANGED|CONFLICT/u.test(code)) return "다른 화면에서 계획이 바뀌었어요. 저장된 내용을 확인하고 다시 시도하세요."
+  if (/SAFETY|RISK|BODY_CONFIRMATION|PAIN/u.test(code)) return "몸 상태 확인 전에는 시작할 수 없어요. 미리보기만 가능해요."
   if (/ACTIVE|CURRENT|PREDECESSOR/u.test(code)) return "진행 중인 계획을 먼저 확인해 주세요. 기존 계획을 덮어쓰지 않았어요."
   if (/DATE|PAST|EARLY/u.test(code)) return "훈련표 날짜를 다시 확인해 주세요. 지나간 훈련을 오늘로 몰아넣지 않았어요."
   return "처리를 마치지 못했어요. 입력을 유지했으니 저장 상태를 다시 확인해 주세요."
@@ -276,7 +276,7 @@ export function GoalTrainingProgramFlow({ onClose, onOpenActive }: {
     CONFLICT: "다른 기기의 변경과 겹쳤어요. 두 내용을 보존한 채 새 저장을 멈췄어요.",
     FAILED: "계정 저장을 확인하지 못했어요. 입력은 유지했어요.", AUTH_REQUIRED: "다시 로그인한 뒤 저장 상태를 확인해 주세요.",
     UNSUPPORTED: "계정 저장이 아직 지원되지 않아요. 훈련표는 미리보기로 볼 수 있어요.",
-    UPGRADE_REQUIRED: "더 최신 버전에서 저장한 훈련표예요. 앱을 업데이트한 뒤 다시 열어 주세요." } as Record<string, string>)[storageStatus]
+    UPGRADE_REQUIRED: "더 최신 버전에서 저장했어요. 앱을 업데이트하고 다시 여세요." } as Record<string, string>)[storageStatus]
   const storageFeedback = accountStorageLabel && <div className="goal-program__storage">
     <p role="status">{accountStorageLabel}</p>
     {expiredPending && <section aria-label="시작일이 지난 초안 확인">
@@ -292,7 +292,7 @@ export function GoalTrainingProgramFlow({ onClose, onOpenActive }: {
         setPreview(null); setEntryDirty(false); setReplaceConfirmed(false); setSafetyFor(null); setConflictReview(null)
         setDateExpired(false); setStage("entry"); setError(null); setNotice(null)
       }}>날짜를 다시 골라 보관하기</button>}
-      {recoveringExpiredPending && <p>새 날짜와 몸 상태를 확인한 뒤 저장해요. 확인하기 전까지 기존 훈련표와 초안은 그대로 있어요.</p>}
+      {recoveringExpiredPending && <p>새 날짜와 몸 상태 확인 전까지는 기존 훈련표와 초안을 유지해요.</p>}
     </section>}
     {!["LOADING", "AUTH_REQUIRED", "UPGRADE_REQUIRED"].includes(storageStatus) && <button type="button" disabled={busy} onClick={() => {
       void run(async () => { await refreshGoalTrainingProgram() })
@@ -329,7 +329,7 @@ export function GoalTrainingProgramFlow({ onClose, onOpenActive }: {
       onChange={event => setOwnBackup(event.target.checked)} />내가 보관한 훈련표 파일이에요</label>
     <label className="goal-program__file">훈련표 파일 불러오기<input type="file" accept="application/json,.json" disabled={!ownBackup || busy || !writable}
       onChange={event => { const file = event.target.files?.[0]; event.target.value = ""; importFile(file) }} /></label>
-    <p>같은 형식의 훈련표만 복원해요. 다른 훈련표가 이미 보관돼 있으면 덮어쓰지 않아요.</p>
+    <p>같은 형식만 복원해요. 기존 훈련표는 덮어쓰지 않아요.</p>
   </details>
 
   if (stage === "entry") return <section className="goal-program" aria-label="한 달 훈련표 만들기">
@@ -369,7 +369,7 @@ export function GoalTrainingProgramFlow({ onClose, onOpenActive }: {
     <h2 tabIndex={-1} ref={heading}>얼마나 자주 달릴까요?</h2>
     <div className="goal-program__edit-fields">
       {frequencyChips}
-      <p>한 달에 {days * 3}회 훈련해요. 나머지 날은 휴식이에요.</p>
+      <p>한 달에 {days * 3}회 훈련하고 나머지는 쉬어요.</p>
       {timeChips}
       <details className="goal-program__details"><summary>달리기 경험 · {experience ? EXPERIENCE_LABELS[experience].title : "선택 필요"}</summary>
         <div className="app-choice-group goal-program__choices" role="group" aria-label="달리기 경험">
@@ -414,7 +414,7 @@ export function GoalTrainingProgramFlow({ onClose, onOpenActive }: {
         <span className="goal-program__method"><strong>시간 기준으로 훈련</strong>{" "}<span>속도 대신 힘든 정도로 맞춰요</span></span>
       </button>
     </div>
-    <p className="goal-program__muted">목표 속도는 현재 실력을 계산한 값이 아니에요.</p>
+    <p className="goal-program__muted">목표 속도는 현재 실력이 아니에요.</p>
     {error && <p role="alert">{error}</p>}
     {dateExpired && <button type="button" onClick={() => {
       if (!request) return
@@ -423,7 +423,7 @@ export function GoalTrainingProgramFlow({ onClose, onOpenActive }: {
       const next = { goalMinutes: request.goalMinutes, window: window.window }
       setRequest(next); makePreview(experience, goalPaceConfirmed, next)
     }}>오늘부터 약 한 달 계획 보기</button>}
-    {dateExpired && request?.window.deadline && <p>대회 날짜에 맞추는 대신 오늘부터 9.5일 훈련 세 번을 배치해요.</p>}
+    {dateExpired && request?.window.deadline && <p>대회일과 관계없이 오늘부터 9.5일씩 세 번 배치해요.</p>}
   </section>
 
   const stored = read.kind === "loaded" ? read.document : null
@@ -453,7 +453,7 @@ export function GoalTrainingProgramFlow({ onClose, onOpenActive }: {
     <h2 tabIndex={-1} ref={heading}>{source ? `10km ${source.goalMinutes}분 목표` : "한 달 훈련표"}</h2>
     {error && <p role="alert">{error}</p>}{notice && <p role="status">{notice}</p>}{storageFeedback}
     {!source ? <>
-      <p role="alert">저장된 훈련표를 읽지 못했어요. 기존 자료를 지우거나 덮어쓰지 않았어요.</p>
+      <p role="alert">훈련표를 읽지 못했어요. 기존 자료는 그대로예요.</p>
       <button type="button" onClick={() => {
         const next = readGoalTrainingProgram(); setRead(next)
         if (next.kind === "missing" || next.kind === "account_unsupported") setStage("entry")
@@ -463,7 +463,7 @@ export function GoalTrainingProgramFlow({ onClose, onOpenActive }: {
         scheduleOrigin={preview ? scheduleOrigin : "RESTORED_ORIGIN_UNKNOWN"}
         status={preview ? "시작 전 미리보기" : storageStatus === "DEVICE" ? "이 기기에 보관된 훈련표" : "계정에서 확인한 훈련표"}
         onEditSchedule={preview ? () => edit("schedule") : undefined} onEditBasis={preview ? () => edit("basis") : undefined} />}
-      {projectionInvalid && <p role="alert">수정된 훈련표의 날짜를 확인하지 못했어요. 원본으로 바꿔 표시하지 않았어요. 현재 계획을 확인해 주세요.</p>}
+      {projectionInvalid && <p role="alert">수정한 날짜를 확인하지 못했어요. 원본을 대신 표시하지 않으니 현재 계획을 확인하세요.</p>}
       {reviewOnly && <p role="alert">몸 상태 확인 필요 · 이 훈련표로 훈련을 시작하지 마세요.</p>}
       {!projectionInvalid && <PlanStrip sessions={sessions} longest={longestSession(sessions)} days={sourceDays.map((_, index) => {
         const date = isoShift(source.window.startDate, index)
@@ -493,7 +493,7 @@ export function GoalTrainingProgramFlow({ onClose, onOpenActive }: {
           }
           return <React.Fragment key={position}><GoalProgramSession session={session} date={day.date}
             label={preview && first?.date === day.date ? "첫 훈련" : session.role === "QUALITY" ? "주요 훈련" : "쉬운 훈련"} />
-            {progress && <p className="goal-program__start-hint">진행 표시 · {progress === "COMPLETED" ? "완료로 표시했어요. 실제 수행 내용은 훈련 기록에서 확인해요." : progress === "SKIPPED" ? "건너뜀" : progress === "RESTED" ? "휴식" : "몸 상태 확인"}</p>}
+            {progress && <p className="goal-program__start-hint">진행 표시 · {progress === "COMPLETED" ? "완료 표시예요. 실제 수행은 훈련 기록에서 확인하세요." : progress === "SKIPPED" ? "건너뜀" : progress === "RESTED" ? "휴식" : "몸 상태 확인"}</p>}
           </React.Fragment>
         })}{day.sessions.length === 0 && <p>이 날짜에는 표시할 훈련이 없어요.</p>}</>}
       />}
@@ -517,7 +517,7 @@ export function GoalTrainingProgramFlow({ onClose, onOpenActive }: {
         {!newProgramWritable && <p className="goal-program__start-hint">{accountStorageLabel ?? "저장 상태를 확인한 뒤 시작할 수 있어요."}</p>}
       </section> : <>
         {canUseActive && <button type="button" className="instant-plan__button" disabled={busy} onClick={onOpenActive}>이번 9.5일 보기·수정</button>}
-        {read.kind === "loaded" && read.currentCycleStatus === "PAUSED" && <p role="status">복원한 훈련표예요. 몸 상태를 확인한 뒤 진행하던 9.5일 훈련을 다시 연결할 수 있어요.</p>}
+        {read.kind === "loaded" && read.currentCycleStatus === "PAUSED" && <p role="status">복원한 훈련표예요. 몸 상태 확인 후 이전 9.5일 훈련을 다시 연결할 수 있어요.</p>}
         {read.kind === "loaded" && ["DETACHED", "UNAVAILABLE"].includes(read.currentCycleStatus) && <p role="alert">현재 계획과 연결되지 않은 훈련표예요. 다른 계획을 덮어쓰지 않았어요.</p>}
         <div className="goal-program__cycles" role="group" aria-label="9.5일 마이크로사이클 세 번">
           {stored?.cycles.map(cycle => <div key={cycle.cycle}>
@@ -535,7 +535,7 @@ export function GoalTrainingProgramFlow({ onClose, onOpenActive }: {
         {canUseActive && <section className="goal-program__actions" aria-label="이번 9.5일 마치기">
           {!archiveReview ? <button type="button" disabled={busy || !writable} onClick={() => setArchiveReview(true)}>이번 훈련 마치기</button> : <>
             <p>{activeCycle}차 9.5일 훈련을 마치고 보관할까요?</p>
-            <p>진행 표시를 함께 보관해요. 다음 훈련은 따로 시작하며 놓친 훈련은 추가하지 않아요.</p>
+            <p>진행 표시도 보관해요. 다음 훈련은 별도로 시작하고 놓친 훈련은 추가하지 않아요.</p>
             <button type="button" disabled={busy || !writable} onClick={() => { void run(async () => {
               if (!stored) return
               const result = await archiveGoalTrainingProgramCycle({ programId: stored.program.programId, expectedRevision: stored.revision })

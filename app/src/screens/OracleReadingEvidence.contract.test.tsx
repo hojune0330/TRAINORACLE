@@ -13,13 +13,13 @@ function reading(extra: Partial<OracleContentReading> = {}): OracleContentReadin
     facts: [{ id: "fact-1", label: "기록된 운동 시간", value: 30, unit: "min", metric: "DIRECT", owner: "SELF", sourceRefs: [ref] }],
     paragraphs: [], limitations: [], nextAction: "PLAN_REVIEW", ...extra }
 }
-function open() { fireEvent.click(screen.getByText("이 풀이의 자료")) }
+function open() { fireEvent.click(screen.getByText("풀이 자료")) }
 function details() { fireEvent.click(screen.getByText("버전과 상세 출처")) }
 
 describe("OracleReadingEvidence", () => {
   it("owns only a closed disclosure and keeps codes and identifiers out of the first reading level", () => {
     render(<OracleReadingEvidence reading={reading()} />)
-    expect(screen.getByText("이 풀이의 자료")).toBeVisible()
+    expect(screen.getByText("풀이 자료")).toBeVisible()
     expect(screen.queryByRole("dialog")).toBeNull()
     expect(screen.getByText("확인한 출처")).not.toBeVisible()
     open()
@@ -37,11 +37,11 @@ describe("OracleReadingEvidence", () => {
     render(<OracleReadingEvidence reading={reading({ inputStates: states })} />)
     open()
     const dl = screen.getByLabelText("자료별 확인 상태")
-    expect(dl).toHaveTextContent("현재 프로필 응답확인한 자료 있음")
-    expect(dl).toHaveTextContent("이번 기간 훈련 일지일부 자료만 확인됨")
-    expect(dl).toHaveTextContent("경기 기록입력된 자료 없음")
-    expect(dl).toHaveTextContent("워치 예상 기록지금 자료를 확인할 수 없음")
-    expect(dl).toHaveTextContent("친구와 비교할 자료자료 사용 동의가 철회됨")
+    expect(dl).toHaveTextContent("현재 프로필 응답자료 확인됨")
+    expect(dl).toHaveTextContent("이번 기간 훈련 일지일부만 확인")
+    expect(dl).toHaveTextContent("경기 기록입력 자료 없음")
+    expect(dl).toHaveTextContent("워치 예상 기록현재 확인 불가")
+    expect(dl).toHaveTextContent("친구와 비교할 자료자료 사용 동의 철회")
   })
   it("translates axis, dotted friend keys and multi-part reasons without exposing embedded IDs", () => {
     render(<OracleReadingEvidence reading={reading({ missingInputs: ["STRUCTURE:three-numeric-answers", "friend.conditions:meetingWindows",
@@ -99,7 +99,7 @@ describe("OracleReadingEvidence", () => {
   it("does not invent dates, IDs, zero counts or evidence for an empty educational reading", () => {
     render(<OracleReadingEvidence reading={reading({ kind: "EDUCATION", status: "SUFFICIENT", facts: [], inputStates: {}, missingInputs: [], sourceVersions: {} })} />)
     open()
-    expect(screen.getByText("개인 입력 자료의 확인 상태가 제공되지 않았어요.")).toBeVisible()
+    expect(screen.getByText("입력 자료의 확인 상태가 제공되지 않았어요.")).toBeVisible()
     expect(screen.getByText("이 해설에는 개인 기록의 출처가 표시되지 않아요.")).toBeVisible()
     expect(screen.queryByText("더 확인할 자료")).toBeNull()
     expect(screen.queryByText("0")).toBeNull()
@@ -120,6 +120,6 @@ describe("OracleReadingEvidence", () => {
     rerender(<OracleReadingEvidence reading={reading({ facts: [], sourceVersions: {}, missingInputs: [], inputStates: { records: "UNAVAILABLE" } })} />)
     expect(screen.queryByText("session:private-id")).toBeNull()
     expect(screen.queryByText("INPUT_COLLECTION_3")).toBeNull()
-    expect(screen.getByText("지금 자료를 확인할 수 없음")).toBeVisible()
+    expect(screen.getByText("현재 확인 불가")).toBeVisible()
   })
 })

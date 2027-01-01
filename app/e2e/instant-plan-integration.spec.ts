@@ -16,7 +16,7 @@ for (const width of [320, 375]) {
     await page.setViewportSize({ width, height: width === 320 ? 568 : 667 })
     await expect(page.getByRole("button", { name: "1500m", exact: true })).toBeInViewport({ ratio: 1 })
     await enterPlanWithoutRecord(page)
-    await page.getByRole("button", { name: /훈련 계획에 맞춰 달려 본 경험/u }).click()
+    await page.getByRole("button", { name: /계획에 맞춰 달려 봤어요/u }).click()
     await page.getByRole("button", { name: /^매일/u }).click()
     await page.getByRole("button", { name: /통증은 없고 몸 상태는 평소와 같아요/u }).click()
     const recommendation = page.getByRole("region", { name: "1500m · 9일 훈련", exact: true })
@@ -86,7 +86,7 @@ test("decimal current record binds, survives reload and reaches the linked journ
   await page.getByText("기록 날짜 추가", { exact: true }).click()
   await page.getByLabel("기록 달성일").fill(date)
   await page.getByRole("button", { name: "기록 저장하고 계속", exact: true }).click()
-  await page.getByRole("button", { name: /빠른 훈련과 쉬운 훈련을 나눠 꾸준히 해왔어요/u }).click()
+  await page.getByRole("button", { name: /강약을 나눠 꾸준히 달렸어요/u }).click()
   await page.getByRole("button", { name: /^매일/u }).click()
   await page.getByRole("button", { name: /통증은 없고 몸 상태는 평소와 같아요/u }).click()
   // This case exercises the adopted 800m detailed pace template, not the default catalog.
@@ -117,7 +117,7 @@ test("decimal current record binds, survives reload and reaches the linked journ
   expect(await page.evaluate(() => localStorage.getItem("trainoracle.plan-beta.v1"))).toBe(before)
   await page.getByRole("button", { name: /오전 훈련 기록 남기기/u }).click()
   await expect(page.getByText("오전 계획", { exact: true })).toBeVisible()
-  await expect(page.getByRole("button", { name: "계획대로 마쳤어요", exact: true })).toBeVisible()
+  await expect(page.getByRole("button", { name: "계획대로 완료", exact: true })).toBeVisible()
 })
 
 test("editing the schedule moves directly to the actual start-date input", async ({ page }) => {
@@ -156,7 +156,7 @@ test("a storage failure keeps the explanation and retry together in view", async
 test("both daily sessions remain reachable and the selected afternoon links to its own diary", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 667 })
   await completeQuickPlan(page, { days: /^매일/u })
-  await refinePlan(page, "하루 두 번", /하루 두 번 운동할게요/u)
+  await refinePlan(page, "하루 두 번", /^하루 두 번 운동.*힘든 훈련은 하나만/u)
   await page.getByRole("button", { name: "이 일정으로 시작" }).click()
   await page.locator(".active-plan").getByRole("radio", { name: "달력", exact: true }).click()
   const sessions = page.locator(".instant-plan--entry-cards")
@@ -178,10 +178,10 @@ test("safety remains before activation and the small screen works at enlarged te
   await page.emulateMedia({ reducedMotion: "reduce" })
   await page.addStyleTag({ content: "html { font-size: 200% !important; }" })
   await enterPlanWithoutRecord(page, /^10km/u)
-  await page.getByRole("button", { name: /달리기를 막 시작했어요/u }).click()
+  await page.getByRole("button", { name: /이제 막 시작했어요/u }).click()
   await page.getByRole("button", { name: /^3일/u }).click()
   await page.getByRole("button", { name: /통증.*부상.*몸 이상이 있거나 잘 모르겠어요/u }).click()
-  await expect(page.getByRole("heading", { name: "계획안은 먼저 만들 수 있어요" })).toBeVisible()
+  await expect(page.getByRole("heading", { name: "계획안 미리보기 준비" })).toBeVisible()
   expect(await page.evaluate(() => localStorage.getItem("trainoracle.plan-beta.v1"))).toBeNull()
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   await page.screenshot({ path: info.outputPath("safety-large-text.png"), fullPage: true })

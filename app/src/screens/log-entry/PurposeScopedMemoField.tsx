@@ -233,9 +233,9 @@ export function PurposeScopedMemoField({
         </details>
       </div> : <div className="memo-input__explanation">
         {briefExplanation}<details><summary>{textFirst ? "메모 보관 안내" : "보관 방식 자세히"}</summary><p>{purposeExplanation(controller.purpose, accountEnabled)}</p></details>
-        {controller.needsPrivateSetup && <p>처음 한 번, 비밀 메모를 암호화해 보관할 복구 코드가 필요해요.</p>}
+        {controller.needsPrivateSetup && <p>비밀 메모를 처음 암호화할 때 복구 코드가 필요해요.</p>}
       </div>}
-      {compactLabel && controller.needsPrivateSetup && <p className="memo-input__private-notice">처음 한 번, 비밀 메모를 암호화해 보관할 복구 코드가 필요해요.</p>}
+      {compactLabel && controller.needsPrivateSetup && <p className="memo-input__private-notice">비밀 메모를 처음 암호화할 때 복구 코드가 필요해요.</p>}
       {controller.purposeError !== null && (
         <div id={errorId} role="alert" style={{ fontSize: "var(--fs-body-sm)", color: "var(--pain-5)", marginBottom: 8 }}>
           {controller.purposeError}

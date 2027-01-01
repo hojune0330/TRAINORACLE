@@ -238,7 +238,7 @@ function LexiconIndex({
     <div className="training-lexicon__index">
       <div className="training-lexicon__tools" role="search">
         <label>
-          <span>용어 검색</span>
+          <span className="sr-only">용어 검색</span>
           <span className="training-lexicon__search-field">
             <Search aria-hidden="true" size={18} />
             <input

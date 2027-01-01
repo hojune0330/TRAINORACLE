@@ -256,7 +256,7 @@ describe("account import and restore screens", () => {
   it("routes private JSON backup to the account adapter, not the legacy recovery-code path", async () => {
     api.persist.mockResolvedValue({ ok: true, storage: "PENDING" })
     render(<RestoreBackup />)
-    expect(screen.getByTestId("restore-privacy-notice")).toHaveTextContent("기록과 메모만 현재 로그인한 계정")
+    expect(screen.getByTestId("restore-privacy-notice")).toHaveTextContent("기록과 메모만 현재 계정")
     await userEvent.setup().upload(screen.getByLabelText(/백업 파일/), backupFile())
     const save = await screen.findByTestId("restore-submit")
     expect(save).toHaveAccessibleName("현재 계정에 1건 되돌리기")

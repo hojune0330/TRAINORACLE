@@ -19,7 +19,7 @@ test("compares actual MAIN values and refreshes the chosen record without claimi
   await page.goto("/?app=1")
   await page.getByRole("navigation", { name: "주 탭" }).getByRole("button", { name: "훈련" }).click()
   await completeDetailedPlan(page, { event: /^800m/u, division: /고등부/u,
-    experience: /빠른 훈련과 쉬운 훈련을 나눠 꾸준히 해왔어요/u, focus: /고강도 반복 훈련/u,
+    experience: /강약을 나눠 꾸준히 달렸어요/u, focus: /고강도 반복 훈련/u,
     template: /800m 경기 페이스 상세 훈련 포함/u, time: /아침에 운동해요/u })
   await openPlanChanges(page)
   const purposeEntries = page.getByRole("group", { name: "계획 확인·변경" })
@@ -32,7 +32,7 @@ test("compares actual MAIN values and refreshes the chosen record without claimi
   const comparison = page.getByRole("region", { name: "두 계획 핵심 비교" })
   const summary = comparison.locator("summary").filter({ hasText: "본운동 방법 비교" })
   // Both plans hold the very same main workout, and the screen says only that.
-  await expect(comparison).toContainText("본운동은 같아요. 이지런 구성이 달라요.")
+  await expect(comparison).toContainText("본운동은 같고 이지런 구성이 달라요.")
   await expect(summary).toHaveCount(0)
   await expect(comparison).not.toContainText("반복 거리·운동 구간·횟수 미지정")
   await expect(comparison.getByText(/^800m 기록 기준 · 200m마다 목표 /u)).toHaveCount(0)

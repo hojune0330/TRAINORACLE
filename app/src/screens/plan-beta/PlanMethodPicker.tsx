@@ -94,13 +94,13 @@ function MethodPreview({ options, selected, onChange, repeatPreference = "NEUTRA
         <button type="button" title="처음 선택으로" aria-label="처음 선택으로" disabled={!dirty} onClick={() => choose(selected)}><RotateCcw size={18} aria-hidden="true" /><span>처음</span></button>
       </div>}
       {dirty && <div className="plan-method-picker__pending">
-        <p role="status">미리보기예요. 아직 계획은 바뀌지 않았어요.</p>
+        <p role="status">미리보기예요. 계획은 그대로예요.</p>
         <button type="button" className="plan-primary" onClick={() => {
           if (submitted.current || (previewRef !== null && !options.some(o => sameDetailedTemplateReference(o.ref, previewRef)))) return
           submitted.current = true
           try { onChange(previewRef) } catch { submitted.current = false; setSubmitError(true) }
         }}>이 훈련으로 변경</button>
-        {submitError && <p role="alert">훈련을 변경하지 못했어요. 미리보기는 남아 있으니 다시 눌러 주세요.</p>}
+        {submitError && <p role="alert">훈련 변경에 실패했어요. 미리보기에서 다시 시도하세요.</p>}
       </div>}
       <details><summary>훈련 목록·다른 설정</summary>
       {eligibleFamilyCount > 1 && onRepeatPreferenceChange !== undefined && <fieldset>
@@ -134,21 +134,21 @@ function MethodPreview({ options, selected, onChange, repeatPreference = "NEUTRA
         {showAll ? "추천 훈련만 보기" : `다른 훈련 보기 (${options.length - initialOptions.length})`}
       </button>}
       </details>
-      {coverage === null && <p role="status">보관된 계획 이력을 읽지 못해 추천 횟수를 표시하지 않았어요. 저장된 원본은 변경하지 않았어요.</p>}
+      {coverage === null && <p role="status">보관 이력을 읽지 못해 추천 횟수를 뺐어요. 원본은 그대로예요.</p>}
       {coverage !== undefined && coverage !== null && <details className="plan-method-picker__history">
         <summary>추천에 참고한 이력</summary>
         <p>보관된 계획 {coverage.retainedPlans}개 중 같은 종목 {coverage.matchingPlans}개를 확인했어요. 전체 종목을 합쳐 최근 18개 계획까지 보관해요.</p>
         {coverage.earliestArchive !== null && coverage.latestArchive !== null && <p>계획 보관 날짜 (UTC): {coverage.earliestArchive.slice(0, 10)} ~ {coverage.latestArchive.slice(0, 10)}</p>}
-        <p>실제 훈련 날짜와 연속 관찰 기간은 이 요약으로 확인할 수 없어요. 24주 전체 훈련 이력이 아니에요.</p>
+        <p>실제 훈련 날짜나 연속 기간은 알 수 없어요. 24주 전체 이력은 아니에요.</p>
         <p>완료 여부 미기록 {coverage.missingOutcomes}건 · 방법을 확인할 수 없는 참조 {coverage.unmappedReferences}건 · 종목을 알 수 없는 과거 계획 {coverage.unknownEventPlans}개</p>
-        <p>미기록은 운동하지 않았다는 뜻이 아니에요. 방법을 확인할 수 없는 참조는 추천 횟수에서 제외해요.</p>
+        <p>미기록이 미수행을 뜻하지 않아요. 방법이 불분명한 기록은 추천 횟수에서 뺐어요.</p>
         {options.map(option => option.observedPerformedCount === undefined ? null : <p key={JSON.stringify(option.ref)}>
           {option.mainSummary}: {option.selectedCount === undefined ? "" : `선택 ${option.selectedCount}회 · `}자기보고 완료 {option.observedPerformedCount}회</p>)}
-        <p>진행 중인 계획의 이력은 포함되지 않아요. 실제 방법·수치대로 수행했는지를 측정한 결과는 아니에요.</p>
+        <p>진행 중인 계획은 제외했어요. 실제 방법과 수치대로 수행했는지는 측정하지 않아요.</p>
       </details>}
       {distinct.length < 2 && <p className="plan-method-picker__limit">{options.length === 0
-        ? "이 조건에서 선택할 수 있는 상세 방법은 아직 없어요. 시간과 체감 강도로 안내받을 수 있어요."
-        : "현재 조건에서 검토가 끝난 상세 훈련이에요. 기록 없이 받는 방식과 비교해 고를 수 있어요."}</p>}
+        ? "선택할 상세 방법이 없어요. 시간과 체감 강도로 안내받을 수 있어요."
+        : "검토된 상세 훈련과 기록 없는 방식을 비교하세요."}</p>}
   </>
   return inline ? <section className="plan-method-picker" aria-label={summaryTitle}>{content}</section>
     : <details className="plan-method-picker" open={expanded} onToggle={event => onExpandedChange(event.currentTarget.open)}>

@@ -51,9 +51,9 @@ it("shows exact linked actual measurements in the live explanation reader withou
   expect(screen.getByText("4/10 · 직접 입력")).toBeVisible()
   expect(screen.getByText("계획의 일부를 수행한 기록")).toBeVisible()
   expect(screen.getByText("계획을 바꿔 수행한 기록")).toBeVisible()
-  expect(screen.getByText(/반복별 기록과 회복 구간은 확인하지 않았어요/u)).not.toBeVisible()
+  expect(screen.getByText(/반복과 회복 구간은 확인하지 않았어요/u)).not.toBeVisible()
   await userEvent.click(screen.getByText("어떤 기록을 비교하나요?"))
-  expect(screen.getByText(/반복별 기록과 회복 구간은 확인하지 않았어요/u)).toBeVisible()
+  expect(screen.getByText(/반복과 회복 구간은 확인하지 않았어요/u)).toBeVisible()
 })
 it("suppresses numbers for conflicting linked journals rather than picking one", async () => {
   const { state, session, entry } = fixture()
@@ -96,7 +96,7 @@ it("labels an in-range comparison as RPE only, not distance, time or method adhe
   expect(screen.getByText("계획한 힘든 정도와 비교: 계획 범위 안")).toBeVisible()
   expect(screen.getByText("3.2km")).toBeVisible()
   await userEvent.click(screen.getByText("어떤 기록을 비교하나요?"))
-  expect(screen.getByText(/완료 표시만으로 계획의 방법·수치를 그대로 수행했다고 판단하지 않아요/u)).toBeVisible()
+  expect(screen.getByText(/완료 표시만으로 계획한 방법과 수치대로 훈련했다고 보지 않아요/u)).toBeVisible()
 })
 
 it.each(["RESTED", "SKIPPED"] as const)("keeps %s without fabricated actual measurements", async (outcome) => {

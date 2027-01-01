@@ -20,7 +20,7 @@ export function RaceDatePreview({
         날짜 바꾸기
       </button>
       <CalendarX2 aria-hidden="true" size={28} />
-      <h1 id="plan-race-preview-title">아직 경기 날짜를 계획에 적용할 수 없어요</h1>
+      <h1 id="plan-race-preview-title">경기 날짜는 아직 적용할 수 없어요</h1>
       <RacePlacementNotice state={result.racePlacement} />
       <div className="plan-preview-boundary">
         <strong>{result.preview.eventDistanceM}m 경기 날짜는 저장하지 않았어요.</strong>

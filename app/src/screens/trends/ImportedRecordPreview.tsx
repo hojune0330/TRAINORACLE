@@ -31,7 +31,7 @@ export function ImportedRecordPreview({ entries, today, onOpenDay }: {
         <dt>{durationLabel}</dt><dd>{duration === null || !Number.isFinite(duration) ? "파일에 없음" : paceClock(duration)}</dd></dl>
     </div>
       {onOpenDay && <button type="button" onClick={() => onOpenDay(entry.date, entry.id)}>가져온 일지 보기<ChevronRight size={18} aria-hidden="true" /></button>}
-      <InfoDisclosure title="미리보기와 분석은 어떻게 다른가요?">
+      <InfoDisclosure title="미리보기와 분석의 차이">
         <p>이 값은 저장한 파일 기록을 그대로 보여줘요. 평균 페이스·훈련 강도·최고기록은 새로 추정하지 않아요.</p>
         <p>계정 확인과 분석 기준을 통과한 항목만 그래프에 들어가요. 시간 종류를 모르면 다른 운동의 시간과 비교하지 않아요.</p>
       </InfoDisclosure>

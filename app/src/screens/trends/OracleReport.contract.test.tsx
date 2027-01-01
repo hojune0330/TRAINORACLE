@@ -257,10 +257,10 @@ describe("common calendar-month Oracle report", () => {
     const retry = vi.fn()
     render(<Harness source="my" readState={readState} entries={[]} onRetry={retry} />)
     expect(screen.queryByRole("img")).toBeNull()
-    expect(screen.queryByText("이 기간에 남긴 기록이 없어요")).toBeNull()
+    expect(screen.queryByText("기간 내 기록 없음")).toBeNull()
     expect(screen.queryByRole("button", { name: "예시 결과 보기" })).toBeNull()
     if (readState === "error") { fireEvent.click(screen.getByRole("button", { name: "다시 확인" })); expect(retry).toHaveBeenCalledOnce() }
-    else expect(screen.getByRole("heading", { name: "기록을 확인하고 있어요" })).toBeVisible()
+    else expect(screen.getByRole("heading", { name: "기록 확인 중" })).toBeVisible()
   })
 
   it("renders confirmed empty and metric-specific missing states with useful actions", () => {
@@ -269,7 +269,7 @@ describe("common calendar-month Oracle report", () => {
     expect(screen.getByRole("button", { name: "예시 결과 보기" })).toBeVisible()
     unmount()
     render(<Harness source="my" view="monthly" entries={scenario.entries.filter(entry => entry.kind === "evening")} />)
-    expect(screen.getByText("이 기간에 집계할 거리 값이 없어요")).toBeVisible()
+    expect(screen.getByText("집계할 거리 값이 없어요")).toBeVisible()
     fireEvent.click(screen.getByRole("button", { name: "지표 선택: 거리" }))
     fireEvent.click(screen.getByRole("button", { name: "기분" }))
     expect(screen.getByRole("heading", { name: "기분의 월별 변화" })).toBeVisible()

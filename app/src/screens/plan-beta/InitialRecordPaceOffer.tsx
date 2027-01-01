@@ -129,7 +129,7 @@ export function InitialRecordPaceOffer({ generated, records, disabled, onChange,
     {offer ? offer.records.map(record => <p key={record.id}>
       {eventLabel(record.eventDistanceM)} {record.purpose === "RACE_GOAL" ? "목표기록" : "경기 기록"} {raceTime(record.performanceSeconds)}
       {record.purpose === "RACE_GOAL" ? " (실제 기록 아님)" : ` (${record.achievedOn ?? "날짜 미입력"})`}
-    </p>) : !selectedRecordId || needsChoice ? <p>사용할 기록을 선택해 주세요.</p> : null}
+    </p>) : !selectedRecordId || needsChoice ? <p>기록을 골라 주세요.</p> : null}
     {first && (reviewing || workouts.size > 1 ? <p>힘들면 속도를 낮추거나 중단하세요.</p>
       : <p>{sessionExecutionSteps(first.session, true).find(step => step.role === "MAIN")?.detail}</p>)}
     {!reviewing && offer && <p>{offer.changed.length}개 훈련 변경 미리보기, 아직 적용 전</p>}

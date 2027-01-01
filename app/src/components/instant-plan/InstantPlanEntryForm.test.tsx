@@ -68,9 +68,9 @@ describe("InstantPlanEntryForm", () => {
   it("requires a real basis choice and distinguishes actual, goal and skipped time", () => {
     const onSubmit = vi.fn()
     render(<InstantPlanEntryForm today={TODAY} onSubmit={onSubmit} />)
-    expect(screen.getByRole("heading", { name: "어떤 종목을 준비하세요?" })).toHaveFocus()
+    expect(screen.getByRole("heading", { name: "목표 종목" })).toHaveFocus()
     expect(screen.queryByText("계획 준비 · 종목 선택")).toBeNull()
-    expect(screen.getByRole("group", { name: "어떤 종목을 준비하세요?" }))
+    expect(screen.getByRole("group", { name: "목표 종목" }))
       .toBeVisible()
     chooseEvent("1500m")
     expect(screen.getByRole("heading", { name: "1500m 기록이 있나요?" })).toHaveFocus()
@@ -380,7 +380,7 @@ describe("InstantPlanEntryForm", () => {
     fireEvent.change(screen.getByLabelText("기록 달성일"), { target: { value: "2026-09-22" } })
     submit()
     expect(onSubmit).not.toHaveBeenCalled()
-    expect(screen.getByRole("alert")).toHaveTextContent("달성일은 오늘 또는 이전 날짜")
+    expect(screen.getByRole("alert")).toHaveTextContent("달성일은 오늘까지 입력할 수 있어요")
   })
 
   it("refreshes the date picker limit on focus after midnight while preserving entered values", () => {

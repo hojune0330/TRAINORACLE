@@ -53,7 +53,7 @@ export async function openEntry(page: Page, kind: keyof typeof entryNames) {
 
 export async function openEveningStage(page: Page, stage: "수면" | "몸 상태" | "메모 쓰기" | "체중·심박") {
   await openEntry(page, "evening")
-  await expect(page.getByRole("heading", { name: "무엇을 남길까요?", exact: true })).toBeVisible()
+  await expect(page.getByRole("heading", { name: "기록 항목", exact: true })).toBeVisible()
   await page.getByRole("button", { name: stage, exact: true }).click()
 }
 

@@ -2,7 +2,7 @@ import { expect, type Locator, type Page } from "@playwright/test"
 
 /** The event question an empty Home asks. The plan screen asks the same words, so this one is tied to Home. */
 export function firstQuestion(page: Page): Locator {
-  return page.locator(".home-hub").getByRole("group", { name: "어떤 종목을 준비하세요?", exact: true })
+  return page.locator(".home-hub").getByRole("group", { name: "목표 종목", exact: true })
 }
 
 /** One old run turns the first question into the working home with its memo and shortcuts. */

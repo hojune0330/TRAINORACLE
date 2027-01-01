@@ -39,7 +39,7 @@ describe("post-session energy provenance", () => {
     const onDone = vi.fn()
     render(<PostSessionForm onDone={onDone} />)
 
-    await user.click(screen.getByRole("button", { name: "결과는 생략하고 계속" }))
+    await user.click(screen.getByRole("button", { name: "결과 건너뛰기" }))
     await user.click(screen.getByRole("button", { name: "LT 지속 페이스" }))
     await advanceToReview(user)
     await user.click(screen.getByRole("button", { name: /저장/u }))
@@ -156,7 +156,7 @@ describe("post-session energy provenance", () => {
     expect(screen.queryByRole("button", { name: "6" })).toBeNull()
 
     await user.click(screen.getByRole("button", { name: "거리와 시간 수정" }))
-    expect(screen.getByRole("heading", { level: 2, name: "거리와 시간을 남겨요" })).toBeVisible()
+    expect(screen.getByRole("heading", { level: 2, name: "거리와 시간" })).toBeVisible()
     expect(screen.getByRole("textbox", { name: "거리 (km)" })).toHaveValue("5")
     expect(screen.queryByRole("textbox", { name: "세션 제목" })).toBeNull()
     await user.click(screen.getByRole("button", { name: "입력 확인으로" }))

@@ -71,7 +71,7 @@ export function ConnectedWeeklyFacts({ entries, today, onOpenDay, garminConnecti
         {clocks.map(clock => <Compare key={clock} name={clockLabel[clock]} now={clockValue(a, clock)} before={clockValue(b, clock)} />)}
       </div>
     })}
-    <p className="home-weekly__coverage">지난주도 같은 요일까지만 비교해요. 받지 않았거나 적지 않은 운동은 빠져 있어요.</p>
+    <p className="home-weekly__coverage">지난주 같은 요일까지 비교해요. 연동하거나 입력한 운동만 포함해요.</p>
     {(current.excludedTime > 0 || previous.excludedTime > 0) &&
       <p className="home-weekly__coverage">직접 적은 시간은 타이머 시간이나 이동 시간과 합치지 않아요.</p>}
     {records(current, "이번 주")}{records(previous, "지난주")}</details>

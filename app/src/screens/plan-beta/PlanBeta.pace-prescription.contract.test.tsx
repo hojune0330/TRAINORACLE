@@ -56,7 +56,7 @@ async function reachCandidates(): Promise<void> {
     name: /5000m 경기 페이스 상세 훈련 포함/u,
   }))
   await user.click(screen.getByRole("button", { name: /^3일/u }))
-  await user.click(screen.getByRole("button", { name: /9일 계획 받기/u }))
+  await user.click(screen.getByRole("button", { name: /9일/u }))
   await user.click(screen.getByRole("button", { name: /아침에 운동해요/u }))
   await user.click(screen.getByRole("button", { name: /하루 한 번 운동/u }))
   await user.click(screen.getByRole("button", { name: "날짜 없이 계획안 보기" }))
@@ -101,7 +101,7 @@ describe.skip("production detailed prescription experience", () => {
     const picker = screen.getByRole("region", { name: "개인 페이스 기준 기록" })
     await user.click(within(picker).getByRole("button", { name: /개인 최고.*18분 31초/u }))
     expect(screen.getByRole("region", { name: "개인 페이스 기준 기록" })).toBeVisible()
-    expect(screen.getByText(/상세 처방을 연결하는 중 문제가 생겨/u)).toBeVisible()
+    expect(screen.getByText(/상세 처방 연결에 실패해/u)).toBeVisible()
     expect(screen.getByRole("button", { name: /계획 A로 시작/u })).toBeDisabled()
     expect(localStorage.getItem("trainoracle.plan-beta.v1")).toBeNull()
     await user.click(screen.getByRole("button", { name: "기록 없이 계획 받기" }))
@@ -230,7 +230,7 @@ describe.skip("production detailed prescription experience", () => {
     expect(screen.queryByRole("button", { name: "통증 없고 평소와 같음 · 시작 확인" })).toBeNull()
     expect(screen.queryByRole("button", { name: "통증 없고 평소와 같음 · 다시 시작 확인" })).toBeNull()
     expect(screen.queryByText(/현재 안전 상태.*시작할 수 있어요/u)).toBeNull()
-    expect(screen.getByText(/이미 결과를 기록한 세션은 다시 시작하지 않아요/u)).toBeVisible()
+    expect(screen.getByText(/이미 기록한 세션은 다시 시작하지 않아요/u)).toBeVisible()
     expect(screen.getByRole("button", { name: "통증·이상 또는 잘 모르겠음" })).toBeVisible()
 
     const painButton = within(activeSession).getByRole("button", { name: "통증 체크" })
@@ -337,7 +337,7 @@ describe.skip("production detailed prescription experience", () => {
     await user.click(screen.getByRole("button", { name: /구조화된 훈련과 경기 경험이 많아요/u }))
     await user.click(screen.getByRole("button", { name: /통증.*부상.*몸 이상/u }))
 
-    expect(screen.getByRole("heading", { name: "계획안은 먼저 만들 수 있어요" })).toBeVisible()
+    expect(screen.getByRole("heading", { name: "계획안 미리보기 준비" })).toBeVisible()
     expect(screen.queryByText("선택 가능한 계획 2가지")).toBeNull()
   })
 })

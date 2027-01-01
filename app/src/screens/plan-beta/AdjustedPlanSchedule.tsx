@@ -91,14 +91,14 @@ export function AdjustedPlanSchedule({ loaded, onWritePlannedSessionLog, returnT
     })}
     </DatedPlanPanel>
     {error !== null && <p role="alert">{error}</p>}
-    {onPrepareNext && <section><h2>다음 훈련 주기</h2>
+    {onPrepareNext && <section><h2 className="sr-only">다음 훈련 주기</h2>
       <button type="button" onClick={onPrepareNext} disabled={saving}><ArrowRight size={18} aria-hidden="true" />다음 주기 준비</button>
     </section>}
     <details><summary>저장과 이용 안내</summary>
-      <p>{accountPlansEnabled() ? "계정에서 확인한 계획이에요. 미전송 변경은 계정 저장 확인과 별도로 표시해요." : "이 조정 계획은 현재 이 기기에 저장돼 있어요. 서버 보관은 아직 연결 중이에요."}</p>
-      <p>이 화면의 수치는 저장 당시의 계획이며, 지금 몸 상태에 대한 새 판단이나 훈련 시작 승인은 아니에요.</p>
+      <p>{accountPlansEnabled() ? "계정에서 확인했어요. 미전송 변경은 따로 표시해요." : "이 기기에 저장했어요. 서버 보관은 연결 중이에요."}</p>
+      <p>저장 당시 계획이에요. 현재 몸 상태 판단이나 훈련 시작 승인이 아니에요.</p>
       {onExportPlan && <>
-        <p>개인 보관 파일에는 페이스 계산에 사용한 기록과 훈련 진행 상태가 포함돼요. 메모는 포함하지 않아요. 다른 사람에게 공유하지 마세요. 불러온 계획은 과거 원본으로 보관하며 현재 일정으로 자동 적용하지 않아요.</p>
+        <p>페이스 기준 기록과 진행 상태가 담긴 개인 파일이에요. 메모는 제외해요. 다른 사람에게 공유하지 마세요. 불러온 계획은 과거 원본으로만 보관해요.</p>
         <button type="button" disabled={exporting} aria-busy={exporting} onClick={async () => {
           if (exportBusy.current) return
           const account = localAccountScopeSnapshot(), epoch = exportEpoch.current

@@ -42,7 +42,7 @@ for (const width of [320, 375, 1440]) {
     await page.getByRole("button", { name: "풀이 닫기" }).click()
     await expect(page.getByRole("heading", { name: "더보기", exact: true })).toBeVisible()
     await page.getByRole("button", { name: "최고기록 풀이" }).click()
-    await expect(page.getByRole("heading", { name: "어떤 기록을 살펴볼까요?" })).toBeVisible()
+    await expect(page.getByRole("heading", { name: "종목 선택" })).toBeVisible()
   })
 }
 

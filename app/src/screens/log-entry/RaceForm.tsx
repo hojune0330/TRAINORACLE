@@ -218,12 +218,12 @@ function RaceFormEditor({ onBack, onExit, onDone, targetDate, initialEntry }: En
       : "초안을 불러왔어요. 기록으로 남기려면 저장해 주세요."
     : isEditing
       ? "기존 기록에서 바꿀 항목만 수정하세요."
-      : "입력한 내용만 저장해요."
+      : null
 
   return (
     <div className="race-entry" ref={formStart} style={{ paddingBottom: flowStep === "review" ? 100 : 24 }} aria-busy={saving}>
       <fieldset disabled={saving} style={{ border: 0, margin: 0, padding: 0, minWidth: 0 }}>
-      <TopBar onBack={goBackFlow} onExit={navigation.exit}>경기 · 빠른 점검</TopBar>
+      <TopBar onBack={goBackFlow} onExit={navigation.exit}>경기 일지</TopBar>
       {navigation.dialog}
       <FormFinalizationRecovery recovery={finalization} onBack={draft.back(onBack)} />
       <TaskFlowStep stepKey={flowStep} scrollFrom={formStart}
@@ -246,7 +246,7 @@ function RaceFormEditor({ onBack, onExit, onDone, targetDate, initialEntry }: En
         )}>
         {flowStep === "review" && <div className="race-review" role="region" aria-label="저장 전 입력 확인">
           {emptyNotice && !reviewItems.some(item => item.label !== "경기 시점" && item.answered) && <p role="alert">아직 입력한 내용이 없어요. 남길 항목 하나를 골라 주세요.</p>}
-          <p>{reviewContext}</p>
+          {reviewContext && <p>{reviewContext}</p>}
           <dl style={{ display: "grid", gap: 8, margin: 0 }}>
             {reviewItems.filter(item => item.answered).map((item) => (
               <div key={item.label} style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 2, borderBottom: "1px solid var(--line)", paddingBlock: 8 }}>

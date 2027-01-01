@@ -331,7 +331,7 @@ describe("plan schedule preview", () => {
     const reader = screen.getByRole("dialog", { name: "2026년 8월 17일 월요일" })
     expect(within(reader).getByRole("status")).toHaveTextContent("몸 상태를 먼저 확인해 주세요")
     const morning = within(reader).getByRole("group", { name: "8월 17일 월요일 오전 세션" })
-    const prescription = within(morning).getByText("표시된 총 시간 안에서 걷거나 천천히 달리며 몸이 부드럽게 움직이는지 확인하세요.")
+    const prescription = within(morning).getByText("총시간 안에서 걷거나 천천히 달리며 몸이 부드럽게 움직이는지 확인하세요.")
     const record = within(morning).getByRole("button", { name: "이 훈련 일지 쓰기" })
     expect(prescription).toBeVisible()
     expect(prescription.compareDocumentPosition(record) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0)

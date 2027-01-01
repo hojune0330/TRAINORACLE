@@ -13,7 +13,7 @@ async function openTraining(page: Page, day: number) {
 async function chooseRunningPlan(page: Page) {
   await enterPlanWithoutRecord(page, "5000")
   // Separate deliberate answers even when two successive buttons share the same tap target.
-  for (const name of [/훈련 계획에 맞춰 달려 본 경험/u, /^5일/u, /통증은 없고 몸 상태는 평소와 같아요/u]) {
+  for (const name of [/계획에 맞춰 달려 봤어요/u, /^5일/u, /통증은 없고 몸 상태는 평소와 같아요/u]) {
     await page.getByRole("button", { name }).press("Enter")
   }
 }
@@ -45,7 +45,7 @@ async function logPlanned(page: Page, { day, slot, role }: PlanBetaStateV3["acti
     } else {
       await openManualLog(page)
       const choice = page.getByRole("region", { name: "훈련표에서 고르기" })
-      await expect(page.getByRole("button", { name: "계획대로 마쳤어요" })).toHaveCount(0)
+      await expect(page.getByRole("button", { name: "계획대로 완료" })).toHaveCount(0)
       await choice.getByRole("button", { name: /이 훈련 일지 쓰기/u }).click()
     }
     await expect(page.getByRole("region", { name: "기록할 훈련의 원래 계획" })).toBeVisible()
@@ -55,7 +55,7 @@ async function logPlanned(page: Page, { day, slot, role }: PlanBetaStateV3["acti
     await openSessionRecords(session)
     await session.getByRole("button", { name: "이 훈련 일지 쓰기" }).click()
   }
-  await page.getByRole("button", { name: shortened ? /^일부만 했거나 (?:내용을 )?바꿨어요/u : "계획대로 마쳤어요" }).click()
+  await page.getByRole("button", { name: shortened ? "일부 완료 또는 변경" : "계획대로 완료" }).click()
   await page.getByRole("button", { name: slot === "AM" ? "오전" : "오후", exact: true }).click()
   await page.getByRole("button", { name: new RegExp("힘든 정도 " + rpe + "/10,") }).click()
   await page.getByRole("button", { name: "없어요", exact: true }).click()
@@ -93,7 +93,7 @@ test("quick running plan uses the athlete's actual answers, keeps the amount aft
   await page.getByRole("navigation", { name: "주 탭" }).getByRole("button", { name: "기록하기", exact: true }).click()
   await expect(page.getByTestId("entry-choice-planned")).toHaveCount(0)
   await openManualLog(page)
-  await expect(page.getByRole("heading", { name: /운동은 어떻게 됐나요/u })).toBeVisible()
+  await expect(page.getByRole("heading", { name: /운동 결과/u })).toBeVisible()
   await expect(page.getByRole("region", { name: "훈련표에서 고르기" })).toHaveCount(0)
   await openTraining(page, 10)
   await page.getByRole("button", { name: "다음 계획안 만들기", exact: true }).click()
@@ -183,7 +183,7 @@ async function requestTimedTempo(page: Page, easy: number, main: number) {
   page.setDefaultTimeout(8000)
   await openTraining(page, 1)
   await enterPlanWithoutRecord(page, "10000")
-  for (const name of [/빠른 훈련과 쉬운 훈련/u, /^3일/u, /통증은 없고 몸 상태는 평소와 같아요/u]) {
+  for (const name of [/강약을 나눠 꾸준히 달렸어요/u, /^3일/u, /통증은 없고 몸 상태는 평소와 같아요/u]) {
     await page.getByRole("button", { name }).press("Enter")
   }
   await openPlanChanges(page)
@@ -278,7 +278,7 @@ test("an experienced runner may opt in to a single long day without changing the
   test.setTimeout(90000)
   await openTraining(page, 1)
   await enterPlanWithoutRecord(page, "5000")
-  for (const name of [/빠른 훈련과 쉬운 훈련/u, /^5일/u, /통증은 없고 몸 상태는 평소와 같아요/u]) {
+  for (const name of [/강약을 나눠 꾸준히 달렸어요/u, /^5일/u, /통증은 없고 몸 상태는 평소와 같아요/u]) {
     await page.getByRole("button", { name }).press("Enter")
   }
   const start = page.getByRole("button", { name: "이 일정으로 시작", exact: true })
@@ -325,7 +325,7 @@ test("a runner can preview a weekly budget and reopen the reduced schedule witho
   page.setDefaultTimeout(12000)
   await openTraining(page, 1)
   await enterPlanWithoutRecord(page, "10000")
-  for (const name of [/빠른 훈련과 쉬운 훈련/u, /^5일/u, /통증은 없고 몸 상태는 평소와 같아요/u]) {
+  for (const name of [/강약을 나눠 꾸준히 달렸어요/u, /^5일/u, /통증은 없고 몸 상태는 평소와 같아요/u]) {
     await page.getByRole("button", { name }).press("Enter")
   }
   await openPlanChanges(page)
@@ -337,7 +337,7 @@ test("a runner can preview a weekly budget and reopen the reduced schedule witho
   const minutes = Number(initial![1]) - 5
   await field.fill("5")
   await budget.getByRole("button", { name: "비교", exact: true }).click()
-  await expect(budget.getByRole("status")).toContainText("맞출 수 없어요")
+  await expect(budget.getByRole("status")).toContainText("이지런만 줄여선 안 맞아요")
   await field.fill(String(minutes))
   await budget.getByRole("button", { name: "비교", exact: true }).click()
   const confirm = budget.getByRole("button", { name: /계획으로 바꾸기/u })
@@ -368,7 +368,7 @@ test("a third hard day opens only for a runner who already trains that way", asy
   test.setTimeout(90000)
   await openTraining(page, 1)
   await enterPlanWithoutRecord(page, "5000")
-  for (const name of [/빠른 훈련과 쉬운 훈련/u, /^매일/u, /통증은 없고 몸 상태는 평소와 같아요/u]) {
+  for (const name of [/강약을 나눠 꾸준히 달렸어요/u, /^매일/u, /통증은 없고 몸 상태는 평소와 같아요/u]) {
     await page.getByRole("button", { name }).press("Enter")
   }
   const more = page.getByText("일정 보고 바꾸기", { exact: true })

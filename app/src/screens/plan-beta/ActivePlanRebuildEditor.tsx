@@ -135,7 +135,7 @@ export function ActivePlanRebuildEditor({ state, onCancel, onApplied, onManageRe
         prescription: sourceAnchor.prescription, evaluatedAt: new Date().toISOString(), safetyGate: safety.gate }).kind === "permitted"
     if (!anchorCurrent) {
       setRecordReviewNeeded(true)
-      setMessage("현재 계획의 기준 기록을 확인할 수 없어요. 기록을 다시 확인한 뒤 새 계획을 만들어 주세요.")
+      setMessage("현재 계획의 기준 기록을 확인한 뒤 새 계획을 만들어 주세요.")
       return
     }
     const read = loadEntriesForPlanSafety()
@@ -158,7 +158,7 @@ export function ActivePlanRebuildEditor({ state, onCancel, onApplied, onManageRe
       setGenerated(result)
       setCandidateId(fit ? fit.recommended?.candidateId ?? null : preferred?.candidateId ?? null)
       setEvidenceFingerprint(activePlanEditEvidenceFingerprint(read.entries))
-    } else setMessage(result.kind === "preview_only" ? "대회 날짜를 포함한 계획은 아직 저장할 수 없어요. 날짜 없는 새 계획안은 만들 수 있어요."
+    } else setMessage(result.kind === "preview_only" ? "대회 날짜가 있으면 저장할 수 없어요. 날짜 없이 새 계획안을 만드세요."
       : result.kind === "blocked" ? "몸 상태나 기록 확인이 먼저예요. 기존 계획은 그대로예요." : planErrorMessage(result.code))
   }
   const apply = async () => {
@@ -217,7 +217,7 @@ export function ActivePlanRebuildEditor({ state, onCancel, onApplied, onManageRe
     onSecondSession={secondSessionMode => update({ ...draft, secondSessionMode })}
     targetRaceDate={raceDate} onTargetRaceDateChange={value => { invalidate(); setRaceDate(value) }}
     onRaceDate={value => { invalidate(); setRaceDate(value ?? ""); setStep(null) }}
-    onManageRecords={() => { setStep(null); if (onManageRecords) onManageRecords(); else setMessage("기준 기록은 기록 화면에서 먼저 확인해 주세요. 기존 계획은 그대로예요.") }} onOpenNotationReader={() => { setStep(null); setMessage("훈련표 표기는 계획의 자세히 보기에서 확인할 수 있어요.") }}
+    onManageRecords={() => { setStep(null); if (onManageRecords) onManageRecords(); else setMessage("기준 기록은 기록 화면에서 먼저 확인해 주세요. 기존 계획은 그대로예요.") }} onOpenNotationReader={() => { setStep(null); setMessage("훈련표 표기는 계획의 자세히 보기에 있어요.") }}
     onSafety={check => { invalidate(); setNoRisk(check === "NO_KNOWN_RISK"); setStep(null) }} onContinue={() => setStep(null)} />
   const candidate = generated?.generated.candidates.find(c => c.candidateId === candidateId)
   const candidates = generated?.generated.candidates ?? []
@@ -233,7 +233,7 @@ export function ActivePlanRebuildEditor({ state, onCancel, onApplied, onManageRe
       min={todayISO()} onChange={e => update({ ...draft, startDate: e.target.value })} /></label>
     {datesNeedReview && <p role="status">시작 날짜가 바뀌었어요. 운동할 날을 다시 확인해 주세요.</p>}
     <button type="button" className="plan-rebuild__row" disabled={busy || uncertain} onClick={() => { invalidate(); setEditingDates(true) }}>
-      {draft.personalSchedule ? "이번에 운동할 날짜와 시간 확인" : "날짜와 시간 직접 고르기"}<ChevronRight size={18} aria-hidden="true" />
+      {draft.personalSchedule ? "운동 날짜와 시간 확인" : "날짜와 시간 직접 고르기"}<ChevronRight size={18} aria-hidden="true" />
     </button>
     <PlanRefinePanel intake={draft} summary={`${eventDistanceLabel(draft.eventDistanceM)}, ${draft.availableDayCount === "EVERY_DAY" ? "매일" : `${length}일 중 ${draft.availableDayCount}일`}`} targetRaceDate={raceDate} detailedTemplateAvailable={resolveDetailedPlanTemplateOptions(draft).length > 0}
       onRefine={next => {
@@ -249,7 +249,7 @@ export function ActivePlanRebuildEditor({ state, onCancel, onApplied, onManageRe
     <button type="button" className="instant-plan__button" disabled={!noRisk || busy || uncertain || datesNeedReview} onClick={generate}>새 계획안 보기</button>
     </div>
     {generated && <div className="active-plan-session-editor__preview">
-      <h3 ref={previewHeading} tabIndex={-1}>{candidates.length > 1 ? "어떤 계획으로 할까요?" : "새 계획이에요"}</h3>
+      <h3 ref={previewHeading} tabIndex={-1}>{candidates.length > 1 ? "새 계획 선택" : "새 계획안"}</h3>
       {candidates.length > 1 && <div className="plan-rebuild__candidates app-choice-group" role="group" aria-label="훈련 구성">
         {candidates.map(c => <button key={c.candidateId} type="button" className="app-choice-control" aria-pressed={c.candidateId === candidateId}
           disabled={busy || uncertain || !!draft.personalSchedule && !!scheduleProblem(generated.intake, c.sessions)} onClick={() => setCandidateId(c.candidateId)}>

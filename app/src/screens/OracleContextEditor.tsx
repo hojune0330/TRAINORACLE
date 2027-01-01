@@ -64,7 +64,7 @@ export function OracleContextEditor({ initial, onSave, onClose, onDraft, records
     if (!question.multiple) setIndex(null)
   }
   return <dialog ref={ref} className="oracle-v2 oracle-v2__dialog oracle-context-editor" aria-label="추가 응답" onCancel={event => { event.preventDefault(); close() }}>
-    <header className="oracle-v2__chrome"><button type="button" disabled={busy} aria-label="항목 목록으로" title="항목 목록으로" onClick={() => { if (finishConditions()) { setIndex(null); setConditionsView(null) } }}><ArrowLeft size={18} /></button><span>원하는 항목만 알려주세요</span><button type="button" disabled={busy} aria-label="닫기" title="닫기" onClick={close}><X size={18} /></button></header>
+    <header className="oracle-v2__chrome"><button type="button" disabled={busy} aria-label="항목 목록으로" title="항목 목록으로" onClick={() => { if (finishConditions()) { setIndex(null); setConditionsView(null) } }}><ArrowLeft size={18} /></button><span>선택 항목</span><button type="button" disabled={busy} aria-label="닫기" title="닫기" onClick={close}><X size={18} /></button></header>
     <div ref={body} className="oracle-v2__reader-body">
       {conditionsView ? <><OracleConditionsFields ref={conditions} key={conditionsView} kind={conditionsView} value={draft.conditions} records={records} onChange={conditions => {
         const next = { ...draft, conditions }; dirty.current = true; setSaved(false); setFailed(false); setDraft(next)
@@ -89,7 +89,7 @@ export function OracleContextEditor({ initial, onSave, onClose, onDraft, records
         <h2>사용할 수 있는 장비</h2><div className="oracle-v2__groups app-choice-group">{([["NONE", "별도 장비 없음"], ["WEIGHTS", "웨이트"], ["BIKE", "자전거"], ["TREADMILL", "트레드밀"]] as const).map(([value, label]) => <button className="app-choice-control" type="button" key={value} aria-pressed={draft.conditions.equipment?.includes(value) ?? false} onClick={() => {
           const values = draft.conditions.equipment ?? []; dirty.current = true; setSaved(false); setDraft({ ...draft, conditions: { ...draft.conditions, equipment: values.includes(value) ? values.filter(v => v !== value) : value === "NONE" ? [value] : [...values.filter(v => v !== "NONE"), value] } })
         }}>{label}</button>)}</div></>}
-        {failed && <p role="alert">저장을 확인하지 못했어요. 입력한 답은 이 화면에 남아 있어요.</p>}
+        {failed && <p role="alert">저장 미확인. 입력한 답은 이 화면에 남아 있어요.</p>}
         {saved && <p role="status">응답을 반영했어요.</p>}
       </>}
     </div>

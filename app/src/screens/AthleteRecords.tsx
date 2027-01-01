@@ -124,7 +124,7 @@ export function AthleteRecords({ onBack, onSaved, backLabel = "계획으로", in
   const readDistance = (): number | null => {
     const distance = Number(distanceOption === "CUSTOM" ? customDistance : distanceOption)
     if (!Number.isFinite(distance) || distance < 60) {
-      showError("종목 거리는 60m 이상으로 입력해 주세요.", "distance")
+      showError("종목 거리는 60m 이상이어야 해요.", "distance")
       return null
     }
     return distance
@@ -191,21 +191,21 @@ export function AthleteRecords({ onBack, onSaved, backLabel = "계획으로", in
     const scope = localAccountScopeSnapshot()
     try {
       if (scope) {
-        if (!accountAthleteRecordsEnabled()) { showError("계정 저장에 연결되지 않았어요. 입력한 내용은 그대로 두었어요."); return }
+        if (!accountAthleteRecordsEnabled()) { showError("계정 저장 연결 실패. 입력 내용은 그대로예요."); return }
         const current = await loadAccountAthleteRecords()
         if (!localAccountScopeIsCurrent(scope)) return
         if (!["READY", "EMPTY"].includes(current.status) || current.serverRevision === null) {
-          showError("계정의 경기 기록을 확인하지 못했어요. 연결 후 다시 저장해 주세요."); return
+          showError("계정 기록을 확인하지 못했어요. 연결 후 다시 저장하세요."); return
         }
         const result = await addAccountAthleteRecord(record, current.serverRevision)
         if (!localAccountScopeIsCurrent(scope)) return
         if (!result.ok) { showError("계정 저장을 확인하지 못했어요. 입력 내용은 그대로예요."); return }
         if (result.storage === "PENDING") {
-          setPendingRecord(record); setStorageMessage("전송 대기로 보관했어요. 아직 계정에 저장됐다고 확인되지는 않았어요."); return
+          setPendingRecord(record); setStorageMessage("전송 대기 중이에요. 계정 저장은 미확인이에요."); return
         }
         if (!cacheConfirmedAthleteRecords(result.state.records, scope, now)) {
           setPendingRecord(record)
-          setStorageMessage("계정에는 저장했지만 이 기기의 목록을 갱신하지 못했어요. 입력 내용은 그대로 두었어요.")
+          setStorageMessage("계정에 저장했어요. 기기 목록 갱신에 실패해 입력은 남겼어요.")
           return
         }
         setStorageMessage("계정에 경기 기록을 저장했어요.")
@@ -269,7 +269,7 @@ export function AthleteRecords({ onBack, onSaved, backLabel = "계획으로", in
         }
       } catch {
         if (!localAccountScopeIsCurrent(currentScope)) return
-        setStorageMessage("경기 기록은 저장했어요. 계획 변경안은 불러오지 못했어요. 저장한 기록에서 다시 확인할 수 있어요.")
+        setStorageMessage("경기 기록은 저장했어요. 계획 변경안은 저장한 기록에서 다시 확인하세요.")
         return
       }
     }
@@ -285,7 +285,7 @@ export function AthleteRecords({ onBack, onSaved, backLabel = "계획으로", in
       if (scope && localAccountScopeIsCurrent(scope) && current.confirmed
         && current.records.some(record => JSON.stringify(record) === JSON.stringify(pendingRecord))) {
         if (!cacheConfirmedAthleteRecords(current.records, scope)) {
-          setStorageMessage("계정 저장은 확인했지만 이 기기의 목록을 갱신하지 못했어요. 입력 내용은 그대로예요.")
+          setStorageMessage("계정에 저장했어요. 기기 목록 갱신에 실패해 입력은 남겼어요.")
           return
         }
         const saved = pendingRecord
@@ -301,9 +301,9 @@ export function AthleteRecords({ onBack, onSaved, backLabel = "계획으로", in
   const currentPurposeLabel = PURPOSE_OPTIONS.find(([value]) => value === purpose)?.[1] ?? "저장한 기록"
   const currentTimeSeconds = Number(minutes || "0") * 60 + Number(seconds || "0")
   const stepHeading = entryStep === "event"
-    ? initialPurpose === "PERSONAL_BEST" ? "최고기록을 남겨요" : "내 경기 기록"
-    : entryStep === "time" ? "기록 시간을 입력해 주세요"
-    : purpose === "RACE_GOAL" ? "목표 기록을 확인해 주세요" : "달성일을 입력할까요?"
+    ? initialPurpose === "PERSONAL_BEST" ? "최고기록 입력" : "내 경기 기록"
+    : entryStep === "time" ? "기록 시간"
+    : purpose === "RACE_GOAL" ? "목표 기록 확인" : "달성일 입력 (선택)"
 
   return (
     <section className="athlete-records" aria-labelledby="athlete-records-title">
@@ -394,8 +394,8 @@ export function AthleteRecords({ onBack, onSaved, backLabel = "계획으로", in
           </output>
           <InfoDisclosure className="athlete-record-help" title="기록은 어떻게 사용하나요?">
             <p>선수 직접 입력 · 아직 별도 검증되지 않음</p>
-            <p>개인 최고는 입력한 기록 기준이에요. 목표 기록과 실제 경기 기록은 따로 보관해요.</p>
-            <p>날짜가 없으면 최근 12개월 최고 계산에는 넣지 않아요. 과거 계획의 목표 초는 바뀌지 않아요.</p>
+            <p>개인 최고는 입력 기록 기준이에요. 목표는 실제 기록과 구분해요.</p>
+            <p>날짜가 없으면 최근 12개월 최고에서 빠져요. 과거 계획의 목표 초는 그대로예요.</p>
           </InfoDisclosure>
           {error !== null && errorField === null && <p className="athlete-record-error" role="alert">{error}</p>}
           <div className="athlete-record-step-actions">

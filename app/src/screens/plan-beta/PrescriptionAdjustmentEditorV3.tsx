@@ -42,9 +42,9 @@ function identity(value: unknown) {
 }
 const same = (a: unknown, b: unknown) => identity(a) !== null && identity(a) === identity(b)
 function errorMessage(code: string) {
-  if (code === "POLICY_EXPIRED") return "검토 기준의 유효 시간이 지났어요. 닫은 뒤 기준을 다시 확인해 주세요."
-  if (code === "EDGE_NOT_ALLOWED") return "현재 훈련에서 이 구성으로 바꾸는 범위는 아직 검토되지 않았어요."
-  return "현재 훈련이나 검토 근거가 달라져 적용하지 않았어요. 닫은 뒤 다시 확인해 주세요."
+  if (code === "POLICY_EXPIRED") return "검토 기준의 유효 시간이 지났어요. 닫고 기준을 확인하세요."
+  if (code === "EDGE_NOT_ALLOWED") return "현재 훈련에서 이 구성으로 바꾸는 건 아직 검토 전이에요."
+  return "훈련이나 근거가 바뀌어 적용하지 않았어요. 닫고 다시 확인하세요."
 }
 type Totals = ReturnType<typeof deriveSequenceV3Totals>["main"]
 const METRICS: readonly [keyof Totals, string, string][] = [
@@ -74,8 +74,8 @@ export function PrescriptionAdjustmentEditorV3(props: Props) {
           ? createAdjustmentDraftV3({ authority: props.authority, policy: props.policy, contextKey: props.contextKey,
             current: props.current, target: props.initialConfiguration, nowMs: props.now() }) : null
         if (result?.kind === "draft") initialDraft = result.draft
-        else initialError = "앞서 고른 구성을 현재 검토 기준에서 확인하지 못했어요. 닫은 뒤 다시 확인해 주세요."
-      } catch { initialError = "앞서 고른 구성을 읽지 못했어요. 닫은 뒤 다시 확인해 주세요." }
+        else initialError = "이전 선택을 현 기준으로 확인하지 못했어요. 닫고 다시 확인하세요."
+      } catch { initialError = "이전 선택을 읽지 못했어요. 닫고 다시 확인하세요." }
     }
     return { currentIdentity: identity(props.current), policyIdentity: identity(props.policy), contextKey: props.contextKey,
       initialConfigurationIdentity: identity(props.initialConfiguration ?? null), initialDraft, initialError,
@@ -171,14 +171,14 @@ export function PrescriptionAdjustmentEditorV3(props: Props) {
     let result
     try { result = applyAdjustmentDraftV3({ authority: live.authority, current: live.current, draft,
       contextKey: live.contextKey, nowMs: live.now(), action: "USER_EXPLICIT" }) }
-    catch { setError("조정 정보를 확인하지 못했어요. 변경안을 유지했으니 다시 확인해 주세요."); return }
+    catch { setError("조정 정보를 확인하지 못했어요. 변경안은 그대로예요. 다시 확인하세요."); return }
     if (result.kind !== "applied") { setError(errorMessage(result.code)); return }
     pending.current = true; setApplying(true); setError(null)
     try {
       await latest.current.onApply(result.receipt, result.prescription)
       completed.current = true
       if (mounted.current) setClosed(true)
-    } catch { if (mounted.current) setError("변경안을 적용하지 못했어요. 변경안은 유지했으니 다시 확인해 주세요.") }
+    } catch { if (mounted.current) setError("적용에 실패했어요. 변경안은 그대로예요. 다시 확인하세요.") }
     finally { pending.current = false; if (mounted.current) setApplying(false) }
   }
   if (closed) return null
@@ -232,7 +232,7 @@ export function PrescriptionAdjustmentEditorV3(props: Props) {
     }}
     onCancel={event => { event.preventDefault(); if (discarding) setDiscarding(false); else requestCancel() }}>
     {discarding ? <div className="prescription-adjustment__discard">
-      <h2 id={`${id}-discard`}>변경안을 버릴까요?</h2><p id={`${id}-discard-description`}>아직 저장하지 않은 변경안만 없어져요. 기존 계획은 유지돼요.</p>
+      <h2 id={`${id}-discard`}>변경안을 버릴까요?</h2><p id={`${id}-discard-description`}>저장 전 변경안만 사라져요. 기존 계획은 그대로예요.</p>
       <div className="prescription-adjustment__actions"><button ref={keepEditing} type="button" onClick={() => setDiscarding(false)}>계속 수정</button>
         <button type="button" onClick={cancel}>변경안 버리기</button></div>
     </div> : <>
@@ -246,7 +246,6 @@ export function PrescriptionAdjustmentEditorV3(props: Props) {
         {stale && <p role="alert">현재 훈련이나 적용 조건이 바뀌었어요. 닫은 뒤 다시 열어 주세요.</p>}
         {error && <p role="alert">{error}</p>}
         {opened.current !== null && <TaskGuide as="h3" title={canExplore || draft ? "훈련 조절하기" : "현재 훈련 확인"}
-          description={!blocked && !error && (canExplore || draft) ? "변경안은 적용을 눌러야 반영돼요." : undefined}
           illustration={!blocked && !error && (canExplore || draft) ? "otter-check" : undefined} />}
         <div className="prescription-adjustment__preview-tools">
           {hasOtherMethod && <button type="button" disabled={blocked} onClick={() => {
@@ -281,12 +280,12 @@ export function PrescriptionAdjustmentEditorV3(props: Props) {
             <thead><tr><th scope="col">항목</th><th scope="col">현재</th><th scope="col">변경안</th></tr></thead>
             <tbody>{coreChanges.map(row => <tr key={row.key}><th scope="row">{row.label}</th>
               <td>{coreMetric(row.beforeValue, row.unit)}</td><td>{coreMetric(row.afterValue, row.unit)}</td></tr>)}</tbody>
-          </table> : <p>본운동 합계 수치는 달라지지 않았어요.</p>}
+          </table> : <p>본운동 합계는 같아요.</p>}
           {coreChanges.some(row => row.beforeValue === null || row.afterValue === null)
-            && <p className="prescription-adjustment__note">산출할 수 없는 값은 임의로 계산하지 않았어요.</p>}
+            && <p className="prescription-adjustment__note">산출 불가 항목은 추정하지 않았어요.</p>}
         </section>}
         {controls.length > 2 && <button type="button" aria-expanded={showAllControls} onClick={() => setShowAllControls(value => !value)}>{showAllControls ? "조절 접기" : "더 조절"}</button>}
-        {controls.length > 0 && <p className="prescription-adjustment__note">구성에 따라 다른 값도 함께 바뀔 수 있어요. 위 훈련 순서를 확인해 주세요.</p>}
+        {controls.length > 0 && <p className="prescription-adjustment__note">다른 값도 바뀔 수 있어요. 위 훈련 순서를 확인하세요.</p>}
         <details><summary>훈련 목록·다른 설정</summary>
         <fieldset disabled={blocked} className="prescription-adjustment__choices"><legend>훈련 구성</legend>
           {visibleBaseline && <label><input type="radio" name={`${id}-choice`} checked={same(selected, visibleBaseline.configuration)}
@@ -301,7 +300,7 @@ export function PrescriptionAdjustmentEditorV3(props: Props) {
           disabled={blocked} aria-expanded={showAllChoices} onClick={() => setShowAllChoices(value => !value)}>
           {showAllChoices ? "기본 선택지만 보기" : "다른 검토된 구성 보기"}</button>}
         </details>
-        <details><summary>전체 합계 세부 비교</summary><p className="prescription-adjustment__note">거리와 시간은 따로 계산해요. 값이 없는 항목은 추정하지 않아요.</p>
+        <details><summary>전체 합계 세부 비교</summary><p className="prescription-adjustment__note">거리와 시간은 따로 계산하고 없는 값은 추정하지 않아요.</p>
         {(["warmup", "main", "cooldown"] as const).map(phase => <section key={phase} aria-label={`${PHASES[phase]} 변경 전후 합계`}>
           <h4>{PHASES[phase]} 합계</h4>
           <table className="prescription-adjustment__totals" aria-label={`${PHASES[phase]} 변경 전후 합계`}>

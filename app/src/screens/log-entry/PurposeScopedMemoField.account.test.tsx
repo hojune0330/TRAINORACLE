@@ -42,7 +42,7 @@ it("keeps home purpose meanings and account storage in one optional guide while 
 it("keeps home private recovery and actual safety review outside its closed guide", () => {
   flag.enabled = false
   const view = render(<Fixture compact purpose="PRIVATE_SELF_ONLY" text="합성 개인 메모" />)
-  expect(screen.getByText("처음 한 번, 비밀 메모를 암호화해 보관할 복구 코드가 필요해요.")).toBeVisible()
+  expect(screen.getByText("비밀 메모를 처음 암호화할 때 복구 코드가 필요해요.")).toBeVisible()
   view.unmount()
   render(<Fixture compact purpose="ANALYZABLE_TRAINING_NOTE" text="무릎이 아파" />)
   fireEvent.blur(screen.getByRole("textbox"))

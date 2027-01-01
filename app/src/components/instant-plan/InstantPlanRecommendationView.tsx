@@ -258,6 +258,6 @@ export function InstantPlanRecommendationFacts({ recommendation, goalLabel, prog
       {goalLabel && <div><dt>내 목표</dt><dd>{goalLabel}</dd></div>}
       {programPurposeLabel && <div><dt>이 계획의 목적</dt><dd>{programPurposeLabel}</dd></div>}
     </dl>
-    {goalLabel && <p className="instant-plan__hint">목표 기록은 현재 능력이나 이 기간 안의 달성 보장을 뜻하지 않아요.</p>}
+    {goalLabel && <p className="instant-plan__hint">목표는 현재 실력과 다르며, 기간 내 달성을 보장하지 않아요.</p>}
   </>
 }

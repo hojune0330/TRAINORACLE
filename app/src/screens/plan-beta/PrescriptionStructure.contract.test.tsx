@@ -30,7 +30,7 @@ describe("prescription sequence recovery display", () => {
     expect(container).toHaveTextContent("회복 거리 1200m")
     expect(container).toHaveTextContent("본운동에 연결된 회복: 시간 미지정")
     expect(container).not.toHaveTextContent("100초")
-    expect(screen.getByText(/전체 수행시간은 확정하지 않아요/u)).toBeVisible()
+    expect(screen.getByText(/전체 시간은 미정이에요/u)).toBeVisible()
   })
   it("preserves version 1 time recovery and does not invent a final recovery", () => {
     const { container } = render(<PrescriptionStructure sequence={sequence(1, { mode: "JOG", seconds: 60 })} />)

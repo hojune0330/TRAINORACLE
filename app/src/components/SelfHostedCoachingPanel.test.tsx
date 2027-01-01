@@ -52,7 +52,7 @@ describe("company self-hosted coaching flow", () => {
     expect(send.mock.calls[2]?.[1]).toEqual({ action: "infer", consentRevision: 1, documentIds: [exampleRecordId] })
     await user.click(screen.getByRole("button", { name: "기존 훈련 계획 확인" }))
     expect(props.onReviewPlan).toHaveBeenCalledOnce()
-    expect(screen.getByText(/훈련 계획과 몸 상태 판단은 바뀌지 않았어요/u)).toBeVisible()
+    expect(screen.getByText(/훈련 계획과 몸 상태 판단은 그대로예요/u)).toBeVisible()
   })
   it("opens the source record's actual date and journal identity, not today's journal or account document id", async () => {
     render(<SelfHostedCoachingPanel {...props} transport={transport()} />)

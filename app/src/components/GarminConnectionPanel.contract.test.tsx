@@ -104,7 +104,7 @@ describe("Garmin connection and reviewed inbox", () => {
     mount(transport)
     await openRecord()
     fireEvent.click(await screen.findByRole("button", { name: "같은 저장 요청 결과 확인" }))
-    await screen.findByText(/이미 저장된 일지의 결과를 확인/)
+    await screen.findByText(/기존 일지를 확인했어요. 새 일지는 만들지 않았어요./)
     expect(attempts).toHaveLength(2); expect(attempts[1]).toEqual(attempts[0])
   })
   it("resets review on revised-source reload and requires explicit reconsideration", async () => {
@@ -351,7 +351,7 @@ it.each(["checking", "required", "unavailable"] as const)("uses real storage rea
     capability: { enabled: false, reason: "OPERATIONS_PENDING" }, connection: { ...status.connection, state: "DISCONNECTED" } }))
   mount(transport, { inlineSetup: true, storageReadiness, onOpenStorageSettings: open })
   expect(screen.queryByRole("button", { name: "동의하고 Garmin 연결" })).toBeNull()
-  if (storageReadiness === "checking") expect(screen.getByText("기록 보관 상태를 확인하고 있어요")).toBeVisible()
+  if (storageReadiness === "checking") expect(screen.getByText("기록 보관 상태 확인 중")).toBeVisible()
   else {
     const action = await screen.findByRole("button", { name: "기록 보관 설정 확인" })
     await waitFor(() => expect(action).toBeEnabled())

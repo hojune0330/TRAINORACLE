@@ -123,7 +123,7 @@ it("separates a bound catalog's main workout and full time, and never calls its 
   expect(projectInstantRecommendation({ ...source, sessions: [session] }, "2026-09-30")!.days[0]!.sessions[0]!.notation).toBe(prescriptionLabel(session))
   const generic = { ...session, prescription: { kind: "RPE_TIME_RANGE" as const, rpe: { minimum: 6, maximum: 7 }, durationMinutes: { minimum: 20, maximum: 30 } } }
   expect(projectInstantToday({ ...state, activePlan: { ...state.activePlan, sessions: [generic] } }, "2026-09-30").sessions[0]!.guidanceNotice)
-    .toContain("반복 횟수와 회복 시간은 정해지지 않았어요")
+    .toContain("반복과 회복은 미정이에요")
 })
 
 it("writes equal steps in a row once with their count, keeping the time", () => {

@@ -134,7 +134,7 @@ export function ExerciseLogEditor({ value, onChange, draft, onDraftChange, recen
     onChange({ ...value, components })
   }
   return <div className="exercise-editor">
-    <InfoDisclosure title="여러 운동·오전·오후는 어떻게 남기나요?"><p>같은 시간에 한 운동은 함께 추가해요. 오전·오후는 새 일지로 나눠요.</p></InfoDisclosure>
+    <InfoDisclosure title="여러 운동 기록법"><p>같은 시간의 운동은 함께, 오전과 오후는 별도 일지에 적어요.</p></InfoDisclosure>
     {value.components.map((item, index) => <section key={item.id} className="exercise-editor__item" aria-label={`운동 ${index + 1}`}>
       <ExerciseLogSummary log={{ ...value, components: [item] }} />
       <div className="exercise-editor__tools">
@@ -151,7 +151,7 @@ export function ExerciseLogEditor({ value, onChange, draft, onDraftChange, recen
     }}><Undo2 size={18} />삭제 취소</button>}
     {!open && <button type="button" className="exercise-editor__action" disabled={value.components.length >= 24 && !editing} onClick={() => begin()}><Plus size={18} />{editing ? "작성하던 운동 계속" : "운동 추가"}</button>}
     {open && editing && <section className="exercise-editor__form" aria-label="운동 내용 작성">
-      <h2>어떤 운동을 했나요?</h2>
+      <h2 className="sr-only">어떤 운동을 했나요?</h2>
       <div className="exercise-editor__kinds app-choice-group" role="group" aria-label="운동 종류">
         {Object.entries(EXERCISE_KINDS).map(([kind, label]) => <button className="app-choice-control app-choice-control--answer" key={kind} type="button" aria-pressed={editing.kind === kind} onClick={() => {
           if (kind === editing.kind) return
@@ -160,7 +160,7 @@ export function ExerciseLogEditor({ value, onChange, draft, onDraftChange, recen
         }}>{label}</button>)}
       </div>
       <label>운동 이름<input aria-label="운동 이름" maxLength={80} value={editing.name} onChange={event => write({ ...editing, name: event.target.value })} /></label>
-      {editing.rows.length > 0 && <InfoDisclosure title="숫자는 어떻게 적나요?"><p>거리·시간은 한 번, 반복 횟수는 한 세트 기준이에요. 모르는 값은 비워 두세요.</p></InfoDisclosure>}
+      {editing.rows.length > 0 && <InfoDisclosure title="숫자 입력 기준"><p>거리와 시간은 한 번, 반복은 한 세트 기준이에요. 모르면 비워 두세요.</p></InfoDisclosure>}
       {editing.rows.map((row, index) => <fieldset key={row.id}>
         <legend>{index + 1}번 구간</legend>
         <div className="exercise-editor__fields">
@@ -194,7 +194,7 @@ export function ExerciseLogEditor({ value, onChange, draft, onDraftChange, recen
         write({ ...editing, rows }); setDeletedRow(null)
       }}><Undo2 size={18} />구간 삭제 취소</button>}
       <button type="button" className="exercise-editor__action" disabled={editing.rows.length >= 64} onClick={() => write({ ...editing, rows: [...editing.rows, blankRow()] })}><Plus size={18} />{editing.rows.length ? "다른 반복·세트 추가" : "거리·시간·횟수 적기"}</button>
-      {editing.copiedFromPrevious && <p role="status">지난 기록을 불러왔어요. 오늘 실제로 한 값으로 고친 뒤 반영해 주세요.</p>}
+      {editing.copiedFromPrevious && <p role="status">지난 운동이에요. 오늘 한 만큼 고친 뒤 반영하세요.</p>}
       {error && <p role="alert">입력한 숫자를 확인해 주세요. 모르는 칸은 비워도 돼요. 횟수·세트는 양의 정수, 거리·운동 시간은 0보다 커야 해요.</p>}
       <div className="exercise-editor__actions">
         <button type="button" onClick={apply}>내용 반영</button>

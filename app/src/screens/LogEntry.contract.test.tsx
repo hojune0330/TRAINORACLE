@@ -25,7 +25,7 @@ async function saveRaceFromReview(user: ReturnType<typeof userEvent.setup>) {
 
 async function openPostContent(user: ReturnType<typeof userEvent.setup>) {
   await user.click(screen.getByRole("button", { name: "완료" }))
-  await user.click(screen.getByRole("button", { name: "시간대는 기록하지 않고 계속" }))
+  await user.click(screen.getByRole("button", { name: "시간대 건너뛰기" }))
 }
 
 async function openPostEffort(user: ReturnType<typeof userEvent.setup>) {

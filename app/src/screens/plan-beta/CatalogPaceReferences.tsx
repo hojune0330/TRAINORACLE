@@ -80,7 +80,7 @@ export function CatalogPaceReferences({ catalogId, inputs, records, disabled, on
     })}
     {groups.some(group => group.latestStatus === "AMBIGUOUS" && segments.some(segment => catalogRecordPaceModel(segment.intent, group.eventDistanceM, segment.referenceEventDistanceM) !== null)) && <p>같은 날 서로 다른 기록이 있어요. 사용할 기록을 직접 골라 주세요.</p>}
     <details><summary>다른 종목의 예상 기록 보기</summary>
-      <p>아래는 공식으로 비교한 값이며, 실제 기록이나 적용된 훈련 페이스가 아니에요.</p>
+      <p>공식으로 구한 예상값이에요. 실제 기록이나 적용한 훈련 페이스가 아니에요.</p>
       {available.filter(r => r.purpose !== "RACE_GOAL").map(record => <details key={record.id}>
         <summary>{record.eventDistanceM}m · {formatPaceSeconds(record.performanceSeconds)} 기준</summary>
         <dl>{PACE_EVENT_METERS.flatMap(target => {

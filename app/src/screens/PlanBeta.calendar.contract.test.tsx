@@ -21,15 +21,15 @@ describe("plan calendar selection", () => {
 
     await user.click(screen.getByRole("button", { name: /^1500m/u }))
     await user.click(screen.getByRole("button", { name: /고등부/u }))
-    await user.click(screen.getByRole("button", { name: /훈련 계획에 맞춰 달려 본 경험/u }))
+    await user.click(screen.getByRole("button", { name: /계획에 맞춰 달려 봤어요/u }))
     await user.click(screen.getByRole("button", { name: /통증은 없고 몸 상태는 평소와 같아요/u }))
     await user.click(screen.getByRole("button", { name: "내 계획 완성하기" }))
     await user.click(screen.getByRole("button", { name: /지속 페이스 훈련/u }))
     await user.click(screen.getByRole("button", { name: /시간·힘든 정도로 받기/u }))
     await user.click(screen.getByRole("button", { name: /^3일/u }))
-    await user.click(screen.getByRole("button", { name: /9일 계획 받기/u }))
+    await user.click(screen.getByRole("button", { name: /9일/u }))
     await user.click(screen.getByRole("button", { name: /아침에 운동해요/u }))
-    await user.click(screen.getByRole("button", { name: /하루 두 번 운동할게요/u }))
+    await user.click(screen.getByRole("button", { name: /^하루 두 번 운동.*힘든 훈련은 하나만/u }))
     await user.click(screen.getByRole("button", { name: "날짜 없이 계획안 보기" }))
 
     const startDate = screen.getByLabelText("계획 시작 날짜")
@@ -48,15 +48,15 @@ describe("plan calendar selection", () => {
 
     await user.click(screen.getByRole("button", { name: /^1500m/u }))
     await user.click(screen.getByRole("button", { name: /고등부/u }))
-    await user.click(screen.getByRole("button", { name: /훈련 계획에 맞춰 달려 본 경험/u }))
+    await user.click(screen.getByRole("button", { name: /계획에 맞춰 달려 봤어요/u }))
     await user.click(screen.getByRole("button", { name: /통증은 없고 몸 상태는 평소와 같아요/u }))
     await user.click(screen.getByRole("button", { name: "내 계획 완성하기" }))
     await user.click(screen.getByRole("button", { name: /지속 페이스 훈련/u }))
     await user.click(screen.getByRole("button", { name: /시간·힘든 정도로 받기/u }))
     await user.click(screen.getByRole("button", { name: /^3일/u }))
-    await user.click(screen.getByRole("button", { name: /9일 계획 받기/u }))
+    await user.click(screen.getByRole("button", { name: /9일/u }))
     await user.click(screen.getByRole("button", { name: /아침에 운동해요/u }))
-    await user.click(screen.getByRole("button", { name: /하루 두 번 운동할게요/u }))
+    await user.click(screen.getByRole("button", { name: /^하루 두 번 운동.*힘든 훈련은 하나만/u }))
     await user.click(screen.getByRole("button", { name: "날짜 없이 계획안 보기" }))
 
     const startDate = screen.getByLabelText("계획 시작 날짜")
@@ -87,15 +87,15 @@ describe("plan calendar selection", () => {
 
     await user.click(screen.getByRole("button", { name: /^1500m/u }))
     await user.click(screen.getByRole("button", { name: /고등부/u }))
-    await user.click(screen.getByRole("button", { name: /훈련 계획에 맞춰 달려 본 경험/u }))
+    await user.click(screen.getByRole("button", { name: /계획에 맞춰 달려 봤어요/u }))
     await user.click(screen.getByRole("button", { name: /통증은 없고 몸 상태는 평소와 같아요/u }))
     await user.click(screen.getByRole("button", { name: "내 계획 완성하기" }))
     await user.click(screen.getByRole("button", { name: /지속 페이스 훈련/u }))
     await user.click(screen.getByRole("button", { name: /시간·힘든 정도로 받기/u }))
     await user.click(screen.getByRole("button", { name: /^3일/u }))
-    await user.click(screen.getByRole("button", { name: /9일 계획 받기/u }))
+    await user.click(screen.getByRole("button", { name: /9일/u }))
     await user.click(screen.getByRole("button", { name: /아침에 운동해요/u }))
-    await user.click(screen.getByRole("button", { name: /하루 두 번 운동할게요/u }))
+    await user.click(screen.getByRole("button", { name: /^하루 두 번 운동.*힘든 훈련은 하나만/u }))
     await user.click(screen.getByRole("button", { name: "날짜 없이 계획안 보기" }))
 
     const startDate = screen.getByLabelText("계획 시작 날짜")
@@ -117,7 +117,7 @@ describe("plan calendar selection", () => {
 
     await user.click(screen.getAllByRole("button", { name: /선택하기|계획 A로 시작/u })[0]!)
 
-    expect(screen.getByRole("alert")).toHaveTextContent("계획을 이 기기에 저장하지 못했어요")
+    expect(screen.getByRole("alert")).toHaveTextContent("기기 저장에 실패했어요")
     expect(screen.getByLabelText("계획 시작 날짜")).toHaveValue("2026-08-17")
 
     await user.click(screen.getByRole("button", { name: "저장 다시 시도" }))

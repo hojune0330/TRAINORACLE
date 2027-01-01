@@ -20,9 +20,9 @@ export function PetCareGoal({ home, id, today, disabled, onCare, onAdopt }: {
       const done = Math.min(item.days, bond.actions[item.action].length)
       return <li key={item.action}><span>{CARE_LABEL[item.action]}</span><progress max={item.days} value={done} aria-label={`${CARE_LABEL[item.action]} 미션`} /><strong>{done === item.days && <Check size={12} />}{done}/{item.days}일</strong></li>
     })}</ul>
-    <p>{ready ? '입양하면 놀러 온 날이 아니어도 늘 같이 지내요.' : '미션을 모두 끝내거나 30일 돌보면 입양해요. 같은 날은 한 번만 세어요.'}</p>
+    <p>{ready ? '입양한 친구는 매일 함께해요.' : '미션 모두 완료 또는 30일 돌보기. 하루 한 번만 세요.'}</p>
     {ready ? <button type="button" className="pet-secondary" disabled={disabled} onClick={onAdopt}>입양하러 가기<ChevronRight size={17} /></button>
       : next ? <button type="button" className="pet-secondary" disabled={disabled} onClick={() => onCare(next.action)}>{GO[next.action]}<ChevronRight size={17} /></button>
-        : <p className="pet-care-goal__done"><Check size={16} />오늘 할 미션은 다 했어요. 다음에 와도 이어서 할 수 있어요.</p>}
+        : <p className="pet-care-goal__done"><Check size={16} />오늘 미션 완료. 다음에 이어서 해요.</p>}
   </section>
 }

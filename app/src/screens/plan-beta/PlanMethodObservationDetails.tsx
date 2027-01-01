@@ -2,8 +2,8 @@ import type { PlanMethodObservation } from "../../domain/plan-method-observation
 import { formatTrainingSeconds } from "./labels"
 
 export function PlanMethodObservationDetails({ observation, comparison }: { readonly observation: PlanMethodObservation; readonly comparison?: string }) {
-  if (observation.status === "MISSING") return <p>이 훈련과 연결된 일지가 아직 없어요. 미기록을 0이나 훈련 실패로 계산하지 않아요.</p>
-  if (observation.status === "CONFLICTING") return <p>같은 훈련에 서로 다른 일지가 연결되어 있어요. 일지를 확인하기 전에는 실제 수치를 하나로 정하지 않아요.</p>
+  if (observation.status === "MISSING") return <p>연결된 일지가 없어요. 미기록을 0이나 실패로 보지 않아요.</p>
+  if (observation.status === "CONFLICTING") return <p>서로 다른 일지가 연결됐어요. 확인 전엔 실제 수치를 정하지 않아요.</p>
   const { actual } = observation
   const result = observation.results[0]
   const changedSlot = (result?.actualSlot === "AM" || result?.actualSlot === "PM")
@@ -29,7 +29,7 @@ export function PlanMethodObservationDetails({ observation, comparison }: { read
         {[actual.distanceKm === null ? "거리" : null, actual.durationMin === null ? "시간" : null,
           actual.secondsPerKm === null ? "페이스" : null].filter(Boolean).join("·")} 미기록
       </p>}
-      <p>반복별 기록과 회복 구간은 확인하지 않았어요. 완료 표시만으로 계획의 방법·수치를 그대로 수행했다고 판단하지 않아요.</p>
+      <p>반복과 회복 구간은 확인하지 않았어요. 완료 표시만으로 계획한 방법과 수치대로 훈련했다고 보지 않아요.</p>
     </details>
   </div>
 }

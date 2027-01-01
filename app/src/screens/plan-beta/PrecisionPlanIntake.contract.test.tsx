@@ -22,7 +22,7 @@ describe("precision plan intake", () => {
     const onDraftChange = vi.fn()
     render(<PrecisionPlanIntake {...props({ onDraftChange })} />)
 
-    expect(screen.getByRole("heading", { name: "지금까지 어떻게 달려왔나요?" })).toBeVisible()
+    expect(screen.getByRole("heading", { name: "달리기 경험" })).toBeVisible()
     await user.click(screen.getByRole("button", { name: "설정 목차" }))
     expect(screen.getByRole("heading", { name: "기록과 일정 설정" })).toBeVisible()
     await user.click(screen.getByRole("button", { name: "훈련 일정 설정 열기" }))
@@ -35,7 +35,7 @@ describe("precision plan intake", () => {
     expect(screen.getByRole("heading", { name: "계획 기준 확인" })).toBeVisible()
     expect(screen.getByText("혼합 훈련")).toBeVisible()
     expect(screen.getAllByText("기본 설정").length).toBeGreaterThan(0)
-    expect(screen.getByText(/아직 계획은 만들거나 저장하지 않았어요/u)).toBeVisible()
+    expect(screen.getByText(/아직 만들거나 저장하지 않았어요/u)).toBeVisible()
     expect(screen.getByRole("button", { name: "몸 상태 확인으로" })).toBeEnabled()
   })
 
@@ -53,12 +53,12 @@ describe("precision plan intake", () => {
   it("flows to the next chapter without forcing a chapter landing", async () => {
     const user = userEvent.setup()
     render(<PrecisionPlanIntake {...props({ draft: { eventDistanceM: 5000, eventGroup: "FIVE_K" } })} />)
-    const starterChoice = screen.getAllByRole("button").find(button => button.textContent?.includes("달리기를 막 시작했어요"))
+    const starterChoice = screen.getAllByRole("button").find(button => button.textContent?.includes("이제 막 시작했어요"))
     expect(starterChoice).toBeDefined()
     await user.click(starterChoice!)
     expect(screen.getByText(/대회 날짜/u)).toBeVisible()
     await user.click(screen.getByRole("button", { name: "날짜 없이 계속" }))
-    expect(screen.getByRole("heading", { name: /언제부터 계획을 시작/u })).toBeVisible()
+    expect(screen.getByRole("heading", { name: /언제 시작할까요/u })).toBeVisible()
   })
 
   it("does not ask a question that has a single answer, and still keeps it in the summary", async () => {

@@ -73,7 +73,7 @@ export function ExecutionReplan({ entryId, onClose, onOpenPlan, onOpenJournal, r
             return [<section key={`${session.day}:${session.slot}`}><h3><CalendarDays size={18} aria-hidden="true" />{isoToDate(date).toLocaleDateString("ko-KR", { month: "long", day: "numeric", weekday: "short" })} · {session.slot === "AM" ? "오전" : "오후"}</h3>
               <div className="execution-replan__before-after"><div><small>변경 전</small><Workout session={before} /></div><ArrowRight size={18} aria-hidden="true" /><div><small>변경 후</small><Workout session={session} /></div></div></section>]
           })}</div>
-          <p className="execution-review__muted">표시한 날짜만 바꿔요. 오늘과 이미 기록한 훈련은 그대로예요.</p>
+          <p className="execution-review__muted">표시한 날짜만 바꿔요. 오늘과 기록한 훈련은 그대로예요.</p>
           <details><summary>남은 일정 전체</summary>{selected.after.activePlan.sessions.filter(s => isoShift(selected.after.intake.startDate!, s.day-1) > today).map(s => <p key={`${s.day}:${s.slot}`}><strong>{isoShift(selected.after.intake.startDate!, s.day-1)} · {s.slot === "AM" ? "오전" : "오후"}</strong><br />{prescriptionLabel(s, true)}</p>)}</details>
           <details><summary>이 변경의 한계</summary><p>수행량이나 회복 정도를 자동 진단하지 않아요. 못 한 훈련을 더하지 않으며, 다음 주기는 이번 변경만으로 자동 생성하지 않아요.</p></details>
         </> : <>

@@ -69,7 +69,7 @@ it("keeps the supplied V6 evidence reader deferred when an empty plan screen ope
   render(<AppShell multiPlanRuntime={{ multiAdjustmentResolverV3: resolver, readMultiAdjustedEvidenceV3: readEvidence }} />)
   expect(readEvidence).not.toHaveBeenCalled()
   fireEvent.click(screen.getByRole("button", { name: "훈련" }))
-  expect(screen.getByRole("heading", { name: "어떤 종목을 준비하세요?" })).toBeVisible()
+  expect(screen.getByRole("heading", { name: "목표 종목" })).toBeVisible()
   expect(readEvidence).not.toHaveBeenCalled()
   expect(resolver).not.toHaveBeenCalled()
 })

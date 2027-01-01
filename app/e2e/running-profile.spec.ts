@@ -20,7 +20,7 @@ async function answerAxis(page: Page, axis: string, answer: string) {
     await answerButton.focus()
     await answerButton.press("Enter")
   }
-  await expect(dialog.getByRole("heading", { name: "내 답을 정리했어요" })).toBeVisible()
+  await expect(dialog.getByRole("heading", { name: "내 답 요약" })).toBeVisible()
   await dialog.getByRole("button", { name: "내 결과 보기", exact: true }).click()
 }
 
@@ -74,7 +74,7 @@ test("guest profile retains an in-screen draft, keeps question focus, and fits d
   await expect(dialog.getByRole("heading", { name: "달리기 전에 할 내용을 정해두는 것이 좋아요." })).toBeFocused()
   await dialog.getByRole("button", { name: "매우 그래요" }).click()
   await dialog.getByRole("button", { name: "닫기" }).click()
-  await page.getByRole("button", { name: "작성하던 답 이어가기" }).click()
+  await page.getByRole("button", { name: "답 이어가기" }).click()
   await expect(dialog.getByText("2 / 3", { exact: true })).toBeVisible()
   await dialog.getByRole("button", { name: "이전 질문" }).click()
   await expect(dialog.getByRole("button", { name: "매우 그래요" })).toHaveAttribute("aria-pressed", "true")
@@ -92,7 +92,7 @@ test("guest profile retains an in-screen draft, keeps question focus, and fits d
   await page.reload()
   await openGuestProfile(page)
   await expect(page.getByRole("button", { name: "내 훈련 방식 알아보기 · 질문 3개" })).toBeVisible()
-  await expect(page.getByRole("button", { name: "작성하던 답 이어가기" })).toHaveCount(0)
+  await expect(page.getByRole("button", { name: "답 이어가기" })).toHaveCount(0)
 })
 
 test("preference questions and response management keep distinct destinations and modal return focus", async ({ page }, info) => {
@@ -148,7 +148,7 @@ test("preference questions and response management keep distinct destinations an
   const manager = page.getByRole("dialog", { name: "내 답" })
   await expect(manager.getByRole("button", { name: "삭제하기", exact: true })).toHaveCount(0)
   await manager.getByRole("button", { name: "계획 선호", exact: true }).click()
-  await expect(questions.getByRole("heading", { name: "내 답을 정리했어요", exact: true })).toBeVisible()
+  await expect(questions.getByRole("heading", { name: "내 답 요약", exact: true })).toBeVisible()
   await questions.getByRole("button", { name: "내 결과 보기", exact: true }).click()
   await expect(managerEntry).toBeFocused()
   await page.setViewportSize({ width: 320, height: 812 })
@@ -196,8 +196,8 @@ test("manual friend comparison keeps the existing long form usable without accou
   const entry = page.getByRole("button", { name: "친구와 비교", exact: true })
   await entry.click()
   const reader = page.getByRole("dialog", { name: "친구와 비교", exact: true })
-  await expect(reader.getByRole("button", { name: "친구 초대로 응답 비교", exact: true })).toBeDisabled()
-  await reader.getByRole("button", { name: "직접 입력해서 비교", exact: true }).click()
+  await expect(reader.getByRole("button", { name: "친구 초대로 비교", exact: true })).toBeDisabled()
+  await reader.getByRole("button", { name: "직접 입력", exact: true }).click()
   const friends = reader.getByRole("region", { name: "오라클 친구 비교", exact: true })
   await expect(friends.getByRole("heading", { name: "친구와 비교", exact: true })).toBeVisible()
   await friends.getByRole("checkbox", { name: /명시적으로 허락했어요/ }).check()

@@ -138,7 +138,7 @@ test("WELCOME은 빈 꾸미기·성취 점수판을 숨기고 유용한 기록 �
   await expect(strip.getByText("누적 획득 · BETA")).toHaveCount(0)
   await expect(strip.getByText("기록 연속")).toHaveCount(0)
   await expect(strip.getByText("함께한 날")).toHaveCount(0)
-  const rules = strip.locator("summary", { hasText: "포인트는 어떻게 쌓이나요?" })
+  const rules = strip.locator("summary", { hasText: "포인트 적립 기준" })
   await expect(rules).toBeVisible()
   await expect(rules.locator("..")).not.toHaveAttribute("open")
 

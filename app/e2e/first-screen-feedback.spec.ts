@@ -71,7 +71,7 @@ test("keeps the welcome home clear and usable on narrow phones", async ({ page }
   }
 
   await page.getByRole("button", { name: "운동 내용도 기록하기", exact: true }).click()
-  await expect(page.getByRole("heading", { name: "오늘 운동은 어떻게 됐나요?" })).toBeVisible()
+  await expect(page.getByRole("heading", { name: "오늘 운동 결과" })).toBeVisible()
   await expect(page.getByRole("button", { name: "← 뒤로" })).toBeInViewport()
   await page.getByRole("button", { name: "← 뒤로", exact: true }).click()
   await expect(firstQuestion(page)).toBeVisible()
@@ -109,7 +109,7 @@ test("keeps the working home clear and usable on narrow phones once a run exists
   }
 
   await page.getByRole("button", { name: "운동 내용도 기록하기", exact: true }).click()
-  await expect(page.getByRole("heading", { name: "오늘 운동은 어떻게 됐나요?" })).toBeVisible()
+  await expect(page.getByRole("heading", { name: "오늘 운동 결과" })).toBeVisible()
   await expect(page.getByRole("button", { name: "← 뒤로" })).toBeInViewport()
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
   // Active recording hides the main tabs; leave the blank task before reopening the chooser.
@@ -117,7 +117,7 @@ test("keeps the working home clear and usable on narrow phones once a run exists
   await page.getByRole("button", { name: "← 뒤로", exact: true }).click()
   await expect(page.getByRole("button", { name: "운동 내용도 기록하기", exact: true })).toBeVisible()
   await page.getByRole("navigation", { name: "주 탭" }).getByRole("button", { name: "기록하기" }).click()
-  const heading = page.getByRole("heading", { name: "무엇을 기록할까요?" })
+  const heading = page.getByRole("heading", { name: "기록 선택" })
   await expect(heading).toBeFocused()
   await expect(page.getByRole("button", { name: /^컨디션 메모$/u })).toBeInViewport()
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)

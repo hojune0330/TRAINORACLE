@@ -26,8 +26,8 @@ export const DIVISION_LABELS: Record<CompetitionDivision, {
   COLLEGE: { title: "대학부", detail: "" },
   OPEN: { title: "일반부", detail: "" },
   MASTERS: { title: "생활체육·마스터즈", detail: "동호인 부문" },
-  NO_REGISTERED_DIVISION: { title: "정해진 참가 부문이 없어요", detail: "혼자 훈련해요" },
-  NOT_PROVIDED: { title: "선택하지 않음/나중에 입력", detail: "" },
+  NO_REGISTERED_DIVISION: { title: "참가 부문 없음", detail: "혼자 훈련해요" },
+  NOT_PROVIDED: { title: "나중에 선택", detail: "" },
 }
 
 export const STEP_META: Record<IntakeStep, {
@@ -46,12 +46,12 @@ export const STEP_META: Record<IntakeStep, {
   division: {
     eyebrow: "참가 부문",
     title: "대회 부문이 있나요?",
-    copy: "계획에 이름만 표시해요. 강도나 안전 판단에는 쓰지 않아요.",
+    copy: "계획에만 표시해요. 강도와 안전 판단엔 쓰지 않아요.",
     helpTerm: "competition-division",
   },
   experience: {
     eyebrow: "경험",
-    title: "지금까지 어떻게 달려왔나요?",
+    title: "달리기 경험",
     copy: "",
     helpTerm: "plan-experience",
   },
@@ -136,11 +136,11 @@ export function trainingTimeLabel(preference: TrainingTimePreference): {
 } {
   switch (preference) {
     case "MORNING":
-      return { title: "아침에 운동해요", detail: "주요 훈련을 오전에 먼저 배치해요" }
+      return { title: "아침에 운동해요", detail: "주요 훈련은 오전 우선" }
     case "EVENING":
-      return { title: "저녁에 운동해요", detail: "주요 훈련을 오후에 먼저 배치해요" }
+      return { title: "저녁에 운동해요", detail: "주요 훈련은 오후 우선" }
     case "VARIES":
-      return { title: "날마다 달라요", detail: "주요 훈련은 오전에 기본 배치해요" }
+      return { title: "날마다 달라요", detail: "주요 훈련은 기본적으로 오전에 배치" }
     default:
       return assertNever(preference)
   }

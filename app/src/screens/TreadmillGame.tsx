@@ -127,7 +127,7 @@ function SoloTreadmillGame({ onBack, backLabel, initialCityId, onDefense }: { re
   }, [course])
   const [season, setSeason] = React.useState<TourSeasonId>(() => entryCity?.season ?? (seasonUnlocked(progress, "world") ? "world" : "korea"))
   const [menuOpen, setMenuOpen] = React.useState(false)
-  const [pauseReason, setPauseReason] = React.useState("직접 일시정지했어요.")
+  const [pauseReason, setPauseReason] = React.useState("")
   const [menuTab, setMenuTab] = React.useState<"settings" | "shop">("settings")
   const [result, setResult] = React.useState<{ best: boolean; unlocks: string[]; medal: number; medalsLeft: number } | null>(null)
   const [equipped, setEquipped] = React.useState<TreadmillUpgrade | null>(null)
@@ -179,7 +179,7 @@ function SoloTreadmillGame({ onBack, backLabel, initialCityId, onDefense }: { re
     }
     if (after !== before) updateRef.current(() => after)
   }, [])
-  const command = React.useCallback((input: TreadmillCommand, reason = "직접 일시정지했어요.") => {
+  const command = React.useCallback((input: TreadmillCommand, reason = "") => {
     const before = state.current
     if (["start", "resume", "retryStage", "pause"].includes(input.type)) setEquipped(null)
     state.current = treadmillCommand(state.current, input)
@@ -335,7 +335,7 @@ function SoloTreadmillGame({ onBack, backLabel, initialCityId, onDefense }: { re
     const returnToRun = state.current.mode === "running"
     command({ type: "pause" }); releaseInputs(); setMenuOpen(false); saved.clearError()
     setLeave({ title, action, canSave, replaceSaved: false, returnToRun,
-      detail: canSave ? "저장하면 시간·에너지·강화를 그대로 이어가요. 중간 저장은 이 기기에 한 판만 보관해요." : "현재 판의 진행과 강화가 초기화돼요. 완주 기록과 모은 별은 유지돼요." })
+      detail: canSave ? "시간, 에너지, 강화를 저장해요. 이 기기에 한 판만 보관해요." : "현재 판의 진행과 강화가 초기화돼요. 완주 기록과 모은 별은 유지돼요." })
   }
   const backToMap = () => requestLeave(goMap, "지도로 나갈까요?")
   const exitGame = () => requestLeave(onBack, "게임에서 나갈까요?")
@@ -345,7 +345,7 @@ function SoloTreadmillGame({ onBack, backLabel, initialCityId, onDefense }: { re
   const chooseCourse = (next: Course) => {
     if (saved.slot.raw === null) { openCourse(next); return }
     saved.clearError()
-    setLeave({ title: "저장한 판 대신 새로 시작할까요?", detail: "새 판을 시작하면 중간 저장한 판은 지워져요. 완주 기록과 모은 별은 유지돼요.",
+    setLeave({ title: "저장한 판 대신 새로 시작할까요?", detail: "중간 저장한 판만 지워요. 완주 기록과 별은 남아요.",
       action: () => openCourse(next), canSave: false, replaceSaved: true, returnToRun: false })
   }
   const resumeSaved = () => {
@@ -511,7 +511,7 @@ function SoloTreadmillGame({ onBack, backLabel, initialCityId, onDefense }: { re
 
       {view.mode === "paused" && !menuOpen && !leave && <div className="treadmill-game__overlay">
         <div className="treadmill-game__card treadmill-game__card--small">
-          <h2>일시정지</h2><p>{pauseReason}</p>
+          <h2>일시정지</h2>{pauseReason && <p>{pauseReason}</p>}
           <EquippedGearSummary state={view} />
           <button type="button" className="treadmill-game__cta" onClick={resume}><Play size={18} aria-hidden="true" />계속</button>
           <div className="treadmill-game__pause-nav">
@@ -535,7 +535,7 @@ function SoloTreadmillGame({ onBack, backLabel, initialCityId, onDefense }: { re
             ? <ul className="treadmill-game__rules">
               <li><b><Footprints size={18} aria-hidden="true" /></b><span><strong>화면을 꾹 누르면 달리기</strong>손을 떼면 회복하며 뒤로 밀려요</span></li>
               <li><b><MoveUp size={18} aria-hidden="true" /></b><span><strong>위로 쓸어 올리면 점프</strong>손을 뗄 필요 없이 내렸다 다시 올려요</span></li>
-              <li><b><ChevronsRight size={18} aria-hidden="true" /></b><span><strong>두 번 누르면 대시</strong>짧게 빠르게 앞으로</span></li>
+              <li><b><ChevronsRight size={18} aria-hidden="true" /></b><span><strong>두 번 누르면 대시</strong></span></li>
             </ul>
             : <p className="treadmill-game__ready-hint">{stages[0]!.hint}{cityStars > 0 && <> · 최고 별 {cityStars}개</>}</p>}
           <p className="treadmill-game__mission">목표: 세 구간 완주<br /><small>완주 ★ · 부딪힘 1회 이하 ★★ · 무충돌 ★★★</small></p>

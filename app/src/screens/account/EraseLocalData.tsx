@@ -38,8 +38,8 @@ export function EraseLocalData({ onOpenRestore, showBackup = true }: {
     <div className="device-erase">
       <h2><Trash2 size={19} aria-hidden="true" />이 기기 데이터 지우기</h2>
       <p>
-        이 기기에 저장한 일지, 계획, 포인트와 로그인 정보를 지워요.
-        <b> 되돌릴 수 없으니 필요한 기록은 먼저 백업해 주세요.</b>
+        일지, 계획, 포인트와 로그인 정보를 지워요.
+        <b> 되돌릴 수 없으니 먼저 백업하세요.</b>
       </p>
 
       {/*

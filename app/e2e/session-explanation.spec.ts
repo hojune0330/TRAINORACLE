@@ -50,7 +50,7 @@ test("exact linked observations survive reload without implying prescription adh
     await expect(reader.getByText(/^(?:실제 힘든 정도 )?4\/10 · 직접 입력$/u)).toBeVisible()
     await expect(reader.getByText("계획의 일부를 수행한 기록", { exact: true })).toBeVisible()
     await reader.getByText("어떤 기록을 비교하나요?", { exact: true }).click()
-    await expect(reader.getByText(/반복별 기록과 회복 구간은 확인하지 않았어요/u)).toBeVisible()
+    await expect(reader.getByText(/반복과 회복 구간은 확인하지 않았어요/u)).toBeVisible()
     await expect(reader.getByText("PRIVATE_SENTINEL")).toHaveCount(0)
     await expect.poll(() => reader.evaluate(node => node.scrollWidth <= node.clientWidth + 1)).toBe(true)
     if (reload) {
@@ -98,14 +98,14 @@ for (const legacy of [false, true]) {
     await reader.getByRole("tab", { name: "이유·근거" }).click()
     await reader.locator("summary").filter({ hasText: /^구성·회복의 이유와 근거$/u }).click()
     await expect(reader.getByText(legacy ? /복원한 것은 아니에요/u : "저장된 처방과 설명 버전이 일치해요.")).toBeVisible()
-    for (const heading of ["목적", "에너지 공급", "거리·시간·강도·반복을 이렇게 정한 이유", "회복을 이렇게 넣은 이유", "이번 주기에서 맡는 역할", "기대와 한계", "실제로 사용한 내 정보", "연구·코칭 근거"]) {
+    for (const heading of ["목적", "에너지 공급", "거리, 시간, 강도와 반복 기준", "회복을 넣은 이유", "주기 내 역할", "기대와 한계", "실제로 사용한 내 정보", "연구·코칭 근거"]) {
       await expect(reader.getByRole("heading", { name: heading, exact: true })).toBeAttached()
     }
     await reader.locator(".session-explanation__term > summary").click()
     await expect(reader.getByRole("link", { name: /용어집에서 더 읽기/u })).toBeVisible()
     await expect.poll(() => undersizedInteractiveTargets(reader)).toEqual([])
     await reader.getByRole("tab", { name: "주기·기록" }).click()
-    await expect(reader.getByText(/미기록을 0이나 훈련 실패로 계산하지 않아요/u)).toBeAttached()
+    await expect(reader.getByText(/미기록을 0이나 실패로 보지 않아요/u)).toBeAttached()
     await reader.getByRole("tab", { name: "주기·기록" }).press("Home")
     await expect(reader.getByRole("tab", { name: "방법", exact: true })).toBeFocused()
     const originalTabFont = await reader.getByRole("tab", { name: "방법", exact: true }).evaluate(node => parseFloat(getComputedStyle(node).fontSize))

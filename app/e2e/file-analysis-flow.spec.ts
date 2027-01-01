@@ -363,7 +363,7 @@ test("TCX account acknowledgement -> report -> pace plan saved/reopened -> confi
   }
   // Stored source detail is not permission to use location in derived analysis.
   for (const coordinate of ["35.123456", "127.654321"]) await expect(panel).not.toContainText(coordinate)
-  const detail = panel.locator("summary").filter({ hasText: "계산에 쓴 기록과 빠진 항목" })
+  const detail = panel.locator("summary").filter({ hasText: "반영한 기록과 제외 항목" })
   await detail.focus(); await detail.press("Enter")
   await expect(panel.getByText(/거리 합계와 시간 합계/u)).toBeVisible()
   const segments = panel.locator("summary").filter({ hasText: "2026-09-19 · 달리기 · 2개 구간" })
@@ -402,7 +402,7 @@ test("TCX account acknowledgement -> report -> pace plan saved/reopened -> confi
     }, now)).toEqual(recordsBeforeSelection)
   }
   await panel.getByRole("button", { name: "훈련 계획 보기" }).click()
-  await completeQuickPlan(page, { event: /^5000m/u, experience: /빠른 훈련과 쉬운 훈련을 나눠 꾸준히 해왔어요/u })
+  await completeQuickPlan(page, { event: /^5000m/u, experience: /강약을 나눠 꾸준히 달렸어요/u })
   await refinePlan(page, "훈련 종류", /유산소 반복 훈련/u)
   await openPlanChanges(page)
   await page.getByRole("group", { name: "계획 확인·변경" })
@@ -432,7 +432,7 @@ test("TCX account acknowledgement -> report -> pace plan saved/reopened -> confi
   } else {
     expect(eligibility.familyCount).toBe(1)
     await expect(preference).toHaveCount(0)
-    await expect(method.getByText(/현재 조건에서 검토가 끝난 상세 훈련이에요/u)).toBeVisible()
+    await expect(method.getByText(/검토된 상세 훈련과 기록 없는 방식을 비교하세요/u)).toBeVisible()
   }
   await testInfo.attach("workorder-6.4-method-preference", { contentType: "application/json", body: Buffer.from(JSON.stringify({
     eligibleFamilyCount: eligibility.familyCount, browserToggleExercised: eligibility.familyCount > 1,
@@ -544,7 +544,7 @@ test("TCX account acknowledgement -> report -> pace plan saved/reopened -> confi
     await firstWork.getByLabel("이 구간의 시간").selectOption("TIMER")
     await expect(compare.getByRole("region", { name: "계획과 실제 수치 차이" })).toHaveCount(0)
     await compare.getByRole("button", { name: "선택한 대응 확인·저장" }).click()
-    await expect(compare.getByRole("status")).toHaveText("확인한 구간 비교를 계정에 저장했어요.")
+    await expect(compare.getByRole("status")).toHaveText("구간 비교를 계정에 저장했어요.")
     const differences = compare.getByRole("region", { name: "계획과 실제 수치 차이" })
     await expect(differences.getByRole("cell", { name: "0m", exact: true })).toBeVisible()
     await expect(differences.getByRole("cell", { name: "+77.75초", exact: true })).toBeVisible()
@@ -668,7 +668,7 @@ test("a real replacement TCX candidate saves a validated correction and reopens 
   expect(await checkboxes.count()).toBeGreaterThanOrEqual(3)
   for (const checkbox of await checkboxes.all()) await checkbox.check()
   await correction.getByRole("button", { name: "확인한 변경 저장" }).click()
-  await expect(correction.getByRole("status")).toContainText("정정한 기록을 계정에 저장했어요.")
+  await expect(correction.getByRole("status")).toContainText("계정에 정정 내용을 저장했어요.")
   const corrected = [...account.documents.values()][0]!
   expect(corrected.revision).toBe(2)
   if (corrected.document.entry.kind !== "post-session") throw new Error("Expected corrected workout")
@@ -736,14 +736,14 @@ for (const file of additionalFiles) {
     await expect(panel.getByText(file.duration, { exact: true })).toBeVisible()
     await expect(panel.getByRole("heading", { name: file.label, exact: true })).toBeVisible()
     await panel.locator("summary").filter({ hasText: "2026-09-19 · 달리기 · 0개 구간" }).click()
-    await expect(panel.getByText("전체 기록만 있어 구간별로 나눠 비교할 수 없어요.")).toBeVisible()
+    await expect(panel.getByText("전체 기록만 있어 구간 비교는 안 돼요.")).toBeVisible()
     await expect(panel.getByRole("region", { name: "계획과 실제 수치 차이" })).toHaveCount(0)
     await expect(panel.getByRole("button", { name: "선택한 대응 확인·저장" })).toHaveCount(0)
     await expect(panel).not.toContainText(privateMarker)
     for (const coordinate of ["35.123456", "35.141456", "127.654321"]) await expect(panel).not.toContainText(coordinate)
     await panel.locator("h2").evaluate(node => node.scrollIntoView({ block: "start" }))
     await page.screenshot({ path: testInfo.outputPath(`${file.format}-account-reloaded.png`), animations: "disabled" })
-    await panel.getByText("전체 기록만 있어 구간별로 나눠 비교할 수 없어요.").scrollIntoViewIfNeeded()
+    await panel.getByText("전체 기록만 있어 구간 비교는 안 돼요.").scrollIntoViewIfNeeded()
     await page.screenshot({ path: testInfo.outputPath(`${file.format}-lapless-details.png`), animations: "disabled" })
     const compare = panel.getByRole("button", { name: "계획과 비교", exact: true })
     if (await compare.count() > 0) await expect(compare, "Lapless files must not offer an actionable segment comparison").toBeDisabled()
@@ -760,7 +760,7 @@ for (const width of [320, 375]) {
     const reviewSelect = page.getByLabel("파일의 시간은 어떤 시간인가요?")
     expect((await reviewSelect.boundingBox())!.height).toBeGreaterThanOrEqual(44)
     const panel = await saveImport(page)
-    const disclosure = panel.locator("summary").filter({ hasText: "계산에 쓴 기록과 빠진 항목" })
+    const disclosure = panel.locator("summary").filter({ hasText: "반영한 기록과 제외 항목" })
     await disclosure.focus(); await disclosure.press("Enter")
     await expect(disclosure.locator("..")).toHaveAttribute("open")
     await disclosure.press("Space")

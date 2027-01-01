@@ -51,7 +51,7 @@ describe("PostSession review validation routing", () => {
     const original = existingEntry("ANALYZABLE_TRAINING_NOTE")
     const { container } = render(<PostSessionForm initialEntry={original} />)
 
-    expect(screen.getByText("입력한 내용만 저장해요.")).toBeVisible()
+    expect(screen.queryByText("입력한 내용만 저장해요.")).toBeNull()
     const answers = container.querySelector(".post-session-review__answers")
     expect(answers).not.toBeNull()
     expect(within(answers as HTMLElement).getByText("운동 결과")).toBeVisible()
@@ -80,7 +80,7 @@ describe("PostSession review validation routing", () => {
     const user = userEvent.setup()
     render(<PostSessionForm targetDate="2026-10-08" />)
 
-    await user.click(screen.getByRole("button", { name: "결과는 생략하고 계속" }))
+    await user.click(screen.getByRole("button", { name: "결과 건너뛰기" }))
     await user.click(screen.getByRole("button", { name: "지금 입력 확인" }))
     await user.click(screen.getByRole("button", { name: "운동 강도 수정" }))
     expect(screen.getByRole("heading", { level: 2, name: "몸에 느껴진 강도" })).toBeVisible()
@@ -91,7 +91,7 @@ describe("PostSession review validation routing", () => {
     expect(screen.getByRole("button", { name: /^저장/ })).toBeVisible()
 
     await user.click(screen.getByRole("button", { name: "← 뒤로" }))
-    expect(screen.getByRole("heading", { level: 2, name: "오늘 남길 메모" })).toBeVisible()
+    expect(screen.getByRole("heading", { level: 2, name: "메모" })).toBeVisible()
   })
 
   it("reopens only the memo editor when an existing entry has no memo purpose", async () => {
@@ -103,7 +103,7 @@ describe("PostSession review validation routing", () => {
     expect(screen.getByText(/synthetic memo that must be preserved/u)).toBeVisible()
     await user.click(screen.getByRole("button", { name: /^수정 저장/ }))
 
-    await waitFor(() => expect(screen.getByRole("heading", { level: 2, name: "오늘 남길 메모" })).toBeVisible())
+    await waitFor(() => expect(screen.getByRole("heading", { level: 2, name: "메모" })).toBeVisible())
     expect(screen.getByRole("alert")).toHaveTextContent("메모를 저장할 방법을 선택해 주세요.")
     expect(screen.getByRole("textbox", { name: "훈련 메모 내용" })).toHaveValue(original.memo)
     expect(screen.getByRole("radio", { name: "나만의 메모" })).not.toBeChecked()
@@ -115,7 +115,7 @@ describe("PostSession review validation routing", () => {
     const user = userEvent.setup()
     render(<PostSessionForm targetDate="2026-10-08" />)
 
-    await user.click(screen.getByRole("button", { name: "결과는 생략하고 계속" }))
+    await user.click(screen.getByRole("button", { name: "결과 건너뛰기" }))
     await user.click(screen.getByRole("button", { name: "지금 입력 확인" }))
     await user.click(screen.getByRole("button", { name: "메모 수정" }))
     await user.type(screen.getByRole("textbox", { name: "훈련 메모 내용" }), "synthetic private draft")
@@ -127,7 +127,7 @@ describe("PostSession review validation routing", () => {
     expect(screen.getByText("synthetic private draft · 나만 보는 메모")).toBeVisible()
     await user.click(screen.getByRole("button", { name: /^저장/ }))
 
-    await waitFor(() => expect(screen.getByRole("heading", { level: 2, name: "오늘 남길 메모" })).toBeVisible())
+    await waitFor(() => expect(screen.getByRole("heading", { level: 2, name: "메모" })).toBeVisible())
     expect(screen.getByRole("alert")).toHaveTextContent("복구 코드를 준비해 주세요")
     expect(screen.getByRole("button", { name: "나만의 메모 저장 준비" })).toBeVisible()
     expect(screen.getByRole("textbox", { name: "훈련 메모 내용" })).toHaveValue("synthetic private draft")
@@ -146,19 +146,19 @@ describe("PostSession review validation routing", () => {
     const onDone = vi.fn()
     render(<PostSessionForm targetDate="2026-10-08" onDone={onDone} />)
 
-    await user.click(screen.getByRole("button", { name: "결과는 생략하고 계속" }))
+    await user.click(screen.getByRole("button", { name: "결과 건너뛰기" }))
     await user.click(screen.getByRole("button", { name: "지금 입력 확인" }))
     await user.click(screen.getByRole("button", { name: /^저장/ }))
     expect(screen.getByRole("alert")).toHaveTextContent("아직 입력한 내용이 없어요")
     expect(loadEntries()).toHaveLength(0)
     expect(onDone).not.toHaveBeenCalled()
     await user.click(screen.getByRole("button", { name: "메모 수정" }))
-    expect(screen.getByRole("heading", { level: 2, name: "오늘 남길 메모" })).toHaveFocus()
+    expect(screen.getByRole("heading", { level: 2, name: "메모" })).toHaveFocus()
 
     // Capture before user input: pointer/keyboard/input correctly cancel alignment.
     expect(frames.size).toBeGreaterThan(0)
     const scheduled = [...frames.entries()]
-    const section = screen.getByRole("heading", { level: 2, name: "오늘 남길 메모" }).closest("section")
+    const section = screen.getByRole("heading", { level: 2, name: "메모" }).closest("section")
     if (section === null) throw new Error("Expected memo step section")
     const scrollIntoView = vi.fn()
     section.scrollIntoView = scrollIntoView
@@ -185,7 +185,7 @@ describe("PostSession review validation routing", () => {
     expect(screen.getByText("synthetic private draft · 나만 보는 메모")).toBeVisible()
     await user.click(screen.getByRole("button", { name: /^저장/ }))
 
-    expect(await screen.findByRole("heading", { level: 2, name: "오늘 남길 메모" })).toBeVisible()
+    expect(await screen.findByRole("heading", { level: 2, name: "메모" })).toBeVisible()
     expect(screen.getByRole("alert")).toHaveTextContent("복구 코드를 준비해 주세요")
     expect(screen.getByRole("button", { name: "나만의 메모 저장 준비" })).toBeVisible()
     expect(screen.getByRole("textbox", { name: "훈련 메모 내용" })).toHaveValue("synthetic private draft")

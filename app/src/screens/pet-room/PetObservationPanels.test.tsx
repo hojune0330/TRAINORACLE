@@ -51,7 +51,7 @@ it('limits the wake-date control to today or tomorrow instead of locking the roo
   expect(date).toHaveAttribute('max', '2026-10-27')
   fireEvent.change(date, { target: { value: '2027-03-01' } })
   expect(proceed).toBeDisabled()
-  expect(screen.getByText('일어날 날짜는 오늘이나 내일로 골라 주세요.')).toBeVisible()
+  expect(screen.getByText('오늘이나 내일을 고르세요.')).toBeVisible()
   fireEvent.change(date, { target: { value: '2026-10-26' } })
   expect(proceed).toBeEnabled()
   fireEvent.change(date, { target: { value: '2026-10-27' } })
@@ -92,9 +92,9 @@ it('shows an unused item without fabricating a pet interaction or photo', () => 
 it('keeps an observed but unphotographed moment out of the photo album', () => {
   const home = morning()
   const view = render(<PetObservationAlbum home={home} onClose={vi.fn()} />)
-  expect(screen.getByText('아직 담아 둔 사진이 없어요.')).toBeVisible()
+  expect(screen.getByText('아직 사진이 없어요.')).toBeVisible()
   const result = activeObservationNight(home)!.results.find(item => item.status === 'used')!
   view.rerender(<PetObservationAlbum home={photographObservation(home, result.id)} onClose={vi.fn()} />)
-  expect(screen.queryByText('아직 담아 둔 사진이 없어요.')).toBeNull()
+  expect(screen.queryByText('아직 사진이 없어요.')).toBeNull()
   expect(screen.getByRole('button', { name: /사진 크게 보기/ })).toBeVisible()
 })

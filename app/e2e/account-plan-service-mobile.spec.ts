@@ -224,7 +224,7 @@ for (const failResponse of [true, false]) test(`mobile delayed history response 
   await expect(page.getByRole("button", { name: "5km", exact: true })).toBeVisible()
   await expect(page.locator(".account-plan-history")).toHaveCount(0)
   await expect(page.getByRole("region", { name: "계정 계획 원본" })).toHaveCount(0)
-  await expect(page.getByText(/과거 계획을 불러오지 못했어요/u)).toHaveCount(0)
+  await expect(page.getByText(/과거 계획을 못 불러왔어요/u)).toHaveCount(0)
   await page.screenshot({ path: info.outputPath("owner-switch-320.png") })
 })
 

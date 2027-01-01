@@ -59,10 +59,10 @@ export function PickStage({ busy, failure, progress, fileInputRef, onFile, onCan
         <div ref={failureRef}>
         <RecordNotice kind={failure === "empty" ? "empty" : failure === "cancelled" ? "blocked" : "error"} title={failure === "empty" ? "일지로 옮길 운동을 찾지 못했어요" : failure === "cancelled" ? "가져오기를 취소했어요" : "파일을 확인해 주세요"} headingLevel={2} announce="assertive" data-testid="import-failure">
           <div style={{ ...mono, fontSize: "var(--fs-body)", color: "var(--ink)", lineHeight: 1.6 }}>
-            {failure === "batch-empty" ? "FIT, TCX, GPX 운동 파일을 찾지 못했어요. ZIP에 운동 파일이 들어 있는지 확인해 주세요."
-              : failure === "batch-limit" ? "한 번에 읽을 수 있는 크기나 개수를 넘었어요. ZIP을 풀고 운동 파일을 나눠 선택해 주세요."
+            {failure === "batch-empty" ? "ZIP에 FIT, TCX, GPX 운동 파일이 없어요. 파일을 확인하세요."
+              : failure === "batch-limit" ? "크기나 개수를 초과했어요. ZIP을 풀고 파일을 나눠 선택하세요."
               : failure === "batch-unreadable" ? "운동을 읽지 못했어요. 암호가 없고 손상되지 않은 ZIP이나 개별 운동 파일을 선택해 주세요."
-              : failure === "unsupported-format" ? "아직 지원하지 않는 파일 형식이에요. 건강앱의 전체 ZIP·XML 백업 대신 개별 운동의 FIT·TCX·GPX 또는 지원하는 CSV·JSON을 골라 주세요." : failure === "account-unavailable" ? "계정 기록을 조회하지 못했어요. 연결과 로그인을 확인한 뒤 다시 시도해 주세요." : failure === "empty"
+              : failure === "unsupported-format" ? "지원하지 않는 형식이에요. 건강앱 전체 ZIP이나 XML 대신 개별 운동 파일이나 지원 형식의 CSV, JSON을 고르세요." : failure === "account-unavailable" ? "계정 기록을 조회하지 못했어요. 연결과 로그인을 확인한 뒤 다시 시도해 주세요." : failure === "empty"
               ? "파일은 읽었어요. 운동 날짜와 거리, 시간이 빠져 있지 않은지 확인해 주세요."
               : failure === "too-many-records" ? "한 파일에서 읽을 수 있는 운동은 1,000개까지예요. 기간을 나눠 내보내 주세요."
                 : failure === "too-many-segments" ? "구간이나 위치 기록이 너무 많아요. 운동을 나눈 파일로 다시 골라 주세요."
@@ -76,7 +76,7 @@ export function PickStage({ busy, failure, progress, fileInputRef, onFile, onCan
         </RecordNotice>
         </div>
       )}
-      <p className="import-review__time-notice">Garmin ZIP은 그대로 선택하세요. FIT, TCX, GPX는 여러 개도 가능해요.</p>
+      <p className="import-review__time-notice">Garmin ZIP은 그대로, FIT, TCX, GPX는 여러 개도 가능해요.</p>
 
       <section aria-label="운동 파일 준비" className="import-preparation">
         <button type="button" ref={preparationButton} className="app-choice-control import-preparation__toggle"
@@ -101,7 +101,7 @@ export function PickStage({ busy, failure, progress, fileInputRef, onFile, onCan
           <h2 ref={preparationHeading} tabIndex={-1}>{source === "garmin" ? "Garmin 파일 준비" : source === "coros" ? "COROS 파일 준비" : "건강앱 파일 준비"}</h2>
           {source === "health" ? <>
             <p>애플 건강·삼성 헬스의 전체 ZIP·XML 백업은 아직 읽지 못해요.</p>
-            <p>운동을 기록한 원래 서비스에서 개별 운동의 TCX·GPX를 내보낼 수 있는지 확인해 주세요. CSV·JSON도 지원하는 날짜·거리·시간 형식만 읽어요.</p>
+            <p>원래 앱에서 운동별 TCX나 GPX를 내보내세요. CSV와 JSON은 지원하는 날짜, 거리, 시간 형식만 읽어요.</p>
             <p>수면과 HRV는 자동으로 연결되지 않아요.</p>
           </> : <ol>
             <li>{source === "garmin" ? "Garmin 계정에서 내 데이터를 내보내 ZIP 파일을 받거나 Garmin Connect에서 운동을 내보내세요." : "COROS에서 운동 기록을 열고 FIT, TCX 또는 GPX 파일로 내보내세요."}</li>
@@ -126,7 +126,7 @@ export function PickStage({ busy, failure, progress, fileInputRef, onFile, onCan
         <div style={{ ...mono, fontSize: "var(--fs-body-sm)", color: "var(--ink-2)", lineHeight: 1.65, marginTop: 5 }}>
           {accountJournalRecordsEnabled()
             ? "저장을 누르면 확인한 기록만 현재 계정의 암호화 저장소로 보내요. 비밀 글은 공유와 분석에서 제외해요."
-            : <>파일은 서버로 올라가지 않아요. <b>저장을 눌러야</b> 이 브라우저에 일지가 생겨요.</>}
+            : <>서버 전송 없이 <b>저장을 누르면</b> 이 브라우저에만 일지가 생겨요.</>}
         </div>
       </div>
 
@@ -147,7 +147,7 @@ export function PickStage({ busy, failure, progress, fileInputRef, onFile, onCan
           if (files.length) void onFile(files)
         }}
       />
-      <p className="import-preparation__formats">ZIP 최대 2GB, 운동 파일당 최대 10MB, 한 번에 최대 1,000건. CSV와 JSON은 한 파일씩만 가능해요.</p>
+      <p className="import-preparation__formats">ZIP은 2GB, 운동 파일은 각 10MB, 한 번에 1,000건까지. CSV와 JSON은 한 파일씩만 선택하세요.</p>
       <div data-testid="oauth-status">
         <InfoDisclosure title="자동연동 안내">
           <p>자동연동에서 연결할 수 있는 워치와 받은 기록을 확인하세요.</p>
@@ -226,7 +226,7 @@ export function ReviewStage({ drafts, result, selected, intents, onIntent, onTog
                         : "지원 형식·측정값 확인 필요"
           } · {issue.count}개
         </p>)}
-        <p>읽지 못한 값은 추측해서 채우지 않아요. 원본 파일은 바뀌지 않아요.</p>
+        <p>누락값을 추정하거나 원본 파일을 바꾸지 않아요.</p>
       </InfoDisclosure>}
       <div className="import-review__rows">
         {drafts.slice(0, visible).map((draft, index) => {
@@ -292,7 +292,7 @@ export function ReviewStage({ drafts, result, selected, intents, onIntent, onTog
                 {choiceValue !== "" && choiceValue !== "separate" && <p className="import-review__intent" aria-hidden="true">
                   {choices.find(choice => choice.value === choiceValue)?.label}
                 </p>}
-                {sameStoredSource && <p>이미 보관한 원본과 같은 기록이에요. 다시 확인해도 새 일지로 중복 저장하지 않아요.</p>}
+                {sameStoredSource && <p>이미 보관한 원본과 같아요. 다시 확인해도 중복 저장되지 않아요.</p>}
                 {detailEnabled && draft.batchDuplicateOf !== undefined && <p style={{ fontSize: "var(--fs-body-sm)", color: "var(--ink-3)", lineHeight: 1.6 }}>
                   운동 {draft.batchDuplicateOf + 1}과 시작 시각이나 기록이 같아요. 서로 다른 운동인지 확인해 주세요.
                 </p>}
@@ -324,10 +324,10 @@ export function ReviewStage({ drafts, result, selected, intents, onIntent, onTog
       }) && <p className="import-review__time-notice">시간 종류를 몰라도 저장할 수 있어요. 시간 비교와 페이스 계산은 보류해요.</p>}
       <InfoDisclosure title="수정·분석 범위">
         <p>기존 일지를 보완하면 힘든 정도(RPE<TermHelp term="rpe" />)와 메모는 계속 수정할 수 있어요.</p>
-        {analysisEnabled && <p>파일 기록은 오라클의 파일 분석에서 수정할 수 있어요.</p>}
+        {analysisEnabled && <p>파일 기록 수정은 오라클의 파일 분석에서 가능해요.</p>}
         <p>{analysisEnabled
-          ? "계정에 저장된 달리기 거리는 누적 거리에 포함해요. 시간과 페이스는 시간의 뜻을 확인한 항목끼리만 비교해요."
-          : "가져온 숫자를 다시 입력해서 분석에 넣을 필요는 없어요. 저장한 거리·시간은 오라클의 가져온 기록에서 먼저 볼 수 있어요."}</p>
+          ? "계정에 저장된 달리기 거리를 합산해요. 시간과 페이스는 시간 종류를 확인한 기록끼리만 비교해요."
+          : "다시 입력하지 않아도 오라클의 가져온 기록에서 거리와 시간을 볼 수 있어요."}</p>
       </InfoDisclosure>
       <RecordAction priority="secondary" disabled={busy} onClick={onRestart}>다른 파일 고르기</RecordAction>
     </div>
@@ -383,7 +383,7 @@ export function SavedStage({ outcome, saving, batch, analysisAvailable = false, 
     {(outcome.conflicts ?? 0) > 0 && <RecordNotice kind="conflict" title="다른 수정본 확인 필요"><p>원래 파일에서 기존 일지와 다른 부분을 확인한 뒤 저장할 운동과 방식을 고르세요.</p></RecordNotice>}
     {outcome.stopReason && <p role="alert">{outcome.stopReason === "DETAIL_CAPACITY_EXCEEDED"
       ? "상세 기록이 현재 계정 저장 용량을 넘었어요. 일부 값만 줄여 저장하지 않았어요. 원본 파일을 보관하고, 원래 파일 검토 화면에서 상세를 확인해 주세요."
-      : "나머지 저장을 멈췄어요. 이미 저장된 기록은 그대로 있어요. 연결·로그인·앱 업데이트 상태를 확인한 뒤 다시 시도해 주세요."}</p>}
+      : "저장을 중단했어요. 저장된 기록은 그대로예요. 연결, 로그인, 앱 업데이트를 확인한 뒤 다시 시도하세요."}</p>}
     {confirmed && onOpenEntry && (outcome.confirmedEntries?.length ?? 0) > 0 && <ul className="import-confirmed-entries" aria-label="계정 저장이 확인된 일지">
       {outcome.confirmedEntries!.map((entry, index) => <li key={entry.id}><button type="button" disabled={busy}
         aria-label={`${compactDate(entry.date)} 저장한 일지 열기 · 확인된 일지 ${index + 1}`}

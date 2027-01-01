@@ -53,7 +53,7 @@ test("lying down, a finished plan can be started without scrolling", async ({ pa
   await page.setViewportSize({ width: 740, height: 360 })
   const choices = await openPlanBasis(page)
   await choices.getByRole("button", { name: "기록 없이" }).click()
-  for (const name of [/훈련 계획에 맞춰 달려 본 경험/, /^3일/, /통증은 없고/]) await page.getByRole("button", { name }).first().click()
+  for (const name of [/계획에 맞춰 달려 봤어요/, /^3일/, /통증은 없고/]) await page.getByRole("button", { name }).first().click()
   await expect(page.getByRole("button", { name: "이 일정으로 시작", exact: true })).toBeInViewport({ ratio: 1 })
 })
 
@@ -67,7 +67,7 @@ test("arrow keys walk the answers and only Enter picks one", async ({ page }) =>
   await expect(choices.getByRole("button", { name: "기록 없이" })).toBeFocused()
   await expect(choices).toBeVisible()
   await page.keyboard.press("Enter")
-  await expect(page.getByRole("heading", { name: "지금까지 어떻게 달려왔나요?" })).toBeVisible()
+  await expect(page.getByRole("heading", { name: "달리기 경험" })).toBeVisible()
 })
 
 test("a held answer goes down without moving its neighbours, and stays still when motion is reduced", async ({ page }) => {
@@ -115,10 +115,10 @@ for (const [width, height] of [[320, 568], [740, 360], [768, 1024], [1440, 900]]
     await expect(firstQuestion(page)).toBeVisible()
     await events.first().click()
     await page.getByRole("button", { name: "이전", exact: true }).click()
-    await expect(page.getByRole("heading", { name: "어떤 종목을 준비하세요?" })).toBeVisible()
+    await expect(page.getByRole("heading", { name: "목표 종목" })).toBeVisible()
     await page.getByRole("button", { name: "하프 마라톤", exact: true }).click()
     await expect(page.getByRole("heading", { name: "하프 마라톤 기록이 있나요?" })).toBeVisible()
     await page.goBack()
-    await expect(page.getByRole("heading", { name: "어떤 종목을 준비하세요?" })).toBeVisible()
+    await expect(page.getByRole("heading", { name: "목표 종목" })).toBeVisible()
   })
 }

@@ -19,7 +19,7 @@ async function prepare(page: Page, mode: "quick" | "detailed", startDate?: strin
   await page.bringToFront()
   await page.goto(`${process.env.PLAYWRIGHT_APP_PATH ?? "/"}?app=1`)
   await mainTab(page, "훈련").click()
-  const answers = { event: /^5000m/u, experience: /빠른 훈련과 쉬운 훈련을 나눠 꾸준히 해왔어요/u, days: /^3일/u }
+  const answers = { event: /^5000m/u, experience: /강약을 나눠 꾸준히 달렸어요/u, days: /^3일/u }
   if (mode === "detailed") {
     await completeDetailedPlan(page, {
       ...answers, division: /일반부/u, focus: /유산소 반복 훈련/u, time: /저녁에 운동해요/u, twice: true,

@@ -88,7 +88,7 @@ test("shows a dated AM and PM plan before selection and after reload", async ({ 
   await reader.getByRole("tab", { name: "이유·근거" }).click()
   await expect(reader.getByRole("heading", { name: "회복", exact: true })).toBeVisible()
   await expect(reader.getByRole("region", { name: "훈련 설명" })).toContainText("구간 사이 별도 회복 없음")
-  await reader.locator("summary").filter({ hasText: /^이번 주기에서 맡는 역할$/u }).click()
+  await reader.locator("summary").filter({ hasText: /^주기 내 역할$/u }).click()
   await expect(reader.getByRole("paragraph").filter({ hasText: /대상 종목은 1500m/u })).toBeAttached()
   await reader.getByRole("button", { name: "훈련 일정으로 돌아가기" }).click()
 })

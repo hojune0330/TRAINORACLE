@@ -167,7 +167,7 @@ export function TrainingContent({ onBack, backOwner = "screen" }: {
 
   return (
     <div ref={root} className="training-content-screen">
-      <ContentHeader title="훈련 방법 배우기" onBack={() => {
+      <ContentHeader onBack={() => {
         // An enclosing reader owns its own entry above the inherited flow marker.
         // Let it close first; normal flow disposal then consumes the sentinel.
         if (backOwner === "reader" || !requestBrowserBackLayer()) onBack()
@@ -211,11 +211,11 @@ export function TrainingContentCorrectionNotice({ notice }: { readonly notice: s
   return <p className="training-content-article__correction" role="status">정정 안내 · {notice}</p>
 }
 
-function ContentHeader({ title, onBack }: { readonly title: string; readonly onBack: () => void }) {
+function ContentHeader({ title, onBack }: { readonly title?: string; readonly onBack: () => void }) {
   return (
     <header className="training-content-header">
       <button type="button" onClick={onBack} aria-label="이전 화면" title="뒤로"><ArrowLeft aria-hidden="true" size={19} /></button>
-      <span className="app-chrome-title">{title}</span>
+      {title && <span className="app-chrome-title">{title}</span>}
     </header>
   )
 }

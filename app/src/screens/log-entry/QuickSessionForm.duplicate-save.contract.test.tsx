@@ -38,7 +38,7 @@ describe("quick RESTED duplicate-save boundary", () => {
     }
 
     render(<Fixture />)
-    fireEvent.click(screen.getByRole("button", { name: "오늘은 쉬었어요" }))
+    fireEvent.click(screen.getByRole("button", { name: "휴식" }))
     const save = screen.getByRole("button", { name: "이대로 저장" })
     act(() => {
       save.click()
@@ -64,7 +64,7 @@ describe("quick RESTED duplicate-save boundary", () => {
   it("releases the successful-save lock for one deliberate correction to the same record", async () => {
     const onSaved = vi.fn()
     render(<QuickSessionForm onSaved={onSaved} />)
-    fireEvent.click(screen.getByRole("button", { name: "오늘은 쉬었어요" }))
+    fireEvent.click(screen.getByRole("button", { name: "휴식" }))
     fireEvent.click(screen.getByRole("button", { name: "이대로 저장" }))
     await screen.findByRole("button", { name: "완료" })
 
@@ -75,7 +75,7 @@ describe("quick RESTED duplicate-save boundary", () => {
 
     fireEvent.click(screen.getByText("내용 추가·수정"))
     fireEvent.click(screen.getByRole("button", { name: "방금 기록 수정" }))
-    fireEvent.click(screen.getByRole("button", { name: "건너뛰었어요" }))
+    fireEvent.click(screen.getByRole("button", { name: "건너뜀" }))
     fireEvent.click(screen.getByRole("button", { name: "이대로 저장" }))
     await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(2))
 

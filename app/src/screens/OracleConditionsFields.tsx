@@ -35,7 +35,7 @@ export const OracleConditionsFields = React.forwardRef<OracleConditionsHandle, {
   const pending = React.useRef(false)
   const commit = (candidate: Conditions, clearPending = true) => {
     const parsed = oracleContextConditionsSchema.safeParse(candidate)
-    if (!parsed.success) { setError("날짜와 숫자를 확인해 주세요. 모르는 값은 비워 둬도 돼요."); return false }
+    if (!parsed.success) { setError("날짜와 숫자를 확인하세요. 모르면 비워 두세요."); return false }
     onChange(parsed.data); if (clearPending) pending.current = false; setError(""); setSaved(clearPending); return true
   }
   const change = (run: () => void) => { pending.current = true; setSaved(false); setError(""); run() }
@@ -68,7 +68,7 @@ export const OracleConditionsFields = React.forwardRef<OracleConditionsHandle, {
   return <section className="oracle-v2__conditions">
     <h2 tabIndex={-1}>{kind === "race" ? "경기 조건" : kind === "event" ? "대회 일정과 비용" : "함께 달릴 시간"}</h2>
     {kind === "race" ? <>
-      {records === null ? <p>경기 기록을 아직 확인하지 못했어요.</p> : actualRecords?.length === 0 ? <p>경기 기록을 먼저 남기면 그날의 조건을 연결할 수 있어요.</p> : <label>경기 선택<select value={race?.recordId ?? ""} onChange={e => { const id = e.target.value; if (finish()) change(() => setRace(id ? value.races?.find(item => item.recordId === id) ?? { recordId: id } : null)) }}>
+      {records === null ? <p>경기 기록을 아직 확인하지 못했어요.</p> : actualRecords?.length === 0 ? <p>경기 기록을 남긴 뒤 조건을 연결하세요.</p> : <label>경기 선택<select value={race?.recordId ?? ""} onChange={e => { const id = e.target.value; if (finish()) change(() => setRace(id ? value.races?.find(item => item.recordId === id) ?? { recordId: id } : null)) }}>
         <option value="">선택해 주세요</option>{actualRecords?.map(record => <option key={record.id} value={record.id}>{raceLabel(record)}</option>)}
       </select></label>}
       {race && <>

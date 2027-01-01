@@ -103,8 +103,8 @@ describe("plan entry supporting navigation", () => {
 
   it("moves keyboard focus to each new condition question", async () => {
     render(<PlanBeta />)
-    expect(screen.getByRole("heading", { name: "어떤 종목을 준비하세요?" })).toHaveFocus()
-    const distances = screen.getByRole("group", { name: "어떤 종목을 준비하세요?" })
+    expect(screen.getByRole("heading", { name: "목표 종목" })).toHaveFocus()
+    const distances = screen.getByRole("group", { name: "목표 종목" })
     expect(within(distances).getAllByRole("button")).toHaveLength(7)
     // Everything that is not an event waits behind this one line.
     const support = screen.getByText("다른 방법", { selector: "summary" })
@@ -114,9 +114,9 @@ describe("plan entry supporting navigation", () => {
     fireEvent.click(support)
     expect(screen.getByRole("group", { name: "계획 입력 방식" })).toBeVisible()
     expect(screen.getAllByRole("button", { name: "10km 한 달 훈련표" })).toHaveLength(1)
-    expectBefore(screen.getByRole("heading", { name: "어떤 종목을 준비하세요?" }),
+    expectBefore(screen.getByRole("heading", { name: "목표 종목" }),
       screen.getByRole("button", { name: "10km 한 달 훈련표" }))
-    expectBefore(screen.getByRole("heading", { name: "어떤 종목을 준비하세요?" }),
+    expectBefore(screen.getByRole("heading", { name: "목표 종목" }),
       screen.getByRole("button", { name: "개인 계획 파일 불러오기" }))
     expectBefore(screen.getByRole("button", { name: "10km 한 달 훈련표" }),
       screen.getByRole("button", { name: "개인 계획 파일 불러오기" }))
@@ -127,7 +127,7 @@ describe("plan entry supporting navigation", () => {
     const question = () => screen.getByRole("heading", { level: 1 })
     await waitFor(() => expect(question()).toHaveFocus())
     expect(screen.queryByText("10km 한 달 훈련표")).toBeNull()
-    screen.getByRole("button", { name: /빠른 훈련과 쉬운 훈련을 나눠 꾸준히 해왔어요/u }).focus()
+    screen.getByRole("button", { name: /강약을 나눠 꾸준히 달렸어요/u }).focus()
     await user.keyboard("{Enter}")
     await waitFor(() => expect(screen.getByRole("heading", { name: "이번 9일 중 며칠 훈련할까요?" })).toHaveFocus())
     screen.getByRole("button", { name: /^매일/u }).focus()
@@ -141,14 +141,14 @@ describe("plan entry supporting navigation", () => {
     const user = userEvent.setup()
     render(<PlanBeta />)
     await enterPlanWithoutRecord()
-    await user.click(screen.getByRole("button", { name: /빠른 훈련과 쉬운 훈련을 나눠 꾸준히 해왔어요/u }))
+    await user.click(screen.getByRole("button", { name: /강약을 나눠 꾸준히 달렸어요/u }))
     await user.click(screen.getByRole("button", { name: /^매일/u }))
     await user.click(screen.getByRole("button", { name: /통증은 없고 몸 상태는 평소와 같아요/u }))
     expect(screen.getByRole("heading", { name: "계획이 준비됐어요" })).toHaveFocus()
     await user.click(screen.getByRole("button", { name: "일정·운동 시간" }))
     const refine = within(screen.getByRole("region", { name: "일정 조건" }))
     await user.click(refine.getByRole("button", { name: /^달력 길이 바꾸기/u }))
-    await user.click(screen.getByRole("button", { name: /7일만 먼저 받기/u }))
+    await user.click(screen.getByRole("button", { name: /7일 먼저/u }))
     expect(screen.getByRole("heading", { name: "계획이 준비됐어요" })).toHaveFocus()
     await user.click(screen.getByRole("button", { name: "이 일정으로 시작" }))
     // The real saved-plan view is lazy-loaded; await its arrival before checking focus.

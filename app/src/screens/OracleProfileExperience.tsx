@@ -264,7 +264,7 @@ export function OracleProfileExperience(props: OracleProfileExperienceProps) {
     const next = peers[peers.findIndex(item => item.id === topic.id) + direction]
     if (next) setTopicId(next.id)
   }
-  const sourceMessage = props.message || (props.account ? props.draftState === "EDITING" && props.status === "PENDING" ? "작성 중 · 이 기기에 임시 보관했어요. 응답을 마치면 계정에 저장해요." : ({ LOADING: "계정에서 불러오는 중", READY: "계정에 저장됨", PENDING: "계정으로 보내는 중", CONFLICT: "다른 곳에서 바뀐 응답을 확인해 주세요", FAILED: "계정 저장을 확인하지 못했어요", DELETED: "삭제된 프로필이에요" }[props.status]) : "새로고침하면 답이 사라져요.")
+  const sourceMessage = props.message || (props.account ? props.draftState === "EDITING" && props.status === "PENDING" ? "기기에 임시 저장했어요. 응답을 마치면 계정에 저장해요." : ({ LOADING: "계정에서 불러오는 중", READY: "계정에 저장됨", PENDING: "계정으로 보내는 중", CONFLICT: "다른 곳에서 바뀐 응답을 확인해 주세요", FAILED: "계정 저장을 확인하지 못했어요", DELETED: "삭제된 프로필이에요" }[props.status]) : "새로고침하면 답이 사라져요.")
   return <section className="oracle-v2" data-reduced-motion={reduced ? "true" : undefined}>
     <OracleSectionNavigation current={activeView === "library" ? "library" : "profile"}
       onBack={props.onBack} backLabel={props.backLabel ?? "오라클로 돌아가기"}
@@ -278,21 +278,21 @@ export function OracleProfileExperience(props: OracleProfileExperienceProps) {
         value={activeView} onValueChange={setView} options={viewTabs} className="oracle-v2__tabs" />}
       {/* A guest who has not answered has nothing to lose yet. */}
       {(props.account || props.message || dirty.current || props.hasPendingScore || Object.keys(props.answers).length > 0) && <p className="oracle-v2__status" role="status">{sourceMessage}</p>}
-      {props.onContext && props.responsesDisabled && <button type="button" disabled={busy || accountBlocked} onClick={props.onContext}>작성하던 추가 맥락 이어가기<ChevronRight size={16} /></button>}
+      {props.onContext && props.responsesDisabled && <button type="button" disabled={busy || accountBlocked} onClick={props.onContext}>추가 응답 이어가기<ChevronRight size={16} /></button>}
       {(dirty.current || props.hasPendingScore || props.draftAnswers && JSON.stringify(props.draftAnswers) !== JSON.stringify(props.answers)) && <button type="button" disabled={blocked} onClick={() => {
         if (dirty.current) { setQuestionOpen(true); return }
         const axis = ORACLE_AXES.find(item => item.questions.some((_text, index) => props.draftAnswers?.[`${item.id}_${index + 1}` as keyof OracleResponses] !== props.answers[`${item.id}_${index + 1}` as keyof OracleResponses]))
         const restored = startOracleQuestionFlow(props.draftAnswers, axis?.id ?? "STRUCTURE")
         const next: OracleQuestionFlow = { ...restored, position: restored.position === 3 ? 0 : restored.position, completed: props.answers }
         flowRef.current = next; setFlow(next); setQuestionOpen(true)
-      }}>작성하던 답 이어가기<ArrowRight size={16} /></button>}
+      }}>답 이어가기<ArrowRight size={16} /></button>}
       {localMessage && !questionOpen && <p role="alert">계정 저장을 확인하지 못했어요. 입력한 답은 이 화면에 남아 있어요.</p>}
       {props.account && props.draftState !== "EDITING" && ["FAILED", "PENDING"].includes(props.status) && <button type="button" onClick={props.onRetry}><RotateCcw size={16} />다시 확인</button>}
       {activeView === "result" && <>
         <section className={`oracle-v2__self${visibleScores.length > 0 ? " oracle-v2__self--results" : ""}`} aria-label="러닝 취향 결과">
         <div className="oracle-v2__identity">
           <div>{visibleScores.length > 0 && <p className="oracle-v2__eyebrow">{visibleScores.length}개 항목 · 내 응답 기준</p>}
-            <AppHeading variant="screen" accent>{visibleScores.length ? profile.representative.id === "NEUTRAL" ? "내가 고른 달리기 취향" : profile.representative.label : "내 러닝 취향"}</AppHeading></div>
+            <AppHeading variant="screen" accent>{visibleScores.length ? profile.representative.id === "NEUTRAL" ? "내 러닝 취향" : profile.representative.label : "내 러닝 취향"}</AppHeading></div>
           {visibleScores.length === 0 && illustrationAllowed && !questionOpen && <ProfileCompanion mode="intro" />}
         </div>
         {visibleScores.length === 0 ? <>
@@ -307,10 +307,10 @@ export function OracleProfileExperience(props: OracleProfileExperienceProps) {
             if (score.state === "UNANSWERED") openQuestions(axisId)
             else setStoryAxis(axisId)
           }} /> : <><div className="oracle-v2__entry-links">{basicScores.filter(score => score.state !== "UNANSWERED").map(score => <button type="button" key={score.axisId} onClick={() => setStoryAxis(score.axisId)}>{axisActionLabels[score.axisId]} 응답 보기<ChevronRight size={16} /></button>)}</div></>}
-          {visibleScores.some(score => score.display !== null) && <p className="oracle-v2__status">점수가 높을수록 그 항목에 동의했어요. 실력 점수는 아니에요.</p>}
+          {visibleScores.some(score => score.display !== null) && <p className="oracle-v2__status">높을수록 동의한 정도가 커요. 실력 점수는 아니에요.</p>}
           {extraScores.length > 0 && <dl className="oracle-v2__scores" aria-label="보조 운동·웨이트 취향">{extraScores.map(score => <div key={score.axisId}><dt><button type="button" onClick={() => setStoryAxis(score.axisId)}>{score.label}<ChevronRight size={16} /></button></dt><dd><strong>{score.display ?? "—"}</strong>{score.mixed && <span>답이 엇갈림</span>}<button type="button" title={`${score.label} 수정`} aria-label={`${score.label} 수정`} disabled={blocked} onClick={() => openQuestions(score.axisId)}><Pencil size={16} /></button></dd></div>)}</dl>}
           {nextAxis && <button type="button" className="oracle-v2__primary oracle-v2__next-interest" disabled={blocked || dirty.current || props.hasPendingScore} onClick={() => openQuestions(nextAxis.id)}>{axisActionLabels[nextAxis.id]}도 알아보기<ArrowRight size={18} /></button>}
-          <InfoDisclosure title="점수와 별명은 어떻게 정하나요?"><p>{profile.limitation}</p><p>세 답을 0~100으로 정리하고 5점 단위로 표시해요. 75점 이상인 핵심 항목은 별명 후보가 될 수 있어요. 이 기준은 과학적 유형 경계가 아니에요.</p>{visibleScores.map(score => <div key={score.axisId}><AppHeading as="h2" variant="section">{score.label}</AppHeading><p>{describeOracleAxis(score)}</p><ul>{score.evidence.map(item => <li key={item.questionId}>{ORACLE_QUESTIONS.find(q => q.id === item.questionId)?.text} · {responseLabel(item.response ?? undefined)}</li>)}</ul></div>)}</InfoDisclosure>
+          <InfoDisclosure title="점수와 별명 기준"><p>{profile.limitation}</p><p>세 답을 0~100으로 정리하고 5점 단위로 표시해요. 75점 이상인 핵심 항목은 별명 후보가 될 수 있어요. 이 기준은 과학적 유형 경계가 아니에요.</p>{visibleScores.map(score => <div key={score.axisId}><AppHeading as="h2" variant="section">{score.label}</AppHeading><p>{describeOracleAxis(score)}</p><ul>{score.evidence.map(item => <li key={item.questionId}>{ORACLE_QUESTIONS.find(q => q.id === item.questionId)?.text} · {responseLabel(item.response ?? undefined)}</li>)}</ul></div>)}</InfoDisclosure>
           {profile.candidates.length > 0 && <InfoDisclosure title="대표 별명 선택"><div className="oracle-v2__choices app-choice-group">{profile.candidates.map(candidate => <button className="app-choice-control" type="button" key={candidate.id} aria-pressed={character === candidate.id} disabled={blocked} onClick={() => { setCharacter(candidate.id); dirty.current = true; void commit(flow.completed, candidate.id) }}>{candidate.label}{character === candidate.id && <Check size={16} />}</button>)}<button className="app-choice-control" type="button" aria-pressed={character === null} disabled={blocked} onClick={() => { setCharacter(null); dirty.current = true; void commit(flow.completed, null) }}>별명 없이 보기{character === null && <Check size={16} />}</button></div></InfoDisclosure>}
           <button type="button" disabled={blocked || !props.account || props.status !== "READY" || dirty.current} onClick={async () => { setBusy(true); setLocalMessage(""); try { if (!await props.onRemember()) setLocalMessage("save") } catch { setLocalMessage("save") } finally { setBusy(false) } }}><Bookmark size={16} />이 결과 보관</button>
         </>}
@@ -350,15 +350,15 @@ export function OracleProfileExperience(props: OracleProfileExperienceProps) {
           </div>
         </section>}
         {props.onContext && !props.responsesDisabled && <button className="oracle-v2__context-action" type="button" disabled={busy || accountBlocked} onClick={() => leave(() => props.onContext?.())}>
-          <span>훈련·대회 정보 추가<small>달릴 시간 · 장소 · 보조 운동 · 대회</small></span><ChevronRight size={16} />
+          <span>훈련과 대회 정보 추가</span><ChevronRight size={16} />
         </button>}
         <section className="oracle-v2__settings-section oracle-v2__manager-actions" aria-label="내 응답 관리">
-          <AppHeading as="h2" variant="section">응답 관리</AppHeading>
+          <AppHeading as="h2" variant="section" className="sr-only">응답 관리</AppHeading>
           {confirmDelete ? <><p>응답과 보관한 프로필 풀이를 삭제할까요?</p><button type="button" disabled={busy} onClick={async () => { setBusy(true); try { if (await props.onDelete()) { dirty.current = false; const empty = startOracleQuestionFlow(); flowRef.current = empty; setFlow(empty); setCharacter(null); setConfirmDelete(false) } else setLocalMessage("delete") } catch { setLocalMessage("delete") } finally { setBusy(false) } }}>삭제하기</button><button type="button" onClick={() => setConfirmDelete(false)}>취소</button></> : <button type="button" disabled={blocked} onClick={() => setConfirmDelete(true)}><Trash2 size={16} />응답 삭제</button>}
         </section>
         {localMessage && <p role="alert">변경을 저장하지 못했어요. 입력한 답은 그대로 남아 있어요.</p>}
     </>}</Reader>}
-    {story && <Reader title="응답 해설" onClose={() => setStoryAxis(null)} action={!blocked && storyAxis ? { label: "내 답 수정", run: () => reviewAnswers(storyAxis) } : undefined}><p className="oracle-v2__eyebrow">내 응답 기준</p><AppHeading variant="screen" accent>{story.title}</AppHeading><p>{story.reading}</p><p>{story.example}</p><AppHeading as="h2" variant="section">활용 방법</AppHeading><p>{story.use}</p><InfoDisclosure title="응답 근거와 해석 범위"><AppHeading as="h2" variant="section">함께 생각할 점</AppHeading><p>{story.watchFor}</p><AppHeading as="h2" variant="section">내가 답한 내용</AppHeading>{story.facts.map((fact, i) => <p key={i}>{fact.question}<br />{typeof fact.response === "number" ? `${fact.response}/5` : fact.response === "SKIPPED" ? "건너뜀" : nonNumeric.find(([value]) => value === fact.response)?.[1]}</p>)}<AppHeading as="h2" variant="section">아직 알 수 없는 것</AppHeading><p>{story.boundary}</p><p>{story.scope}</p></InfoDisclosure></Reader>}
+    {story && <Reader title="응답 해설" onClose={() => setStoryAxis(null)} action={!blocked && storyAxis ? { label: "내 답 수정", run: () => reviewAnswers(storyAxis) } : undefined}><AppHeading variant="screen" accent>{story.title}</AppHeading><p>{story.reading}</p><p>{story.example}</p><AppHeading as="h2" variant="section">활용 방법</AppHeading><p>{story.use}</p><InfoDisclosure title="응답 근거와 해석 범위"><AppHeading as="h2" variant="section">함께 생각할 점</AppHeading><p>{story.watchFor}</p><AppHeading as="h2" variant="section">내가 답한 내용</AppHeading>{story.facts.map((fact, i) => <p key={i}>{fact.question}<br />{typeof fact.response === "number" ? `${fact.response}/5` : fact.response === "SKIPPED" ? "건너뜀" : nonNumeric.find(([value]) => value === fact.response)?.[1]}</p>)}<AppHeading as="h2" variant="section">아직 알 수 없는 것</AppHeading><p>{story.boundary}</p><p>{story.scope}</p></InfoDisclosure></Reader>}
     {questionOpen && <Reader title={ORACLE_AXES.find(axis => axis.id === flow.axisId)!.label} contentKey={question?.id ?? `${flow.axisId}-result`} onClose={() => { clearFeedback(); setQuestionOpen(false) }} closeLabel={question ? null : "내 결과 보기"} initialFocusRef={questionHeading}>
       {question ? <div className="oracle-v2__question" key={question.id} data-answer-feedback={answerFeedback ? "true" : undefined} {...answerActivation}>
         {shownEditing ? <p className="oracle-v2__eyebrow">내 답 수정</p> : <div className="oracle-v2__question-progress"><p className="oracle-v2__eyebrow">{shownFlow.position + 1} / 3</p><progress aria-label="현재 질문 순서" value={shownFlow.position + 1} max={3} /></div>}
@@ -371,14 +371,14 @@ export function OracleProfileExperience(props: OracleProfileExperienceProps) {
         {previousQuestion && !shownEditing && <button type="button" className="oracle-v2__previous-answer" disabled={blocked} onClick={previous}><span><small>이전 답</small>{" "}{responseLabel(flow.draft[previousQuestion.id])}</span><Pencil size={16} aria-hidden="true" /></button>}
         <footer className="oracle-v2__pager">{shownEditing ? <button type="button" disabled={blocked} onClick={() => { clearFeedback(); const next = { ...flowRef.current, position: 3 as const }; flowRef.current = next; setFlow(next); setEditingQuestion(false) }}>수정 취소</button> : <button type="button" disabled={shownFlow.position === 0 || blocked} aria-label="이전 질문" title="이전 질문" onClick={previous}><ArrowLeft size={18} aria-hidden="true" />이전</button>}<button data-auto-advance type="button" disabled={blocked} aria-pressed={shownFlow.draft[question.id] === "SKIPPED"} onClick={() => answer("SKIPPED")}>건너뛰기</button></footer>
       </div> : <div className="oracle-v2__question-result" key={`${flow.axisId}:${resultReveal}`} data-result-reveal={resultReveal > 0 ? "true" : undefined}>
-        <AppHeading variant="screen" accent ref={questionHeading} tabIndex={-1}>내 답을 정리했어요</AppHeading>
+        <AppHeading variant="screen" accent ref={questionHeading} tabIndex={-1}>내 답 요약</AppHeading>
         <p className="oracle-v2__result-reading">{describeOracleAxis(currentScore)}</p>
         <div className="oracle-v2__result-highlight">
           {currentScore.display !== null ? <p className="oracle-v2__result-number">{currentScore.display}<small> / 100</small></p> : <p className="oracle-v2__status">점수 없이 답만 정리했어요.</p>}
           {illustrationAllowed && <div className="oracle-v2__result-character">{profile.candidates.find(item => item.id === flow.axisId) ? <PreferenceCharacter key={flow.axisId} axis={flow.axisId} label={ORACLE_AXES.find(axis => axis.id === flow.axisId)!.character!} /> : <ProfileCompanion mode="result" />}</div>}
         </div>
-        {currentScore.display !== null && <p className="oracle-v2__status">취향을 정리한 값이에요. 체력이나 실력 점수가 아니에요.</p>}
-        {localMessage ? <p role="alert">저장을 확인하지 못했어요. 입력한 답은 이 화면에 남아 있어요.</p> : <p role="status">{busy ? "답을 저장하는 중이에요." : sourceMessage}</p>}
+        {currentScore.display !== null && <p className="oracle-v2__status">취향 점수예요. 체력이나 실력 점수가 아니에요.</p>}
+        {localMessage ? <p role="alert">저장을 확인하지 못했어요. 입력한 답은 이 화면에 남아 있어요.</p> : <p role="status">{busy ? "응답 저장 중" : sourceMessage}</p>}
         {localMessage === "save" && <button type="button" disabled={busy} onClick={() => { void commit(flow.completed, character) }}>다시 저장<RotateCcw size={16} /></button>}
         <InfoDisclosure title="내 답 확인·수정" purpose="actions"><div className="oracle-v2__answer-review">{currentScore.evidence.map((item, index) => <button type="button" key={item.questionId} disabled={blocked} onClick={() => { setResultReveal(0); const next = { ...flowRef.current, position: index as 0 | 1 | 2 }; flowRef.current = next; setFlow(next); setEditingQuestion(true) }}><span><small>{ORACLE_QUESTIONS.find(q => q.id === item.questionId)?.text}</small>{" "}{responseLabel(item.response ?? undefined)}</span><Pencil size={16} aria-hidden="true" /></button>)}</div></InfoDisclosure>
         {nextAxis && <div className="oracle-v2__next-interest"><p className="oracle-v2__status">다음 질문 3개</p><button type="button" className="oracle-v2__primary" disabled={blocked || dirty.current || props.hasPendingScore} onClick={() => openQuestions(nextAxis.id)}>{axisActionLabels[nextAxis.id]}도 알아보기<ArrowRight size={18} aria-hidden="true" /></button></div>}

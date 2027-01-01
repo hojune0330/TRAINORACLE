@@ -44,8 +44,8 @@ describe("engagement copy", () => {
   it("rewards a recorded day without tying points to distance, speed, or intensity", () => {
     render(<EngagementStrip summary={summary({ journalDays: 1, points: 4 })} savedCount={1} />)
 
-    fireEvent.click(screen.getByText("포인트는 어떻게 쌓이나요?"))
-    expect(screen.getByText(/몸 상태·회복 체크/u)).toBeVisible()
+    fireEvent.click(screen.getByText("포인트 적립 기준"))
+    expect(screen.getByText(/몸 상태, 회복 체크/u)).toBeVisible()
     expect(screen.getByText(/기록한 날 4P/u)).toBeVisible()
     expect(screen.getByText(/거리·속도·훈련 강도에는 점수를 매기지 않아요/u)).toBeVisible()
   })
@@ -63,7 +63,7 @@ describe("engagement copy", () => {
     render(<EngagementStrip summary={summary({})} savedCount={1} />)
 
     expect(screen.getByText("남긴 기록 1건")).toBeVisible()
-    fireEvent.click(screen.getByText("포인트는 어떻게 쌓이나요?"))
+    fireEvent.click(screen.getByText("포인트 적립 기준"))
     expect(screen.getByText(/메모 내용은 포인트 판단에 사용하지 않아요/u)).toBeVisible()
     expect(screen.queryByText(/첫 기록을 남기면/u)).toBeNull()
   })
@@ -71,7 +71,7 @@ describe("engagement copy", () => {
   it("explains why earned journal points remain after every source journal is deleted", () => {
     render(<EngagementStrip summary={summary({ journalDays: 1, points: 4 })} savedCount={0} />)
 
-    fireEvent.click(screen.getByText("포인트는 어떻게 쌓이나요?"))
+    fireEvent.click(screen.getByText("포인트 적립 기준"))
     expect(screen.getByText(/일지를 삭제해도.*포인트는 그대로 유지돼요/u)).toBeVisible()
   })
 
@@ -120,7 +120,7 @@ describe("engagement copy", () => {
     )
 
     expect(screen.getByText("기록한 날 14일")).toBeVisible()
-    expect(screen.getByText(/다음 배지까지 기록한 날 16일/u)).toBeVisible()
+    expect(screen.getByText(/다음 배지까지 기록 16일/u)).toBeVisible()
     expect(screen.getByText("기록한 날·정원·배지·꾸미기·사용 가능 포인트만 공유해요.")).toBeVisible()
     await user.click(screen.getByRole("button", { name: "정원과 배지 공유" }))
     expect(shared).toBe(1)
@@ -145,9 +145,9 @@ describe("engagement empty state", () => {
 
     expect(screen.getByLabelText("기록 습관")).toBeVisible()
     expect(screen.getByText("포인트로 일지를 꾸며요.")).toBeVisible()
-    fireEvent.click(screen.getByText("포인트는 어떻게 쌓이나요?"))
+    fireEvent.click(screen.getByText("포인트 적립 기준"))
     expect(screen.getByText(/남긴 날마다 4P/u)).toBeVisible()
-    expect(screen.getByText(/첫 기록을 남기면 일지를 꾸밀 수 있어요/u)).toBeVisible()
+    expect(screen.getByText(/첫 기록부터 일지를 꾸밀 수 있어요/u)).toBeVisible()
   })
 
   /*

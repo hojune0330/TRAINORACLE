@@ -37,7 +37,7 @@ export function SteadyRunDay({ plan, intake, start, earliest, onChange }: {
           {options.map(o => <button type="button" key={o.id} className="app-choice-control" aria-pressed={id === o.id}
             onClick={() => setId(o.id)}>{time(o.seconds)}</button>)}
         </div>
-      </> : <p role="status">이날은 더 짧게 바꿀 수 있는 연속 달리기가 없어요.</p>)}
+      </> : <p role="status">이날은 더 짧게 바꿀 연속 달리기가 없어요.</p>)}
       {choice && <>
         <p role="status">{label(choice.day)} {time(choice.before.seconds)} → {time(choice.seconds)}.
           {choice.before.walks > 0 && " 걷는 구간이 없어져요."} 힘든 정도는 {choice.rpe.minimum}~{choice.rpe.maximum}점이에요.</p>

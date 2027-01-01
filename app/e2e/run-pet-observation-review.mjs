@@ -63,7 +63,7 @@ try {
   await narrow.getByRole('button', { name: '잠자리 준비 예시 열기', exact: true }).click()
   await narrow.getByRole('button', { name: /^같이 자기/ }).click()
   const setup = narrow.locator('.pet-activity').last()
-  await setup.getByRole('heading', { name: '오늘은 뭘 놓아 둘까?' }).waitFor()
+  await setup.getByRole('heading', { name: '잠자리 꾸미기' }).waitFor()
   await narrow.evaluate(() => Promise.all([...document.images].map(img => img.decode().catch(() => {}))))
   await narrow.screenshot({ path: path.join(output, 'setup-320.png') })
   assert.equal(await narrow.evaluate(() => document.documentElement.scrollWidth > innerWidth), false)

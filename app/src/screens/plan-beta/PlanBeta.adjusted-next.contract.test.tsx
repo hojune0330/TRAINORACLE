@@ -94,7 +94,7 @@ it("makes the missing operating connection explicit without changing the old pla
   const { old } = await setup("missing")
   generate()
   expect(screen.getAllByRole("button", { name: /구성 확인$/u })[0]!).toBeDisabled()
-  expect(screen.getByRole("status")).toHaveTextContent("검토된 구성 연결을 준비 중")
+  expect(screen.getByRole("status")).toHaveTextContent("조정 기능은 준비 중")
   expect(localStorage.getItem(activePlanBetaStorageKey())).toBe(old.raw)
 })
 it("rejects current risk and storage changes, and clears an open draft on account change", async () => {

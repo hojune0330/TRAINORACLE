@@ -147,9 +147,9 @@ export function resolveDetailedPlanTemplateOptions(
       ? otherFamilies.length === 0
         ? "현재 조건에서 검토가 끝난 상세 방법"
         : repeatPreference === "PREFER_VARIETY" && method.observedPerformedCount === leastPerformed
-          ? "계획 세션의 자기보고 완료 기록이 적은 방법을 먼저 제안"
+          ? "직접 완료 표시가 적은 방법부터 제안"
           : repeatPreference === "PREFER_REPEAT"
-            ? "계획 세션의 자기보고 완료 기록이 많은 방법을 먼저 제안"
+            ? "직접 완료 표시가 많은 방법부터 제안"
             : "현재 조건과 목적에 맞는 목록 순서 · 우열을 뜻하지 않아요"
       : undefined
     return [{

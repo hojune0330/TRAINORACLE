@@ -152,24 +152,24 @@ export function More({
         {activeView === "tools" && <>
         {onOpenAccount && <AccountEntryActions signedIn={Boolean(ownerId)} onOpenAccount={onOpenAccount} />}
         <AutomaticConnectionEntry illustrated onOpen={onOpenImport ?? (() => changeView("connections"))} />
-        <MenuGroup title="훈련">
+        <MenuGroup title="훈련" hideTitle>
           {onOpenPlan && <MenuAction category="training" icon={CalendarDays} label="훈련 계획" onClick={onOpenPlan} />}
           {onOpenRecords && <MenuAction category="record" icon={Flag} label="경기 기록 관리" short="경기 기록" onClick={onOpenRecords} />}
           {onOpenPaceCalculator && <MenuAction category="training" icon={Calculator} label="페이스 계산기" onClick={onOpenPaceCalculator} />}
           <MenuAction category="journal" icon={BookOpen} label="일지 예시 보기" short="일지 예시" onClick={onOpenMinji} />
         </MenuGroup>
-        {(onOpenAnalysis || onOpenRunningProfile || onOpenRecordReading || onOpenOracleLibrary) && <MenuGroup title="분석">
+        {(onOpenAnalysis || onOpenRunningProfile || onOpenRecordReading || onOpenOracleLibrary) && <MenuGroup title="분석" hideTitle>
           {onOpenAnalysis && <MenuAction category="oracle" icon={ChartNoAxesCombined} label="운동 분석" onClick={onOpenAnalysis} />}
           {onOpenRecordReading && <MenuAction category="oracle" icon={Trophy} label="최고기록 풀이" onClick={onOpenRecordReading} />}
           {onOpenRunningProfile && <MenuAction category="oracle" icon={Heart} label="러닝 취향" onClick={onOpenRunningProfile} />}
           {onOpenOracleLibrary && <MenuAction category="oracle" icon={LibraryBig} label="오라클 읽을거리" short="읽을거리" onClick={onOpenOracleLibrary} />}
         </MenuGroup>}
-        <MenuGroup title="놀이">
+        <MenuGroup title="놀이" hideTitle>
           <RunBtiLink showSaved={false} />
           {onOpenRewards && <MenuAction category="journal" icon={NotebookPen} label="일지 꾸미기" onClick={onOpenRewards} />}
           {onOpenMinigame && <MenuAction icon={Gamepad2} label="게임 라운지" onClick={onOpenMinigame} />}
         </MenuGroup>
-        <MenuGroup title="배우기">
+        <MenuGroup title="배우기" hideTitle>
           <MenuAction category="training" icon={CircleHelp} label="훈련 용어집·도움말" short="용어집" onClick={onOpenGuide} />
           {onOpenContent && <MenuAction category="training" icon={GraduationCap} label="훈련법 읽기" short="훈련법" onClick={onOpenContent} />}
         </MenuGroup>
@@ -199,7 +199,7 @@ export function More({
         </MenuGroup>}
         </>}
         {activeView === "account" && <>
-        <MenuGroup title={onOpenAccount ? "계정과 앱" : "앱"} hideTitle={!onOpenAccount}>
+        <MenuGroup title={onOpenAccount ? "계정과 앱" : "앱"} hideTitle>
           {onOpenAccount && <MenuAction icon={CircleUserRound} label="계정 저장 상태 확인" onClick={onOpenAccount} />}
           <InstallShortcutMenuEntry />
         </MenuGroup>
@@ -216,7 +216,7 @@ export function More({
         <EraseLocalData onOpenRestore={onOpenRestore} showBackup={false} />
         </>}
         {activeView === "about" && <>
-        <MenuGroup title={onOpenImport ? "문의" : "문의와 기기"} hideTitle={Boolean(onOpenImport)}>
+        <MenuGroup title={onOpenImport ? "문의" : "문의와 기기"} hideTitle>
         {onOpenFeedback === undefined ? (
           <MenuAction icon={MessageSquareText} label="문의 게시판" detail={feedbackAvailable ? undefined : "준비 중"} href="?feedback=1" />
         ) : (
@@ -224,11 +224,11 @@ export function More({
         )}
         {!onOpenImport && <MenuAction icon={Watch} label="기기 연동 상태" detail="Garmin · COROS" onClick={() => changeView("connections")} />}
         </MenuGroup>
-        <MenuGroup title="개인정보와 이용 안내">
+        <MenuGroup title="개인정보와 이용 안내" hideTitle>
           <MenuAction icon={ShieldCheck} label="개인정보처리방침" href="./legal/privacy.html" target="_blank" />
           <MenuAction icon={ScrollText} label="이용약관" href="./legal/terms.html" target="_blank" />
         </MenuGroup>
-        <MenuGroup title="출처와 라이선스">
+        <MenuGroup title="출처와 라이선스" hideTitle>
           <MenuAction category="journal" icon={Sticker} label="스티커·오픈소스 출처" href="./legal/open-source.html" target="_blank" />
           <MenuAction icon={LibraryBig} label="오픈소스 소프트웨어 고지" href="./legal/third-party-notices.html" target="_blank" />
         </MenuGroup>

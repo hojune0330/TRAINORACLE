@@ -42,7 +42,7 @@ it.each(["loading", "error"] as const)("respects explicit %s even without the co
   render(<Trends journalReadState={state} onOpenImport={vi.fn()} />)
   expect(screen.queryByRole("region", { name: "첫 운동 기록" })).toBeNull()
   expect(screen.queryByRole("button", { name: "운동 파일 가져오기" })).toBeNull()
-  expect(screen.getByText(state === "loading" ? "기록을 확인하고 있어요" : "기록을 아직 모두 확인하지 못했어요")).toBeVisible()
+  expect(screen.getByText(state === "loading" ? "기록 확인 중" : "기록을 아직 모두 확인하지 못했어요")).toBeVisible()
 })
 
 it.each(["empty", "date-only", "plan-only", "ineligible RPE"])("offers the common example explicitly when %s supplies no displayed analysis fact", kind => {

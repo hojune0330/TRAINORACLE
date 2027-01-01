@@ -41,7 +41,7 @@ it("keeps linked execution review reachable without putting it in the initial re
 it("keeps import and PB actions direct on a confirmed empty analysis", () => {
   const onImport = vi.fn(), onRecords = vi.fn(), preferences = vi.fn()
   render(<Trends onOpenImport={onImport} onOpenRecords={onRecords} onOpenRunningProfile={preferences} />)
-  fireEvent.click(screen.getByRole("button", { name: "러닝 취향 보기" }))
+  fireEvent.click(screen.getByRole("button", { name: "러닝 취향" }))
   expect(preferences).toHaveBeenCalledOnce()
   expect(screen.getByRole("button", { name: /운동 파일 가져오기/ })).toBeVisible()
   fireEvent.click(screen.getByRole("button", { name: "다른 분석 보기" }))

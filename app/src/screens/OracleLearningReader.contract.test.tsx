@@ -93,7 +93,7 @@ describe("OracleLearningReader content-only destinations", () => {
     next()
     expect(screen.getByRole("button", { name: "답 확인" })).toBeDisabled()
     fireEvent.click(screen.getByRole("button", { name: "퀴즈 마치기" }))
-    expect(screen.getByRole("heading")).toHaveTextContent("문제 풀이를 마쳤어요")
+    expect(screen.getByRole("heading")).toHaveTextContent("풀이 완료")
     expect(screen.getByText(/답 확인 3 \/ 3문제/)).toBeVisible()
   })
   it("resets internal state when destination changes without depending on a parent key", () => {

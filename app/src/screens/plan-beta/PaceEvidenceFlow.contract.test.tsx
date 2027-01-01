@@ -144,7 +144,7 @@ describe("explicit pace evidence selection", () => {
     expect(within(flow).getByRole("group", { name: "기준 기록 선택" })).toBeVisible()
 
     await user.click(within(flow).getByRole("button", { name: /개인 최고.*18분 30초/u }))
-    await user.click(within(flow).getByText("다른 같은 종목 기록과 비교"))
+    await user.click(within(flow).getByText("같은 종목 기록 비교"))
     expect(within(flow).getByRole("group", { name: "비교 기록 선택" })).toBeVisible()
     await user.click(within(flow).getByRole("button", { name: /비교 기록.*시즌 최고.*19분/u }))
 
@@ -180,8 +180,8 @@ describe("explicit pace evidence selection", () => {
     />)
 
     const status = screen.getByRole("status")
-    expect(status).toHaveTextContent("선택한 기록에는 문제가 없어요")
-    expect(status).toHaveTextContent("상세 처방을 연결하는 중 문제가 생겨")
+    expect(status).toHaveTextContent("기록은 정상이지만")
+    expect(status).toHaveTextContent("상세 처방 연결에 실패해")
     expect(status).not.toHaveTextContent("현재 승인 범위")
 
     rerender(<PaceEvidenceFlow
@@ -194,6 +194,6 @@ describe("explicit pace evidence selection", () => {
       onCompareRecord={() => undefined}
       onConfirm={() => undefined}
     />)
-    expect(screen.getByRole("status")).toHaveTextContent("계산 결과를 계획 형식으로 저장하는 중 문제가 생겨")
+    expect(screen.getByRole("status")).toHaveTextContent("계획 형식으로 저장하지 못해 되돌렸어요")
   })
 })

@@ -134,7 +134,7 @@ describe("two-a-day plan summary", () => {
     const invalid = { ...bound, prescription: { ...bound.prescription, catalogWorkout: {
       ...bound.prescription.catalogWorkout, calculationFingerprint: "invalid-synthetic-fingerprint",
     } } } as PlanSession
-    expect(candidateDurationSummary({ sessions: [invalid] })).toBe("전체 시간 확인 필요 · 일부 운동의 시간을 읽지 못했어요")
+    expect(candidateDurationSummary({ sessions: [invalid] })).toBe("일부 운동 시간을 읽지 못해 전체 시간 확인 필요")
   })
 
   it.each([
@@ -186,7 +186,7 @@ describe("two-a-day plan summary", () => {
     expect(reader.getByText(/같은 강도로 한 번 더 달릴 여유가 없으면 본운동을 끝내세요/u)).toBeVisible()
     fireEvent.click(reader.getByRole("button", { name: "훈련 방법과 이유" }))
     const explanation = within(screen.getByRole("tabpanel"))
-    expect(explanation.getByText("표시한 시간은 준비·회복·정리를 포함한 전체 시간이에요. 전부 빠르게 달리는 시간이 아니에요.")).toBeVisible()
+    expect(explanation.getByText("준비, 회복, 정리를 포함한 전체 시간이에요. 내내 빠르게 달리지 마세요.")).toBeVisible()
     fireEvent.click(screen.getByRole("tab", { name: "이유·근거" }))
     fireEvent.click(explanation.getByText("구성·회복의 이유와 근거", { selector: "summary" }))
     expect(explanation.getByText(/목표 페이스·고정 횟수는 추정하지 않습니다\./u)).toBeVisible()

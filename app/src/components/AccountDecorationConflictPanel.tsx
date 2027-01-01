@@ -72,7 +72,7 @@ function OwnerPanel({ owner }: { owner: string }) {
       setMigration(result)
       if (!result) setMessage(accountDecorationStatus() === "FAILED" ? "기기 꾸미기를 읽지 못했어요." : "이 계정에 연결된 기존 기기 꾸미기가 없어요.")
     })}>이 계정의 기기 꾸미기 확인</button>
-    {(busy || message) && <p role="status">{busy ? "꾸미기 내용을 확인하고 있어요." : message}</p>}
+    {(busy || message) && <p role="status">{busy ? "꾸미기 확인 중" : message}</p>}
     {review && <>
       <p>기기 수정본 {review.localSequence} · 계정 수정본 {review.remoteRevision}</p>
       <VersionSummary title="이 기기에서 바꾼 내용" state={review.local} />
@@ -85,8 +85,8 @@ function OwnerPanel({ owner }: { owner: string }) {
           const accepted = await resolveAccountDecorationConflict(review, choice)
           if (!current()) return
           setReview(null); setChoice(null)
-          setMessage(accepted ? accountDecorationStatus() === "PENDING" ? "선택을 기기에 보관했어요. 계정 저장은 연결 대기 중이에요." : "선택한 꾸미기를 반영했어요. 두 버전은 보존본에서 확인할 수 있어요."
-            : "선택을 반영하지 못했어요. 내용이나 보유 상태가 바뀌었을 수 있어요. 두 내용을 다시 확인해 주세요.")
+          setMessage(accepted ? accountDecorationStatus() === "PENDING" ? "기기에 보관했어요. 계정 저장은 연결 대기 중이에요." : "선택한 꾸미기를 반영했어요. 두 버전은 보존본에서 확인할 수 있어요."
+            : "내용이나 보유 상태가 바뀌었을 수 있어 반영하지 못했어요. 두 버전을 다시 확인하세요.")
         })}>선택한 꾸미기 반영</button>
       </fieldset>
     </>}
@@ -97,8 +97,8 @@ function OwnerPanel({ owner }: { owner: string }) {
       {version.pending && <VersionSummary title="전송 당시 꾸미기" state={version.pending.draft.data} />}
     </details>)}
     {migration && <section aria-label="기기 꾸미기 이전">
-      <p>현재 로그인한 계정의 기기 보관본입니다. 이전 후에도 기기 원본은 유지됩니다.</p>
-      {!migration.state ? <p>원본 형식을 확인해야 해요. 일부 항목을 버리고 이전하지 않습니다.</p> : <>
+      <p>현재 계정에 연결된 꾸미기예요. 이전 후에도 기기 원본은 남아요.</p>
+      {!migration.state ? <p>원본 형식을 확인해야 해요. 일부만 이전할 수 없어요.</p> : <>
         <VersionSummary title="이전할 기기 꾸미기" state={migration.state} />
         <VersionSummary title="현재 계정 꾸미기" state={migration.current} />
         <p>기존 재료는 구매 증빙 미검증 보존본으로 옮겨요. 포인트 지급이나 환급은 없어요. 서버에서 계정, 기간, 개수 조건을 확인한 뒤 최초 한 번만 반영해요.</p>

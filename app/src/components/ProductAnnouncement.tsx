@@ -34,7 +34,6 @@ export function ProductAnnouncement({ notice, onOpen, folded = false }: { readon
     {notice.illustration ? <ContextualIllustration image={notice.illustration} className="product-announcement__art" />
       : <Sparkles className="product-announcement__icon" size={22} aria-hidden="true" />}
     <div className="product-announcement__copy">
-      <span className="product-announcement__eyebrow">새로 나왔어요</span>
       <strong>{notice.title}</strong>
       <p>{notice.description}</p>
       {open}
