@@ -444,14 +444,23 @@ export function generatePlanFromDraft(
   }
   const sameRunnerPlan = predecessor.intake.eventDistanceM === result.intake.eventDistanceM &&
     predecessor.intake.trainingFocus === result.intake.trainingFocus &&
-    predecessor.intake.experienceBand === result.intake.experienceBand && !calendar?.continuedKey
+    predecessor.intake.experienceBand === result.intake.experienceBand && !calendar?.continuedKey &&
+    startDate === calendar?.earliest
+  const performedDays = sameRunnerPlan && !changedEasy && source.performedDays &&
+    predecessor.intake.requestedFrameLength === result.intake.requestedFrameLength &&
+    summary.status !== "INCOMPATIBLE" && !summary.reviewCount && !source.timeLimits.length &&
+    next.generated.candidates.every(c => {
+      const days = c.sessions.filter(s => s.role !== "REST")
+      return days.length === source.performedDays?.length && days.every(s => predecessor.activePlan.sessions.some(
+        prior => prior.day === s.day && prior.slot === s.slot && prior.role === s.role && isLongRun(prior) === isLongRun(s)))
+    }) ? source.performedDays : undefined
   if (source.workPriority && sameRunnerPlan && !changedEasy && !source.timeLimits.length &&
       predecessor.intake.requestedFrameLength === result.intake.requestedFrameLength &&
       result.prescriptionBinding.kind !== "bound" && !detailedSessionTarget && !Object.keys(candidateSessionTargets ?? {}).length) {
     next = selectPriorityWork(next, result.intake, source.workPriority,
-      source.context.sourceFingerprint, source.performedDays, acceptedPriority)
+      source.context.sourceFingerprint, performedDays, acceptedPriority)
     next = reviewPriorityMethod(next, result.intake, source.workPriority,
-      source.context.sourceFingerprint, acceptedPriority)
+      source.context.sourceFingerprint, acceptedPriority, performedDays)
     summary = next.summary
   }
   if (acceptedPriority !== undefined && !summary.priority?.changes && summary.selectedMethod?.key !== acceptedPriority)
@@ -483,8 +492,7 @@ export function generatePlanFromDraft(
       ...(recovery ? { recovery } : {}),
       ...(supportOffer && { supportOffer }),
       ...(source.weekMinutes && sameRunnerPlan && { weekMinutes: source.weekMinutes,
-        ...(!changedEasy && summary.status !== "INCOMPATIBLE" && source.performedDays &&
-          { performedDays: source.performedDays }) }) } }
+        ...(performedDays && { performedDays }) }) } }
 }
 
 export function archivedFocusReview(intake: PlanBetaIntake) {

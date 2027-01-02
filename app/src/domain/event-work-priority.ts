@@ -8,6 +8,7 @@ import { startedTooFast } from "./next-work-adjustment"
 import { parsePlanBetaState, type PlanBetaIntake, type PlanBetaStateV3 } from "./plan-beta-schema"
 import type { PlanCycleResponse } from "./plan-cycle-response"
 import { collectPlanJournalEvidence, type PlanJournalEvidence, type PlanJournalHistory } from "./plan-journal-evidence"
+import { nextFrameWindow } from "./plan-schedule"
 
 export const workNames: Record<PlannedEnergyIntent, string> = {
   BASE_INTENT: "이지런", RECOVERY_INTENT: "회복 운동", MIXED_INTENT: "리듬 전환",
@@ -77,7 +78,7 @@ function observations(plan: PlanBetaStateV3, evidence: PlanJournalEvidence, entr
     if (!binding || !row || !confirmedEffort(row) || row.actualRpe === null || !row.plannedRpe ||
         row.reportedChange || row.durationConflict || row.mainRecoveryConflict || startedTooFast(row) ||
         directReport(row, entries)?.planExecutionRelation !== "AS_PLANNED") return
-    samples.push({ purpose: session.plannedEnergyIntent, day: session.day, slot: row.slot, catalogId: binding.catalogId,
+    samples.push({ session, purpose: session.plannedEnergyIntent, day: session.day, slot: row.slot, catalogId: binding.catalogId,
       calculation: binding.calculationFingerprint, score: row.actualRpe, target: row.plannedRpe.maximum,
       date: row.date, above: row.comparison === "ABOVE_RANGE" })
   }
@@ -86,24 +87,33 @@ function observations(plan: PlanBetaStateV3, evidence: PlanJournalEvidence, entr
 
 /** An isolated high score, a gap in logging, or difficulty on both days
  * cannot identify one workout to prioritise. No cross-event comparisons. */
-export function readWorkPriority(state: PlanBetaStateV3, response: PlanCycleResponse,
-  entries: readonly JournalEntry[], history: PlanJournalHistory): WorkPriority | undefined {
+export function compareMainWork(state: PlanBetaStateV3, response: PlanCycleResponse,
+  entries: readonly JournalEntry[], history: PlanJournalHistory) {
   const start = state.intake.startDate
   if (!start || !comparableDays(state.intake) || state.periodization?.source !== "ROLLED_FORWARD" ||
-      history.kind !== "loaded" || response.painReview || response.decision?.reason !== "ONE_HIGH") return
+      history.kind !== "loaded" || response.painReview) return
   const current = observations(state, response, entries)
-  const hard = current?.find(s => s.above)
-  if (!hard || !current || current.filter(s => s.above).length !== 1) return
+  if (!current || current.every(s => s.above)) return
   const prior = previousFrame(state, history.plans.map(parsePlanBetaState).filter((p): p is PlanBetaStateV3 => p?.version === 3))
   if (!prior || prior.intake.requestedFrameLength !== state.intake.requestedFrameLength ||
-      prior.intake.eventMix !== state.intake.eventMix) return
+      prior.intake.eventMix !== state.intake.eventMix || nextFrameWindow(prior, start).continuedKey) return
   const old = observations(prior, collectPlanJournalEvidence(entries.filter(entry => entry.date < start), prior, history), entries)
   // Two identical threshold sessions describe different days, not two abilities.
   const samePurpose = !state.intake.eventMix
-  if (!old || !current.every(now => old.some(s => s.purpose === now.purpose && s.catalogId === now.catalogId &&
-      s.slot === now.slot && (!samePurpose || s.day === now.day) &&
-      s.calculation === now.calculation && s.target === now.target && s.above === now.above))) return
-  const earlier = old.find(s => s.above)!
+  if (!old || old.filter(s => s.above).length !== 1) return
+  const earlier = old.find(s => s.above)!, companion = old.find(s => !s.above)!
+  const match = (previous: typeof earlier) => current.find(s => s.purpose === previous.purpose &&
+    s.slot === previous.slot && (!samePurpose || s.day === previous.day) && s.target === previous.target)
+  const hard = match(earlier), other = match(companion)
+  if (!hard || !other || hard === other || other.above || other.catalogId !== companion.catalogId ||
+      other.calculation !== companion.calculation) return
+  return { earlier, hard, samePurpose }
+}
+
+export type WorkComparison = NonNullable<ReturnType<typeof compareMainWork>>
+
+export function readWorkPriority({ earlier, hard, samePurpose }: WorkComparison): WorkPriority | undefined {
+  if (!hard.above || earlier.catalogId !== hard.catalogId || earlier.calculation !== hard.calculation) return
   return { purpose: hard.purpose, catalogId: hard.catalogId, calculation: hard.calculation,
     sourceDay: hard.day, sourceSlot: hard.slot, samePurpose,
     previous: earlier.score, current: hard.score, target: hard.target, observedOn: hard.date, previousOn: earlier.date }

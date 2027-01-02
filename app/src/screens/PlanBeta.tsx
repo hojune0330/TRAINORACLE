@@ -1416,7 +1416,8 @@ function LegacyPlanBeta({
     // Only the easy-day adjustment can cross this boundary, never extra MAINs.
     const allowWeek = allowLoad || (canReviewLoad && nextPredecessor && cycleDraft && cycleSummary &&
       !cycleSummary.painReview && !cycleSummary.reviewCount && sameStoredContent(stored, nextPredecessor))
-    const changePlan = (next: PlanGenerationSuccess, longRunOnly: boolean, easyOnly = false) => {
+    const changePlan = (next: PlanGenerationSuccess, longRunOnly: boolean,
+      weekChoice?: PlanGenerationSuccess["candidates"][number]["kind"]) => {
       if (selectionWrite.current) return
       if (cycleDraft) {
         const edited = confirmCycleEdit(cycleDraft, generated, next, generatedIntake)
@@ -1426,11 +1427,12 @@ function LegacyPlanBeta({
       if (longRunOnly && untouched) longRunPlan.current = next
       else chooseDraftMethod()
       draftRevision.current += 1
-      if (candidateKindSelection?.pairId === generated.pairId)
+      if (weekChoice) setCandidateKindSelection({ pairId: next.pairId, kind: weekChoice })
+      else if (candidateKindSelection?.pairId === generated.pairId)
         setCandidateKindSelection({ pairId: next.pairId, kind: candidateKindSelection.kind })
       setInitialConfirmed(null); setRetrySelection(null); setErrorCode(null)
       // The main work is unchanged, so what the last plan showed still holds.
-      if (!longRunOnly && !easyOnly) setCycleSummary(null)
+      if (!longRunOnly && !weekChoice) setCycleSummary(null)
       setGenerated(next)
     }
     const allowMethod = allowFreshEdit && generatedIntake.secondSessionMode === "SINGLE_SESSION_ONLY"
@@ -1559,7 +1561,7 @@ function LegacyPlanBeta({
           } : undefined}
           onRebuildCycle={() => generateCandidates(generatedIntake)}
           onCatalogChange={next => changePlan(next, false)}
-          onWeekChange={allowWeek ? next => changePlan(next, false, true) : undefined}
+          onWeekChange={allowWeek ? (next, kind) => changePlan(next, false, kind) : undefined}
           loadChoice={allowLoad ? {
             earliestLongRun: earliestLongRun ?? 1,
             ...(longRunRecord && { longRunHistory: longRunRecord }),

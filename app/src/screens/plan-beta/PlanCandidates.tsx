@@ -51,7 +51,7 @@ import { CatalogCycleSummary } from "./CatalogCycleSummary"
 import { RecoveryQuestion } from "./RecoveryQuestion"
 import { AlternativeReview, CoachMethodChoice, type CoachChoice } from "./CoachMethodChoice"
 import { PlanLoadChoice, type MainCountChoice } from "./PlanLoadChoice"
-import { WeeklyLoadChoice } from "./WeeklyLoadChoice"
+import { WeeklyLoadChoice, type WeekRequest } from "./WeeklyLoadChoice"
 import { secondOnly } from "../../domain/plan-week-limit"
 import { ChoosePractice, CycleAllocation, PriorityChoice } from "./CycleAllocation"
 import { SteadyRunDay } from "./SteadyRunDay"
@@ -182,7 +182,7 @@ export function PlanCandidates({
   readonly onRebuildCycle?: () => void
   readonly onPriorityChange?: ((key: string | undefined, kind: PlanGenerationSuccess["candidates"][number]["kind"]) => void) | undefined
   readonly coachChoice?: CoachChoice | undefined
-  readonly onWeekChange?: ((next: PlanGenerationSuccess) => void) | undefined
+  readonly onWeekChange?: ((next: PlanGenerationSuccess, kind: PlanGenerationSuccess["candidates"][number]["kind"]) => void) | undefined
   /** Hard days per plan and the long run. Absent while something else decides them. */
   readonly loadChoice?: {
     readonly earliestLongRun: number
@@ -209,7 +209,7 @@ export function PlanCandidates({
   const restricted = secondOnly(generated)
   const defaultCandidate = restricted ? generated.candidates[1] : fit.recommended ?? preference
   const [secondRequest, setSecondRequest] = React.useState<{
-    plan: PlanGenerationSuccess; scope: string | null; minutes: number
+    plan: PlanGenerationSuccess; scope: string | null; request: WeekRequest
   } | null>(null)
   const [localSelectedCandidateKind, setLocalSelectedCandidateKind] = React.useState<PlanGenerationSuccess["candidates"][number]["kind"]>(defaultCandidate.kind)
   React.useEffect(() => { setLocalSelectedCandidateKind(defaultCandidate.kind) }, [generated.pairId, defaultCandidate.kind])
@@ -454,15 +454,15 @@ export function PlanCandidates({
     visibleDefaultSessions.some(s => s.role === "EASY" && s.plannedEnergyIntent === "BASE_INTENT" && !isLongRun(s))
     ? <WeeklyLoadChoice key={generated.pairId + accountScope + selectedCandidate.kind} plan={generated} intake={intake}
         alternative={showingSecond}
-        initialMinutes={secondRequest?.plan === generated && secondRequest.scope === accountScope ? secondRequest.minutes : undefined}
-        onCompareSecond={maySwitch && !showingSecond ? minutes => {
+        request={secondRequest?.plan === generated && secondRequest.scope === accountScope ? secondRequest.request : undefined}
+        onCompareSecond={maySwitch && !showingSecond ? request => {
           if (!localAccountScopeIsCurrent(accountScope)) return
-          setSecondRequest({ plan: generated, scope: accountScope, minutes })
+          setSecondRequest({ plan: generated, scope: accountScope, request })
           chooseCandidateKind(other.kind)
         } : undefined}
         start={startDate} previous={cycleSummary?.weekMinutes}
         performedDays={cycleSummary?.performedDays} priorityDay={cycleSummary?.priority?.day}
-        onApply={next => { if (localAccountScopeIsCurrent(accountScope)) onWeekChange(next) }} /> : null
+        onApply={next => { if (localAccountScopeIsCurrent(accountScope)) onWeekChange(next, selectedCandidate.kind) }} /> : null
   const refreshRun = saveCode === "LONG_RUN_EVIDENCE_CHANGED"
   const withoutLong = React.useMemo(() => (showLoad || refreshRun) && longRunDay !== undefined ? withoutLongRun(generated) : null,
     [showLoad, refreshRun, longRunDay, generated])
@@ -742,17 +742,18 @@ export function PlanCandidates({
             <button type="button" className="app-choice-control" onClick={() => {
               if (!localAccountScopeIsCurrent(accountScope)) return
               const next = applySupportChoice(generated, intake, recovery)
-              if (next) onWeekChange?.(next)
+              if (next) onWeekChange?.(next, selectedCandidate.kind)
             }}>{notationTime(recovery.from, "PLAIN")} → {notationTime(recovery.to, "PLAIN")} 이지런으로 바꾸기</button>
           </section>}
           {cycleSummary?.weekMinutes && !recovery && !priorityOffer && weekly}
         </>}
         methodChoice={!instantAdjustment && !saveError && <>
           {practice && onPriorityChange && <ChoosePractice key={practice.key} choice={practice} start={startDate}
-            onChoose={changePriority} />}
+            alternative={showingSecond} onChoose={changePriority} />}
           {(cycleSummary?.selectedMethod || cycleSummary?.priority?.changes) && onPriorityChange && canAdjustLoad &&
             <button type="button" className="plan-text-action" onClick={() => changePriority()}>
-              {cycleSummary.selectedMethod ? "원래 템포런으로 돌아가기" : "원래 순서로 돌아가기"}</button>}
+              {cycleSummary.selectedMethod?.kind === "INTERVAL" ? "원래 인터벌로 돌아가기" :
+                cycleSummary.selectedMethod ? "원래 템포런으로 돌아가기" : "원래 순서로 돌아가기"}</button>}
           {shorterAction && <button type="button" className="plan-text-action"
             onClick={editSchedule}>운동할 날짜와 시간 바꾸기</button>}
           {coachChoice && <CoachMethodChoice
@@ -765,7 +766,7 @@ export function PlanCandidates({
           {(!cycleSummary?.weekMinutes || recovery || priorityOffer) && weekly}
           {weekly && !showingSecond && loadChoice?.canAdjustEasyDay && !longRunDay && <SteadyRunDay key={"steady:" + generated.pairId + accountScope}
             plan={generated} intake={intake} start={startDate} earliest={earliestLongRun}
-            onChange={next => { if (localAccountScopeIsCurrent(accountScope)) onWeekChange?.(next) }} />}
+            onChange={next => { if (localAccountScopeIsCurrent(accountScope)) onWeekChange?.(next, selectedCandidate.kind) }} />}
           {onReviewSchedule && !scheduleMessage && !instantAdjustment && !saveError &&
             <button type="button" className="plan-text-action" disabled={!canRevise || !canReviewConfiguration}
               onClick={editSchedule}>{intake.personalSchedule?.days.every(d => d.maxMinutes !== undefined)

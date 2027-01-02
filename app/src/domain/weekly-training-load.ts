@@ -6,8 +6,8 @@ import { runningShape } from "./coach-method"
 import type { PlanBetaIntake, PlanBetaStateV3 } from "./plan-beta-schema"
 import type { PlanCycleResponse } from "./plan-cycle-response"
 import { confirmedEffort } from "./cycle-effort"
-import { scheduleProblem } from "./plan-schedule"
-import { carryWeekLimit, sessionWindows, validWeekMinutes } from "./plan-week-limit"
+import { reviewSchedule, scheduleProblem } from "./plan-schedule"
+import { carryWeekLimit, rollingSeconds, sessionWindows, validWeekMinutes } from "./plan-week-limit"
 import { allocateEasyDays, type EasyDose, type EasyDay, type VolumeContext } from "./cycle-volume-budget"
 export { busiestWeek } from "./plan-week-limit"
 
@@ -117,14 +117,27 @@ export function applySupportChoice(plan: PlanGenerationSuccess, intake: PlanBeta
   return changed && !scheduleProblem(intake, changed.candidates[0].sessions) ? changed : null
 }
 
+// Only an explicit repeat of the last schedule uses the position of each
+// seven-day window. A manually entered budget is one cap across all days.
+function performedWindows(plan: PlanGenerationSuccess, length: number, minutes: number, context: VolumeContext) {
+  const { performedDays } = context
+  if (!context.matchPerformed || !performedDays) return
+  const sessions = plan.candidates[0].sessions.filter(s => s.role !== "REST")
+  if (sessions.length !== performedDays.length || !sessions.every(s => performedDays.filter(
+    d => d.day === s.day && Number.isFinite(d.seconds) && d.seconds > 0).length === 1)) return
+  return rollingSeconds(performedDays, length).map(time => Math.min(minutes * 60, Math.round(time)))
+}
+
 // Respect a runner's explicit time budget, not a distance-to-time conversion.
 // Every seven-day window in a longer frame must fit. Never use a short week to
 // add work, remix a MAIN, move a rest day or silently drop a walk.
 export function fitWeeklyMinutes(plan: PlanGenerationSuccess, intake: PlanBetaIntake, minutes: number,
   context: VolumeContext = {}): WeekAdjustment | null {
   if (!validWeekMinutes(minutes)) return null
-  const result = fitEventSeconds(plan, intake, minutes * 60, context)
-  return result && carryWeekLimit(result.plan, minutes) ? result : null
+  const windows = performedWindows(plan, intake.requestedFrameLength, minutes, context)
+  if (context.matchPerformed && !windows) return null
+  const result = fitEventSeconds(plan, intake, windows ? [windows, windows] : minutes * 60, context)
+  return result && carryWeekLimit(result.plan, minutes, false, windows) ? result : null
 }
 
 // A walk/run plan may not have a sufficiently short reviewed variant. Do
@@ -134,15 +147,17 @@ export function fitSecondWeek(plan: PlanGenerationSuccess, intake: PlanBetaIntak
   if (!validWeekMinutes(minutes)) return null
   const windows = planWindows(plan, intake.requestedFrameLength)
   if (!windows) return null
-  const result = fitEventSeconds(plan, intake, [windows[0], windows[1].map(() => minutes * 60)], context)
+  const logged = performedWindows(plan, intake.requestedFrameLength, minutes, context)
+  if (context.matchPerformed && !logged) return null
+  const result = fitEventSeconds(plan, intake, [windows[0], logged ?? windows[1].map(() => minutes * 60)], context, "SECOND_ONLY")
   return result && result.other.changes.length && !result.changes.length &&
-    carryWeekLimit(result.plan, minutes, true) ? result : null
+    carryWeekLimit(result.plan, minutes, true, logged) ? result : null
 }
 
 // Keep each original seven-day window when reordering two quality sessions.
 // A and B may start with different easy runs, so solve their budgets separately.
 export function fitEventSeconds(plan: PlanGenerationSuccess, intake: PlanBetaIntake,
-  target: number | WindowLimits, context: VolumeContext): WeekAdjustment | null {
+  target: number | WindowLimits, context: VolumeContext, scope: "BOTH" | "SECOND_ONLY" = "BOTH"): WeekAdjustment | null {
   if (intake.secondSessionMode !== "SINGLE_SESSION_ONLY" || intake.selectedDetailedTemplateRef ||
     intake.personalSchedule?.otherTrainingDates) return null
   const [primary, other] = plan.candidates
@@ -168,7 +183,9 @@ export function fitEventSeconds(plan: PlanGenerationSuccess, intake: PlanBetaInt
     otherDays.push({ day: s.day, slot: s.slot, choices: b })
   }
   const over = (i: 0 | 1) => before[i].map((time, j) => Math.max(0, time - limits[i][j]!))
-  const a = allocateEasyDays(primary.sessions, intake, primaryDays, over(0), context)
+  // A stays untouched and cannot be selected in a B-only preview.
+  const a = scope === "SECOND_ONLY" ? new Map<number, EasyDose>() :
+    allocateEasyDays(primary.sessions, intake, primaryDays, over(0), context)
   const b = a && allocateEasyDays(other.sessions, intake, otherDays, over(1), context, a)
   if (!a || !b || !(a.size || b.size)) return null
   let result = plan
@@ -184,7 +201,9 @@ export function fitEventSeconds(plan: PlanGenerationSuccess, intake: PlanBetaInt
     result = updated
   }
   const after = planWindows(result, length)
-  if (!after || !fitsWindows(after, limits) || result.candidates.some(c => scheduleProblem(intake, c.sessions))) return null
+  if (!after || !fitsWindows(after, limits) || scheduleProblem(intake, result.candidates[1].sessions)) return null
+  const issue = reviewSchedule(intake, result.candidates[0].sessions).problem
+  if (issue && !(scope === "SECOND_ONLY" && issue.kind === "TIME")) return null
   return { plan: result, before: Math.max(...before[0]), after: Math.max(...after[0]), changes,
     other: { before: Math.max(...before[1]), after: Math.max(...after[1]), changes: otherChanges } }
 }

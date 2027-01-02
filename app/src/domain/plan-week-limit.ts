@@ -31,34 +31,49 @@ export function busiestWeek(sessions: readonly PlanSession[], length: number) {
 
 // This is an explicit preview constraint, not a new permanent athlete
 // attribute. Once saved, the individual session bindings are authoritative.
-const limits = new WeakMap<PlanGenerationSuccess, { minutes: number; secondOnly: boolean }>()
+type WeekLimit = {
+  readonly minutes: number
+  readonly secondOnly: boolean
+  readonly windows?: readonly number[]
+}
+
+const limits = new WeakMap<PlanGenerationSuccess, WeekLimit>()
 export const weekLimit = (plan: PlanGenerationSuccess) => limits.get(plan)?.minutes
 export const secondOnly = (plan: PlanGenerationSuccess) => limits.get(plan)?.secondOnly === true
 export const validWeekMinutes = (minutes: number) =>
   Number.isSafeInteger(minutes) && minutes > 0 && minutes <= 7 * 24 * 60
 
-export function respectsWeekLimit(plan: PlanGenerationSuccess, minutes = weekLimit(plan),
-  selected?: PlanGenerationSuccess["candidates"][number]) {
-  const restricted = secondOnly(plan)
-  if (restricted && selected !== plan.candidates[1]) return false
-  const candidates = restricted ? [plan.candidates[1]] : plan.candidates
-  return minutes === undefined || (validWeekMinutes(minutes) && candidates.every(c =>
-    (busiestWeek(c.sessions, c.frame.projectionLengthDays ?? c.frame.lengthDays) ?? Infinity) <= minutes * 60))
+function withinLimits(plan: PlanGenerationSuccess, limit: WeekLimit) {
+  if (!validWeekMinutes(limit.minutes)) return false
+  const candidates = limit.secondOnly ? [plan.candidates[1]] : plan.candidates
+  return candidates.every(c => {
+    const windows = sessionWindows(c.sessions, c.frame.projectionLengthDays ?? c.frame.lengthDays)
+    return windows && (!limit.windows || windows.length === limit.windows.length) &&
+      windows.every((t, i) => t <= limit.minutes * 60 && (!limit.windows || t <= limit.windows[i]!))
+  })
 }
 
-export function carryWeekLimit(next: PlanGenerationSuccess, minutes: number | undefined, restrictToSecond = false) {
+export function respectsWeekLimit(plan: PlanGenerationSuccess, minutes = weekLimit(plan),
+  selected?: PlanGenerationSuccess["candidates"][number]) {
+  const limit = limits.get(plan)
+  if (limit?.secondOnly && selected !== plan.candidates[1]) return false
+  return minutes === undefined || withinLimits(plan, { secondOnly: false, ...limit,
+    minutes: Math.min(minutes, limit?.minutes ?? minutes) })
+}
+
+export function carryWeekLimit(next: PlanGenerationSuccess, minutes: number | undefined,
+  restrictToSecond = false, windows?: readonly number[]) {
   if (minutes === undefined) return true
-  const limit = Math.min(minutes, weekLimit(next) ?? minutes)
-  const restricted = restrictToSecond || secondOnly(next)
-  if (restricted) {
-    const c = next.candidates[1]
-    const peak = busiestWeek(c.sessions, c.frame.projectionLengthDays ?? c.frame.lengthDays)
-    if (!validWeekMinutes(limit) || !peak || peak > limit * 60) return false
-  } else if (!respectsWeekLimit(next, limit)) return false
-  limits.set(next, { minutes: limit, secondOnly: restricted })
+  const previous = limits.get(next)
+  const retained = windows?.map((v, i) => Math.min(v, previous?.windows?.[i] ?? Infinity)) ?? previous?.windows
+  const limit = { minutes: Math.min(minutes, previous?.minutes ?? minutes),
+    secondOnly: restrictToSecond || secondOnly(next), ...(retained && { windows: retained }) }
+  if (!withinLimits(next, limit)) return false
+  limits.set(next, limit)
   return true
 }
 
 export function inheritWeekLimit(previous: PlanGenerationSuccess, next: PlanGenerationSuccess) {
-  return carryWeekLimit(next, weekLimit(previous), secondOnly(previous))
+  const cap = limits.get(previous)
+  return !cap || carryWeekLimit(next, cap.minutes, cap.secondOnly, cap.windows)
 }

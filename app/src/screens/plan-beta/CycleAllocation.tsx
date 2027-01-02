@@ -9,16 +9,22 @@ import { sessionLabel, trainingDayLabel } from "./labels"
 
 const time = (seconds: number) => notationTime(seconds, "PLAIN")
 
-export function ChoosePractice({ choice, start, onChoose }: {
+export function ChoosePractice({ choice, start, alternative, onChoose }: {
   choice: MethodChoice
+  alternative: boolean
   start: string
   onChoose: (key: string) => void
 }) {
+  const changes = choice.changes?.[alternative ? 1 : 0]
   return <details className="plan-candidate-disclosure plan-load">
-    <summary>템포런 방식 바꾸기</summary>
+    <summary>{choice.kind === "INTERVAL" ? "인터벌을 더 짧게 나누기" : "템포런 방식 바꾸기"}</summary>
     <div className="plan-load__ask">
-      <p>{trainingDayLabel(start, choice.day, choice.slot)} 훈련만 바꿔요.</p>
+      <p>{trainingDayLabel(start, choice.day, choice.slot)} 본운동</p>
       <div>{choice.from} → {choice.to}<span>{choice.recovery}</span></div>
+      <p>{choice.duration}</p>
+      {changes?.map(c => <div key={c.day}>
+        {isoShift(start, c.day - 1).slice(5).replace("-", "/")} 이지런 {time(c.from)} → {time(c.to)}
+      </div>)}
       <button type="button" className="plan-load__confirm" onClick={() => onChoose(choice.key)}>나눠 달리기 선택</button>
     </div>
   </details>

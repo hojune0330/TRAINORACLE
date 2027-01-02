@@ -1,14 +1,18 @@
 import { canonicalJsonFingerprint } from "@impl/plan-generator/candidate-identity"
-import { firstTempoContrast, preferredInitialMains } from "@impl/prescription/catalog-session-binding"
 import type { CatalogCycleSuccessorResult } from "./catalog-cycle-successor"
 import { replaceCandidateCatalogWorkout } from "./catalog-plan-binding"
-import { dose } from "./coach-decision"
+import { alternative } from "./practice-contrast"
 import { plainMain, type WorkPriority } from "./event-work-priority"
 import type { PlanBetaIntake } from "./plan-beta-schema"
 import { scheduleProblem } from "./plan-schedule"
-import { notationTime, sessionWorkoutNotation } from "./workout-notation"
+import type { DayTime } from "./plan-week-limit"
+import { sessionBlocks } from "./visual-training-guide"
+import { fitEventSeconds, fitsWindows, planWindows, type WeekAdjustment } from "./weekly-training-load"
+import { sessionWorkoutNotation } from "./workout-notation"
 
+type Changes = WeekAdjustment["changes"]
 export type MethodChoice = {
+  readonly kind: "TEMPO" | "INTERVAL"
   readonly pairId: string
   readonly key: string
   readonly day: number
@@ -16,14 +20,15 @@ export type MethodChoice = {
   readonly from: string
   readonly to: string
   readonly recovery: string
+  readonly duration: string
+  readonly changes?: readonly [Changes, Changes]
 }
-
 /** The runner can request a different method for the exact workout they
  * struggled with. Never substitute a lower-dose child or change both days. */
 export function reviewPriorityMethod(next: CatalogCycleSuccessorResult, intake: PlanBetaIntake,
-  priority: WorkPriority, sourceKey: string, accepted?: string): CatalogCycleSuccessorResult {
+  priority: WorkPriority, sourceKey: string, accepted?: string, performedDays?: readonly DayTime[]): CatalogCycleSuccessorResult {
   const { generated, summary } = next
-  if (priority.purpose !== "LT_INTENT" || !!intake.eventMix === priority.samePurpose ||
+  if ((priority.purpose !== "LT_INTENT" && priority.purpose !== "VO2_INTENT") || !!intake.eventMix === priority.samePurpose ||
     intake.thirdMainDay || intake.secondSessionMode !== "SINGLE_SESSION_ONLY" ||
     intake.personalSchedule?.otherTrainingDates || intake.firstQualityOnly || intake.selectedDetailedTemplateRef ||
     summary.priority?.changes || summary.status !== "MAINTAINED" || summary.painReview || summary.reviewCount ||
@@ -38,29 +43,35 @@ export function reviewPriorityMethod(next: CatalogCycleSuccessorResult, intake: 
   const session = sessions[0]
   if (session?.role !== "QUALITY" ||
       !sessions.every(s => s && plainMain(s)?.calculationFingerprint === priority.calculation)) return next
-  const original = plainMain(session)!
-  const options = firstTempoContrast(preferredInitialMains({ ...session,
-    prescription: { kind: "RPE_TIME_RANGE", ...original.originalEnvelope } }, intake.eventDistanceM, intake.experienceBand))
-  if (!options || plainMain(options.TEMPO)?.calculationFingerprint !== priority.calculation) return next
-  const split = plainMain(options.CRUISE)
-  const before = dose(session), after = dose(options.CRUISE)
-  if (!split || !before?.fixedRepSeconds || !after?.fixedRepSeconds || after.recovery?.mode !== "JOG" ||
-      after.workSeconds >= before.workSeconds || after.totalSeconds > before.totalSeconds) return next
-  const plan = replaceCandidateCatalogWorkout(generated, { day, slot }, split.catalogId, split.inputs)
-  if (!plan || plan.candidates.some(c => scheduleProblem(intake, c.sessions))) return next
-  const key = canonicalJsonFingerprint("cycle-method-selection-v1", {
+  const option = alternative(session, intake)
+  if (!option) return next
+  const { session: replacement, ...display } = option
+  const split = plainMain(replacement)
+  if (!split) return next
+  const proposed = replaceCandidateCatalogWorkout(generated, { day, slot }, split.catalogId, split.inputs)
+  if (!proposed || proposed.candidates.some(c => scheduleProblem(intake, c.sessions))) return next
+  const before = planWindows(generated, intake.requestedFrameLength)
+  const after = planWindows(proposed, intake.requestedFrameLength)
+  if (!before || !after) return next
+  const adjusted = fitsWindows(after, before) ? undefined : fitEventSeconds(proposed, intake, before, {
+    priorityDay: day, ...(performedDays && { performedDays }) })
+  if (adjusted === null) return next
+  const plan = adjusted?.plan ?? proposed
+  const key = canonicalJsonFingerprint("cycle-method-selection-v2", {
     sourceKey, intake, before: generated.pairId, after: plan.pairId, day, slot })
-  const methodChoice: MethodChoice = { pairId: generated.pairId, key, day, slot,
-    from: notationTime(before.workSeconds, "PLAIN") + " 이어 달리기",
-    to: notationTime(after.fixedRepSeconds, "PLAIN") + "씩 " + after.repetitions + "회",
-    recovery: "사이 " + notationTime(after.recovery.seconds, "PLAIN") + " 조깅" }
+  const methodChoice: MethodChoice = { pairId: generated.pairId, key, day, slot, ...display,
+    ...(adjusted && { changes: [adjusted.changes, adjusted.other.changes] as const }) }
   if (key !== accepted) return { generated, summary: { ...summary, methodChoice } }
 
   const { priorityOffer: _unselected, priority: _oldRecipe, ...rest } = summary
-  const explanation = methodChoice.to + "로 나눴어요. 중간에 " + notationTime(after.recovery.seconds, "PLAIN") + " 조깅해요."
+  const splitTempo = option.kind === "TEMPO"
+  const explanation = methodChoice.to + "로 나눴어요. " + methodChoice.duration
   return { generated: plan, summary: { ...rest, status: "APPLIED", selectedMethod: methodChoice,
-    maintainedCount: summary.maintainedCount - 1, reducedCount: summary.reducedCount + 1, headline: explanation,
-    rows: summary.rows.map(r => r !== row ? r : { ...r, status: "REDUCED", reason: "CHOSEN_SPLIT", explanation,
-      target: { ...r.target, catalogId: split.catalogId }, targetNotation: sessionWorkoutNotation(options.CRUISE),
+    maintainedCount: summary.maintainedCount - Number(splitTempo),
+    reducedCount: summary.reducedCount + Number(splitTempo), headline: explanation,
+    rows: summary.rows.map(r => r !== row ? r : { ...r, status: splitTempo ? "REDUCED" : "MAINTAINED",
+      reason: splitTempo ? "CHOSEN_SPLIT" : "CHOSEN_INTERVAL", explanation,
+      target: { ...r.target, catalogId: split.catalogId }, targetNotation: sessionWorkoutNotation(replacement),
+      timeline: { before: sessionBlocks(session), after: sessionBlocks(replacement) },
       targetCalculationFingerprint: split.calculationFingerprint }) } }
 }

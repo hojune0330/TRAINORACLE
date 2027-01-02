@@ -186,6 +186,36 @@ export function firstTempoContrast(preferred: readonly PlanSession[]) {
   return { CRUISE: split, TEMPO: continuous }
 }
 
+/** A manual alternative, never part of default rotation. Keep the same
+ * amount of fast running and all the original jog breaks. A set break
+ * adds time, so the caller still has to fit the full plan and ask first. */
+export function splitIntervalContrast(original: PlanSession) {
+  if (original.plannedEnergyIntent !== "VO2_INTENT" || original.prescription.kind !== "RPE_TIME_RANGE") return
+  const binding = original.prescription.catalogWorkout
+  if (!binding || binding.acceptedDurationSeconds || !ALL_WORKOUT_CATALOG.some(e =>
+    e.id === binding.catalogId && e.methodGroup === "VO2:TWO_MINUTE" && !e.hold && e.reviewRef)) return
+  const before = timedMain(original)
+  const jog = before?.rests[0]
+  if (!before || !jog || jog.mode !== "JOG" || jog.maximum !== jog.minimum ||
+    before.rests.some(r => r.mode !== jog.mode || r.minimum !== jog.minimum || r.maximum !== jog.maximum)) return
+  const choices = []
+  for (const entry of ALL_WORKOUT_CATALOG) {
+    if (entry.methodGroup !== "VO2:CLUSTERED_INTERVALS" || entry.hold || !entry.reviewRef || entry.requirements.length) continue
+    const next = bindCatalogSession(original, entry.id, binding.inputs)
+    const after = next && timedMain(next)
+    if (!next || !after || after.mode !== before.mode || after.work !== before.work ||
+      after.longest >= before.longest || after.effort.minimum !== before.effort.minimum ||
+      after.effort.maximum !== before.effort.maximum || JSON.stringify(after.surroundings) !== JSON.stringify(before.surroundings)) continue
+    const halfway = (after.rests.length - 1) / 2
+    const pause = after.rests[halfway]
+    if (!pause || pause.mode !== "WALK_OR_STAND" || pause.minimum !== pause.maximum || pause.minimum < jog.maximum ||
+      after.rests.length - 1 < before.rests.length ||
+      !after.rests.every((r, i) => i === halfway || r.mode === jog.mode && r.minimum === jog.minimum && r.maximum === jog.maximum)) continue
+    choices.push({ next, jog: jog.maximum, pause: pause.maximum, perSet: halfway + 1 })
+  }
+  return choices.length === 1 ? choices[0] : undefined
+}
+
 function fitInitialMain(preferred: readonly PlanSession[], position: number, seconds: number | undefined): PlanSession {
   const original = preferred[position]!
   if (seconds === undefined || !Number.isFinite(seconds) || seconds <= 0 || preferred.length < 2) return original

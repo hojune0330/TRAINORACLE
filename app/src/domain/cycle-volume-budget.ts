@@ -2,12 +2,14 @@ import type { PlanSession } from "@impl/plan-generator/types"
 import { canonicalPaceDistance } from "@impl/prescription/record-pace"
 import { isLongRun } from "./long-run"
 import type { PlanBetaIntake } from "./plan-beta-schema"
+import { daySlotLimitMinutes } from "./plan-schedule"
 import type { DayTime } from "./plan-week-limit"
 
 export type EasyDose = { id: string; seconds: number }
 export type EasyDay = { day: number; slot: "AM" | "PM"; choices: EasyDose[] }
 export type VolumeContext = {
   readonly performedDays?: readonly DayTime[]
+  readonly matchPerformed?: boolean
   readonly priorityDay?: number
 }
 
@@ -55,7 +57,8 @@ export function allocateEasyDays(sessions: readonly PlanSession[], intake: PlanB
   for (const day of sorted) {
     const best = new Map<string, Budget>()
     const logged = performed.get(day.day)
-    const ceiling = primary?.get(day.day)?.seconds ?? Infinity
+    const daily = intake.personalSchedule && daySlotLimitMinutes(intake.personalSchedule, day.day, day.slot)
+    const ceiling = Math.min(primary?.get(day.day)?.seconds ?? Infinity, (daily ?? Infinity) * 60)
     const firstAllowed = day.choices.findIndex(choice => choice.seconds <= ceiling)
     if (firstAllowed < 0) return null
     for (const state of states) {

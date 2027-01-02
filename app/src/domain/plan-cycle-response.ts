@@ -3,7 +3,8 @@ import { directReport } from "./accepted-main-change"
 import { isoShift } from "./dates"
 import { recentReviewSignal } from "./recent-pain-review"
 import { readMainEffort } from "./main-effort-review"
-import { priorityNote, readWorkPriority, type WorkPriority } from "./event-work-priority"
+import { compareMainWork, priorityNote, readWorkPriority, type WorkPriority } from "./event-work-priority"
+import { practiceReadback } from "./practice-contrast"
 import { assessMainResponse, type CoachDecision } from "./coach-decision"
 import type { PlanBetaState } from "./plan-beta-schema"
 import { LOWER_AFTER_REPEATED_ABOVE } from "./repeated-above-policy"
@@ -251,14 +252,21 @@ export function readPlanCycleFeedback(
   }
   const remaining = asOf && date && unlinked ? { date, slot: unlinked.slot, upcoming: !!upcoming } : undefined
   const decision = assessMainResponse(state, response, available, history, remaining, asOf) ?? split?.decision
-  if (decision?.reason === "ONE_HIGH" && state.version === 3 && history && asOf) {
-    const workPriority = readWorkPriority(state, { ...response, decision }, available, history)
+  if (decision && ["ONE_HIGH", "IN_RANGE", "NOT_ABOVE"].includes(decision.reason) &&
+      state.version === 3 && history && asOf && !decision.previousChange) {
+    const pair = compareMainWork(state, response, available, history)
+    const workPriority = pair && decision.reason === "ONE_HIGH" ? readWorkPriority(pair) : undefined
     if (workPriority) {
       const observation = priorityNote(workPriority)
       const { comparison: _otherWorkout, ...current } = decision
       return { response: { ...response, workPriority, decision: { ...current, reason: "WORK_PRIORITY",
         observedOn: workPriority.observedOn, observedSlot: workPriority.sourceSlot, observation,
         next: "처음부터 목표 안에서 달릴 수 있는지 확인해요." } }, mainHeadline: recoveryReview ?? observation }
+    }
+    const previousChange = pair && practiceReadback(pair, state.intake)
+    if (previousChange) {
+      const { comparison: _otherWorkout, ...current } = decision
+      return { response: { ...response, decision: { ...current, previousChange } }, mainHeadline: recoveryReview ?? feedback?.headline }
     }
   }
   return { response: decision ? { ...response, decision } : response, mainHeadline: recoveryReview ?? feedback?.headline }

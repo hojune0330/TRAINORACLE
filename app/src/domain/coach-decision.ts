@@ -490,11 +490,20 @@ export function proposeNextWork(assessment: CoachDecision | undefined, state: Pl
   const speed = eased ?? "속도는 그대로예요."
   if (summary.reviewCount || summary.rows.some(row => !row.applied)) return {
     ...assessment, action: "CHECK", reason: "REVIEW_CONFIGURATION", next: "다음 훈련 구성을 먼저 확인해 주세요." }
-  const row = summary.rows.find(r => r.status === "REDUCED") ?? summary.rows[0]
-  if (!row?.source) return
+  // In a mixed plan the repeated high score may belong to the second
+  // workout. Follow its original date, even when the new order changes.
+  const sourceStart = state.intake.startDate
+  const byObservation = assessment.reason === "WORK_PRIORITY"
+  const row = byObservation ? summary.rows.find(r => sourceStart && r.source &&
+    r.source.slot === assessment.observedSlot && isoShift(sourceStart, r.source.day - 1) === assessment.observedOn)
+    : summary.rows.find(r => r.status === "REDUCED") ?? summary.rows[0]
+  if (!row?.source) return byObservation ? assessment : undefined
   const before = dose(state.activePlan.sessions.find(s => s.day === row.source!.day && s.slot === row.source!.slot))
   const target = dose(proposed.find(s => s.day === row.target.day && s.slot === row.target.slot))
   if (!target || !before) return stated ? assessment : undefined
+  if (summary.selectedMethod && row.reason === "CHOSEN_INTERVAL") {
+    return { ...assessment, action: "KEEP", reason: row.reason, before, proposed: target, next: row.explanation }
+  }
   if (row.status !== "REDUCED") return { ...assessment, action: summary.removedEasyDay || summary.movedEasyDay ? "RESCHEDULE" : "KEEP",
     before, proposed: target, next: assessment.action === "KEEP" && assessment.reason === "REPEATED_ABOVE"
       ? KEEP_AND_EASE : stated ? !assessment.timeShort ? assessment.next
