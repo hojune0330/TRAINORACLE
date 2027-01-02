@@ -76,6 +76,10 @@ function doseTargets(inputs: WorkoutCalculationInputs) {
 
 export function bindCatalogSession(session: PlanSession, id: string, inputs: WorkoutCalculationInputs, acceptLongerDuration = false): PlanSession | null {
   if (session.role === "REST" || session.prescription.kind !== "RPE_TIME_RANGE") return null
+  const current = session.prescription.catalogWorkout
+  // Editing pace or another detail of the same workout is not a new long-run decision.
+  if (current?.catalogId === id && current.inputs.longRunStop &&
+    current.inputs.longRunStop.maximumMeters !== inputs.longRunStop?.maximumMeters) return null
   const originalEnvelope = session.prescription.catalogWorkout?.originalEnvelope
     ?? { rpe: session.prescription.rpe, durationMinutes: session.prescription.durationMinutes }
   const preview = acceptLongerDuration ? calculateCatalogWorkout(id, { ...inputs, availableSeconds: null }) : null
@@ -127,6 +131,16 @@ export function initialCatalogMainOptions(session: PlanSession, eventDistanceM: 
     (option.prescription as RpeTimeRange).durationMinutes.maximum === shortest)
 }
 
+/** The same eligible defaults drive generation and comparisons before selection. */
+export function preferredInitialMains(session: PlanSession, eventDistanceM: number, experience: ExperienceBand) {
+  const options = initialCatalogMainOptions(session, eventDistanceM, experience)
+  const ids = new Set(options.flatMap(option => option.prescription.kind === "RPE_TIME_RANGE"
+    && option.prescription.catalogWorkout ? [option.prescription.catalogWorkout.catalogId] : []))
+  const preferredIds = new Set(preferredCatalogEntries(ALL_WORKOUT_CATALOG.filter(entry => ids.has(entry.id))).map(entry => entry.id))
+  return options.filter(option => option.prescription.kind === "RPE_TIME_RANGE"
+    && option.prescription.catalogWorkout && preferredIds.has(option.prescription.catalogWorkout.catalogId))
+}
+
 // Use the whole catalog workout, not the nominal time of its main set.
 function timedMain(session: PlanSession) {
   if (session.role !== "QUALITY" || session.prescription.kind !== "RPE_TIME_RANGE") return null
@@ -150,6 +164,26 @@ function timedMain(session: PlanSession) {
       [step.phase, step.kind, step.seconds, step.distanceM, step.modality, step.targetModel, step.instruction]),
     effort: session.prescription.rpe,
   }
+}
+
+/** Different break patterns are not equivalent doses. Return both methods
+ * for review in a fixed order, without choosing the shorter one by default. */
+export function firstTempoContrast(preferred: readonly PlanSession[]) {
+  if (preferred.length !== 2) return
+  const method = (group: string) => preferred.find(option => {
+    if (option.plannedEnergyIntent !== "LT_INTENT" || option.prescription.kind !== "RPE_TIME_RANGE") return false
+    const binding = option.prescription.catalogWorkout
+    return binding && !binding.acceptedDurationSeconds &&
+      ALL_WORKOUT_CATALOG.some(entry => entry.id === binding.catalogId && entry.methodGroup === group)
+  })
+  const split = method("LT:LONG_SPLIT"), continuous = method("LT:CONTINUOUS")
+  if (!split || !continuous) return
+  const a = timedMain(split), b = timedMain(continuous)
+  if (!a || !b || !a.rests.length || b.rests.length || a.mode !== b.mode ||
+      a.effort.minimum !== b.effort.minimum || a.effort.maximum !== b.effort.maximum ||
+      a.work > b.work || a.longest >= b.longest || a.seconds > b.seconds ||
+      JSON.stringify(a.surroundings) !== JSON.stringify(b.surroundings)) return
+  return { CRUISE: split, TEMPO: continuous }
 }
 
 function fitInitialMain(preferred: readonly PlanSession[], position: number, seconds: number | undefined): PlanSession {
@@ -181,12 +215,7 @@ export function bindDefaultCatalogSessions(sessions: readonly PlanSession[], eve
   return sessions.map(session => {
     if (session.prescription.kind !== "RPE_TIME_RANGE" || session.prescription.catalogWorkout) return session
     if (session.role === "QUALITY") {
-      const options = initialCatalogMainOptions(session, eventDistanceM, experience)
-      const ids = new Set(options.flatMap(option => option.prescription.kind === "RPE_TIME_RANGE"
-        && option.prescription.catalogWorkout ? [option.prescription.catalogWorkout.catalogId] : []))
-      const preferredIds = new Set(preferredCatalogEntries(ALL_WORKOUT_CATALOG.filter(entry => ids.has(entry.id))).map(entry => entry.id))
-      const preferred = options.filter(option => option.prescription.kind === "RPE_TIME_RANGE"
-        && option.prescription.catalogWorkout && preferredIds.has(option.prescription.catalogWorkout.catalogId))
+      const preferred = preferredInitialMains(session, eventDistanceM, experience)
       // Moving the single legacy pace target must not also redraw its companion MAINs.
       const position = hasDetailedMain ? remainingMainOrdinal++ : session.day + (session.slot === "PM" ? 1 : 0)
       if (!preferred.length) return session

@@ -14,7 +14,9 @@ export function explainScheduleProblem(start: string, problem: ScheduleProblem) 
   if (problem.kind === "UNKNOWN" || !problem.requiredSeconds || !problem.limitSeconds) {
     return when + " 운동에 걸리는 시간을 알 수 없어요. 구간 시간을 확인해 주세요."
   }
-  return when + "에 " + notationTime(problem.limitSeconds, "PLAIN") + " 가능해요. 훈련은 최대 "
+  const days = new Set(problem.timeConflicts?.map(conflict => conflict.day))
+  const summary = days.size > 1 ? days.size + "일은 시간이 부족해요. " : ""
+  return summary + when + "에 " + notationTime(problem.limitSeconds, "PLAIN") + " 가능해요. 훈련은 최대 "
     + notationTime(problem.requiredSeconds, "PLAIN") + " 걸려요."
 }
 

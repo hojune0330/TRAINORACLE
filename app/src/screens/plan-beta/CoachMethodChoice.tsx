@@ -7,6 +7,7 @@ import { catalogPicture, sessionPicture } from "../../domain/workout-shape"
 import { explainScheduleProblem } from "../../domain/coach-plan-fit"
 import { isoShift } from "../../domain/dates"
 import { notationTime } from "../../domain/workout-notation"
+import type { FirstMainChoice, FirstMainAnswer } from "../../domain/first-main-choice"
 import type { PlanBetaIntake } from "../../domain/plan-beta-schema"
 
 export type CoachChoice = {
@@ -53,6 +54,36 @@ export function CoachMethodChoice({ choice, intake, sessions, conflict, disabled
       onClick={() => choice.onChoose("WALK")}>걷는 계획 보기</button>}
     <MethodMenu profile={intake} value={choice.method ?? now?.method} current={now?.session} onChoose={choice.onChoose} disabled={disabled} />
   </div>
+}
+
+export function FirstMainReview({ choice, onChoose, onBack }: {
+  choice: FirstMainChoice
+  onChoose: (method: FirstMainAnswer["method"]) => void
+  onBack: () => void
+}) {
+  const heading = useRef<HTMLHeadingElement>(null)
+  useLayoutEffect(() => { heading.current?.focus() }, [choice])
+  const days = choice.days.map(day => isoShift(choice.startDate, day - 1).slice(5).replace("-", "/"))
+  const time = (seconds: number) => notationTime(seconds, "PLAIN")
+  const tiles = choice.options.map(({ method, example, work }) => {
+    const run = time(work.fixedRepSeconds)
+    const rest = work.recovery
+    const between = rest && time(rest.seconds) + (rest.mode === "JOG" ? " 조깅" : rest.mode === "WALK" ? " 걷기" : " 회복")
+    return {
+      value: method, shape: sessionPicture(example)?.shape,
+      name: rest ? run + "씩 " + work.repetitions + "번" : run + " 연속",
+      amount: (between ? "사이에 " + between : "중간에 쉬지 않아요") + "\n전체 " + time(work.totalSeconds),
+      said: coachMethods[method].label,
+    }
+  })
+  return <section className="coach-review first-main-review" aria-labelledby="first-main-title">
+    <h1 id="first-main-title" tabIndex={-1} ref={heading}>어떻게 달릴까요?</h1>
+    <WorkoutTiles label={days.join(", ") + (days.length > 1 ? "에 같은 방식으로 뛰어요" : " 본운동")}
+      tiles={tiles} onChoose={key => {
+        if (key === "TEMPO" || key === "CRUISE") onChoose(key)
+      }} />
+    <button type="button" className="plan-text-action" onClick={onBack}>훈련 조건 바꾸기</button>
+  </section>
 }
 
 export function CoachMethodReview({ preview, startDate, onCancel, onAccept, onEditSchedule, onAlternative }: {

@@ -231,7 +231,27 @@ function checkSupport(state: PlanBetaStateV3, rows: readonly PlanJournalEvidence
 
 function easyObservation(row: PlanJournalEvidenceRow, sessions: readonly PlanSession[],
   entries: readonly JournalEntry[]): CoachDecision | undefined {
-  if (row.role !== "EASY" || !row.plannedRpe || row.actualRpe === null || !confirmedEffort(row) || !directReport(row, entries)) return
+  if (row.role !== "EASY" || !directReport(row, entries) || row.adaptationEligibility === "PAIN_SIGNAL") return
+  if (row.longRunStop) {
+    const limit = (row.longRunStop.maximumMeters / 1000) + "km"
+    const context = { scope: "EASY_RESPONSE_V1", observedOn: row.date, observedSlot: row.slot } as const
+    if (row.longRunStop.result === "OVER_LIMIT") {
+      const time = notationTime(row.longRunStop.maximumSeconds, "PLAIN")
+      const exceeded = row.longRunStop.exceeded
+      return { ...context, action: "CHECK", reason: "LONG_RUN_OVER_LIMIT",
+        observation: exceeded === "TIME" ? "정해 둔 " + time + "을 넘겼어요."
+          : exceeded === "DISTANCE" ? "정해 둔 " + limit + "를 넘겼어요." : "정해 둔 시간과 거리를 모두 넘겼어요.",
+        next: "다음엔 시간과 거리 중 하나를 먼저 채우면 마쳐요." }
+    }
+    if (row.longRunStop.result === "DISTANCE_FIRST" && !row.incompleteDose && row.comparison !== "CHANGED_SESSION") {
+      return { ...context, action: "OBSERVE", reason: "LONG_RUN_DISTANCE_FIRST",
+        observation: "시간보다 " + limit + "를 먼저 채웠어요.",
+        next: "남은 시간은 더 뛰지 않아도 돼요." }
+    }
+    if (row.longRunStop.result === "UNCONFIRMED") return { ...context, action: "CHECK", reason: "LONG_RUN_CHECK",
+      observation: "어디서 마쳤는지 아직 알 수 없어요.", next: "실제로 달린 거리와 시간을 확인해 주세요." }
+  }
+  if (!row.plannedRpe || row.actualRpe === null || !confirmedEffort(row)) return
   const session = sessions.find(s => s.role === "EASY" && s.day === row.day && s.slot === row.slot)
   const profile = session && sessionCatalogProfile(session)
   if (!profile) return

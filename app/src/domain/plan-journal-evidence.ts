@@ -4,7 +4,8 @@ import { FIELD_PROVENANCE, fieldProvenanceWriteSchema, hasImportedField, isValid
 import { PLAN_EXECUTION_CHANGES, type JournalEntry, type PlanChangeReason, type PlanExecutionChange, type PostSessionEntry } from "./journal-schema"
 import { planBetaStateV3Schema, type PlanBetaState } from "./plan-beta-schema"
 import { isoShift } from "./dates"
-import { parseDurationMin } from "./numeric-input"
+import { parseFileObservation } from "./import/file-observation"
+import { parseDistanceKm, parseDurationMin } from "./numeric-input"
 import { isLongRun } from "./long-run"
 import { createPlannedSessionLogDraft, plannedSessionLinkSchema, resolveCurrentPlannedSession } from "./planned-session-link"
 import { linkedAfterActivation, resolveExecutionReplanSource } from "./execution-replan-source"
@@ -13,6 +14,31 @@ import { comparePlannedSegments, linkedCatalogWorkout, plannedSegmentEvidenceSch
 import { comparePlannedRepetitions, plannedRepetitionEvidenceSchema, type RepetitionComparison } from "./planned-repetition-evidence"
 import { journalHasPainSignal, journalNeedsCyclePainReview } from "./body-part-metadata"
 import { ENERGY_SYSTEM_META } from "./energy-system-taxonomy"
+
+/** A source can support a running total only once. Exclude both copies from
+ * progression rather than guessing which journal entry is authoritative. */
+export function ambiguousRunSources(entries: readonly JournalEntry[]): ReadonlySet<string> {
+  const seen = new Set<string>(), ambiguous = new Set<string>()
+  const sources = new Map<string, string>()
+  for (const entry of entries) {
+    if (seen.has(entry.id)) ambiguous.add(entry.id)
+    seen.add(entry.id)
+    if (entry.kind !== "post-session" || !entry.fileObservation) continue
+    const file = parseFileObservation(entry.fileObservation)
+    if (!file || !file.confirmation || entry.objectiveDataState === "WAITING" || file.date !== entry.date || file.sport !== "RUNNING") {
+      ambiguous.add(entry.id)
+      continue
+    }
+    // An edited copy can have a new journal ID, date, duration or distance.
+    // A stable source key still describes just one activity.
+    const original = sources.get(file.sourceObservationKey)
+    if (original !== undefined) {
+      ambiguous.add(original)
+      ambiguous.add(entry.id)
+    } else sources.set(file.sourceObservationKey, entry.id)
+  }
+  return ambiguous
+}
 
 export type PlanJournalHistory =
   | { readonly kind: "loaded"; readonly plans: readonly unknown[]; readonly missingOriginals?: number }
@@ -42,6 +68,10 @@ export type PlanJournalEvidenceRow = {
   // The athlete selected recovery, but did not say it replaced the main workout.
   readonly mainRecoveryConflict?: true
   readonly durationConflict?: true
+  readonly longRunStop?: { readonly maximumMeters: number; readonly maximumSeconds: number } & (
+    | { readonly result: "DISTANCE_FIRST" | "UNCONFIRMED" }
+    | { readonly result: "OVER_LIMIT"; readonly exceeded: "TIME" | "DISTANCE" | "BOTH" }
+  )
   readonly adaptationEligibility?: "CONFIRMED" | "PAIN_SIGNAL" | "UNCONFIRMED"
   readonly incompleteDose?: true
   readonly executionComparison?: RepetitionComparison
@@ -76,6 +106,33 @@ function mainRecoveryConflict(entry: PostSessionEntry): boolean {
   return entry.fieldProvenance?.system?.provenance === FIELD_PROVENANCE.explicit
     && entry.planExecutionRelation !== "MODIFIED" && entry.planExecutionRelation !== "NOT_APPLICABLE"
     && needsMainRecoveryReview(entry.plannedSessionLink?.plannedRole, entry.activityOutcome, entry.system)
+}
+
+// A distance ceiling is a second finish line, never evidence that the runner
+// completed the entire time target. Use the saved limit, not today's history.
+function compareLongRunStop(entry: PostSessionEntry, session: PlanSession): PlanJournalEvidenceRow["longRunStop"] {
+  if (!isLongRun(session) || session.prescription.kind !== "RPE_TIME_RANGE" ||
+      !session.prescription.catalogWorkout?.inputs.longRunStop || entry.activityOutcome !== "COMPLETED" ||
+      entry.planExecutionRelation !== "AS_PLANNED" || !entry.plannedSessionLink || entry.activitySlot !== session.slot) return
+  const workout = linkedCatalogWorkout(entry.plannedSessionLink, session)
+  const maximumMeters = workout?.inputs.longRunStop?.maximumMeters
+  if (!maximumMeters || !workout?.totals.seconds) return
+  const distance = entry.fieldProvenance?.distanceKm?.provenance === FIELD_PROVENANCE.explicit
+    ? parseDistanceKm(entry.distanceKm) : null
+  const minutes = entry.fieldProvenance?.durationMin?.provenance === FIELD_PROVENANCE.explicit
+    ? parseDurationMin(entry.durationMin) : null
+  const limits = { maximumMeters, maximumSeconds: workout.totals.seconds.maximum }
+  if (entry.objectiveDataState === "WAITING") return { ...limits, result: "UNCONFIRMED" }
+  // A known overrun is enough to stop progression, even if the other field
+  // is blank. Completion, in contrast, requires both measurements.
+  const seconds = minutes === null ? null : Math.round(minutes * 60)
+  const tooFar = distance !== null && distance > maximumMeters / 1000
+  const tooLong = seconds !== null && seconds > limits.maximumSeconds
+  if (tooFar || tooLong) return { ...limits, result: "OVER_LIMIT",
+    exceeded: tooFar && tooLong ? "BOTH" : tooFar ? "DISTANCE" : "TIME" }
+  if (!distance || !seconds) return { ...limits, result: "UNCONFIRMED" }
+  if (distance === maximumMeters / 1000 && seconds < workout.totals.seconds.minimum)
+    return { ...limits, result: "DISTANCE_FIRST" }
 }
 
 function hasDurationConflict(entry: PostSessionEntry, session: PlanSession): boolean {
@@ -302,11 +359,13 @@ export function collectPlanJournalEvidence(
     const progress = state.progress.find(p => p.sessionDay === session.day && p.sessionSlot === session.slot)?.state
     const progressConflict = (progress === "RESTED" || progress === "SKIPPED")
       && group.some(item => item.entry.activityOutcome === "COMPLETED")
-    const durationConflict = hasDurationConflict(entry, session)
+    const longRunStop = compareLongRunStop(entry, session)
+    const durationConflict = !longRunStop && hasDurationConflict(entry, session)
     const ambiguousResult = new Set(group.map(item => item.entry.id)).size > 1
       || progressConflict
       || group.some(item => (signaturesById.get(item.entry.id)?.size ?? 0) > 1)
-      || group.some(item => item !== first && hasDurationConflict(item.entry, item.session) !== durationConflict)
+      || group.some(item => item !== first && (compareLongRunStop(item.entry, item.session)?.result !== longRunStop?.result ||
+        (!longRunStop && hasDurationConflict(item.entry, item.session) !== durationConflict)))
     // A pending source blocks comparison, but does not erase an unambiguous self-report.
     const conflict = ambiguousResult || group.some(({ entry }) =>
       entry.objectiveDataState === "CONFLICT" || entry.objectiveDataState === "REVIEW_REQUIRED")
@@ -314,7 +373,8 @@ export function collectPlanJournalEvidence(
     else duplicateCount += group.length - 1
     const execution = conflict ? undefined : executionFor(entry, session)
     const reported = ambiguousResult ? "CONFLICTING_RESULT" : comparisonFor(entry, session, execution)
-    const comparison = conflict ? "CONFLICTING_RESULT" : durationConflict ? "CHANGED_SESSION" : reported
+    const comparison = conflict ? "CONFLICTING_RESULT"
+      : durationConflict || longRunStop?.result === "OVER_LIMIT" ? "CHANGED_SESSION" : reported
     const currentLink = createPlannedSessionLogDraft(state, session, state.generatedAt)
     if (!currentLink) { rejectedLinkCount += group.length; continue }
     const reportedChange = comparison === "CHANGED_SESSION" && entry.fieldProvenance?.activityOutcome?.provenance === FIELD_PROVENANCE.explicit
@@ -340,13 +400,14 @@ export function collectPlanJournalEvidence(
       comparison,
       ...(comparison === "CHANGED_SESSION" && mainRecoveryConflict(entry) ? { mainRecoveryConflict: true } : {}),
       ...(comparison === "CHANGED_SESSION" && durationConflict ? { durationConflict: true } : {}),
+      ...(!conflict && longRunStop && { longRunStop }),
       ...(reportedChange ? { reportedChange: true } : {}),
       ...(reportedKind ? { reportedKind } : {}),
       ...(statedReason ? { statedReason } : {}),
       ...(execution?.incompleteDose ? { incompleteDose: true } : {}),
       adaptationEligibility: progress === "PAIN_CHECKIN" ? "PAIN_SIGNAL" : conflict
         ? (group.some(item => adaptationEligibility(item.entry, item.session) === "PAIN_SIGNAL") ? "PAIN_SIGNAL" : "UNCONFIRMED")
-        : adaptationEligibility(entry, session, durationConflict),
+        : adaptationEligibility(entry, session, durationConflict || !!longRunStop),
       ...(execution ? { executionComparison: execution,
         executionFingerprint: canonicalJsonFingerprint("plan-actual-execution-v1", {
           segments: structuredSegments(entry), repetitions: structuredRepetitions(entry),

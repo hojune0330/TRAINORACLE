@@ -213,6 +213,32 @@ describe("the longer long run in a plan", () => {
     .map(e => e.date === "2027-01-10" && km ? { ...e, distanceKm: km, durationMin: minutes!, fieldProvenance: { ...e.fieldProvenance,
       distanceKm: { provenance: FIELD_PROVENANCE.explicit }, durationMin: { provenance: FIELD_PROVENANCE.explicit } } } : e)
 
+  it("requires the original long-run session, not just an EASY link and a long logged time", async () => {
+    const state = await finished(90)
+    vi.setSystemTime(new Date("2027-01-11T03:00:00Z"))
+    const entries = done(state, 3, "15", "90")
+    const long = entries.find(entry => entry.date === "2027-01-10")!
+    const easy = entries.filter(entry => entry.date !== long.date).slice(0, 2)
+      .map(entry => ({ ...entry, distanceKm: "15", durationMin: "90", fieldProvenance: {
+        ...entry.fieldProvenance, distanceKm: { provenance: FIELD_PROVENANCE.explicit },
+        durationMin: { provenance: FIELD_PROVENANCE.explicit },
+      } }))
+    const lengths = (rows: readonly PostSessionEntry[]) => {
+      journal(rows)
+      return longRunLengths(HALF, recentLongRuns("2027-01-11"))
+    }
+    expect(easy).toHaveLength(2)
+    expect(long.plannedSessionLink?.plannedRole).toBe("EASY")
+    expect(easy.every(e => e.plannedSessionLink?.plannedRole === "EASY")).toBe(true)
+    expect(lengths(easy)).toEqual([60])
+    expect(lengths([...easy, long])).toEqual([60, 90])
+    expect(lengths([past[0]!, long])).toEqual([60, 90, 95])
+    expect(longRunHistory([long], "2027-01-11")).toBeUndefined()
+    expect(lengths([{ ...long, id: "copy" }, long])).toEqual([60])
+    expect(longRunHistory([long, { ...easy[0]!, painCheckStatus: "SIGNAL_REPORTED", painParts: { knee: 5 } }],
+      "2027-01-11", () => [state])?.pain).toBe(true)
+  })
+
   it("saves it, and the next plan repeats it without growing on its own", async () => {
     const state = await finished(90)
     expect(carried(state, [...past, ...done(state, 3, "15", "90")])).toEqual([90])

@@ -659,21 +659,28 @@ export function loadPlanMethodHistory(eventDistanceM?: number): readonly MethodH
 }
 
 /** A stopped plan reserves no future dates. Keep its end separate from the immutable snapshot. */
-export function readArchivedPlanWindows() {
+/** Build the dated windows and the evidence summary from the same scoped read.
+ * Old summaries do not contain a workout and must still count as missing. */
+export function readArchivedTrainingHistory() {
   const rows = readPlanHistory()
-  return rows?.flatMap(row => "originalPlan" in row ? [{ plan: row.originalPlan, archivedAt: row.archivedAt }] : []) ?? null
+  if (rows === null) return { windows: null, originals: { kind: "unavailable" as const } }
+  const windows = rows.flatMap(row => "originalPlan" in row ? [{ plan: row.originalPlan, archivedAt: row.archivedAt }] : [])
+  const originals = {
+    kind: "loaded" as const,
+    retainedPlans: rows.length,
+    missingOriginals: rows.length - windows.length,
+    plans: windows.map(w => w.plan),
+  }
+  return { windows, originals }
+}
+
+export function readArchivedPlanWindows() {
+  return readArchivedTrainingHistory().windows
 }
 
 /** Scoped, read-only originals. Legacy summaries cannot reconstruct prescriptions. */
 export function readArchivedOriginalPlans() {
-  const rows = readPlanHistory()
-  if (rows === null) return { kind: "unavailable" as const }
-  return {
-    kind: "loaded" as const,
-    retainedPlans: rows.length,
-    missingOriginals: rows.filter(row => !("originalPlan" in row)).length,
-    plans: rows.flatMap(row => "originalPlan" in row ? [row.originalPlan] : []),
-  }
+  return readArchivedTrainingHistory().originals
 }
 
 /** Earlier plans, the most recently put away first. Null when the history cannot be read. */

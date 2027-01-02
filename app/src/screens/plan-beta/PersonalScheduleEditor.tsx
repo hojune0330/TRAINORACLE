@@ -2,6 +2,7 @@ import React from "react"
 import { AppHeading } from "../../components/AppHeading"
 import { ChoiceButtons } from "../../components/ChoiceButtons"
 import { isoShift, isoToDate, isValidIsoDate } from "../../domain/dates"
+import { notationTime } from "../../domain/workout-notation"
 import { scheduleIntakeProblem, type PersonalSchedule, type ScheduleProblem } from "../../domain/plan-schedule"
 import type { PlanBetaIntake } from "../../domain/plan-beta-store"
 import "./ActivePlanSessionEditor.css"
@@ -64,12 +65,6 @@ export function PersonalScheduleEditor({ initial, initialProblem, startDate, min
   const [expanded, setExpanded] = React.useState(!!conflict)
   const [editingDate, setEditingDate] = React.useState(conflict)
   const conflictField = React.useRef<HTMLInputElement>(null)
-  React.useLayoutEffect(() => {
-    const field = conflictField.current
-    if (!field) return
-    field.focus()
-    field.select()
-  }, [])
   const [other, setOther] = React.useState(() => initial?.otherTrainingDates ?? [])
   const [otherOpen, setOtherOpen] = React.useState(other.length > 0)
   const [rows, setRows] = React.useState<Row[]>(() => initial?.days.map(day => ({
@@ -88,6 +83,27 @@ export function PersonalScheduleEditor({ initial, initialProblem, startDate, min
   const canAddOther = otherChoices.length > 0 && dates.length - other.length > 3
   const count = selected.length
   const editing = selected.find(row => row.date === editingDate) ?? selected[0]
+  // Do not quote the old plan once the runner has changed its calendar.
+  const sameDates = conflict && initial && frame === frameLength && start === startDate &&
+    count === initial.days.length && !outside.length && selected.every((row, index) => {
+      const day = initial.days[index]
+      return !!day && day.date === row.date && toDay(row).slot === day.slot
+    }) && other.join() === (initial.otherTrainingDates ?? []).join()
+  const limits = sameDates && initialProblem?.kind === "TIME"
+    ? initialProblem.timeConflicts ?? [initialProblem] : []
+  const conflictsAt = (date: string) => limits.filter(item => isoShift(startDate, item.day - 1) === date)
+  const activeLimit = editing?.date === conflict && sameDates ? initialProblem : editing && conflictsAt(editing.date)[0]
+  React.useLayoutEffect(() => {
+    const field = conflictField.current
+    if (!field) return
+    field.focus()
+    field.select()
+  }, [editingDate])
+  const timeHint = (row: Row) => conflictsAt(row.date).flatMap(item => {
+    if (!item.requiredSeconds) return []
+    const slot = item.slot === "AM" ? "오전 " : item.slot === "PM" ? "오후 " : ""
+    return [slot + notationTime(item.requiredSeconds, "PLAIN")]
+  }).join(", ")
   const twice = selected.some(row => row.slot === "BOTH")
   const invalid = selected.find(row => !validLimit(row.minutes) || !validLimit(row.am) || !validLimit(row.pm))
   const invalidField = invalid && (!validLimit(invalid.minutes) ? "하루" : !validLimit(invalid.am) ? "오전" : "오후")
@@ -139,7 +155,7 @@ export function PersonalScheduleEditor({ initial, initialProblem, startDate, min
     function limit(key: "minutes" | "am" | "pm", label: string, value?: string) {
       return <label className="precision-intake__date-field">{label}
         <input aria-label={prefix + " " + label} inputMode="numeric" value={value ?? ""}
-          ref={day?.date === conflict && key === (initialProblem?.slot?.toLowerCase() ?? "minutes") ? conflictField : undefined}
+          ref={day && activeLimit && key === (activeLimit.slot?.toLowerCase() ?? "minutes") ? conflictField : undefined}
           placeholder={value === undefined ? "날짜별로 다름" : "선택 사항"}
           aria-invalid={!validLimit(value ?? "")} disabled={disabled} onChange={event => update({ [key]: event.target.value })} />
       </label>
@@ -203,7 +219,11 @@ export function PersonalScheduleEditor({ initial, initialProblem, startDate, min
         onClick={() => setExpanded(!expanded)}>날짜별 설정</button>
       {expanded && editing && <>
         <ChoiceButtons title="수정할 날짜" value={editing.date} disabled={disabled} onChoose={setEditingDate}
-          options={selected.map(row => [row.date, shortDate(row.date) + (row.slot ? "" : ", 시간대 고르기")] as const)} />
+          options={selected.map(row => {
+            const needed = limits.length > 1 && timeHint(row)
+            return [row.date, shortDate(row.date) + (needed ? ", 최대 " + needed : row.slot ? "" : ", 시간대 고르기")] as const
+          })} />
+        {timeHint(editing) && <p className="precision-intake__required">원래 훈련은 최대 {timeHint(editing)} 걸려요.</p>}
         {fields(editing)}
       </>}
     </>}

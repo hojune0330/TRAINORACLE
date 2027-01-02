@@ -7,9 +7,11 @@ import { FIELD_PROVENANCE } from "./field-provenance"
 import type { JournalEntry } from "./journal-schema"
 import { recoveryCheck } from "./next-work-adjustment"
 import { parseDurationMin } from "./numeric-input"
+import { ambiguousRunSources } from "./plan-journal-evidence"
 import { busiest, validWeekMinutes, type DayTime } from "./plan-week-limit"
-import { earlierOriginalPlans, readArchivedOriginalPlans } from "./plan-beta-store"
-import { localAccountScopeSnapshot } from "./account/local-account-scope"
+import { earlierOriginalPlans, readArchivedTrainingHistory } from "./plan-beta-store"
+import { localAccountScopeIsCurrent, localAccountScopeSnapshot } from "./account/local-account-scope"
+import { localJournalScopeGeneration } from "./account/local-journal-ownership"
 import { currentConfirmedAccountJournalVersions } from "./account/account-journal-projection"
 import { readAdjustedCyclePredecessor, adjustedCycleStructuredSource,
   type AdjustedCyclePredecessor, type AdjustedCycleEvidence } from "./adjusted-cycle-successor"
@@ -56,6 +58,8 @@ function loggedWeek(state: PlanBetaStateV3, response: PlanCycleResponse, entries
     response.historyReadIncomplete || state.activePlan.selectionActor !== "SELF") return
   const sessions = state.activePlan.sessions.filter(s => s.role !== "REST")
   if (!sessions.length || sessions.length !== response.rows.length) return
+  const dates = new Set(response.rows.map(row => row.date))
+  const ambiguous = ambiguousRunSources(entries.filter(entry => dates.has(entry.date)))
   const days: DayTime[] = []
   for (const session of sessions) {
     const row = response.rows.find(r => r.day === session.day && r.slot === session.slot)
@@ -63,7 +67,8 @@ function loggedWeek(state: PlanBetaStateV3, response: PlanCycleResponse, entries
     const matches = entries.filter(e => e.kind === "post-session" && e.date === row.date &&
       e.plannedSessionLink?.plannedSessionId === row.plannedSessionId)
     const entry = matches[0]
-    if (matches.length !== 1 || entry?.kind !== "post-session" || entry.activityOutcome !== "COMPLETED" ||
+    if (matches.length !== 1 || entry?.kind !== "post-session" || ambiguous.has(entry.id) ||
+      entry.activityOutcome !== "COMPLETED" ||
       entry.planExecutionRelation !== "AS_PLANNED" || entry.fieldProvenance?.durationMin?.provenance !== FIELD_PROVENANCE.explicit ||
       entry.objectiveDataState === "CONFLICT" || entry.objectiveDataState === "REVIEW_REQUIRED") return
     const duration = parseDurationMin(entry.durationMin)
@@ -76,15 +81,47 @@ function loggedWeek(state: PlanBetaStateV3, response: PlanCycleResponse, entries
   return validWeekMinutes(minutes) ? minutes : undefined
 }
 
-/** Only structured comparison rows enter the key. Private text is never retained. */
+/** Scoped to one synchronous generation. A refusal (null) is also a result;
+ * a second consumer must not try again against a different set of records. */
+export function readDraftEvidence(predecessor: PlanBetaStateV3 | AdjustedCyclePredecessor | undefined,
+  evaluatedAt: Date, adjustedEvidence?: AdjustedCycleEvidence) {
+  const today = todayISO(evaluatedAt)
+  const account = localAccountScopeSnapshot(), generation = localJournalScopeGeneration()
+  const current = () => localAccountScopeIsCurrent(account) && generation === localJournalScopeGeneration()
+  let entries: ReturnType<typeof loadEntriesForPlanSafety> | undefined
+  let archive: ReturnType<typeof readArchivedTrainingHistory> | undefined
+  let evaluation: ReturnType<typeof deriveCycleSource> | undefined
+  const journal = () => {
+    if (current()) entries ??= loadEntriesForPlanSafety()
+    return current() && entries ? entries : { status: "uncertain" } as const
+  }
+  const originals = () => {
+    if (current()) archive ??= readArchivedTrainingHistory()
+    return current() && archive ? archive : { windows: null, originals: { kind: "unavailable" as const } }
+  }
+  const cycle = () => {
+    if (!predecessor || !current()) return null
+    if (evaluation === undefined) evaluation = deriveCycleSource(predecessor, adjustedEvidence, journal(), today, originals)
+    return current() ? evaluation : null
+  }
+  return { today, journal, originals, cycle, current }
+}
+
+/** Writes, retries and independent readers never reuse a generation's snapshot. */
 export function readCatalogCycleDraftSource(predecessor: PlanBetaStateV3 | AdjustedCyclePredecessor,
-  adjustedEvidence?: AdjustedCycleEvidence): {
+  adjustedEvidence?: AdjustedCycleEvidence) {
+  return readDraftEvidence(predecessor, new Date(), adjustedEvidence).cycle()
+}
+
+/** Only structured comparison rows enter the key. Private text is never retained. */
+function deriveCycleSource(predecessor: PlanBetaStateV3 | AdjustedCyclePredecessor,
+  adjustedEvidence: AdjustedCycleEvidence | undefined, journal: ReturnType<typeof loadEntriesForPlanSafety>,
+  today: string, originals: typeof readArchivedTrainingHistory): {
   readonly response: PlanCycleResponse
   readonly weekMinutes?: number
   readonly timeLimits: readonly EditedTimeLimit[]
   readonly context: CatalogCycleDraftContext
 } | null {
-  const journal = loadEntriesForPlanSafety()
   if (journal.status !== "complete") return null
   const account = localAccountScopeSnapshot()
   const journalVersions = account ? currentConfirmedAccountJournalVersions() : null
@@ -92,10 +129,9 @@ export function readCatalogCycleDraftSource(predecessor: PlanBetaStateV3 | Adjus
   const adjusted = predecessor.version !== 3
     ? adjustedEvidence && readAdjustedCyclePredecessor(predecessor, adjustedEvidence) : null
   if (predecessor.version !== 3 && !adjusted) return null
-  const today = todayISO()
   const observed = journal.entries.filter(entry => entry.date <= today)
   const source = adjusted ? adjustedCycleStructuredSource(adjusted, journal.entries, today) : null
-  const history = predecessor.version === 3 ? readArchivedOriginalPlans() : null
+  const history = predecessor.version === 3 ? originals().originals : null
   const response = source ? source.response : predecessor.version === 3 && history
     ? derivePlanCycleResponse(observed, predecessor, history, today) : null
   if (!response) return null

@@ -30,6 +30,6 @@ export const carriesThreeHardDays = (value: RecentTraining | undefined) =>
   !!value && value.hardDays === 3 && value.months >= 3 && value.weeklyKm >= THIRD_MAIN_WEEKLY_KM
 
 /** An answer dated far ahead, from a wrong device clock, must not stay valid for years. */
-export const recentTrainingCurrent = (value: RecentTraining | undefined, startDate: string) =>
+export const recentTrainingCurrent = (value: Pick<RecentTraining, "answeredOn"> | undefined, startDate: string) =>
   !!value && isoShift(value.answeredOn, RECENT_TRAINING_DAYS) >= startDate
   && isoShift(startDate, RECENT_TRAINING_DAYS) >= value.answeredOn

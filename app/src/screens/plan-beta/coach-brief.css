@@ -120,6 +120,10 @@
   outline: none;
 }
 .coach-review strong { display: block; }
+.first-main-review { max-width: 34rem; }
+.first-main-review .workout-tiles__grid { grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr)); }
+.first-main-review .workout-tile__amount { white-space: pre-line; line-height: 1.55; }
+.first-main-review .workout-tile__name { margin-bottom: 4px; }
 .coach-review p {
   white-space: pre-line;
   margin: 0;

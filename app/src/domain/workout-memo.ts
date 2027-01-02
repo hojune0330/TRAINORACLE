@@ -5,7 +5,7 @@ import { matchesPacePrescriptionSequence } from "@impl/prescription/pace-sequenc
 import { parsePrescriptionSequence } from "@impl/prescription/sequence"
 import { deriveSequenceV3Totals, parsePrescriptionSequenceV3 } from "@impl/prescription/sequence-v3"
 import { notationDistance, notationEffort, notationNumber, notationPace, notationRecovery, notationTime,
-  sequencePhaseLines, sequencePhaseNotation, sessionWorkoutName, type WorkoutDisplaySession, type WorkoutNotationStyle } from "./workout-notation"
+  sequencePhaseLines, sequencePhaseNotation, sessionWorkoutName, withLongRunStop, type WorkoutDisplaySession, type WorkoutNotationStyle } from "./workout-notation"
 import { TRAINING_EXPLANATION_PROFILES } from "./training-explanation-profiles"
 import { catalogExecutionReading, catalogWorkoutReader } from "./catalog-workout-reader"
 import { catalogPrescriptionBasis, sessionPrescriptionBasis, sessionPrimaryBasis } from "./prescription-basis"
@@ -132,7 +132,8 @@ function projectMemo(session: WorkoutMemoSession, context: WorkoutMemoContext, w
           : "전체 시간 미산출 · 시간이 정해지지 않은 구간이 있어요."
       }
       const reading = catalog && wording === "PLAIN" ? catalogWorkoutReader(session) ?? catalogExecutionReading(catalog) : null
-      lines.push({ label: "본운동", text: reading?.phases.main ?? sequencePhaseNotation(sequence, "main", targets, wording), emphasis: true })
+      const main = reading?.phases.main ?? sequencePhaseNotation(sequence, "main", targets, wording)
+      lines.push({ label: "본운동", text: withLongRunStop(main, catalog), emphasis: true })
       for (const [phase, label] of [["warmup", "준비"], ["cooldown", "정리"]] as const) {
         const text = reading?.phases[phase] ?? sequencePhaseNotation(sequence, phase, targets, wording)
         if (text) {

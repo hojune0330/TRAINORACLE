@@ -8,6 +8,18 @@ export const LONG_RUN_STEP_MINUTES = 5
 export const LONG_RUN_MINIMUM_MINUTES = 60
 /** Where the offered lengths end, not a finding. How long a slower runner should go at most is undecided. */
 export const LONG_RUN_MAXIMUM_MINUTES = 180
+export const LONGEST_RUN_KM: Readonly<Record<number, number>> = { 21097.5: 21, 42195: 32 }
+
+/** The visible stop is part of the prescription, not an estimate of distance covered. */
+export type LongRunStop = { readonly version: 1; readonly maximumMeters: number }
+
+export function validLongRunStop(stop: LongRunStop, id: string, canonicalDistanceM: number): boolean {
+  const maximum = LONGEST_RUN_KM[canonicalDistanceM]
+  return !!stop && Object.keys(stop).sort().join() === "maximumMeters,version" && stop.version === 1
+    && (id === LONG_RUN_PARENT || isLongerRunId(id)) && !!maximum
+    && Number.isSafeInteger(stop.maximumMeters) && stop.maximumMeters > 0
+    && stop.maximumMeters % 100 === 0 && stop.maximumMeters <= maximum * 1000
+}
 
 export const longRunId = (minutes: number) => minutes === LONG_RUN_MINIMUM_MINUTES ? LONG_RUN_PARENT : `${LONG_RUN_PARENT}-${minutes}`
 export const isLongerRunId = (id: string) => /^X-BASE-03-\d+$/u.test(id)

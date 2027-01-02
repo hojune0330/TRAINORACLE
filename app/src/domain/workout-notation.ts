@@ -1,4 +1,5 @@
 import type { PlanSession, PlannedEnergyIntent } from "@impl/plan-generator/types"
+import type { CalculatedWorkout } from "@impl/prescription/all-workout-calculator"
 import type { PrescriptionSequence, PrescriptionSequenceNode, SequenceRecovery, SequenceTarget } from "@impl/prescription/sequence"
 import type { PrescriptionSequenceV3, SequenceNodeV3, RecoveryStepV3 } from "@impl/prescription/sequence-v3"
 import type { AdjustedSegmentTarget } from "./adjusted-method-resolution"
@@ -187,10 +188,16 @@ export function pacePrescriptionNotation(p: PacePrescription, style: WorkoutNota
     + (p.repetitionsPerSet > 1 ? recovery(p.repetitionRecoverySeconds, p.repetitionRecoveryMode, style === "PLAIN" ? "반복 사이 " : "r") : "")
     + (p.setCount > 1 ? recovery(p.setRecoverySeconds, p.setRecoveryMode, style === "PLAIN" ? "세트 사이 " : "R") : "")
 }
+/** This is a stopping condition, not a distance goal or a prediction. */
+export function withLongRunStop(text: string, workout: CalculatedWorkout | null): string {
+  const stop = workout?.inputs.longRunStop
+  return stop ? `${text}\n${stop.maximumMeters / 1000}km에 먼저 도달하면 거기서 마쳐요.` : text
+}
+
 export function rpePrescriptionNotation(p: RpePrescription, style: WorkoutNotationStyle = "COACH"): string {
   const calculated = p.catalogWorkout ? calculateCatalogWorkout(p.catalogWorkout.catalogId, p.catalogWorkout.inputs) : null
   const sequence = calculated && calculated.fingerprint === p.catalogWorkout?.calculationFingerprint ? calculatedWorkoutSequence(calculated) : null
-  if (sequence) return sequenceNotation(sequence, [], style)
+  if (sequence) return withLongRunStop(sequenceNotation(sequence, [], style), calculated)
   const range = (min: number, max: number) => min === max ? `${min}` : `${min}–${max}`
   return style === "PLAIN"
     ? `전체 ${range(p.durationMinutes.minimum, p.durationMinutes.maximum)}분 · 힘든 정도 ${range(p.rpe.minimum, p.rpe.maximum)}/10`

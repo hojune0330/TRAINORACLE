@@ -6,9 +6,9 @@ import { retainedLimitBlocked, retainedLimitSource } from "./retained-cycle-limi
 import { fitsShorterWeek } from "./retained-main-schedule"
 import { eventMixAllowed } from "./event-main-mix"
 import { withSecondMain } from "./second-main-session"
-import { longRunHistory } from "./long-run-history"
+import { loadTrainingCalendar, readPlanAthleteState } from "./plan-athlete-state"
 import { carryLongRun } from "./long-run-plan"
-import { BEFORE_MAIN_DAYS, isLongRun, LONG_RUN_SPACING_DAYS, longRunDays } from "./long-run"
+import { isLongRun, longRunDays } from "./long-run"
 import { mainDayChanges, nextPaceCue, proposeNextWork } from "./coach-decision"
 import { previewCoachMethod, retainEasyChoice, type CoachMethod, type CoachMethodPreview } from "./coach-method"
 import { captureCoachScope, coachScopeCurrent, coachWriteGuard, type CoachScope } from "./coach-scope"
@@ -16,8 +16,7 @@ import { spreadTrainingDays } from "./plan-training-days"
 import { firstQualityOption, qualityChoiceMatches } from "./plan-quality-choice"
 import { respectsWeekLimit } from "./plan-week-limit"
 import { reviewSupportDays } from "./weekly-training-load"
-import { createPlannedSessionLogDraft } from "./planned-session-link"
-import { decideThirdMain, trainingDatesBefore, thirdMainAllowed, type ThirdMainDecision } from "./third-main"
+import { decideThirdMain, thirdMainAllowed, thirdMainNeedsReview, type ThirdMainDecision } from "./third-main"
 import { limitReplacementRun } from "./first-quality-replacement"
 import { recentReviewSignal } from "./recent-pain-review"
 import { assertNever } from "@impl/shared/assert-never"
@@ -63,7 +62,6 @@ import {
 import { loadEntriesForPlanSafety, todayISO } from "./journal-store"
 import {
   loadPreviousContinuity,
-  readArchivedPlanWindows,
   readArchivedOriginalPlans,
   readPlanBetaStateFromStorage,
 } from "./plan-beta-store"
@@ -176,40 +174,6 @@ const PLAN_DRAFT_KEYS = new Set([
   "firstQualityOnly", "recentTraining", "thirdMainDay", "eventMix",
 ])
 
-function firstDayAfter(start: string, last: string | undefined, gap: number) {
-  if (!last) return 1
-  const allowed = isoShift(last, gap)
-  let day = 1
-  while (day <= gap && isoShift(start, day - 1) < allowed) day++
-  return day
-}
-
-/** Use one set of dated sessions for spacing and for the optional third main.
- * Edits retain generatedAt, so the current revision must be last for ties. */
-function loadTrainingCalendar(start: string, previous?: PlanBetaStateV3) {
-  const archive = readArchivedPlanWindows()
-  const current = previous ? { kind: "loaded", state: previous } as const : readPlanBetaStateFromStorage()
-  const complete = archive !== null && (current.kind === "loaded" || current.kind === "missing")
-  const windows = (archive ?? []).reverse().sort((a, b) => a.archivedAt.localeCompare(b.archivedAt))
-  const stopped = new Map(windows.map(w => [w.plan, todayISO(new Date(w.archivedAt))]))
-  const plans = windows.map(w => w.plan)
-  if (current.kind === "loaded" && current.state.version === 3) plans.push(current.state)
-  const journal = plans.length ? loadEntriesForPlanSafety() : null
-  const today = todayISO()
-  const linked = new Set(journal?.status === "complete" ? journal.entries.flatMap(entry =>
-    entry.kind === "post-session" && entry.date <= start && entry.date <= today &&
-      entry.plannedSessionLink && entry.date === entry.plannedSessionLink.plannedDate &&
-      entry.activityOutcome !== "RESTED" && entry.activityOutcome !== "SKIPPED"
-      ? [entry.plannedSessionLink.plannedSessionId] : []) : [])
-  const { hard, long, disputed } = trainingDatesBefore(plans, start, (plan, session) => {
-    if (!linked.size) return false
-    const id = createPlannedSessionLogDraft(plan, session, plan.generatedAt)?.link.plannedSessionId
-    return !!id && linked.has(id)
-  }, stopped)
-  return { plans: complete ? plans : null, hard, disputed, earliestLong: firstDayAfter(start, long.at(-1), LONG_RUN_SPACING_DAYS),
-    earliestMain: Math.max(firstDayAfter(start, hard.at(-1), MAIN_SPACING_DAYS), firstDayAfter(start, long.at(-1), BEFORE_MAIN_DAYS)) }
-}
-
 /** Share one history snapshot across all proposed swaps. Saving gets a fresh check. */
 export function activeEditScheduleCheck(state: PlanBetaStateV3) {
   const { intake, activePlan } = state
@@ -239,14 +203,22 @@ export function firstLongRunDayForDraft(start: string, previous?: PlanBetaStateV
 
 /** Runs before the plan starts. An unreadable journal gives nothing, so nothing gets longer. */
 export function recentLongRuns(start?: string) {
-  const journal = start && isValidIsoDate(start) ? loadEntriesForPlanSafety() : undefined
-  return start && journal?.status === "complete" ? longRunHistory(journal.entries, start) : undefined
+  return readPlanAthleteState().recentLongRuns(start)
+}
+
+export function draftLongRunChoices(start: string, previous?: PlanBetaStateV3 | null) {
+  const athlete = readPlanAthleteState(previous ?? undefined)
+  const calendar = isValidIsoDate(start) ? athlete.calendar(start) : undefined
+  return {
+    earliest: calendar?.plans && !calendar.disputed ? calendar.earliestLong : Infinity,
+    history: athlete.recentLongRuns(start),
+  }
 }
 
 function thirdMainFor(intake: PlanBetaIntake, startDate: string, previous: PlanBetaStateV3 | undefined,
-  calendar: ReturnType<typeof loadTrainingCalendar>) {
+  calendar: ReturnType<typeof loadTrainingCalendar>, athlete: ReturnType<typeof readPlanAthleteState>) {
   if (!intake.thirdMainDay) return undefined
-  const response = previous && readCatalogCycleDraftSource(previous)?.response
+  const response = previous && athlete.cycle()?.response
   const reason = response?.decision?.reason
   const choice = decideThirdMain({ intake, startDate, plans: calendar.plans, hardDates: calendar.hard,
     lastPlanHard: reason === "REPEATED_ABOVE" || reason === "ABOVE_AT_LIMIT" })
@@ -259,7 +231,7 @@ function thirdMainFor(intake: PlanBetaIntake, startDate: string, previous: PlanB
   if (mains.some(s => previous.progress.some(p => p.sessionDay === s.day && p.sessionSlot === s.slot &&
     (p.state === "SKIPPED" || p.state === "RESTED"))) || response.rows.some(r => r.role === "QUALITY" &&
     (r.comparison === "NOT_PERFORMED" || r.reportedChange || r.durationConflict))) return "MAIN_NOT_FINISHED" as const
-  if (nextFrameWindow(previous, todayISO()).continuedKey) return "RETURN_REVIEW" as const
+  if (nextFrameWindow(previous, athlete.today).continuedKey) return "RETURN_REVIEW" as const
   if (mains.length < 3 && reason === "SUPPORT_ABOVE") return "EASY_TOO_HARD" as const
   return choice
 }
@@ -366,15 +338,17 @@ export function generatePlanFromDraft(
     }
   }
   if (predecessor && (!draft || !hasCanonicalJsonTree(draft))) return { kind: "rejected", code: "MALFORMED_INPUT" }
-  const calendar = predecessor && nextFrameWindow(predecessor, todayISO())
+  const athlete = readPlanAthleteState(predecessor)
+  const calendar = predecessor && nextFrameWindow(predecessor, athlete.today)
   const startDate = calendar && (draft.personalSchedule?.startDate ?? draft.startDate ?? calendar.earliest)
   if (calendar && (!startDate || !isValidIsoDate(startDate) || startDate < calendar.earliest)) {
     return { kind: "rejected", code: "CYCLE_START_OVERLAP" }
   }
   const result = generatePlanDraftWithContinuity(draft, currentCheck, prescriptionSelection,
     detailedSessionTarget, candidateSessionTargets, loadPreviousContinuity(predecessor), startDate, predecessor,
-    predecessor?.periodization ? cycleNumber(predecessor.periodization) + 1 : 1)
+    predecessor?.periodization ? cycleNumber(predecessor.periodization) + 1 : 1, athlete)
   if (result.kind !== "generated") return result
+  if (!athlete.current()) return { kind: "rejected", code: "CYCLE_EVIDENCE_UNAVAILABLE" }
   if (predecessor?.intake.trainingFocus !== result.intake.trainingFocus) {
     const code = archivedFocusReview(result.intake)
     if (code) return { kind: "rejected", code }
@@ -388,9 +362,9 @@ export function generatePlanFromDraft(
     return { ...result, methodPreview,
       generated: methodPreview.kind === "ready" ? methodPreview.plan : result.generated }
   }
-  const evaluatedAt = new Date()
+  const evaluatedAt = athlete.evaluatedAt
   if (!scope || !coachScopeCurrent(scope)) return { kind: "rejected", code: "COACH_ACCESS_REQUIRED" }
-  const source = readCatalogCycleDraftSource(predecessor)
+  const source = athlete.cycle()
   if (source === null) return { kind: "rejected", code: "CYCLE_EVIDENCE_UNAVAILABLE" }
   let next = resolveCatalogCycleSuccessor({ generated: result.generated, predecessor,
     response: source.response, evaluatedAt, nextIntake: result.intake })
@@ -459,10 +433,10 @@ export function generatePlanFromDraft(
     const issue = scheduleProblem(result.intake, candidate.sessions)
     return issue?.kind === "DATE" || issue?.kind === "SLOT"
   })) return { kind: "rejected", code: "PERSONAL_SCHEDULE_CONFLICT" }
-  if (!changedEasy && !source.timeLimits.length) {
-    const earliest = startDate && predecessor.activePlan.sessions.some(isLongRun)
-      ? firstLongRunDayForDraft(startDate, predecessor) : undefined
-    next = { ...next, generated: carryLongRun(next.generated, result.intake, startDate, predecessor, source.response, earliest, recentLongRuns(startDate)) }
+  if (startDate && !changedEasy && !source.timeLimits.length && predecessor.activePlan.sessions.some(isLongRun)) {
+    const dates = athlete.calendar(startDate)
+    if (dates.plans && !dates.disputed) next = { ...next, generated: carryLongRun(
+      next.generated, result.intake, startDate, predecessor, source.response, dates.earliestLong, athlete.recentLongRuns(startDate)) }
   }
   const decision = proposeNextWork(source.response.decision, predecessor, summary, next.generated.candidates[0].sessions, startDate)
   if (!coachScopeCurrent(scope)) return { kind: "rejected", code: "COACH_ACCESS_REQUIRED" }
@@ -576,17 +550,18 @@ export function generateAdjustedNextFrameFromDraft(input: {
       expectedFingerprint: input.expectedPredecessorFingerprint, nextStartDate,
       currentCheck: input.currentCheck }, retained, evaluatedAt)
     if (prepared.kind !== "prepared") return prepared
+    const athlete = readPlanAthleteState(previous.state, evaluatedAt, { version: 4, retained })
     const draft = generatePlanDraftWithContinuity({ ...input.draft, startDate: nextStartDate },
       input.currentCheck, input.prescriptionSelection, input.detailedSessionTarget,
       input.candidateSessionTargets, prepared.context.continuity, nextStartDate, undefined,
-      cycleNumber(prepared.context.periodization))
+      cycleNumber(prepared.context.periodization), athlete)
     if (draft.kind !== "generated") return draft
     if (draft.intake.eventDistanceM !== previous.state.selection.activePlan.eventDistanceM) return reject("SUCCESSOR_EVENT_CHANGED")
     const current = readPlanBetaStateFromStorage(retained)
     if (!localAccountScopeIsCurrent(account) || current.kind !== "adjusted_loaded"
       || current.state.contentFingerprint !== previous.state.contentFingerprint) return reject("STALE_BASE")
-    const source = readCatalogCycleDraftSource(previous.state, { version: 4, retained })
-    const journal = loadEntriesForPlanSafety()
+    const source = athlete.cycle()
+    const journal = athlete.journal()
     if (!source || journal.status !== "complete") return reject("CYCLE_EVIDENCE_UNAVAILABLE")
     const detailedContinuity = draft.generated.candidates.map(candidate => prepareAdjustedCycleSuccessor({
       previous: previous.state, evidence: { version: 4, retained }, candidate, nextStartDate,
@@ -616,17 +591,18 @@ export function generateAdjustedNextFrameV3FromDraft(input: Parameters<typeof ge
       expectedFingerprint: input.expectedPredecessorFingerprint, nextStartDate,
       currentCheck: input.currentCheck }, retained, at)
     if (prepared.kind !== "prepared") return prepared
+    const athlete = readPlanAthleteState(previous.state, at, { version: 5, retained })
     const draft = generatePlanDraftWithContinuity({ ...input.draft, startDate: nextStartDate },
       input.currentCheck, input.prescriptionSelection, input.detailedSessionTarget,
       input.candidateSessionTargets, prepared.context.continuity, nextStartDate, undefined,
-      cycleNumber(prepared.context.periodization))
+      cycleNumber(prepared.context.periodization), athlete)
     if (draft.kind !== "generated") return draft
     if (draft.intake.eventDistanceM !== previous.state.selection.activePlan.eventDistanceM) return reject("SUCCESSOR_EVENT_CHANGED")
     const current = readPlanBetaStateFromStorage([], retained)
     if (!localAccountScopeIsCurrent(account) || current.kind !== "adjusted_v3_loaded"
       || current.state.contentFingerprint !== previous.state.contentFingerprint) return reject("STALE_BASE")
-    const source = readCatalogCycleDraftSource(previous.state, { version: 5, retained })
-    const journal = loadEntriesForPlanSafety()
+    const source = athlete.cycle()
+    const journal = athlete.journal()
     if (!source || journal.status !== "complete") return reject("CYCLE_EVIDENCE_UNAVAILABLE")
     const detailedContinuity = draft.generated.candidates.map(candidate => prepareAdjustedCycleSuccessor({
       previous: previous.state, evidence: { version: 5, retained }, candidate, nextStartDate,
@@ -653,17 +629,18 @@ export function generateMultiAdjustedNextFrameV3FromDraft(input: Parameters<type
       expectedFingerprint: input.expectedPredecessorFingerprint, nextStartDate,
       currentCheck: input.currentCheck }, retained, at)
     if (prepared.kind !== "prepared") return prepared
+    const athlete = readPlanAthleteState(previous.state, at, { version: 6, retained })
     const draft = generatePlanDraftWithContinuity({ ...input.draft, startDate: nextStartDate },
       input.currentCheck, input.prescriptionSelection, input.detailedSessionTarget,
       input.candidateSessionTargets, prepared.context.continuity, nextStartDate, undefined,
-      cycleNumber(prepared.context.periodization))
+      cycleNumber(prepared.context.periodization), athlete)
     if (draft.kind !== "generated") return draft
     if (draft.intake.eventDistanceM !== previous.state.selection.activePlan.eventDistanceM) return reject("SUCCESSOR_EVENT_CHANGED")
     const current = readPlanBetaStateFromStorage([], [], retained)
     if (!localAccountScopeIsCurrent(account) || current.kind !== "multi_adjusted_v3_loaded"
       || current.state.contentFingerprint !== previous.state.contentFingerprint) return reject("STALE_BASE")
-    const source = readCatalogCycleDraftSource(previous.state, { version: 6, retained })
-    const journal = loadEntriesForPlanSafety()
+    const source = athlete.cycle()
+    const journal = athlete.journal()
     if (!source || journal.status !== "complete") return reject("CYCLE_EVIDENCE_UNAVAILABLE")
     const detailedContinuity = draft.generated.candidates.map(candidate => prepareAdjustedCycleSuccessor({
       previous: previous.state, evidence: { version: 6, retained }, candidate, nextStartDate,
@@ -687,6 +664,7 @@ function generatePlanDraftWithContinuity(
   formationStartDate?: string,
   previous?: import("./plan-beta-store").PlanBetaStateV3,
   cycle = 1,
+  athlete = readPlanAthleteState(previous),
 ): PlanDraftGeneration {
   if (!hasCanonicalJsonTree(draft)
       || !Reflect.ownKeys(draft).every((key) => typeof key === "string" && PLAN_DRAFT_KEYS.has(key))) {
@@ -696,7 +674,7 @@ function generatePlanDraftWithContinuity(
   if (normalizedTemplateRef.kind === "malformed") {
     return { kind: "rejected", code: "MINIMUM_PROFILE_INCOMPLETE" }
   }
-  const evaluatedAt = new Date()
+  const evaluatedAt = athlete.evaluatedAt
   const intake = completeIntake({
     ...draft,
     selectedDetailedTemplateRef: normalizedTemplateRef.value,
@@ -706,7 +684,7 @@ function generatePlanDraftWithContinuity(
     || detailedSessionTarget != null || Object.keys(candidateSessionTargets ?? {}).length > 0))) {
     return { kind: "rejected", code: "MINIMUM_PROFILE_INCOMPLETE" }
   }
-  const safety = evaluatePlanSafety(currentCheck, evaluatedAt)
+  const safety = evaluateAthleteSafety(currentCheck, evaluatedAt, athlete.journal)
   if (safety.kind === "blocked") return safety.code === "CYCLE_EVIDENCE_UNAVAILABLE"
     ? { kind: "rejected", code: safety.code } : { kind: "blocked", code: safety.code }
   const safetyGate = safety.gate
@@ -724,9 +702,9 @@ function generatePlanDraftWithContinuity(
   if (intake.personalSchedule && formationStartDate && intake.personalSchedule.startDate !== formationStartDate) {
     return { kind: "rejected", code: "PERSONAL_SCHEDULE_CONFLICT" }
   }
-  const planStart = formationStartDate ?? intake.personalSchedule?.startDate ?? todayISO(evaluatedAt)
+  const planStart = formationStartDate ?? intake.personalSchedule?.startDate ?? intake.startDate ?? todayISO(evaluatedAt)
   const availability = availabilityFor(effectiveIntake)
-  const calendar = loadTrainingCalendar(planStart, previous)
+  const calendar = athlete.calendar(planStart)
   const needsMain = effectiveIntake.trainingFocus !== "BASE_INTENT" && effectiveIntake.trainingFocus !== "RECOVERY_INTENT"
   if (needsMain && calendar.disputed) return { kind: "rejected", code: "CYCLE_EXECUTION_CONFLICT" }
   const earliest = needsMain && calendar.earliestMain > 1 ? calendar.earliestMain : undefined
@@ -736,7 +714,7 @@ function generatePlanDraftWithContinuity(
   // A saved first-only choice is checked against its own dates alone, so its day cannot move.
   const onlyDay = effectiveIntake.firstQualityOnly && firstQualityOption(effectiveIntake)?.[0]
   if (earliest && onlyDay && onlyDay < earliest) return { kind: "rejected", code: "CYCLE_SCHEDULE_REVIEW" }
-  let thirdMain = thirdMainFor(effectiveIntake, planStart, previous, calendar)
+  let thirdMain = thirdMainFor(effectiveIntake, planStart, previous, calendar, athlete)
   const athleteEvidence = summarizeAthleteEvidence(safety.journalSource, evaluatedAt)
   const request = {
     kind: "PLAN_BETA_GENERATION_REQUEST",
@@ -884,10 +862,15 @@ export function evaluatePlanSafety(
   /** Told when this very read failed. Reading again to find out why could give a different answer. */
   onJournalUnread?: () => void,
 ): PlanSafetyEvaluation {
+  return evaluateAthleteSafety(currentCheck, evaluatedAt, loadEntriesForPlanSafety, onJournalUnread)
+}
+
+function evaluateAthleteSafety(currentCheck: PlanCurrentCheck, evaluatedAt: Date,
+  readJournal: typeof loadEntriesForPlanSafety, onJournalUnread?: () => void): PlanSafetyEvaluation {
   if (!isCurrentCheck(currentCheck)) {
     return { kind: "blocked", code: "CURRENT_CHECK_REQUIRES_REVIEW" }
   }
-  const journal = loadEntriesForPlanSafety()
+  const journal = readJournal()
   const review = journal.status === "complete" ? recentJournalReview(journal.entries, evaluatedAt) : null
   if (journal.status === "uncertain") onJournalUnread?.()
   if (review?.kind === "uncertain") return { kind: "blocked", code: "CYCLE_EVIDENCE_UNAVAILABLE" }
@@ -933,6 +916,9 @@ export function selectPlanForActivation(
   )
   if (canonicalCandidate === undefined) {
     return { kind: "rejected", code: "CANDIDATE_NOT_FOUND" }
+  }
+  if (thirdMainNeedsReview(intake, canonicalCandidate.sessions, intake.startDate ?? todayISO(evaluatedAt))) {
+    return { kind: "rejected", code: "THIRD_MAIN_REVIEW" }
   }
   if (!respectsWeekLimit(generated) || (intake.personalSchedule && !planIntakeSchema.safeParse(intake).success)
     || !reservedDatesMatch(canonicalCandidate.candidateId, intake.personalSchedule)

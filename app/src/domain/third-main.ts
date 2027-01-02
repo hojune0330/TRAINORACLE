@@ -1,5 +1,5 @@
 import { threeQualityDays } from "@impl/plan-generator/quality-days"
-import { isoShift } from "./dates"
+import { isoShift, isValidIsoDate } from "./dates"
 import { isLongRun } from "./long-run"
 import type { PlanBetaIntake, PlanBetaStateV3 } from "./plan-beta-schema"
 import { scheduleDayNumbers, scheduleIntakeProblem } from "./plan-schedule"
@@ -27,6 +27,14 @@ export function thirdMainDays(intake: Calendar): readonly number[] | null {
 /** The choice may be stored only next to an answer that supports it. */
 export const thirdMainAllowed = (intake: Calendar & Pick<Partial<PlanBetaIntake>, "recentTraining">) =>
   carriesThreeHardDays(intake.recentTraining) && thirdMainDays(intake) !== null
+
+/** A request for three days may have produced only two. Check the actual
+ * candidate, not the original wish, against the date the runner will start. */
+export function thirdMainNeedsReview(intake: PlanBetaIntake, sessions: readonly { readonly role: string }[], start: string) {
+  if (sessions.filter(session => session.role === "QUALITY").length < 3) return false
+  return !intake.thirdMainDay || !thirdMainAllowed(intake) ||
+    !isValidIsoDate(start) || !recentTrainingCurrent(intake.recentTraining, start)
+}
 
 const startOf = (plan: PlanBetaStateV3) => plan.intake.startDate ?? plan.generatedAt.slice(0, 10)
 

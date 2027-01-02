@@ -178,6 +178,7 @@ export function CatalogWorkoutEditor({ generated, intake, records, onChange, onS
   const record = records.find(r => r.id === recordId && r.eventDistanceM === 5000 && r.purpose !== "RACE_GOAL" && r.verificationState !== "UNVERIFIED")
   const inputs: WorkoutCalculationInputs = { eventDistanceM: intake.eventDistanceM, experience: intake.experienceBand,
     availableSeconds: pairedBudgetSeconds,
+    ...(binding?.inputs.longRunStop && choice === binding.catalogId && { longRunStop: binding.inputs.longRunStop }),
     confirmedRequirements: confirmed, segmentPaces: choice === binding?.catalogId
       ? binding.inputs.segmentPaces.filter(p => !paceReferences?.some(r => r.segmentId === p.segmentId)) : [],
     fiveK: !configurationChanged && binding?.inputs.fiveK ? binding.inputs.fiveK

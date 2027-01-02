@@ -1,6 +1,7 @@
 import { useId, useRef, useState } from "react"
 import { todayISO } from "../../domain/journal-store"
 import type { LongRunOption } from "../../domain/catalog-condition-review"
+import type { LongRunOutcome } from "../../domain/long-run-evidence"
 import { isoShift } from "../../domain/dates"
 import { carriesThreeHardDays, recentTrainingCurrent, type RecentTraining } from "../../domain/recent-training"
 import type { ThirdMainDecision } from "../../domain/third-main"
@@ -23,8 +24,18 @@ export type LongRunChoice = {
   /** The longest recorded run of the last 30 days. */
   readonly recent?: { readonly km: number; readonly minutes: number } | undefined
   readonly limitKm?: number | undefined
+  readonly lastOutcome?: LongRunOutcome | undefined
   readonly onAdd: (option: LongRunOption) => void
   readonly onRemove?: (() => void) | undefined
+}
+
+const HOLD_NOTE: Partial<Record<LongRunOutcome, string>> = {
+  ABOVE_TARGET: "지난 롱런이 목표보다 힘들었어요. 이번엔 더 긴 시간을 제안하지 않아요.",
+  CHANGED: "지난 롱런을 계획대로 마쳤는지 확인되지 않아 시간을 늘리지 않아요.",
+  DISTANCE_FIRST: "지난번엔 시간보다 거리를 먼저 채웠어요. 이번엔 시간을 늘리지 않아요.",
+  OVER_LIMIT: "지난 롱런은 계획보다 길었어요. 이번엔 시간과 거리 중 하나를 먼저 채우면 마쳐요.",
+  UNCONFIRMED: "최근 운동 결과를 확인하지 못해 더 긴 시간은 제안하지 않아요.",
+  PAIN: "통증 기록이 있어요. 먼저 몸 상태를 확인해 주세요.",
 }
 
 const QUESTIONS = [
@@ -35,6 +46,7 @@ const QUESTIONS = [
 type Answers = Partial<Record<typeof QUESTIONS[number]["key"], number>>
 
 const NOTES: Partial<Record<ThirdMainDecision, string>> = {
+  ASK_AGAIN: "시작일 기준으로 최근 훈련을 확인하기 어려워요. 이번엔 2번으로 잡았어요.",
   LIGHTER: "두 번 이어 3번씩 했어요. 이번엔 2번으로 쉬어 가요.",
   LAST_PLAN_HARD: "지난 훈련이 힘들었어요. 이번엔 2번으로 해요.",
   MAIN_NOT_FINISHED: "지난 본운동을 다 마치지 못했어요. 이번엔 2번만 잡았어요.",
@@ -64,9 +76,10 @@ export function PlanLoadChoice({ startDate, mains, longRun, disabled }: {
   const [refused, setRefused] = useState(false)
   const [picked, setPicked] = useState<LongRunOption | null>(null)
   const held = mains?.decision && mains.decision !== "THREE" && mains.decision !== "ASK_AGAIN" ? mains.decision : undefined
+  const tooEarly = mains && mains.count < 3 && !held && !recentTrainingCurrent({ answeredOn: todayISO() }, startDate)
   const complete = QUESTIONS.every(({ key }) => answers[key] !== undefined)
   const openThree = () => {
-    if (!mains || mains.count >= 3) return
+    if (!mains || mains.count >= 3 || tooEarly) return
     if (carriesThreeHardDays(mains.answers) && recentTrainingCurrent(mains.answers, startDate)) {
       mains.onChange({ thirdMainDay: true, recentTraining: mains.answers! })
       return
@@ -74,7 +87,7 @@ export function PlanLoadChoice({ startDate, mains, longRun, disabled }: {
     setAnswers({}); setRefused(false); setAsking(true)
   }
   const submit = () => {
-    if (!mains || !complete) return
+    if (!mains || !complete || tooEarly || held) return
     const recentTraining = { ...answers, answeredOn: todayISO() } as RecentTraining
     const ready = carriesThreeHardDays(recentTraining)
     stay(); setAsking(false); setRefused(!ready)
@@ -101,13 +114,14 @@ export function PlanLoadChoice({ startDate, mains, longRun, disabled }: {
             // A lighter plan still remembers the wish for three. Choosing two ends it.
             if (mains.count >= 3 || mains.decision) mains.onChange({ thirdMainDay: false, ...(mains.answers && { recentTraining: mains.answers }) })
           }}>2번</button>
-        <button type="button" className="app-choice-control" aria-pressed={mains.count >= 3} aria-expanded={asking || undefined}
-          disabled={disabled || !!held} onClick={openThree}>3번</button>
+        <button type="button" className="app-choice-control" aria-pressed={mains.count >= 3} aria-expanded={asking && !tooEarly || undefined}
+          disabled={disabled || !!held || !!tooEarly} onClick={openThree}>3번</button>
       </div>
     </div>}
-    {held && <p role="status">{NOTES[held]}</p>}
-    {refused && <p role="status">아직은 2번이 알맞아요. 일주일 40km, 10일에 3번을 석 달 넘게 이어 오면 열려요.</p>}
-    {asking && <fieldset className="plan-load__ask" disabled={disabled}>
+    {tooEarly ? <p role="status">시작일이 아직 멀어요. 본운동 3회는 시작일에 가까워지면 다시 골라 주세요.</p>
+      : mains?.decision && NOTES[mains.decision] && <p role="status">{NOTES[mains.decision]}</p>}
+    {!tooEarly && refused && <p role="status">아직은 2번이 알맞아요. 일주일 40km, 10일에 3번을 석 달 넘게 이어 오면 열려요.</p>}
+    {!tooEarly && !held && asking && <fieldset className="plan-load__ask" disabled={disabled}>
       <legend>최근 석 달은 어땠나요?</legend>
       {QUESTIONS.map(({ key, label, options }) => <div key={key}>
         <h4 id={`${id}-${key}`}>{label}</h4>
@@ -137,7 +151,8 @@ export function PlanLoadChoice({ startDate, mains, longRun, disabled }: {
         {choices.map(item => <button type="button" className="app-choice-control" key={item.seconds} disabled={disabled}
           aria-pressed={item.seconds === option.seconds} onClick={() => setPicked(item)}>{notationTime(item.seconds, "PLAIN")}</button>)}
       </div>}
-      {longRun?.recent && <p>최근 한 달 가장 긴 달리기는 {longRun.recent.km}km, {Math.round(longRun.recent.minutes)}분이에요.</p>}
+      {longRun?.lastOutcome && HOLD_NOTE[longRun.lastOutcome] ? <p role="status">{HOLD_NOTE[longRun.lastOutcome]}</p>
+        : longRun?.recent && <p>최근 한 달 가장 긴 달리기는 {longRun.recent.km}km, {Math.round(longRun.recent.minutes)}분이에요.</p>}
       <p>{recorded(option) ? `${notationTime(option.seconds, "PLAIN")} 동안 쉬지 않고 달려요.`
         : choices.some(recorded) ? `${notationTime(option.seconds, "PLAIN")}은 최근보다 조금 더 길어요. 편하게 달릴 수 있을 때만 골라요.`
           : `${notationTime(option.seconds, "PLAIN")} 동안 쉬지 않고 달려요. 최근에도 이만큼 달려 봤나요?`}</p>

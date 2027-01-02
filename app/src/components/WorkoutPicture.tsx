@@ -73,7 +73,9 @@ export function boardWords(session: PictureSession) {
 
 function pictureWords(picture: SessionPicture) {
   const { amount, breaks } = picture.shape, total = pictureTotal(picture)
-  return { amount, facts: [...(picture.target ? [picture.target] : []), ...breaks, ...(!picture.effort || total === amount ? [] : [`총 ${total}`])] }
+  const stop = picture.distanceStopM ? [`최대 ${picture.distanceStopM / 1000}km`] : []
+  return { amount, facts: [...stop, ...(picture.target ? [picture.target] : []), ...breaks,
+    ...(!picture.effort || total === amount ? [] : [`총 ${total}`])] }
 }
 
 const pictureLabel = (name: string, shape: WorkoutShape) =>

@@ -48,7 +48,9 @@ export const startStepUp = (baselineIds: readonly string[]): StepUpState => ({
   phase: { kind: "BASELINE", clean: 0 },
 })
 
-const validPolicy = (policy: StepUpPolicy) => Object.values(policy).every(n => Number.isInteger(n) && n >= 1)
+const validPolicy = (policy: StepUpPolicy) => !!policy &&
+  [policy.cleanBeforeTrial, policy.cleanToGraduate, policy.cooldownCycles, policy.undecidedLimit]
+    .every(n => Number.isSafeInteger(n) && n >= 1)
 
 /** Read one finished cycle. Nothing here starts a trial: see `acceptTrial`. */
 export function finishCycle(state: StepUpState, outcome: CycleOutcome, policy: StepUpPolicy): StepUpState {

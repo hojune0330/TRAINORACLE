@@ -134,6 +134,7 @@ export type SessionPicture = {
   readonly effort: { readonly minimum: number; readonly maximum: number } | null
   /** What to aim for, when the plan says it in so many words: the time of each repeat, or how hard a plain easy run is. */
   readonly target?: string
+  readonly distanceStopM?: number
   /** The whole session, warm-up and cool-down included. Without `effort` it only sizes the drawing: the plan states no total. */
   readonly seconds: { readonly minimum: number; readonly maximum: number }
 }
@@ -200,6 +201,7 @@ export function sessionPicture({ role, prescription }: Pick<WorkoutDisplaySessio
   if (!result?.totals.seconds || result.unresolved.length || result.unavailable.length) return null
   const target = catalogRaceTarget(result)
   return { shape: workoutShape(result.steps, prescription.rpe.maximum), effort: prescription.rpe, seconds: result.totals.seconds,
+    ...(result.inputs.longRunStop && { distanceStopM: result.inputs.longRunStop.maximumMeters }),
     ...(target && { target }) }
 }
 
@@ -209,6 +211,7 @@ export function catalogPicture(workout: CalculatedWorkout): SessionPicture & { r
   if (!steps.some(step => step.phase === "main" && step.kind === "WORK")) return null
   const effort = catalogRpe(workout)
   return { shape: workoutShape(steps, effort.maximum, outlined), effort, timed: totals.seconds !== null && steps.every(step => step.seconds),
+    ...(workout.inputs.longRunStop && { distanceStopM: workout.inputs.longRunStop.maximumMeters }),
     seconds: totals.seconds ?? { minimum: 0, maximum: 0 } }
 }
 

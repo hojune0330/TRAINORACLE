@@ -53,10 +53,10 @@ import { AlternativeReview, CoachMethodChoice, type CoachChoice } from "./CoachM
 import { PlanLoadChoice, type MainCountChoice } from "./PlanLoadChoice"
 import { WeeklyLoadChoice } from "./WeeklyLoadChoice"
 import { SteadyRunDay } from "./SteadyRunDay"
-import { longRunDistanceLimit, type LongRunHistory } from "../../domain/long-run-history"
+import { longRunStopFor, type LongRunHistory } from "../../domain/long-run-history"
 import { addLongRun, longRunChoices, withoutLongRun } from "../../domain/long-run-plan"
 import { isLongRun } from "../../domain/long-run"
-import type { ThirdMainDecision } from "../../domain/third-main"
+import { thirdMainNeedsReview, type ThirdMainDecision } from "../../domain/third-main"
 import { CoachSessionBrief, firstBriefSession } from "./CoachSessionBrief"
 import { easyDayChanges, previewShorterEasyDays } from "../../domain/coach-method"
 import { notationTime } from "../../domain/workout-notation"
@@ -309,10 +309,13 @@ export function PlanCandidates({
   const selectedCandidate = generated.candidates.find(candidate => candidate.kind === selectedCandidateKind) ?? defaultCandidate
   const issue = fit.options.find(o => o.candidate === selectedCandidate)?.problem
   const dateMismatch = intake.personalSchedule && intake.personalSchedule.startDate !== startDate
+  const reviewThird = hasValidStartDate && !dateMismatch && thirdMainNeedsReview(intake, selectedCandidate.sessions, startDate)
+  const changeCount = reviewThird && !selectedCandidate.sessions.some(isLongRun) ? loadChoice?.onMainCountChange : undefined
   const editSchedule = onReviewSchedule && (() => onReviewSchedule(dateMismatch ? undefined : issue ?? undefined))
   const alternative = !dateMismatch && isRealStartDate && fit.reason === "REVIEW_METHOD" ? fit.choice : undefined
   const scheduleMessage = dateMismatch
     ? "시작일이 바뀌었어요. 운동할 날짜를 다시 확인해 주세요."
+    : reviewThird ? "이 시작일에는 최근 훈련 답변으로 본운동 3회를 정할 수 없어요."
     : issue && isRealStartDate ? [explainScheduleProblem(startDate, issue), alternative?.message].filter(Boolean).join(" ") : null
   const unresolvedMains = unresolvedPlanMains(selectedCandidate.sessions)
   const canReviewConfiguration = hasValidStartDate && !recordConfirmationPending && !detailedEvidencePending && !targetDraftPending && !methodDraftPending && !catalogDraftPending
@@ -451,7 +454,7 @@ export function PlanCandidates({
     const found = longRunChoices(longRunBase, intake, selectedCandidate.kind, earliestLongRun, longRunHistory)
     return longRunDay === undefined ? found : found.filter(o => o.day === longRunDay)
   }, [showLoad, longRunBase, intake, selectedCandidate.kind, earliestLongRun, longRunHistory, longRunDay])
-  const longRunLimit = longRunDistanceLimit(intake.eventDistanceM, longRunHistory)
+  const longRunStop = longRunStopFor(intake.eventDistanceM, longRunHistory)
   const changeLongRun = (next: PlanGenerationSuccess | null) => {
     if (next && showLoad && localAccountScopeIsCurrent(accountScope)) loadChoice?.onLongRunChange(next)
   }
@@ -656,7 +659,8 @@ export function PlanCandidates({
         <ArrowLeft aria-hidden="true" size={17} />
       </button>
       <div className="plan-heading-row">
-        <h1 ref={headingRef} tabIndex={-1} id="plan-candidates-title">{scheduleMessage ? "운동 시간을 확인해 주세요" : "계획이 준비됐어요"}</h1>
+        <h1 ref={headingRef} tabIndex={-1} id="plan-candidates-title">{reviewThird ? "본운동 횟수를 확인해 주세요" :
+          scheduleMessage ? "운동 시간을 확인해 주세요" : "계획이 준비됐어요"}</h1>
         <TermHelp term="plan-option" />
       </div>
       {onCloseDraft && <button type="button" className="plan-back" onClick={onCloseDraft} disabled={saving}
@@ -736,7 +740,9 @@ export function PlanCandidates({
             mains={loadChoice.onMainCountChange && { onChange: loadChoice.onMainCountChange, decision: loadChoice.thirdMain,
               answers: intake.recentTraining, count: visibleDefaultSessions.filter(s => s.role === "QUALITY").length }}
             longRun={{ day: longRunDay, options: longRuns, seconds: longRunSeconds,
-              ...(longRunHistory && { recent: longRunHistory.longest }), ...(longRunLimit && { limitKm: longRunLimit }),
+              ...(longRunHistory && { recent: longRunHistory.longest,
+                lastOutcome: longRunHistory.pain ? "PAIN" : longRunHistory.lastOutcome }),
+              ...(longRunStop && { limitKm: longRunStop.maximumMeters / 1000 }),
               onAdd: option => changeLongRun(addLongRun(longRunBase, intake, option, earliestLongRun, longRunHistory)),
               onRemove: withoutLong ? () => changeLongRun(withoutLong) : undefined }} />}
         </>}
@@ -755,7 +761,9 @@ export function PlanCandidates({
         </>}
         recoveryRef={recoveryRef}
         blockedAction={reviewRun ?? (scheduleMessage && canRevise && canReviewConfiguration && !saveError
-          ? alternative ? { label: alternative.label, onClick: () => chooseCandidateKind(alternative.candidate.kind) }
+          ? reviewThird ? changeCount ? { label: "본운동 2회로 다시 짜기", onClick: () => changeCount({ thirdMainDay: false }) }
+            : { label: "시작일 바꾸기", onClick: () => reveal("date") }
+          : alternative ? { label: alternative.label, onClick: () => chooseCandidateKind(alternative.candidate.kind) }
           : fit.recommended && fit.recommended !== selectedCandidate
             ? { label: "시간에 맞는 계획 보기", onClick: () => chooseCandidateKind(fit.recommended!.kind) }
             : shorterAction ?? { label: "운동할 날짜와 시간 바꾸기",
@@ -775,7 +783,7 @@ export function PlanCandidates({
           : saveError ? { kind: "FAILED", message: saveError }
           : initialApplying ? { kind: "BLOCKED", message: "확인한 구성을 계획안에 반영하고 있어요." }
           : catalogDraftPending || initialMainPending ? { kind: "BLOCKED", message: "바꾼 훈련을 적용하거나 취소해 주세요." }
-          : scheduleMessage ? { kind: "BLOCKED", message: shorter?.changes.some(c => c.dropsWalk)
+          : scheduleMessage ? { kind: "BLOCKED", message: !reviewThird && shorter?.changes.some(c => c.dropsWalk)
             ? scheduleMessage + " " + shorter.changes.filter(c => c.dropsWalk)
               .map(c => isoShift(startDate, c.day - 1).slice(5).replace("-", "/")).join(", ")
               + "에는 걷지 않고 이어 달려요." : scheduleMessage }

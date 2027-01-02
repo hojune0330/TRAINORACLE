@@ -1,11 +1,11 @@
 import type { PlanGenerationSuccess, PlanSession } from "@impl/plan-generator/types"
 import { longRunOptions, type LongRunOption } from "./catalog-condition-review"
 import { replaceCandidateCatalogWorkout, restoreCandidateEasyRun } from "./catalog-plan-binding"
-import { confirmedEffort } from "./cycle-effort"
+import { longRunOutcome } from "./long-run-evidence"
 import { runningShape } from "./coach-method"
 import { scheduleProblem } from "./plan-schedule"
 import { isoShift } from "./dates"
-import { longRunLengths, type LongRunHistory } from "./long-run-history"
+import { longRunLengths, longRunStopFor, type LongRunHistory } from "./long-run-history"
 import { isLongRun, LONG_RUN_SPACING_DAYS, longRunDays } from "./long-run"
 import type { PlanBetaIntake, PlanBetaStateV3 } from "./plan-beta-schema"
 import type { PlanCycleResponse } from "./plan-cycle-response"
@@ -73,8 +73,7 @@ export function carryLongRun(generated: PlanGenerationSuccess, intake: PlanBetaI
     || response.painReview || response.historyReadIncomplete || response.rejectedLinkCount ||
     response.conflictCount || response.duplicateCount) return generated
   const row = response.rows.find(r => r.day === session.day && r.slot === session.slot && r.role === "EASY")
-  if (!row || row.source !== "ACTIVE" || !confirmedEffort(row) || row.comparison === "ABOVE_RANGE" ||
-    row.durationConflict || row.reportedChange) return generated
+  if (!row || longRunOutcome(row) !== "FINISHED") return generated
   // A previous 60-minute session may have fit A's envelope but not B's. The
   // proof is the completed session, not an override flag from one envelope.
   const firstDay = earliest ?? earliestLongRunDay(previous, startDate)
@@ -83,6 +82,8 @@ export function carryLongRun(generated: PlanGenerationSuccess, intake: PlanBetaI
     new Date(isoShift(startDate, o.day - 1) + "T00:00:00Z").getUTCDay() === usualDay
       ? (o.slot === row.slot ? 2 : 1) : 0
   const before = session.prescription.durationMinutes.maximum
+  if (history?.pain || (history?.lastOutcome && history.lastOutcome !== "FINISHED")) return generated
+  if (binding.inputs.longRunStop && !longRunStopFor(intake.eventDistanceM, history, previous)) return generated
   const minutes = Math.max(...longRunLengths(intake.eventDistanceM, history)
     .filter(m => m <= before))
   if (!Number.isFinite(minutes)) return generated
@@ -92,7 +93,7 @@ export function carryLongRun(generated: PlanGenerationSuccess, intake: PlanBetaI
     const offer = longRunOptions(generated, intake, candidate.kind, firstDay, minutes)
       .sort((a, b) => familiar(b) - familiar(a)).find(o =>
       minutes < before || (o.catalogId === binding.catalogId && o.catalogFingerprint === binding.catalogFingerprint))
-    if (offer) return addLongRun(generated, intake, offer, firstDay, history) ?? generated
+    if (offer) return addLongRun(generated, intake, offer, firstDay, history, previous) ?? generated
   }
   return generated
 }
@@ -105,12 +106,15 @@ export function longRunChoices(generated: PlanGenerationSuccess, intake: PlanBet
 
 /** Applies exactly the offer the runner confirmed: recent experience and the full duration.
  * The length is checked against the recorded runs again here, not only on the screen. */
-export function addLongRun(generated: PlanGenerationSuccess, intake: PlanBetaIntake, offer: LongRunOption, earliest = 1, history?: LongRunHistory) {
+export function addLongRun(generated: PlanGenerationSuccess, intake: PlanBetaIntake, offer: LongRunOption, earliest = 1,
+  history?: LongRunHistory, carryFrom?: PlanBetaStateV3) {
   if (!longRunLengths(intake.eventDistanceM, history).includes(offer.seconds / 60)) return null
+  const longRunStop = longRunStopFor(intake.eventDistanceM, history, carryFrom)
   const option = longRunOptions(generated, intake, offer.candidateKind, earliest, offer.seconds / 60).find(o => o.day === offer.day && o.slot === offer.slot
     && o.pairId === offer.pairId && o.catalogFingerprint === offer.catalogFingerprint && o.seconds === offer.seconds)
   return option ? replaceCandidateCatalogWorkout(generated, option, option.catalogId, { eventDistanceM: intake.eventDistanceM,
-    experience: intake.experienceBand, availableSeconds: null, confirmedRequirements: ["RECENT_LONG_RUN_BASELINE"], fiveK: null, segmentPaces: [] }, true) : null
+    experience: intake.experienceBand, availableSeconds: null, confirmedRequirements: ["RECENT_LONG_RUN_BASELINE"], fiveK: null,
+    segmentPaces: [], ...(longRunStop && { longRunStop }) }, true) : null
 }
 
 /** Put an ordinary easy run back, the same one the plan already uses on another day. */

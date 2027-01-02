@@ -18,14 +18,14 @@ import type { SafetyGateDecision } from "@impl/safety-gate/gate"
 import {
   confirmCycleEdit,
   evaluatePlanSafety,
-  firstLongRunDayForDraft,
-  recentLongRuns,
+  draftLongRunChoices,
   forgetCyclePreview,
   generatePlanFromDraft,
 } from "../domain/plan-beta-flow"
 import { useCoachPreview } from "./plan-beta/use-coach-preview"
-import { coachMethods, previewCoachMethod, type CoachMethod, type CoachMethodPreview } from "../domain/coach-method"
-import { CoachMethodReview } from "./plan-beta/CoachMethodChoice"
+import { coachMethods, planMethod, previewCoachMethod, type CoachMethod, type CoachMethodPreview } from "../domain/coach-method"
+import { generateRunnerDraft, type FirstMainAnswer, type FirstMainChoice } from "../domain/first-main-choice"
+import { CoachMethodReview, FirstMainReview } from "./plan-beta/CoachMethodChoice"
 import type {
   PlanAthleteEvidence,
   PlanCurrentCheck,
@@ -584,6 +584,9 @@ function LegacyPlanBeta({
     displayed?: PlanGenerationSuccess["candidates"][number]
   } | null>(null)
   const [chosenMethod, setChosenMethod] = React.useState<{ plan: PlanGenerationSuccess; method: CoachMethod } | null>(null)
+  const [mainReview, setMainReview] = React.useState<{
+    choice: FirstMainChoice; draft: Partial<PlanBetaIntake>; revision: number; recordId: string | null
+  } | null>(null)
   const [editingSchedule, setEditingSchedule] = React.useState<{
     plan: PlanGenerationSuccess; problem?: ScheduleProblem | undefined
   } | null>(null)
@@ -661,11 +664,11 @@ function LegacyPlanBeta({
   const [recordsOpen, setRecordsOpen] = React.useState(false)
   const [recordReturnCount, setRecordReturnCount] = React.useState(0)
   const [candidateStartDate, setCandidateStartDate] = React.useState(todayISO)
-  const earliestLongRun = React.useMemo(() => generated && !stored
-    ? firstLongRunDayForDraft(candidateStartDate, nextPredecessor) : undefined,
+  const longRunReview = React.useMemo(() => generated && !stored
+    ? draftLongRunChoices(candidateStartDate, nextPredecessor) : undefined,
   [candidateStartDate, nextPredecessor, generated, stored])
-  const longRunRecord = React.useMemo(() => generated && !stored ? recentLongRuns(candidateStartDate) : undefined,
-  [candidateStartDate, generated, stored])
+  const earliestLongRun = longRunReview?.earliest
+  const longRunRecord = longRunReview?.history
   const [selectedRecordId, setSelectedRecordId] = React.useState<string | null>(null)
   const [detailedSessionTarget, setDetailedSessionTarget] = React.useState<PlanSessionTarget | null>(null)
   const [candidateSessionTargets, setCandidateSessionTargets] = React.useState<CandidateSessionTargets>({})
@@ -674,6 +677,7 @@ function LegacyPlanBeta({
   const draftRevision = React.useRef(0)
   const invalidateGenerationRetry = () => {
     draftRevision.current += 1
+    setMainReview(null)
     generationRetry.current = null
     setErrorCode(previous => previous === "PLAN_GENERATION_FAILED" ? null : previous)
   }
@@ -732,12 +736,21 @@ function LegacyPlanBeta({
       ? "race-preview"
     : blocked
       ? "blocked"
+      : mainReview && mainReview.revision === draftRevision.current && !nextPredecessor
+        ? "first-main-choice"
       : generated !== null && gate !== null
         ? "candidates"
         : instantEntryOpen ? "instant-entry" : precisionOpen ? "precision-intake" : `intake-${step}`
 
   const canGoBackInIntake = refining || step !== "goal" || instantEntry !== undefined
   const goBackInIntake = () => {
+    if (mainReview && viewKey === "first-main-choice") {
+      if (selectionWrite.current || !localAccountScopeIsCurrent(draftAccountScope)) return
+      invalidateGenerationRetry()
+      setDraft(mainReview.draft); setCurrentCheck(null); setStep("safety")
+      setIntakeMode("precision"); setPrecisionOpen(true)
+      return
+    }
     if (!refining && intakeMode === "precision" && step === "safety") {
       invalidateGenerationRetry()
       setPrecisionOpen(true)
@@ -763,7 +776,7 @@ function LegacyPlanBeta({
     }
     if (step !== "goal") setStep(previousIntakeStep(step, draft.eventGroup))
   }
-  useTaskFlowBack({ enabled: viewKey.startsWith("intake-") && canGoBackInIntake,
+  useTaskFlowBack({ enabled: viewKey === "first-main-choice" || (viewKey.startsWith("intake-") && canGoBackInIntake),
     busy: selectionSaving || instantRecordSaving || initialApplying, onBack: goBackInIntake })
 
   React.useLayoutEffect(() => {
@@ -859,8 +872,10 @@ function LegacyPlanBeta({
     candidateTargets: CandidateSessionTargets = candidateSessionTargets,
     checkOverride?: PlanCurrentCheck,
     confirmInstantRecord = false,
+    mainAnswer?: FirstMainAnswer,
   ): PlanDraftGeneration | undefined => {
     draftRevision.current += 1
+    setMainReview(null)
     setInitialConfirmed(null)
     setRetrySelection(null)
     setErrorCode(null)
@@ -888,10 +903,11 @@ function LegacyPlanBeta({
       !completed.personalSchedule?.otherTrainingDates && !completed.firstQualityOnly && completed.secondSessionMode === "SINGLE_SESSION_ONLY"
       && completed.trainingFocus === coachMethods[method].focus ? method : undefined
     setMethodRequest(null); setChosenMethod(null)
-    let result: PlanDraftGeneration
+    let result: ReturnType<typeof generateRunnerDraft>
     try {
-      result = generatePlanFromDraft(
-        { ...completed, ...(nextPredecessor ? { startDate: candidateStartDate } : {}),
+      result = generateRunnerDraft(candidateStartDate, mainAnswer,
+        { ...completed, ...(nextPredecessor || ((completed.thirdMainDay || completed.startDate) && !completed.personalSchedule)
+            ? { startDate: candidateStartDate } : {}),
           ...(raceDate === undefined ? {} : { targetRaceDate: raceDate }) },
         checkedState,
         recordId === null ? undefined : { selectedRecordId: recordId },
@@ -899,7 +915,7 @@ function LegacyPlanBeta({
         candidateTargets,
         nextPredecessor ?? undefined,
         nextPredecessor ? confirmedContinuation : undefined,
-        ...(request ? [request] as const : []),
+        request,
       )
     } catch {
       result = { kind: "rejected", code: "PLAN_GENERATION_FAILED" }
@@ -912,7 +928,7 @@ function LegacyPlanBeta({
           invalidateGenerationRetry()
           return
         }
-        generateCandidates(nextDraft, recordId, raceDate, sessionTarget, candidateTargets, checkedState, confirmInstantRecord)
+        generateCandidates(nextDraft, recordId, raceDate, sessionTarget, candidateTargets, checkedState, confirmInstantRecord, mainAnswer)
       }
     }
     switch (result.kind) {
@@ -924,10 +940,19 @@ function LegacyPlanBeta({
       case "rejected":
         setErrorCode(result.code)
         return result
+      case "first_main_choice":
+        setMainReview({ choice: result.choice, draft: completed, revision: draftRevision.current, recordId })
+        return
       case "generated":
         generationRetry.current = null
         setRacePreview(null)
         setErrorCode(null)
+        if (mainAnswer && !result.intake.eventMix && result.intake.trainingFocus === "LT_INTENT" &&
+            result.generated.candidates.every(candidate =>
+              planMethod(candidate.sessions, "LT_INTENT")?.method === mainAnswer.method)) {
+          chooseDraftMethod(mainAnswer.method)
+          setChosenMethod({ plan: result.generated, method: mainAnswer.method })
+        }
         setGate(result.gate)
         uneditedPlan.current = result.generated
         setThirdMain(result.thirdMain)
@@ -1303,6 +1328,18 @@ function LegacyPlanBeta({
       />
       </>
     )
+  }
+
+  if (mainReview && viewKey === "first-main-choice") {
+    const { choice, draft: reviewed, recordId, revision } = mainReview
+    const current = () => revision === draftRevision.current && !selectionWrite.current &&
+      localAccountScopeIsCurrent(draftAccountScope)
+    return <FirstMainReview choice={choice}
+      onChoose={method => {
+        if (current()) generateCandidates(reviewed, recordId, undefined, null, {}, currentCheck ?? undefined,
+          false, { method, key: choice.key })
+      }}
+      onBack={goBackInIntake} />
   }
 
   if (racePreview !== null) {

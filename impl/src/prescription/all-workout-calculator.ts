@@ -1,6 +1,6 @@
 import rawCatalog from "./all-workout-catalog.json" with { type: "json" }
 import { lowerDoseEntries } from "./catalog-lower-dose"
-import { longRunEntries } from "./catalog-longer-runs"
+import { longRunEntries, validLongRunStop, type LongRunStop } from "./catalog-longer-runs"
 import { canonicalJsonFingerprint } from "../plan-generator/candidate-identity"
 import { parsePrescriptionSequenceV3 } from "./sequence-v3"
 import type { PrescriptionSequenceV3, SequenceNodeV3, RecoveryStepV3 } from "./sequence-v3"
@@ -43,12 +43,14 @@ export type WorkoutCalculationInputs = {
   readonly segmentSeconds?: readonly { readonly segmentId: string; readonly seconds: number }[]
   readonly recoverySeconds?: readonly { readonly segmentId: string; readonly seconds: number }[]
   readonly paceReferences?: readonly SegmentPaceReference[]
+  readonly longRunStop?: LongRunStop
 }
 /** Copy verified data without requiring browser or Node globals in the pure core. */
 export function copyWorkoutCalculationInputs(inputs: WorkoutCalculationInputs): WorkoutCalculationInputs {
   return {
     ...inputs,
     confirmedRequirements: [...inputs.confirmedRequirements],
+    ...(inputs.longRunStop === undefined ? {} : { longRunStop: { ...inputs.longRunStop } }),
     fiveK: inputs.fiveK === null ? null : { ...inputs.fiveK },
     segmentPaces: inputs.segmentPaces.map(row => ({ ...row })),
     ...(inputs.segmentSeconds === undefined ? {} : { segmentSeconds: inputs.segmentSeconds.map(row => ({ ...row })) }),
@@ -84,7 +86,8 @@ const date = (s: string) => /^\d{4}-\d{2}-\d{2}$/.test(s) && Number.isFinite(Dat
 function validInputs(value: WorkoutCalculationInputs): boolean {
   if (!value || Object.keys(value).sort().join() !== ["availableSeconds", "confirmedRequirements", "eventDistanceM", "experience", "fiveK", "segmentPaces",
     ...(value.segmentSeconds === undefined ? [] : ["segmentSeconds"]), ...(value.recoverySeconds === undefined ? [] : ["recoverySeconds"]),
-    ...(value.paceReferences === undefined ? [] : ["paceReferences"])].sort().join()) return false
+    ...(value.paceReferences === undefined ? [] : ["paceReferences"]),
+    ...(value.longRunStop === undefined ? [] : ["longRunStop"])].sort().join()) return false
   if (value.paceReferences !== undefined && (!Array.isArray(value.paceReferences) || value.paceReferences.length > 100
     || !value.paceReferences.every(isSegmentPaceReference)
     || new Set(value.paceReferences.map(r => r.segmentId)).size !== value.paceReferences.length)) return false
@@ -131,6 +134,8 @@ const modes: Record<string, string> = { WALK: "걷기", JOG: "조깅", STAND: "�
 export function calculateCatalogWorkout(id: string, inputs: WorkoutCalculationInputs): CalculatedWorkout | null {
   try {
     if (!validInputs(inputs)) return null
+    if (inputs.longRunStop !== undefined && (!inputs.confirmedRequirements.includes("RECENT_LONG_RUN_BASELINE")
+      || !validLongRunStop(inputs.longRunStop, id, canonicalPaceDistance(inputs.eventDistanceM)))) return null
     const entry = BINDABLE_WORKOUT_CATALOG.find(e => e.id === id)
     if (!entry || (entry.sequence && parsePrescriptionSequenceV3(entry.sequence).kind !== "parsed")) return null
     if (id.endsWith("-LOWER")) {

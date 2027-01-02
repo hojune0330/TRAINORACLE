@@ -1,6 +1,6 @@
 import { archivedFocusReview, captureCycleWrite, evaluatePlanSafety, recentLongRuns, selectPlanForActivation } from "../../domain/plan-beta-flow"
 import { isLongerRunId, longRunId } from "@impl/prescription/catalog-longer-runs"
-import { longRunLengths, type LongRunHistory } from "../../domain/long-run-history"
+import { longRunLengths, longRunStopFor, type LongRunHistory } from "../../domain/long-run-history"
 import { captureCoachScope, coachScopeCurrent } from "../../domain/coach-scope"
 import { captureAccountPlanWrite } from "../../domain/account/account-plan-domain"
 import { contextSchema } from "../../domain/plan-adaptation-context-schema"
@@ -94,18 +94,22 @@ export async function saveSelectedPlanCandidate(
   if (canonicalCandidate === undefined) {
     return { kind: "rejected", code: "CANDIDATE_NOT_FOUND" }
   }
-  // Only new writes of derived lengths require current proof. Reopening and
-  // replaying a completed write must not invalidate a historical prescription.
-  const longerRuns = canonicalCandidate.sessions.flatMap(({ prescription: p }) =>
-    p.kind === "RPE_TIME_RANGE" && p.catalogWorkout && isLongerRunId(p.catalogWorkout.catalogId)
-      ? [p.catalogWorkout.catalogId] : [])
+  // New writes must match the reviewed distance as well as the time. A retry
+  // of an already committed request must not change the original prescription.
+  const reviewedRuns = canonicalCandidate.sessions.flatMap(({ prescription: p }) =>
+    p.kind === "RPE_TIME_RANGE" && p.catalogWorkout &&
+      (isLongerRunId(p.catalogWorkout.catalogId) || p.catalogWorkout.inputs.longRunStop)
+      ? [p.catalogWorkout] : [])
   const longRunStillSupported = () => {
-    if (!longerRuns.length) return true
+    if (!reviewedRuns.length) return true
     const fresh = recentLongRuns(selection.startDate)
     if (!fresh || reviewedRun && (fresh.longest.km !== reviewedRun.longest.km ||
       fresh.longest.minutes !== reviewedRun.longest.minutes)) return false
+    const stop = longRunStopFor(intake.eventDistanceM, fresh, predecessor)
+    if (predecessor && (fresh.pain || fresh.lastOutcome && fresh.lastOutcome !== "FINISHED")) return false
     const permitted = longRunLengths(intake.eventDistanceM, fresh).map(longRunId)
-    return longerRuns.every(id => permitted.includes(id))
+    return !!stop && reviewedRuns.every(run => permitted.includes(run.catalogId)
+      && run.inputs.longRunStop?.maximumMeters === stop.maximumMeters)
   }
   const adaptationScope = adaptationScopeForCandidate(canonicalCandidate)
   const accountScope = localAccountScopeSnapshot()

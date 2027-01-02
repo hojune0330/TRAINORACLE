@@ -22,12 +22,16 @@ export function planErrorMessage(errorCode: string): string {
       return "지난번에 직접 줄인 시간을 지킬 수 없어요. 운동할 시간을 다시 확인해 주세요."
     case "CYCLE_FREQUENCY_REVIEW":
       return "운동할 날이 늘었어요. 지난번 횟수 안에서 다시 골라 주세요."
+    case "THIRD_MAIN_REVIEW":
+      return "이 시작일에는 본운동 3회 조건을 다시 확인해야 해요. 시작일이나 횟수를 바꿔 주세요."
     case "CYCLE_SCHEDULE_REVIEW":
       return "새 일정에는 지난 본운동을 그대로 이어갈 수 없어요. 운동할 날과 시간대를 다시 골라 주세요."
     case "CYCLE_MAIN_REVIEW":
       return "양을 줄인 뒤에도 본운동이 계속 힘들었어요. 최근 훈련에서 언제부터 힘들었나요? 일지를 먼저 확인해 주세요."
     case "MAIN_CONFIGURATION_REQUIRED":
       return "아직 구성이 정해지지 않은 주요 훈련이 있어요. 훈련 조절에서 확인한 뒤 시작해 주세요."
+    case "FIRST_MAIN_CHANGED":
+      return "훈련 조건이 바뀌었어요. 지금 가능한 방식으로 다시 골라 주세요."
     case "CYCLE_EVIDENCE_CHANGED":
       return "일지가 바뀌어 다음 계획을 다시 계산해야 해요. 현재 계획은 그대로예요."
     case "LONG_RUN_EVIDENCE_CHANGED":

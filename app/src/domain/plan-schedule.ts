@@ -149,6 +149,8 @@ export type ScheduleProblem = {
   kind: "DATE" | "SLOT" | "TIME" | "UNKNOWN"
   limitSeconds?: number
   requiredSeconds?: number
+  /** Complete set for the plan under review. Never applied as availability. */
+  timeConflicts?: readonly Budget[]
 }
 
 export function scheduleIntakeProblem(intake: Intake): ScheduleProblem | null {
@@ -219,15 +221,19 @@ export function reviewSchedule(intake: Intake, sessions: readonly Session[]) {
   // The save gate still rejects any violation. For the runner, point to the
   // biggest shortfall, not the first easy day that happens to run over.
   let tightest: ScheduleProblem | undefined
+  const conflicts: Budget[] = []
   let overrun = 0
   for (const problem of scheduleProblems(intake, sessions, "initial", consider)) {
     if (problem.kind !== "TIME" || !problem.requiredSeconds || !problem.limitSeconds) return { problem }
+    conflicts.push({ day: problem.day, ...(problem.slot && { slot: problem.slot }),
+      limitSeconds: problem.limitSeconds, requiredSeconds: problem.requiredSeconds })
     const seconds = problem.requiredSeconds - problem.limitSeconds
     if (!tightest || seconds > overrun) {
       tightest = problem
       overrun = seconds
     }
   }
+  if (tightest && conflicts.length > 1) tightest = { ...tightest, timeConflicts: conflicts }
   return tightest ? { problem: tightest } : { problem: null, closest: closest as Budget | undefined }
 }
 
