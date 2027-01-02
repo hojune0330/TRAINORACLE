@@ -1,13 +1,13 @@
 import { isVerifiedPlanCandidate } from "@impl/plan-generator/adaptation"
 import { canonicalJsonFingerprint, rebindCandidatePairIdentity } from "@impl/plan-generator/candidate-identity"
 import { isInitialCandidatePair } from "@impl/plan-generator/support-only-candidate-pair"
-import type { PlanCandidate, PlanSession } from "@impl/plan-generator/types"
+import type { PlanCandidate, PlanGenerationSuccess, PlanSession } from "@impl/plan-generator/types"
 import { resolveCatalogBinding } from "@impl/prescription/catalog-session-binding"
 import type { CatalogCycleSuccessorResult } from "./catalog-cycle-successor"
 import { secondMainFocus } from "./event-main-mix"
 import { automaticPair, plainMain, workNames, type WorkPriority } from "./event-work-priority"
 import { isLongRun } from "./long-run"
-import type { PlanBetaIntake } from "./plan-beta-schema"
+import type { PlanBetaIntake, PlanBetaStateV3 } from "./plan-beta-schema"
 import { scheduleProblem, sessionUpperSeconds } from "./plan-schedule"
 import type { DayTime } from "./plan-week-limit"
 import { fitEventSeconds, fitsWindows, planWindows, type WeekAdjustment } from "./weekly-training-load"
@@ -30,6 +30,36 @@ function orderedMains(sessions: readonly PlanSession[]) {
   return sessions.filter(s => s.role === "QUALITY").sort((a, b) => a.day - b.day)
 }
 
+function exchange(first: PlanSession, second: PlanSession, sessions: readonly PlanSession[]) {
+  return sessions.map(s => s === first ? { ...second, day: first.day, slot: first.slot }
+    : s === second ? { ...first, day: second.day, slot: second.slot } : s)
+}
+
+// A fresh event draw is only a starting point. Restore the athlete's accepted
+// order before the successor matches each dose, time limit and log by purpose.
+export function carryMainOrder(generated: PlanGenerationSuccess, intake: PlanBetaIntake, previous: PlanBetaStateV3) {
+  if (!automaticPair(intake) || !automaticPair(previous.intake) || previous.activePlan.selectionActor !== "SELF" ||
+      previous.activePlanEdit || previous.catalogReplacement || previous.executionReplan) return generated
+  const prior = previous.activePlan.sessions
+  const saved = orderedMains(prior)
+  const other = secondMainFocus(intake)
+  if (saved.length !== 2 || !saved.every(plainMain) || saved[0]?.plannedEnergyIntent !== other ||
+      saved[1]?.plannedEnergyIntent !== intake.trainingFocus) return generated
+  const restore = (candidate: PlanCandidate) => {
+    if (candidate.sessions.length !== prior.length || !candidate.sessions.every(s => prior.some(p =>
+      p.day === s.day && p.slot === s.slot && p.role === s.role))) return
+    const [first, second] = orderedMains(candidate.sessions)
+    if (!first || !second || first.plannedEnergyIntent !== intake.trainingFocus || second.plannedEnergyIntent !== other ||
+        first.prescription.kind !== "RPE_TIME_RANGE" || second.prescription.kind !== "RPE_TIME_RANGE") return
+    return { ...candidate, sessions: exchange(first, second, candidate.sessions) }
+  }
+  const a = restore(generated.candidates[0]), b = restore(generated.candidates[1])
+  if (!a || !b) return generated
+  const pair = rebindCandidatePairIdentity([a, b])
+  return pair.every(isVerifiedPlanCandidate) && isInitialCandidatePair(...pair)
+    ? { ...generated, candidates: pair, pairId: pair[0].pairId } : generated
+}
+
 // Keep both complete recipes, including recovery and the original evidence.
 // A different day is never permission for a different load or environment.
 function prioritise(candidate: PlanCandidate, intake: PlanBetaIntake, focus: WorkPriority) {
@@ -42,8 +72,7 @@ function prioritise(candidate: PlanCandidate, intake: PlanBetaIntake, focus: Wor
   const binding = chosen && plainMain(chosen)
   if (!binding || binding.catalogId !== focus.catalogId || binding.calculationFingerprint !== focus.calculation) return
   if (first === chosen) return candidate
-  const sessions = candidate.sessions.map(s => s === first ? { ...second, day: first.day, slot: first.slot }
-    : s === second ? { ...first, day: second.day, slot: second.slot } : s)
+  const sessions = exchange(first, second, candidate.sessions)
   if (scheduleProblem(intake, sessions)) return
   return { ...candidate, sessions }
 }

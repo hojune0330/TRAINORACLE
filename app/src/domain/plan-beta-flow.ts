@@ -6,7 +6,7 @@ import { retainedLimitBlocked, retainedLimitSource } from "./retained-cycle-limi
 import { fitsShorterWeek } from "./retained-main-schedule"
 import { eventMixAllowed } from "./event-main-mix"
 import { withSecondMain } from "./second-main-session"
-import { selectPriorityWork } from "./cycle-blueprint"
+import { carryMainOrder, selectPriorityWork } from "./cycle-blueprint"
 import { reviewPriorityMethod } from "./priority-method"
 import { loadTrainingCalendar, readPlanAthleteState } from "./plan-athlete-state"
 import { carryLongRun } from "./long-run-plan"
@@ -370,7 +370,15 @@ export function generatePlanFromDraft(
   if (!scope || !coachScopeCurrent(scope)) return { kind: "rejected", code: "COACH_ACCESS_REQUIRED" }
   const source = athlete.cycle()
   if (source === null) return { kind: "rejected", code: "CYCLE_EVIDENCE_UNAVAILABLE" }
-  let next = resolveCatalogCycleSuccessor({ generated: result.generated, predecessor,
+  const sameRunnerPlan = predecessor.intake.eventDistanceM === result.intake.eventDistanceM &&
+    predecessor.intake.trainingFocus === result.intake.trainingFocus &&
+    predecessor.intake.experienceBand === result.intake.experienceBand && !calendar?.continuedKey &&
+    startDate === calendar?.earliest
+  const sameWorkFrame = sameRunnerPlan && !source.timeLimits.length &&
+    predecessor.intake.requestedFrameLength === result.intake.requestedFrameLength &&
+    result.prescriptionBinding.kind !== "bound" && !detailedSessionTarget && !Object.keys(candidateSessionTargets ?? {}).length
+  const generated = sameWorkFrame ? carryMainOrder(result.generated, result.intake, predecessor) : result.generated
+  let next = resolveCatalogCycleSuccessor({ generated, predecessor,
     response: source.response, evaluatedAt, nextIntake: result.intake })
   for (const limit of source.timeLimits) {
     if (next.summary.status === "INCOMPATIBLE" && !keepsEasyDays(next.generated, predecessor, limit, result.intake)) {
@@ -442,10 +450,6 @@ export function generatePlanFromDraft(
     if (dates.plans && !dates.disputed) next = { ...next, generated: carryLongRun(
       next.generated, result.intake, startDate, predecessor, source.response, dates.earliestLong, athlete.recentLongRuns(startDate)) }
   }
-  const sameRunnerPlan = predecessor.intake.eventDistanceM === result.intake.eventDistanceM &&
-    predecessor.intake.trainingFocus === result.intake.trainingFocus &&
-    predecessor.intake.experienceBand === result.intake.experienceBand && !calendar?.continuedKey &&
-    startDate === calendar?.earliest
   const performedDays = sameRunnerPlan && !changedEasy && source.performedDays &&
     predecessor.intake.requestedFrameLength === result.intake.requestedFrameLength &&
     summary.status !== "INCOMPATIBLE" && !summary.reviewCount && !source.timeLimits.length &&
@@ -454,9 +458,7 @@ export function generatePlanFromDraft(
       return days.length === source.performedDays?.length && days.every(s => predecessor.activePlan.sessions.some(
         prior => prior.day === s.day && prior.slot === s.slot && prior.role === s.role && isLongRun(prior) === isLongRun(s)))
     }) ? source.performedDays : undefined
-  if (source.workPriority && sameRunnerPlan && !changedEasy && !source.timeLimits.length &&
-      predecessor.intake.requestedFrameLength === result.intake.requestedFrameLength &&
-      result.prescriptionBinding.kind !== "bound" && !detailedSessionTarget && !Object.keys(candidateSessionTargets ?? {}).length) {
+  if (source.workPriority && sameWorkFrame && !changedEasy) {
     next = selectPriorityWork(next, result.intake, source.workPriority,
       source.context.sourceFingerprint, performedDays, acceptedPriority)
     next = reviewPriorityMethod(next, result.intake, source.workPriority,

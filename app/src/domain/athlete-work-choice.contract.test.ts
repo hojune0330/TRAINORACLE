@@ -70,16 +70,16 @@ async function repeat(hard: "LT" | "VO2") {
   return { second, entries, third: draft(second) }
 }
 
-function expectNoLargerWindows(from: Draft, to: Draft) {
+function expectNoLargerWindows(from: Draft, to: Draft, savedIndex?: 0 | 1) {
   const before = planWindows(from.generated, 9)!, after = planWindows(to.generated, 9)!
   for (const i of [0, 1] as const) {
     expect(after[i]).toHaveLength(3)
-    after[i].forEach((time, j) => expect(time).toBeLessThanOrEqual(before[i][j]!))
+    after[i].forEach((time, j) => expect(time).toBeLessThanOrEqual(before[savedIndex ?? i][j]!))
   }
 }
 
-it("ties the hard second workout to its own dose even before opting into a different order", async () => {
-  const { second, third } = await repeat("LT")
+it.each([0, 1] as const)("keeps the new order and the volume of saved candidate %i, not its alternative", async index => {
+  const { second, third, entries } = await repeat("LT")
   const summary = third.cycleSummary!
   expect(summary.decision).toMatchObject({ reason: "WORK_PRIORITY", before: { workSeconds: 1200 },
     proposed: { workSeconds: 1200 } })
@@ -88,7 +88,15 @@ it("ties the hard second workout to its own dose even before opting into a diffe
   expect(moved.cycleSummary?.priority).toMatchObject({ day: 3, purpose: "LT_INTENT", moved: true })
   const split = draft(second, summary.methodChoice!.key)
   expect(split.cycleSummary?.decision).toMatchObject({ reason: "CHOSEN_SPLIT", proposed: { workSeconds: 960 } })
-  await reopen(moved, second)
+  const current = await reopen(moved, second, index)
+  advance("2027-01-31")
+  record([...entries, ...linkedEvidence(current, 7, "2027-01-30T10:00:00Z")])
+  const fourth = draft(current)
+  expect(fourth.cycleSummary?.decision?.reason).toBe("IN_RANGE")
+  expect(fourth.cycleSummary?.priorityOffer).toBeUndefined()
+  expect(fourth.cycleSummary?.rows.map(r => [r.source?.day, r.target.day, r.purpose]))
+    .toEqual([[3, 3, "LT_INTENT"], [9, 9, "VO2_INTENT"]])
+  expectNoLargerWindows(moved, fourth, index)
 })
 
 it("changes interval structure only on request, retains work and shows what actually happened next", async () => {
