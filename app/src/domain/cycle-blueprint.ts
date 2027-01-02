@@ -9,8 +9,8 @@ import { automaticPair, plainMain, workNames, type WorkPriority } from "./event-
 import { isLongRun } from "./long-run"
 import type { PlanBetaIntake } from "./plan-beta-schema"
 import { scheduleProblem, sessionUpperSeconds } from "./plan-schedule"
-import { busiestWeek, type DayTime } from "./plan-week-limit"
-import { fitEventSeconds, type WeekAdjustment } from "./weekly-training-load"
+import type { DayTime } from "./plan-week-limit"
+import { fitEventSeconds, fitsWindows, planWindows, type WeekAdjustment } from "./weekly-training-load"
 
 export type PrioritySelection = WorkPriority & {
   readonly day: number
@@ -23,6 +23,7 @@ export type PriorityOffer = {
   readonly selection: PrioritySelection
   readonly pairId: string
   readonly peakSeconds: number
+  readonly other: WeekAdjustment["other"]
 }
 
 function orderedMains(sessions: readonly PlanSession[]) {
@@ -74,24 +75,21 @@ export function selectPriorityWork(next: CatalogCycleSuccessorResult, intake: Pl
   const selection = { ...priority, day: first.day, moved }
   const ordered = moved ? { ...generated, candidates: pair, pairId: pair[0].pairId } : generated
   const length = intake.requestedFrameLength
-  const peak = (c: PlanCandidate) => busiestWeek(c.sessions, length)
-  const before = peak(generated.candidates[0]), after = peak(a)
-  const other = peak(generated.candidates[1])
-  if (!before || !after || !other) return next
+  const before = planWindows(generated, length), after = planWindows(ordered, length)
+  if (!before || !after) return next
   // Changing order may pack more work into one week. Only offer a complete
   // alternative, with explicit approval for every support-day change.
-  if (after > before) {
+  if (!fitsWindows(after, before)) {
     const fit = fitEventSeconds(ordered, intake, before, { priorityDay: first.day,
       ...(performedDays && { performedDays }) })
-    if (!fit || (peak(fit.plan.candidates[1]) ?? Infinity) > other) return next
+    if (!fit) return next
     const key = canonicalJsonFingerprint("priority-volume-choice-v1", { sourceKey, intake,
       pairId: generated.pairId, selected: fit.plan.pairId, changes: fit.changes })
     const choice = { ...selection, changes: fit.changes }
     if (accepted !== key) return { generated, summary: { ...summary, priorityOffer: {
-      key, selection: choice, pairId: generated.pairId, peakSeconds: fit.after } } }
+      key, selection: choice, pairId: generated.pairId, peakSeconds: fit.after, other: fit.other } } }
     return { generated: fit.plan, summary: { ...summary, rows, priority: choice } }
   }
-  if ((peak(b) ?? Infinity) > other) return next
   return { generated: ordered, summary: { ...summary, rows, priority: selection } }
 }
 
@@ -126,7 +124,7 @@ export function trainingAllocation(sessions: readonly PlanSession[]): Allocation
       }
     }
     if (!main || main > total) return
-    add(workNames[s.plannedEnergyIntent], main)
+    add(p.kind === "PACE_TARGET" ? "목표 페이스 달리기" : workNames[s.plannedEnergyIntent], main)
     other += total - main
   }
   add("준비, 회복, 정리", other)

@@ -937,7 +937,7 @@ export function selectPlanForActivation(
   if (thirdMainNeedsReview(intake, canonicalCandidate.sessions, intake.startDate ?? todayISO(evaluatedAt))) {
     return { kind: "rejected", code: "THIRD_MAIN_REVIEW" }
   }
-  if (!respectsWeekLimit(generated) || (intake.personalSchedule && !planIntakeSchema.safeParse(intake).success)
+  if (!respectsWeekLimit(generated, undefined, canonicalCandidate) || (intake.personalSchedule && !planIntakeSchema.safeParse(intake).success)
     || !reservedDatesMatch(canonicalCandidate.candidateId, intake.personalSchedule)
     || firstQualityOnlyId(canonicalCandidate.candidateId) !== (intake.firstQualityOnly === true)
     || (intake.firstQualityOnly && (!planIntakeSchema.safeParse(intake).success

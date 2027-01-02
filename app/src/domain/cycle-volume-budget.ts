@@ -2,11 +2,10 @@ import type { PlanSession } from "@impl/plan-generator/types"
 import { canonicalPaceDistance } from "@impl/prescription/record-pace"
 import { isLongRun } from "./long-run"
 import type { PlanBetaIntake } from "./plan-beta-schema"
-import { sessionUpperSeconds } from "./plan-schedule"
 import type { DayTime } from "./plan-week-limit"
 
-export type EasyChoice = { a: { id: string; seconds: number }; b: { id: string; seconds: number } }
-export type EasyDay = { day: number; slot: "AM" | "PM"; choices: EasyChoice[] }
+export type EasyDose = { id: string; seconds: number }
+export type EasyDay = { day: number; slot: "AM" | "PM"; choices: EasyDose[] }
 export type VolumeContext = {
   readonly performedDays?: readonly DayTime[]
   readonly priorityDay?: number
@@ -30,7 +29,7 @@ function dayOrder(sessions: readonly PlanSession[], intake: PlanBetaIntake, cont
     sessions.find(s => s.role === "QUALITY" && s.plannedEnergyIntent === intake.trainingFocus)?.day
   const order = (d: EasyDay) => target === undefined ? d.day : d.day < target ? target - d.day : d.day
   return (a: EasyDay, b: EasyDay) => {
-    const seconds = a.choices[0]!.a.seconds - b.choices[0]!.a.seconds
+    const seconds = a.choices[0]!.seconds - b.choices[0]!.seconds
     return (distance ? seconds : -seconds) || order(a) - order(b) || a.day - b.day
   }
 }
@@ -47,29 +46,26 @@ function better(x: Budget, y: Budget) {
  * at each step. The calendar has at most four windows. For equal remaining
  * overages only the best partial allocation can improve the final result. */
 export function allocateEasyDays(sessions: readonly PlanSession[], intake: PlanBetaIntake,
-  days: readonly EasyDay[], limitSeconds: number, context: VolumeContext): Map<number, EasyChoice> | null {
-  const length = Math.ceil(intake.requestedFrameLength)
-  const windows = Array<number>(Math.max(1, length - 6)).fill(0)
+  days: readonly EasyDay[], required: readonly number[], context: VolumeContext,
+  primary?: ReadonlyMap<number, EasyDose>): Map<number, EasyDose> | null {
   const covers = (day: number, index: number) => day > index && day <= index + 7
-  for (const session of sessions) {
-    const seconds = sessionUpperSeconds(session)
-    if (seconds === null) return null
-    for (const [i, value] of windows.entries()) if (covers(session.day, i)) windows[i] = value + seconds
-  }
-  const required = windows.map(time => Math.max(0, time - limitSeconds))
   const sorted = days.slice().sort(dayOrder(sessions, intake, context))
   const performed = new Map(context.performedDays?.map(d => [d.day, d.seconds]))
-  let states: Budget[] = [{ remaining: required, removed: 0, mismatch: 0, edited: 0, picks: [] }]
+  let states: Budget[] = [{ remaining: [...required], removed: 0, mismatch: 0, edited: 0, picks: [] }]
   for (const day of sorted) {
     const best = new Map<string, Budget>()
     const logged = performed.get(day.day)
+    const ceiling = primary?.get(day.day)?.seconds ?? Infinity
+    const firstAllowed = day.choices.findIndex(choice => choice.seconds <= ceiling)
+    if (firstAllowed < 0) return null
     for (const state of states) {
-      for (const [index, { a }] of day.choices.entries()) {
-        const cut = day.choices[0]!.a.seconds - a.seconds
+      for (const [index, choice] of day.choices.entries()) {
+        if (index < firstAllowed) continue
+        const cut = day.choices[0]!.seconds - choice.seconds
         const remaining = state.remaining.map((n, i) => covers(day.day, i) ? Math.max(0, n - cut) : n)
-        if (index && remaining.every((n, i) => n === state.remaining[i])) continue
+        if (index > firstAllowed && remaining.every((n, i) => n === state.remaining[i])) break
         const option = { remaining, removed: state.removed + cut,
-          mismatch: state.mismatch + (logged === undefined ? 0 : Math.abs(a.seconds - logged)),
+          mismatch: state.mismatch + (logged === undefined ? 0 : Math.abs(choice.seconds - logged)),
           edited: state.edited + (index ? 1 : 0), picks: [...state.picks, index] }
         const key = remaining.join(",")
         const other = best.get(key)
@@ -80,7 +76,7 @@ export function allocateEasyDays(sessions: readonly PlanSession[], intake: PlanB
   }
   const match = states.find(state => state.remaining.every(n => n === 0))
   if (!match) return null
-  const changes = new Map<number, EasyChoice>()
+  const changes = new Map<number, EasyDose>()
   for (const [i, index] of match.picks.entries()) {
     if (index) changes.set(sorted[i]!.day, sorted[i]!.choices[index]!)
   }

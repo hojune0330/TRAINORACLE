@@ -1,29 +1,38 @@
 import { useMemo, useState } from "react"
 import type { PlanGenerationSuccess } from "@impl/plan-generator/types"
-import { busiestWeek, fitWeeklyMinutes } from "../../domain/weekly-training-load"
+import { busiestWeek, fitSecondWeek, fitWeeklyMinutes } from "../../domain/weekly-training-load"
 import type { VolumeContext } from "../../domain/cycle-volume-budget"
 import { validWeekMinutes, weekLimit } from "../../domain/plan-week-limit"
 import type { PlanBetaIntake } from "../../domain/plan-beta-schema"
 import { notationTime } from "../../domain/workout-notation"
 import { isoShift } from "../../domain/dates"
 
-export function WeeklyLoadChoice({ plan, intake, start, previous, performedDays, priorityDay, onApply }: VolumeContext & {
+export function WeeklyLoadChoice({ plan, intake, start, previous, performedDays, priorityDay, alternative, initialMinutes, onCompareSecond, onApply }: VolumeContext & {
   plan: PlanGenerationSuccess
   intake: PlanBetaIntake
   start: string
   previous: number | undefined
+  alternative?: boolean
+  initialMinutes?: number | undefined
+  onCompareSecond?: ((minutes: number) => void) | undefined
   onApply: (next: PlanGenerationSuccess) => void
 }) {
-  const [value, setValue] = useState(previous?.toString() ?? "")
-  const [limit, setLimit] = useState(previous)
+  const [value, setValue] = useState((initialMinutes ?? previous)?.toString() ?? "")
+  const [limit, setLimit] = useState(initialMinutes ?? previous)
   const valid = /^[1-9]\d{0,4}$/.test(value.trim()) && validWeekMinutes(Number(value))
   const current = weekLimit(plan)
-  const maximum = useMemo(() => busiestWeek(plan.candidates[0].sessions, intake.requestedFrameLength), [plan, intake])
-  const proposal = useMemo(() => limit ? fitWeeklyMinutes(plan, intake, limit,
-    { performedDays, priorityDay }) : null, [plan, intake, limit, performedDays, priorityDay])
+  const sessions = plan.candidates[alternative ? 1 : 0].sessions
+  const maximum = useMemo(() => busiestWeek(sessions, intake.requestedFrameLength), [sessions, intake])
+  const pair = useMemo(() => maximum && limit && limit * 60 < maximum ? fitWeeklyMinutes(plan, intake, limit,
+    { performedDays, priorityDay }) : null, [plan, intake, maximum, limit, performedDays, priorityDay])
+  const second = useMemo(() => !pair && maximum && limit && limit * 60 < maximum
+    ? fitSecondWeek(plan, intake, limit, { performedDays, priorityDay }) : null,
+    [pair, plan, intake, maximum, limit, performedDays, priorityDay])
+  const fit = pair ?? (alternative ? second : null)
+  const proposal = alternative ? fit?.other : fit
   if (!maximum) return null
   const duration = (seconds: number) => notationTime(seconds, "PLAIN")
-  return <details className="plan-candidate-disclosure plan-load" open={previous && previous * 60 < maximum ? true : undefined}>
+  return <details className="plan-candidate-disclosure plan-load" open={initialMinutes || (previous && previous * 60 < maximum) ? true : undefined}>
     <summary>{current ? "7일 최대 " + current + "분" : previous ? "지난 훈련 시간에 맞추기" : "일주일 훈련 시간 맞추기"}</summary>
     <div className="plan-load__ask">
       <p>{previous ? "지난 계획에서 가장 많이 뛴 7일은 " + previous + "분이에요. " : ""}
@@ -40,10 +49,14 @@ export function WeeklyLoadChoice({ plan, intake, start, previous, performedDays,
           {proposal.changes.map(change => <div key={change.day}>
             {isoShift(start, change.day - 1).slice(5).replace("-", "/")} {duration(change.from)} → {duration(change.to)}
           </div>)}
+          {second && <p>이 시간에는 B안만 선택할 수 있어요.</p>}
+        </> : second && onCompareSecond ? <>
+          <p>A안은 이 시간에 맞지 않아요. B안은 최대 {duration(second.other.after)}까지 줄일 수 있어요.</p>
+          <button type="button" className="app-choice-control" onClick={() => onCompareSecond(limit)}>B안과 비교하기</button>
         </> : <p>{limit * 60 >= maximum ? "이미 이 시간 안에 끝나요." :
           "이지런만 줄여서는 맞출 수 없어요. 운동할 날이나 훈련 횟수를 다시 골라 주세요."}</p>}
       </div>}
-      {proposal && <button type="button" className="plan-load__confirm" onClick={() => onApply(proposal.plan)}>
+      {proposal && fit && <button type="button" className="plan-load__confirm" onClick={() => onApply(fit.plan)}>
         {duration(proposal.after)} 계획으로 바꾸기
       </button>}
     </div>

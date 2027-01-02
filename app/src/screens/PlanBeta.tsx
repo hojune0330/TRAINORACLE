@@ -873,7 +873,7 @@ function LegacyPlanBeta({
     checkOverride?: PlanCurrentCheck,
     confirmInstantRecord = false,
     mainAnswer?: FirstMainAnswer,
-    priorityKey?: string,
+    practice?: { key?: string; kind: PlanGenerationSuccess["candidates"][number]["kind"] },
   ): PlanDraftGeneration | undefined => {
     draftRevision.current += 1
     setMainReview(null)
@@ -917,7 +917,7 @@ function LegacyPlanBeta({
         nextPredecessor ?? undefined,
         nextPredecessor ? confirmedContinuation : undefined,
         request,
-        priorityKey,
+        practice?.key,
       )
     } catch {
       result = { kind: "rejected", code: "PLAN_GENERATION_FAILED" }
@@ -930,7 +930,7 @@ function LegacyPlanBeta({
           invalidateGenerationRetry()
           return
         }
-        generateCandidates(nextDraft, recordId, raceDate, sessionTarget, candidateTargets, checkedState, confirmInstantRecord, mainAnswer, priorityKey)
+        generateCandidates(nextDraft, recordId, raceDate, sessionTarget, candidateTargets, checkedState, confirmInstantRecord, mainAnswer, practice)
       }
     }
     switch (result.kind) {
@@ -959,6 +959,7 @@ function LegacyPlanBeta({
         uneditedPlan.current = result.generated
         setThirdMain(result.thirdMain)
         setGenerated(result.generated)
+        if (practice) setCandidateKindSelection({ pairId: result.generated.pairId, kind: practice.kind })
         if (result.methodPreview?.kind === "ready") {
           setChosenMethod({ plan: result.generated, method: result.methodPreview.method })
           setCandidateKindSelection({ pairId: result.generated.pairId, kind: result.methodPreview.candidateKind })
@@ -1550,11 +1551,11 @@ function LegacyPlanBeta({
           initialMain={initialMain}
           cycleSummary={cycleSummary}
           recovery={recovery}
-          onPriorityChange={allowWeek && untouched && nextPredecessor ? key => {
+          onPriorityChange={allowWeek && untouched && nextPredecessor ? (key, kind) => {
             if (selectionWrite.current || initialSource.current.generated !== generated ||
               !localAccountScopeIsCurrent(draftAccountScope)) return
             generateCandidates(generatedIntake, selectedRecordId, undefined, detailedSessionTarget,
-              candidateSessionTargets, currentCheck ?? undefined, false, undefined, key)
+              candidateSessionTargets, currentCheck ?? undefined, false, undefined, { ...(key && { key }), kind })
           } : undefined}
           onRebuildCycle={() => generateCandidates(generatedIntake)}
           onCatalogChange={next => changePlan(next, false)}

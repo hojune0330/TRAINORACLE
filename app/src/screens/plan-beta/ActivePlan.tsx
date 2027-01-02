@@ -417,7 +417,7 @@ export function ActivePlan({
                   <li>{focusLabel}<TermHelp term={ENERGY_INTENT_LABELS[activePlan.selectedEnergyIntent].term} /></li>
                   <li>{doubleDays > 0 ? `하루 2회 운동하는 날 ${doubleDays}일` : `예정된 운동 ${trainingCount}회`}</li>
                 </ul>
-                {state.version === 3 && <CycleAllocation sessions={visibleSessions} />}
+                {state.version === 3 && <CycleAllocation sessions={visibleSessions} days={frameDayCount} />}
                 <EasyTrainingTimes sessions={visibleSessions} />
                 {state.version === 3 && state.periodization !== undefined && (
                   <section className="periodization-direction" aria-labelledby="periodization-direction-title">
