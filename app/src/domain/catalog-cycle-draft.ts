@@ -4,7 +4,7 @@ import { derivePlanCycleResponse, type PlanCycleResponse } from "./plan-cycle-re
 import { loadEntriesForPlanSafety, todayISO } from "./journal-store"
 import { confirmedEffort } from "./cycle-effort"
 import { directReport } from "./accepted-main-change"
-import { beforePractice, type PriorPractice, type WorkPriority } from "./event-work-priority"
+import { beforePractice, originalOrderTarget, type EventOrderTarget, type PriorPractice, type WorkPriority } from "./event-work-priority"
 import { FIELD_PROVENANCE } from "./field-provenance"
 import type { JournalEntry } from "./journal-schema"
 import { recoveryCheck } from "./next-work-adjustment"
@@ -146,6 +146,7 @@ function deriveCycleSource(predecessor: PlanBetaStateV3 | AdjustedCyclePredecess
   readonly response: PlanCycleResponse
   readonly workPriority?: WorkPriority
   readonly priorPractice?: PriorPractice
+  readonly eventOrder?: EventOrderTarget
   readonly weekMinutes?: number
   readonly performedDays?: readonly DayTime[]
   readonly partialWeek?: PartialWeek
@@ -172,8 +173,11 @@ function deriveCycleSource(predecessor: PlanBetaStateV3 | AdjustedCyclePredecess
   const workPriority = predecessor.version === 3 && !timeLimits.length ? response.workPriority : undefined
   const priorPractice = predecessor.version === 3 && !workPriority && !timeLimits.length && history
     ? beforePractice(predecessor, response, observed, history) : undefined
+  const eventOrder = predecessor.version === 3 && !workPriority && !priorPractice && !timeLimits.length
+    ? originalOrderTarget(predecessor, response, observed) : undefined
   // A correction can change the choice of workout or day without changing the week's sum.
-  const training = { ...week, ...(workPriority && { workPriority }), ...(priorPractice && { priorPractice }) }
+  const training = { ...week, ...(workPriority && { workPriority }), ...(priorPractice && { priorPractice }),
+    ...(eventOrder && { eventOrder }) }
   return { response, timeLimits, ...training,
     context: { version: 1, sourceFingerprint: canonicalJsonFingerprint("catalog-cycle-source-v1", {
     account, journalVersions, predecessor,

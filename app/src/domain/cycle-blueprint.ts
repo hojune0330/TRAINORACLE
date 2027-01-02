@@ -5,11 +5,11 @@ import type { PlanCandidate, PlanGenerationSuccess, PlanSession } from "@impl/pl
 import { resolveCatalogBinding } from "@impl/prescription/catalog-session-binding"
 import type { CatalogCycleSuccessorResult } from "./catalog-cycle-successor"
 import { secondMainFocus } from "./event-main-mix"
-import { automaticPair, plainMain, workNames, type WorkPriority } from "./event-work-priority"
+import { automaticPair, plainMain, workNames, type EventOrderTarget, type WorkPriority } from "./event-work-priority"
 import { isLongRun } from "./long-run"
 import type { PlanBetaIntake, PlanBetaStateV3 } from "./plan-beta-schema"
 import { scheduleProblem, sessionUpperSeconds } from "./plan-schedule"
-import type { DayTime } from "./plan-week-limit"
+import { inheritWeekLimit, type DayTime } from "./plan-week-limit"
 import { fitEventSeconds, fitsWindows, planWindows, type WeekAdjustment } from "./weekly-training-load"
 
 export type PrioritySelection = WorkPriority & {
@@ -25,6 +25,17 @@ export type PriorityOffer = {
   readonly pairId: string
   readonly peakSeconds: number
   readonly other: WeekAdjustment["other"]
+}
+
+export type EventOrderOffer = {
+  readonly key: string
+  readonly pairId: string
+  readonly days: readonly { day: number; slot: "AM" | "PM"; purpose: WorkPriority["purpose"] }[]
+  readonly windows: readonly {
+    before: number
+    after: number
+    increases: readonly { firstDay: number; before: number; after: number }[]
+  }[]
 }
 
 function orderedMains(sessions: readonly PlanSession[]) {
@@ -63,7 +74,7 @@ export function carryMainOrder(generated: PlanGenerationSuccess, intake: PlanBet
 
 // Keep both complete recipes, including recovery and the original evidence.
 // A different day is never permission for a different load or environment.
-function prioritise(candidate: PlanCandidate, intake: PlanBetaIntake, focus: WorkPriority) {
+function prioritise(candidate: PlanCandidate, intake: PlanBetaIntake, focus: WorkPriority | EventOrderTarget) {
   const mains = orderedMains(candidate.sessions)
   const [first, second] = mains
   if (mains.length !== 2 || !first || !second || first.day === second.day ||
@@ -81,7 +92,7 @@ function prioritise(candidate: PlanCandidate, intake: PlanBetaIntake, focus: Wor
 /** Reorder the accepted bindings only after carry-over. The saved predecessor
  * and the runner's own choice of purpose are never rewritten. */
 export function selectPriorityWork(next: CatalogCycleSuccessorResult, intake: PlanBetaIntake,
-  priority: WorkPriority, sourceKey: string, performedDays: readonly DayTime[] | undefined,
+  priority: WorkPriority | EventOrderTarget, sourceKey: string, performedDays: readonly DayTime[] | undefined,
   accepted?: string): CatalogCycleSuccessorResult {
   const { summary, generated } = next
   if (!automaticPair(intake) || summary.status !== "MAINTAINED" || summary.painReview || summary.reviewCount ||
@@ -102,11 +113,27 @@ export function selectPriorityWork(next: CatalogCycleSuccessorResult, intake: Pl
         row.targetCalculationFingerprint !== plainMain(session)?.calculationFingerprint) return next
     rows.push({ ...row, target: { ...row.target, day: session.day, slot: session.slot } })
   }
-  const selection = { ...priority, day: first.day, moved }
   const ordered = moved ? { ...generated, candidates: pair, pairId: pair[0].pairId } : generated
   const length = intake.requestedFrameLength
   const before = planWindows(generated, length), after = planWindows(ordered, length)
   if (!before || !after) return next
+  if ("restoreOrder" in priority) {
+    if (!moved || priority.purpose !== intake.trainingFocus || !inheritWeekLimit(generated, ordered)) return next
+    const key = canonicalJsonFingerprint("event-order-return-v1", { sourceKey, intake,
+      previous: generated.pairId, next: ordered.pairId })
+    const days = rows.map(({ purpose, target }) => ({ day: target.day, slot: target.slot, purpose }))
+    const windows = before.map((t, i) => {
+      const changed = after[i]!
+      const increases = changed.flatMap((seconds, j) => seconds > t[j]!
+        ? [{ firstDay: j + 1, before: t[j]!, after: seconds }] : [])
+      return { before: Math.max(...t), after: Math.max(...changed), increases }
+    })
+    if (accepted !== key) return { generated, summary: { ...summary,
+      eventOrder: { key, pairId: generated.pairId, days, windows } } }
+    return { generated: ordered, summary: { ...summary, rows, restoredOrder: key, status: "APPLIED",
+      headline: "본운동 두 날의 순서만 바꿨어요. 각 운동의 양은 같아요." } }
+  }
+  const selection = { ...priority, day: first.day, moved }
   // Changing order may pack more work into one week. Only offer a complete
   // alternative, with explicit approval for every support-day change.
   if (!fitsWindows(after, before)) {

@@ -53,7 +53,7 @@ import { AlternativeReview, CoachMethodChoice, type CoachChoice } from "./CoachM
 import { PlanLoadChoice, type MainCountChoice } from "./PlanLoadChoice"
 import { WeeklyLoadChoice, type WeekRequest } from "./WeeklyLoadChoice"
 import { secondOnly } from "../../domain/plan-week-limit"
-import { ChoosePractice, CycleAllocation, PriorityChoice } from "./CycleAllocation"
+import { ChoosePractice, CycleAllocation, EventOrderChoice, PriorityChoice } from "./CycleAllocation"
 import { SteadyRunDay } from "./SteadyRunDay"
 import { longRunStopFor, type LongRunHistory } from "../../domain/long-run-history"
 import { addLongRun, longRunChoices, withoutLongRun } from "../../domain/long-run-plan"
@@ -446,6 +446,8 @@ export function PlanCandidates({
     cycleSummary?.priorityOffer?.pairId === generated.pairId ? cycleSummary.priorityOffer : undefined
   const practice = canAdjustLoad && canSelect && !recovery &&
     cycleSummary?.methodChoice?.pairId === generated.pairId ? cycleSummary.methodChoice : undefined
+  const eventOrder = canAdjustLoad && canSelect && !recovery && !cycleSummary?.weekEdited &&
+    cycleSummary?.eventOrder?.pairId === generated.pairId ? cycleSummary.eventOrder : undefined
   const reviewLoad = canSelect && !saveError && cycleSummary?.decision?.reviewLoad &&
     !cycleSummary.painReview && !cycleSummary.reviewCount
   const showWeekFirst = (cycleSummary?.weekMinutes || cycleSummary?.partialWeek || reviewLoad) && !recovery && !priorityOffer
@@ -616,6 +618,7 @@ export function PlanCandidates({
           </strong>
           <small>{cycleSummary?.rows.some(row => row.reason === "SHORTER_FOR_TIME")
             ? "시간이 모자랐던 기록과 새로 정한 시간에 맞춰 짧은 구성을 골랐어요. " + (cycleSummary.paceCue ?? "속도는 그대로예요.")
+            : cycleSummary?.restoredOrder ? "두 본운동을 종목 기본 순서로 배치했어요."
             : cycleSummary?.selectedMethod?.restore ? "직접 고른 날만 이전 방식으로 돌아가요."
             : cycleSummary?.selectedMethod ? "직접 고른 날만 나눠 달려요. 힘든 정도는 그대로예요."
             : cycleSummary?.decision?.action === "REDUCE"
@@ -756,13 +759,16 @@ export function PlanCandidates({
         methodChoice={!instantAdjustment && !saveError && <>
           {practice && onPriorityChange && <ChoosePractice key={practice.key} choice={practice} start={startDate}
             alternative={showingSecond} onChoose={changePriority} />}
+          {eventOrder && onPriorityChange && <EventOrderChoice key={eventOrder.key} offer={eventOrder}
+            start={startDate} alternative={showingSecond} onChoose={changePriority} />}
           {cycleSummary?.weekEdited && onPriorityChange && canAdjustLoad ?
             <button type="button" className="plan-text-action"
-              onClick={() => changePriority(cycleSummary.selectedMethod?.key ?? cycleSummary.priority?.acceptedKey)}>
+              onClick={() => changePriority(cycleSummary.acceptedWorkKey)}>
               주간 시간 조정 취소
-            </button> : (cycleSummary?.selectedMethod || cycleSummary?.priority?.changes) && onPriorityChange && canAdjustLoad &&
+            </button> : cycleSummary?.acceptedWorkKey && onPriorityChange && canAdjustLoad &&
             <button type="button" className="plan-text-action" onClick={() => changePriority()}>
-              {cycleSummary.selectedMethod?.restore ? "나눠 달리기로 돌아가기" :
+              {cycleSummary.restoredOrder ? "지난 계획 순서로 돌아가기" :
+                cycleSummary.selectedMethod?.restore ? "나눠 달리기로 돌아가기" :
                 cycleSummary.selectedMethod?.kind === "INTERVAL" ? "원래 인터벌로 돌아가기" :
                 cycleSummary.selectedMethod ? "원래 템포런으로 돌아가기" : "원래 순서로 돌아가기"}</button>}
           {shorterAction && <button type="button" className="plan-text-action"

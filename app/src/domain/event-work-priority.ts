@@ -122,12 +122,32 @@ export function compareMainWork(state: PlanBetaStateV3, response: PlanCycleRespo
   return old && contrast(old.samples, current, !state.intake.eventMix)
 }
 
+export type EventOrderTarget = Pick<WorkPriority, "purpose" | "catalogId" | "calculation"> & { restoreOrder: true }
+
+// A main-only summary can be in range even when an easy day was too hard.
+// An absent log is unknown; a reported interruption is evidence, not a gap.
+function stableForReturn(response: PlanCycleResponse) {
+  return !response.painReview && response.decision?.action === "KEEP" &&
+    (response.decision.reason === "IN_RANGE" || response.decision.reason === "NOT_ABOVE") &&
+    !response.rows.some(r => r.comparison === "ABOVE_RANGE" || r.comparison === "CHANGED_SESSION" ||
+      r.comparison === "NOT_PERFORMED" || r.comparison === "CONFLICTING_RESULT" || r.incompleteDose)
+}
+
+/** An order preference is independent of choosing a harder recipe. */
+export function originalOrderTarget(state: PlanBetaStateV3, response: PlanCycleResponse,
+  entries: readonly JournalEntry[]): EventOrderTarget | undefined {
+  if (!automaticPair(state.intake) || state.periodization?.source !== "ROLLED_FORWARD" || !stableForReturn(response)) return
+  const pair = observations(state, response, entries)?.sort((a, b) => a.day - b.day)
+  if (!pair || !pair.every(s => s.exact) || pair[1]?.purpose !== state.intake.trainingFocus) return
+  const { purpose, catalogId, calculation } = pair[1]
+  return { purpose, catalogId, calculation, restoreOrder: true }
+}
+
 /** Walk back only through uninterrupted repeats of this exact pair. Never
  * skip an intervening change to find a more flattering older comparison. */
 export function beforePractice(state: PlanBetaStateV3, response: PlanCycleResponse,
   entries: readonly JournalEntry[], history: PlanJournalHistory) {
-  if (history.kind !== "loaded" || response.painReview || state.periodization?.source !== "ROLLED_FORWARD" ||
-      response.decision?.action !== "KEEP" || !["IN_RANGE", "NOT_ABOVE"].includes(response.decision.reason) ||
+  if (history.kind !== "loaded" || state.periodization?.source !== "ROLLED_FORWARD" || !stableForReturn(response) ||
       !response.rows.some(matchedMainDose)) return
   const current = observations(state, response, entries)
   if (!current || current.some(s => s.above)) return

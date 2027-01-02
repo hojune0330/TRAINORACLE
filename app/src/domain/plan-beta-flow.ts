@@ -468,7 +468,13 @@ export function generatePlanFromDraft(
       source.context.sourceFingerprint, acceptedPriority, source.timeOnlyDays ? undefined : performedDays)
     summary = next.summary
   }
-  if (acceptedPriority !== undefined && !summary.priority?.changes && summary.selectedMethod?.key !== acceptedPriority)
+  if (source.eventOrder && generated !== result.generated && !changedEasy) {
+    next = selectPriorityWork(next, result.intake, source.eventOrder,
+      source.context.sourceFingerprint, undefined, acceptedPriority)
+    summary = next.summary
+  }
+  const acceptedWorkKey = summary.selectedMethod?.key ?? summary.priority?.acceptedKey ?? summary.restoredOrder
+  if (acceptedPriority !== acceptedWorkKey)
     return { kind: "rejected", code: "CYCLE_EVIDENCE_CHANGED" }
   const decision = proposeNextWork(source.response.decision, predecessor, summary, next.generated.candidates[0].sessions, startDate)
   if (!coachScopeCurrent(scope)) return { kind: "rejected", code: "COACH_ACCESS_REQUIRED" }
@@ -493,6 +499,7 @@ export function generatePlanFromDraft(
       ...(changedEasy ? { shorterThan: predecessor } : {}),
     }),
     cycleSummary: { ...summary, ...(decision ? { decision } : {}), ...(adjustments.length ? { adjustments } : {}),
+      ...(acceptedWorkKey && { acceptedWorkKey }),
       ...(cue ? { paceCue: cue } : {}), ...(dayChanges ? { dayChanges } : {}),
       ...(recovery ? { recovery } : {}),
       ...(supportOffer && { supportOffer }),

@@ -124,6 +124,9 @@ export type CatalogCycleSuccessorSummary = {
   readonly timeOnlyDays?: readonly number[]
   readonly priority?: import("./cycle-blueprint").PrioritySelection
   readonly priorityOffer?: import("./cycle-blueprint").PriorityOffer
+  readonly eventOrder?: import("./cycle-blueprint").EventOrderOffer
+  readonly restoredOrder?: string
+  readonly acceptedWorkKey?: string
   readonly methodChoice?: import("./priority-method").MethodChoice
   readonly selectedMethod?: import("./priority-method").MethodChoice
   readonly adjustments?: readonly NextWorkAdjustment[]

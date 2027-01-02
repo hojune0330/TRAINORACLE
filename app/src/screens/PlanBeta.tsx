@@ -1558,7 +1558,7 @@ function LegacyPlanBeta({
           onPriorityChange={allowWeek && (untouched || cycleSummary?.weekEdited) && nextPredecessor ? (key, kind) => {
             if (selectionWrite.current || initialSource.current.generated !== generated ||
               !localAccountScopeIsCurrent(draftAccountScope)) return
-            if (cycleSummary?.weekEdited && key !== (cycleSummary.selectedMethod?.key ?? cycleSummary.priority?.acceptedKey)) return
+            if (cycleSummary?.weekEdited && key !== cycleSummary.acceptedWorkKey) return
             generateCandidates(generatedIntake, selectedRecordId, undefined, detailedSessionTarget,
               candidateSessionTargets, currentCheck ?? undefined, false, undefined, { ...(key && { key }), kind })
           } : undefined}

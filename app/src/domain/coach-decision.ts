@@ -494,6 +494,8 @@ export function proposeNextWork(assessment: CoachDecision | undefined, state: Pl
       : "이번 점수만 보고 다음 훈련의 강도를 높이지 않았어요." }
   }
   if (assessment.scope !== "MAIN_RESPONSE_V1") return
+  if (summary.restoredOrder && assessment.action === "KEEP")
+    return { ...assessment, action: "RESCHEDULE", reason: "RESTORED_ORDER", next: summary.headline }
   if (assessment.action === "HOLD" || assessment.action === "CHECK" || assessment.action === "OBSERVE") return assessment
   const stated = STATED.has(assessment.reason)
   const eased = summary.adjustments?.some(a => a.pace?.change === "EASE") ? nextPaceCue(summary.adjustments, proposed) : undefined

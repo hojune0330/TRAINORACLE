@@ -97,6 +97,25 @@ it.each([0, 1] as const)("keeps the new order and the volume of saved candidate 
   expect(fourth.cycleSummary?.rows.map(r => [r.source?.day, r.target.day, r.purpose]))
     .toEqual([[3, 3, "LT_INTENT"], [9, 9, "VO2_INTENT"]])
   expectNoLargerWindows(moved, fourth, index)
+  expect(fourth.cycleSummary!.eventOrder).toBeUndefined()
+  const performed = linkedEvidence(current, 7, "2027-01-30T10:00:00Z").map(e => withSegments(current, e))
+  record([...entries, ...performed])
+  const unchanged = draft(current)
+  const offer = unchanged.cycleSummary!.eventOrder!
+  expect(unchanged.generated.candidates[index].sessions).toEqual(fourth.generated.candidates[index].sessions)
+  const reordered = draft(current, offer.key)
+  expect(reordered.cycleSummary!.decision).toMatchObject({ reason: "RESTORED_ORDER", action: "RESCHEDULE" })
+  expect(reordered.cycleSummary!.rows.map(r => [r.source?.day, r.target.day])).toEqual([[9, 3], [3, 9]])
+  const easy = (p: Draft) => p.generated.candidates[index].sessions.filter(s => s.role === "EASY")
+  expect(easy(reordered)).toEqual(easy(unchanged))
+  expect(offer.windows[index]!.after).toBe(Math.max(...planWindows(reordered.generated, 9)![index]))
+  const before = planWindows(unchanged.generated, 9)![index]
+  const after = planWindows(reordered.generated, 9)![index]
+  expect(offer.windows[index]!.increases).toEqual(after.flatMap((seconds, j) =>
+    seconds <= before[j]! ? [] : [{ firstDay: j + 1, before: before[j]!, after: seconds }]))
+  record([...entries, ...performed.map(e => ({ ...e, rpe: 9 }))])
+  expect(generate(current, offer.key).kind).not.toBe("generated")
+  expect(await save(reordered, current, index)).toMatchObject({ kind: "rejected", code: "CYCLE_EVIDENCE_CHANGED" })
 })
 
 it("changes interval structure only on request, retains work and shows what actually happened next", async () => {
@@ -152,6 +171,13 @@ it.each(["VO2", "LT"] as const)("restores only the athlete's own %s after a veri
   for (const dose of ["no-segments", "omit-last", "shorten", "change-recovery"] as const) {
     record([...entries, ...rows.map(e => withSegments(split, e, dose))])
     expect(generate(split, choice.key).kind).not.toBe("generated")
+  }
+  const easy = linkedEvidence(split, 3, "2027-01-30T10:00:00Z", "EASY")[1]!
+  for (const report of [{ ...easy, rpe: 8 }, { ...easy, activityOutcome: "PARTIAL" as const }]) {
+    record([...entries, ...actual, report])
+    expect(draft(split).cycleSummary?.methodChoice?.restore).toBeUndefined()
+    expect(generate(split, choice.key).kind).not.toBe("generated")
+    expect(await save(chosen, split)).toMatchObject({ kind: "rejected", code: "CYCLE_EVIDENCE_CHANGED" })
   }
   record([...entries.map((e, i) => i === (hard === "LT" ? 1 : 0) ? { ...e, rpe: 7 } : e), ...actual])
   expect(await save(chosen, split)).toMatchObject({ kind: "rejected", code: "CYCLE_EVIDENCE_CHANGED" })

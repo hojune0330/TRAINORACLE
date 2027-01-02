@@ -1,5 +1,5 @@
 import type { PlanSession } from "@impl/plan-generator/types"
-import { trainingAllocation, type PriorityOffer } from "../../domain/cycle-blueprint"
+import { trainingAllocation, type EventOrderOffer, type PriorityOffer } from "../../domain/cycle-blueprint"
 import { workNames } from "../../domain/event-work-priority"
 import { busiestWeek } from "../../domain/plan-week-limit"
 import type { MethodChoice } from "../../domain/priority-method"
@@ -43,6 +43,30 @@ export function ChoosePractice({ choice, start, alternative, onChoose }: {
           이지런 유지하고 회복 {time(extra.jog + extra.pause)} 추가
         </button>
       </>}
+    </div>
+  </details>
+}
+
+export function EventOrderChoice({ offer, alternative, start, onChoose }: {
+  offer: EventOrderOffer
+  alternative: boolean
+  start: string
+  onChoose: (key: string) => void
+}) {
+  const peak = offer.windows[alternative ? 1 : 0]
+  if (!peak) return null
+  return <details className="plan-candidate-disclosure plan-load">
+    <summary>종목 기본 순서와 비교하기</summary>
+    <div className="plan-load__ask">
+      {offer.days.map(s => <div key={s.day}>{trainingDayLabel(start, s.day, s.slot)} {workNames[s.purpose]}</div>)}
+      <p>운동량은 같고 두 날의 순서만 바뀌어요.</p>
+      {peak.increases.map(w => <div key={w.firstDay}>
+        {w.firstDay}~{w.firstDay + 6}일 차 <span>{time(w.before)} → {time(w.after)}</span>
+      </div>)}
+      {peak.before !== peak.after
+        ? <p>7일 최대 합계는 {time(peak.before)} → {time(peak.after)}입니다.</p>
+        : peak.increases.length > 0 && <p>7일 최대 합계는 그대로예요. ({time(peak.after)})</p>}
+      <button type="button" className="plan-load__confirm" onClick={() => onChoose(offer.key)}>기본 순서 선택</button>
     </div>
   </details>
 }
