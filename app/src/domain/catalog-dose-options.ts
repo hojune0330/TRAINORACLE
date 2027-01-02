@@ -145,3 +145,24 @@ export function reviewedLowerSession(base: PlanSession, current: CalculatedWorko
     return session && calculation ? { session, calculation } : null
   }, prior)
 }
+
+/** The nearest reviewed workout that this one is a reviewed reduction of. Same method, paces, recovery,
+ * warm-up and effort; only the amount differs. The one-step reductions are never a step up. */
+export function reviewedHigherSession(base: PlanSession, current: CalculatedWorkout) {
+  const binding = base.prescription.kind === "RPE_TIME_RANGE" && base.prescription.catalogWorkout
+  const entry = BINDABLE_WORKOUT_CATALOG.find(e => e.id === current.catalogId && e.fingerprint === current.catalogFingerprint)
+  if (!binding || base.role !== "QUALITY" || binding.catalogId !== current.catalogId || !entry?.reviewRef || entry.hold
+    || !entry.sequence || entry.id.endsWith("-LOWER") || !catalogSourceMatches(entry) || !verifyCalculatedWorkout(current)) return
+  return BINDABLE_WORKOUT_CATALOG.filter(e => e.id !== entry.id && !e.id.endsWith("-LOWER") && e.reviewRef && !e.hold
+    && e.methodGroup === entry.methodGroup && e.family === entry.family && catalogSourceMatches(e))
+    .flatMap(option => {
+      const session = bindCatalogSession(base, option.id, current.inputs, true)
+      const bound = session?.prescription.kind === "RPE_TIME_RANGE" && session.prescription.catalogWorkout
+      const calculation = bound && resolveCatalogBinding(bound)
+      return session && calculation && verifyCalculatedWorkout(calculation)
+        && safeLower(current, calculation, entry, option) ? [{ session, calculation }] : []
+    })
+    .sort((a, b) => dose(a.calculation).maximum - dose(b.calculation).maximum
+      || a.calculation.totals.seconds!.maximum - b.calculation.totals.seconds!.maximum
+      || a.calculation.catalogId.localeCompare(b.calculation.catalogId))[0]
+}
