@@ -4,7 +4,7 @@ import { isVerifiedPlanCandidate } from "@impl/plan-generator/adaptation"
 import { isInitialCandidatePair } from "@impl/plan-generator/support-only-candidate-pair"
 import { reviewedHigherSession } from "./catalog-dose-options"
 import { replaceCandidateCatalogWorkout } from "./catalog-plan-binding"
-import { comparableEffort, confirmedEffort } from "./cycle-effort"
+import { comparableEffort, confirmedEffort, matchedMainDose } from "./cycle-effort"
 import type { PlanBetaStateV3 } from "./plan-beta-schema"
 import type { PlanCycleResponse } from "./plan-cycle-response"
 import type { PlanJournalEvidenceRow } from "./plan-journal-evidence"
@@ -64,8 +64,7 @@ export function readCycleOutcome(plan: PlanBetaStateV3, response: PlanCycleRespo
   for (const [index, matches] of rows.entries()) {
     const row = matches[0]
     if (!row || !confirmedEffort(row) || row.durationConflict || row.mainRecoveryConflict || row.reportedChange) return "MISSING"
-    const dose = row.executionComparison
-    if (index === trial && (dose?.kind !== "compared" || dose.changed || dose.incompleteDose !== false)) return "MISSING"
+    if (index === trial && !matchedMainDose(row)) return "MISSING"
   }
   return "CLEAN"
 }

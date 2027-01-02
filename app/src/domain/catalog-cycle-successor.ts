@@ -98,7 +98,7 @@ function displayEvidence(row: PlanJournalEvidenceRow): DisplayEvidence {
 }
 
 export type CatalogCycleSuccessorRow = {
-  readonly status: "MAINTAINED" | "REDUCED" | "REVIEW_REQUIRED"
+  readonly status: "MAINTAINED" | "REDUCED" | "RESTORED" | "REVIEW_REQUIRED"
   readonly reason: string
   readonly explanation: string
   readonly purpose: PlanSession["plannedEnergyIntent"]
@@ -142,6 +142,7 @@ export type CatalogCycleSuccessorSummary = {
   readonly appliedCount: number
   // Includes applied REVIEW_REQUIRED rows whose exact previous detail was kept.
   readonly maintainedCount: number
+  readonly restoredCount?: number
   readonly reducedCount: number
   // An attention count, not an exclusive action count; may overlap maintainedCount.
   readonly reviewCount: number

@@ -1,7 +1,7 @@
 import type { PlanSession } from "@impl/plan-generator/types"
-import { firstTempoContrast, preferredInitialMains, splitIntervalContrast } from "@impl/prescription/catalog-session-binding"
+import { bindCatalogSession, firstTempoContrast, preferredInitialMains, splitIntervalContrast } from "@impl/prescription/catalog-session-binding"
 import { dose } from "./coach-decision"
-import { plainMain, type WorkComparison } from "./event-work-priority"
+import { plainMain, type PriorPractice, type WorkComparison } from "./event-work-priority"
 import type { PlanBetaIntake } from "./plan-beta-schema"
 import { notationTime } from "./workout-notation"
 
@@ -36,6 +36,27 @@ export function alternative(session: PlanSession, intake: PlanBetaIntake) {
     to: time(after.fixedRepSeconds) + "씩 " + after.repetitions + "회",
     recovery: "사이 " + time(after.recovery.seconds) + " 조깅",
     duration: "템포런은 총 " + time(after.workSeconds) + "이에요." }
+}
+
+/** Reconstruct both sides with today's constraints. A different workout of
+ * the same type is not the one the athlete previously chose. */
+export function earlierMethod(session: PlanSession, intake: PlanBetaIntake, prior: PriorPractice) {
+  const split = plainMain(session), before = dose(session)
+  if (!split || !before || split.catalogId !== prior.splitId ||
+      split.calculationFingerprint !== prior.splitCalculation) return
+  const original = bindCatalogSession(session, prior.origin.catalogId, split.inputs)
+  if (!original || plainMain(original)?.calculationFingerprint !== prior.origin.calculation) return
+  const forward = alternative(original, intake), after = dose(original)
+  if (!forward || !after || plainMain(forward.session)?.calculationFingerprint !== prior.splitCalculation ||
+      after.maxRpe !== before.maxRpe || after.minRpe !== before.minRpe) return
+  const interval = forward.kind === "INTERVAL"
+  if (interval && after.recovery?.mode !== "JOG") return
+  return { kind: forward.kind, session: original, from: forward.to, to: forward.from,
+    restore: { previous: prior.origin.current, current: prior.score },
+    recovery: interval ? "사이 " + time(after.recovery!.seconds) + " 조깅" : "중간에 쉬지 않고 달려요.",
+    duration: (interval ? "빠르게 달리는 시간은 " + time(after.workSeconds) + " 그대로예요."
+      : "템포런이 " + time(before.workSeconds) + "에서 " + time(after.workSeconds) + "으로 늘어요.") +
+      " 전체 " + time(before.totalSeconds) + " → " + time(after.totalSeconds) + "." }
 }
 
 /** The workouts now differ. Describe their own scores; never count them as

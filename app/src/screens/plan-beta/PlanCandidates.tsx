@@ -616,6 +616,7 @@ export function PlanCandidates({
           </strong>
           <small>{cycleSummary?.rows.some(row => row.reason === "SHORTER_FOR_TIME")
             ? "시간이 모자랐던 기록과 새로 정한 시간에 맞춰 짧은 구성을 골랐어요. " + (cycleSummary.paceCue ?? "속도는 그대로예요.")
+            : cycleSummary?.selectedMethod?.restore ? "직접 고른 날만 이전 방식으로 돌아가요."
             : cycleSummary?.selectedMethod ? "직접 고른 날만 나눠 달려요. 힘든 정도는 그대로예요."
             : cycleSummary?.decision?.action === "REDUCE"
             ? "지난 계획과 연결된 본운동 기록으로 양을 줄였어요. 강도는 바꾸지 않았어요."
@@ -757,7 +758,8 @@ export function PlanCandidates({
             alternative={showingSecond} onChoose={changePriority} />}
           {(cycleSummary?.selectedMethod || cycleSummary?.priority?.changes) && onPriorityChange && canAdjustLoad &&
             <button type="button" className="plan-text-action" onClick={() => changePriority()}>
-              {cycleSummary.selectedMethod?.kind === "INTERVAL" ? "원래 인터벌로 돌아가기" :
+              {cycleSummary.selectedMethod?.restore ? "나눠 달리기로 돌아가기" :
+                cycleSummary.selectedMethod?.kind === "INTERVAL" ? "원래 인터벌로 돌아가기" :
                 cycleSummary.selectedMethod ? "원래 템포런으로 돌아가기" : "원래 순서로 돌아가기"}</button>}
           {shorterAction && <button type="button" className="plan-text-action"
             onClick={editSchedule}>운동할 날짜와 시간 바꾸기</button>}

@@ -18,10 +18,13 @@ export function ChoosePractice({ choice, start, alternative, onChoose }: {
   const changes = choice.changes?.[alternative ? 1 : 0]
   const extra = choice.extraRecovery, keep = choice.keepEasy
   const shorter = changes?.reduce((sum, c) => sum + c.from - c.to, 0) ?? 0
+  const name = choice.kind === "INTERVAL" ? "인터벌" : "템포런"
   return <details className="plan-candidate-disclosure plan-load">
-    <summary>{choice.kind === "INTERVAL" ? "인터벌을 더 짧게 나누기" : "템포런 방식 바꾸기"}</summary>
+    <summary>{choice.restore ? "이전 " + name + "과 비교하기" :
+      choice.kind === "INTERVAL" ? "인터벌을 더 짧게 나누기" : "템포런 방식 바꾸기"}</summary>
     <div className="plan-load__ask">
       <p>{trainingDayLabel(start, choice.day, choice.slot)} 본운동</p>
+      {choice.restore && <p>이전에는 {choice.restore.previous}점, 나눠 달린 이번엔 {choice.restore.current}점이었어요.</p>}
       <div>{choice.from} → {choice.to}<span>{choice.recovery}</span></div>
       <p>{choice.duration}</p>
       {extra && <p>회복에 {time(extra.jog + extra.pause)} 더 써요. 조깅 {time(extra.jog)}, 걷거나 쉬기 {time(extra.pause)}이에요.</p>}
@@ -32,7 +35,7 @@ export function ChoosePractice({ choice, start, alternative, onChoose }: {
         </div>)}
       </>}
       <button type="button" className="plan-load__confirm" onClick={() => onChoose(choice.key)}>
-        {shorter > 0 ? "이지런을 줄여 시간 맞추기" : "나눠 달리기 선택"}
+        {choice.restore ? "이전 " + name + " 선택" : shorter > 0 ? "이지런을 줄여 시간 맞추기" : "나눠 달리기 선택"}
       </button>
       {extra && keep && shorter > 0 && <>
         <p>이지런을 유지하면 7일 최대 {time(keep.peaks[alternative ? 1 : 0])}입니다.</p>

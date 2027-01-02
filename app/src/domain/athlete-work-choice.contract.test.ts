@@ -4,7 +4,7 @@ import { withQuickDefaults } from "../screens/plan-beta/plan-intake-navigation"
 import { saveSelectedPlanCandidate } from "../screens/plan-beta/plan-selection"
 import { initializeCanonicalJournalFixture } from "../test/canonical-journal-fixture"
 import { setActiveLocalAccount } from "./account/local-journal-ownership"
-import { linkedEvidence } from "./coach-observation.test-fixture"
+import { linkedEvidence, withSegments } from "./coach-observation.test-fixture"
 import { FIELD_PROVENANCE } from "./field-provenance"
 import type { PostSessionEntry } from "./journal-schema"
 import { JOURNAL_STORAGE_KEY } from "./journal-storage-keys"
@@ -131,6 +131,39 @@ it("changes interval structure only on request, retains work and shows what actu
     entries: actual, planHistory: readArchivedTrainingHistory().originals })
   expect(oracle.summary).toContain("9점")
   expect(oracle.summary).toContain("7점")
+})
+
+it.each(["VO2", "LT"] as const)("restores only the athlete's own %s after a verified split and an explicit choice", async hard => {
+  const { second, entries, third } = await repeat(hard)
+  const split = await reopen(draft(second, third.cycleSummary!.methodChoice!.key), second)
+  advance("2027-01-31")
+  const rows = linkedEvidence(split, 7, "2027-01-30T10:00:00Z")
+  const actual = rows.map(e => withSegments(split, e))
+  record([...entries, ...actual])
+  const unchanged = draft(split)
+  const choice = unchanged.cycleSummary!.methodChoice!
+  expect(choice.restore).toEqual({ previous: hard === "LT" ? 8 : 9, current: 7 })
+  expect(unchanged.cycleSummary!.selectedMethod).toBeUndefined()
+  expect(unchanged.cycleSummary!.rows.every(r => r.source?.catalogId === r.target.catalogId)).toBe(true)
+  const chosen = draft(split, choice.key)
+  expect(chosen.cycleSummary!.decision).toMatchObject({ action: "RESTORE",
+    before: { workSeconds: hard === "LT" ? 960 : 480 },
+    proposed: { workSeconds: hard === "LT" ? 1200 : 480 } })
+  for (const dose of ["no-segments", "omit-last", "shorten", "change-recovery"] as const) {
+    record([...entries, ...rows.map(e => withSegments(split, e, dose))])
+    expect(generate(split, choice.key).kind).not.toBe("generated")
+  }
+  record([...entries.map((e, i) => i === (hard === "LT" ? 1 : 0) ? { ...e, rpe: 7 } : e), ...actual])
+  expect(await save(chosen, split)).toMatchObject({ kind: "rejected", code: "CYCLE_EVIDENCE_CHANGED" })
+  record([...entries, ...actual])
+  const retained = await reopen(unchanged, split)
+  advance("2027-02-09")
+  record([...entries, ...actual, ...linkedEvidence(retained, 7, "2027-02-08T10:00:00Z").map(e => withSegments(retained, e))])
+  const later = draft(retained)
+  expect(later.cycleSummary!.methodChoice!.key).not.toBe(choice.key)
+  const restored = await reopen(draft(retained, later.cycleSummary!.methodChoice!.key), retained)
+  const mains = (state: PlanBetaStateV3) => state.activePlan.sessions.filter(s => s.role === "QUALITY").map(s => s.prescription)
+  expect(mains(restored)).toEqual(mains(second))
 })
 
 it("never reuses an old comparison after conflicts, corrections or a pain report", async () => {

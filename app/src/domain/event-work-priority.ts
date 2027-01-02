@@ -1,7 +1,7 @@
 import type { PlanSession, PlannedEnergyIntent } from "@impl/plan-generator/types"
 import { isValidCatalogSession } from "@impl/prescription/catalog-session-binding"
 import { directReport, previousFrame } from "./accepted-main-change"
-import { confirmedEffort, needsCyclePainReview } from "./cycle-effort"
+import { confirmedEffort, matchedMainDose, needsCyclePainReview } from "./cycle-effort"
 import { eventMixAllowed, secondMainFocus } from "./event-main-mix"
 import type { JournalEntry } from "./journal-schema"
 import { startedTooFast } from "./next-work-adjustment"
@@ -80,27 +80,26 @@ function observations(plan: PlanBetaStateV3, evidence: PlanJournalEvidence, entr
         directReport(row, entries)?.planExecutionRelation !== "AS_PLANNED") return
     samples.push({ session, purpose: session.plannedEnergyIntent, day: session.day, slot: row.slot, catalogId: binding.catalogId,
       calculation: binding.calculationFingerprint, score: row.actualRpe, target: row.plannedRpe.maximum,
-      date: row.date, above: row.comparison === "ABOVE_RANGE" })
+      date: row.date, above: row.comparison === "ABOVE_RANGE", exact: matchedMainDose(row) })
   }
   return samples
 }
 
-/** An isolated high score, a gap in logging, or difficulty on both days
- * cannot identify one workout to prioritise. No cross-event comparisons. */
-export function compareMainWork(state: PlanBetaStateV3, response: PlanCycleResponse,
-  entries: readonly JournalEntry[], history: PlanJournalHistory) {
+function priorObservations(state: PlanBetaStateV3, plans: readonly PlanBetaStateV3[], entries: readonly JournalEntry[],
+  history: PlanJournalHistory) {
   const start = state.intake.startDate
-  if (!start || !comparableDays(state.intake) || state.periodization?.source !== "ROLLED_FORWARD" ||
-      history.kind !== "loaded" || response.painReview) return
-  const current = observations(state, response, entries)
-  if (!current || current.every(s => s.above)) return
-  const prior = previousFrame(state, history.plans.map(parsePlanBetaState).filter((p): p is PlanBetaStateV3 => p?.version === 3))
+  if (!start || state.periodization?.source !== "ROLLED_FORWARD") return
+  const prior = previousFrame(state, plans)
   if (!prior || prior.intake.requestedFrameLength !== state.intake.requestedFrameLength ||
       prior.intake.eventMix !== state.intake.eventMix || nextFrameWindow(prior, start).continuedKey) return
   const old = observations(prior, collectPlanJournalEvidence(entries.filter(entry => entry.date < start), prior, history), entries)
+  if (old) return { plan: prior, samples: old }
+}
+
+type Samples = NonNullable<ReturnType<typeof observations>>
+function contrast(old: Samples, current: Samples, samePurpose: boolean) {
   // Two identical threshold sessions describe different days, not two abilities.
-  const samePurpose = !state.intake.eventMix
-  if (!old || old.filter(s => s.above).length !== 1) return
+  if (old.filter(s => s.above).length !== 1) return
   const earlier = old.find(s => s.above)!, companion = old.find(s => !s.above)!
   const match = (previous: typeof earlier) => current.find(s => s.purpose === previous.purpose &&
     s.slot === previous.slot && (!samePurpose || s.day === previous.day) && s.target === previous.target)
@@ -110,6 +109,51 @@ export function compareMainWork(state: PlanBetaStateV3, response: PlanCycleRespo
   return { earlier, hard, samePurpose }
 }
 
+/** An isolated high score, a gap in logging, or difficulty on both days
+ * cannot identify one workout to prioritise. No cross-event comparisons. */
+export function compareMainWork(state: PlanBetaStateV3, response: PlanCycleResponse,
+  entries: readonly JournalEntry[], history: PlanJournalHistory) {
+  if (history.kind !== "loaded" || response.painReview || state.periodization?.source !== "ROLLED_FORWARD") return
+  const current = observations(state, response, entries)
+  if (!current || current.every(s => s.above)) return
+  const plans = history.plans.map(parsePlanBetaState).filter((p): p is PlanBetaStateV3 => p?.version === 3)
+  const old = priorObservations(state, plans, entries, history)
+  return old && contrast(old.samples, current, !state.intake.eventMix)
+}
+
+/** Walk back only through uninterrupted repeats of this exact pair. Never
+ * skip an intervening change to find a more flattering older comparison. */
+export function beforePractice(state: PlanBetaStateV3, response: PlanCycleResponse,
+  entries: readonly JournalEntry[], history: PlanJournalHistory) {
+  if (history.kind !== "loaded" || response.painReview || state.periodization?.source !== "ROLLED_FORWARD" ||
+      response.decision?.action !== "KEEP" || !["IN_RANGE", "NOT_ABOVE"].includes(response.decision.reason) ||
+      !response.rows.some(matchedMainDose)) return
+  const current = observations(state, response, entries)
+  if (!current || current.some(s => s.above)) return
+  const plans = history.plans.map(parsePlanBetaState).filter((p): p is PlanBetaStateV3 => p?.version === 3)
+  const samePurpose = !state.intake.eventMix
+  let cursor = state
+  while (cursor.periodization?.source === "ROLLED_FORWARD") {
+    const prior = priorObservations(cursor, plans, entries, history)
+    if (!prior) return
+    if (prior.samples.every(s => !s.above && current.some(c => c.day === s.day && c.slot === s.slot &&
+        c.purpose === s.purpose && c.calculation === s.calculation && c.catalogId === s.catalogId))) {
+      cursor = prior.plan
+      continue
+    }
+    const pair = contrast(prior.samples, current, samePurpose)
+    if (!pair?.hard.exact || pair.earlier.day !== pair.hard.day ||
+        pair.earlier.calculation === pair.hard.calculation) return
+    const older = priorObservations(prior.plan, plans, entries, history)
+    const repeated = older && contrast(older.samples, prior.samples, samePurpose)
+    const origin = repeated && readWorkPriority(repeated)
+    if (origin) return { origin, splitId: pair.hard.catalogId, splitCalculation: pair.hard.calculation,
+      observedOn: pair.hard.date, score: pair.hard.score }
+    return
+  }
+}
+
+export type PriorPractice = NonNullable<ReturnType<typeof beforePractice>>
 export type WorkComparison = NonNullable<ReturnType<typeof compareMainWork>>
 
 export function readWorkPriority({ earlier, hard, samePurpose }: WorkComparison): WorkPriority | undefined {

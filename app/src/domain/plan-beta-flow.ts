@@ -460,10 +460,11 @@ export function generatePlanFromDraft(
         prior => prior.day === s.day && prior.slot === s.slot && prior.role === s.role && isLongRun(prior) === isLongRun(s)))
     })
   const performedDays = matchedDays ? source.performedDays : undefined
-  if (source.workPriority && sameWorkFrame && !changedEasy) {
-    next = selectPriorityWork(next, result.intake, source.workPriority,
+  const practice = source.workPriority ?? source.priorPractice
+  if (practice && sameWorkFrame && !changedEasy) {
+    if (source.workPriority) next = selectPriorityWork(next, result.intake, source.workPriority,
       source.context.sourceFingerprint, performedDays, acceptedPriority)
-    next = reviewPriorityMethod(next, result.intake, source.workPriority,
+    next = reviewPriorityMethod(next, result.intake, practice,
       source.context.sourceFingerprint, acceptedPriority, performedDays)
     summary = next.summary
   }

@@ -26,6 +26,7 @@ const changed = (row: CatalogCycleSuccessorRow) => row.applied && row.sourceNota
   && row.sourceNotation !== row.targetNotation
 
 function changeText(summary: CatalogCycleSuccessorSummary) {
+  if (summary.selectedMethod) return { before: summary.selectedMethod.from, after: summary.selectedMethod.to }
   const { before, proposed } = summary.decision ?? {}
   if (!before?.fixedRepSeconds || !proposed?.fixedRepSeconds) return null
   const text = (dose: typeof before) => `${time(dose.fixedRepSeconds!)}씩 ${dose.repetitions}회`
@@ -65,7 +66,7 @@ export function CatalogCycleSummary({ summary, startDate, children }: {
     </dl>}
     {decision?.frameWork && <p>본운동 {decision.frameWork.sessions}일, 회복을 뺀 운동 시간은{" "}
       {time(decision.frameWork.fromSeconds)}에서 {time(decision.frameWork.toSeconds)}으로 줄어요.</p>}
-    {decision?.previousChange && <p>{decision.previousChange}</p>}
+    {decision?.previousChange && !summary.selectedMethod?.restore && <p>{decision.previousChange}</p>}
     {!summary.priority && !summary.priorityOffer && !summary.methodChoice && !summary.selectedMethod &&
       decision?.comparison && <p>{decision.comparison.note}</p>}
     {decision?.nextQuestion && <p>{decision.next}</p>}

@@ -29,7 +29,7 @@ export type MainDose = {
 
 export type CoachDecision = {
   readonly scope: "MAIN_RESPONSE_V1" | "PACE_EXECUTION_V1" | "EASY_RESPONSE_V1"
-  readonly action: "CHECK" | "HOLD" | "KEEP" | "REVIEW_LOWER" | "REDUCE" | "RESCHEDULE" | "OBSERVE"
+  readonly action: "CHECK" | "HOLD" | "KEEP" | "REVIEW_LOWER" | "REDUCE" | "RESTORE" | "RESCHEDULE" | "OBSERVE"
   readonly reason: string
   readonly observation: string
   readonly next: string
@@ -504,13 +504,19 @@ export function proposeNextWork(assessment: CoachDecision | undefined, state: Pl
   // workout. Follow its original date, even when the new order changes.
   const sourceStart = state.intake.startDate
   const byObservation = assessment.reason === "WORK_PRIORITY"
-  const row = byObservation ? summary.rows.find(r => sourceStart && r.source &&
+  const row = summary.selectedMethod?.restore ? summary.rows.find(r => r.status === "RESTORED")
+    : byObservation ? summary.rows.find(r => sourceStart && r.source &&
     r.source.slot === assessment.observedSlot && isoShift(sourceStart, r.source.day - 1) === assessment.observedOn)
     : summary.rows.find(r => r.status === "REDUCED") ?? summary.rows[0]
   if (!row?.source) return byObservation ? assessment : undefined
   const before = dose(state.activePlan.sessions.find(s => s.day === row.source!.day && s.slot === row.source!.slot))
   const target = dose(proposed.find(s => s.day === row.target.day && s.slot === row.target.slot))
   if (!target || !before) return stated ? assessment : undefined
+  if (summary.selectedMethod?.restore && row.status === "RESTORED") {
+    return { ...assessment, action: "RESTORE", reason: row.reason, before, proposed: target,
+      observedOn: sourceStart && isoShift(sourceStart, row.source.day - 1), observedSlot: row.source.slot,
+      next: row.explanation }
+  }
   if (summary.selectedMethod && row.reason === "CHOSEN_INTERVAL") {
     return { ...assessment, action: "KEEP", reason: row.reason, before, proposed: target, next: row.explanation }
   }

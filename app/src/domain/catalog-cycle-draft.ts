@@ -3,7 +3,7 @@ import type { PlanBetaStateV3 } from "./plan-beta-schema"
 import { derivePlanCycleResponse, type PlanCycleResponse } from "./plan-cycle-response"
 import { loadEntriesForPlanSafety, todayISO } from "./journal-store"
 import { confirmedEffort } from "./cycle-effort"
-import type { WorkPriority } from "./event-work-priority"
+import { beforePractice, type PriorPractice, type WorkPriority } from "./event-work-priority"
 import { FIELD_PROVENANCE } from "./field-provenance"
 import type { JournalEntry } from "./journal-schema"
 import { recoveryCheck } from "./next-work-adjustment"
@@ -136,6 +136,7 @@ function deriveCycleSource(predecessor: PlanBetaStateV3 | AdjustedCyclePredecess
   today: string, originals: typeof readArchivedTrainingHistory): {
   readonly response: PlanCycleResponse
   readonly workPriority?: WorkPriority
+  readonly priorPractice?: PriorPractice
   readonly weekMinutes?: number
   readonly performedDays?: readonly DayTime[]
   readonly partialWeek?: PartialWeek
@@ -159,8 +160,10 @@ function deriveCycleSource(predecessor: PlanBetaStateV3 | AdjustedCyclePredecess
     ? editedTimeLimits(predecessor, history?.kind === "loaded" ? history.plans : []) : []
   const week = predecessor.version === 3 ? loggedWeek(predecessor, response, observed) : undefined
   const workPriority = predecessor.version === 3 && !timeLimits.length ? response.workPriority : undefined
+  const priorPractice = predecessor.version === 3 && !workPriority && !timeLimits.length && history
+    ? beforePractice(predecessor, response, observed, history) : undefined
   // A correction can change the choice of workout or day without changing the week's sum.
-  const training = { ...week, ...(workPriority && { workPriority }) }
+  const training = { ...week, ...(workPriority && { workPriority }), ...(priorPractice && { priorPractice }) }
   return { response, timeLimits, ...training,
     context: { version: 1, sourceFingerprint: canonicalJsonFingerprint("catalog-cycle-source-v1", {
     account, journalVersions, predecessor,

@@ -22,6 +22,14 @@ export function confirmedEffort(row: PlanJournalEvidenceRow) {
   return comparableEffort(row) && row.adaptationEligibility === "CONFIRMED" && !row.incompleteDose
 }
 
+/** An effort score is not proof that the work and the prescribed recoveries were completed. */
+export function matchedMainDose(row: PlanJournalEvidenceRow) {
+  const dose = row.executionComparison
+  return row.role === "QUALITY" && row.source === "ACTIVE" && confirmedEffort(row) &&
+    !row.reportedChange && !row.durationConflict && !row.mainRecoveryConflict &&
+    dose?.kind === "compared" && dose.changed === false && dose.incompleteDose === false
+}
+
 // A demanding recovery session is not a second observation of the main workout.
 export function recoveryAfterInRangeMain(groups: readonly CycleEffort[]) {
   const main = groups.filter(e => e.role === "QUALITY")

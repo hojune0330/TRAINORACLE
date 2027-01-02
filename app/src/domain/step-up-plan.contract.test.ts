@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { resolveCatalogBinding } from "@impl/prescription/catalog-session-binding"
 import { initializeCanonicalJournalFixture } from "../test/canonical-journal-fixture"
 import { setActiveLocalAccount } from "./account/local-journal-ownership"
-import { linkedEvidence, missedTooHard } from "./coach-observation.test-fixture"
+import { linkedEvidence, missedTooHard, withSegments } from "./coach-observation.test-fixture"
 import { readCatalogCycleDraftSource } from "./catalog-cycle-draft"
 import { applyStepUpState, mainsInOrder, readCycleOutcome, stepUpOffer } from "./step-up-plan"
 import { acceptTrial, finishCycle, startStepUp, type StepUpPolicy, type StepUpState } from "./step-up-states"
@@ -13,7 +13,6 @@ import { generatePlanFromDraft, selectPlanForActivation } from "./plan-beta-flow
 import { planBetaStateV3Schema, type PlanBetaIntake, type PlanBetaStateV3 } from "./plan-beta-schema"
 import { loadPlanBetaState, savePlanBetaState } from "./plan-beta-store"
 import { advancePeriodizationContext } from "./periodization-lineage"
-import type { PostSessionEntry } from "./journal-schema"
 
 vi.setConfig({ testTimeout: 300000 })
 
@@ -38,26 +37,6 @@ const work = (sessions: readonly PlanSession[]) => mainsInOrder(sessions).reduce
 type Log = { main?: number; other?: number; easy?: number; missed?: boolean; tooHardToFinish?: boolean
   dose?: "no-segments" | "omit-last" | "shorten" | "change-recovery" }
 const good: Log = {}, hard: Log = { main: 9 }, missed: Log = { missed: true }
-
-function withSegments(plan: PlanBetaStateV3, entry: PostSessionEntry, dose: Log["dose"]): PostSessionEntry {
-  if (dose === "no-segments") return entry
-  const link = entry.plannedSessionLink!
-  const session = plan.activePlan.sessions.find(s => s.day === link.sessionDay && s.slot === link.sessionSlot)!
-  const p = session.prescription
-  if (p.kind !== "RPE_TIME_RANGE" || !p.catalogWorkout) throw Error("No catalog workout")
-  const calc = resolveCatalogBinding(p.catalogWorkout)!
-  const main = calc.steps.filter(s => s.phase === "main")
-  const last = main.filter(s => s.kind === "WORK").at(-1)
-  const results = main.filter(s => dose !== "omit-last" || s !== last).map(s => ({
-    key: s.key, ...(s.distanceM !== null && { distanceM: s.distanceM }),
-    ...(s.seconds && { seconds: s.seconds.maximum + (s === last && dose === "shorten" ? -5
-      : s.kind === "RECOVERY" && dose === "change-recovery" ? 30 : 0) }),
-  }))
-  return { ...entry, exerciseLog: { version: 1, source: "SELF_REPORTED", components: [], plannedSegments: {
-    version: 1, source: "SELF_REPORTED", plannedSessionId: link.plannedSessionId,
-    sessionContentFingerprint: link.sessionContentFingerprint, calculationFingerprint: calc.fingerprint, results,
-  } } }
-}
 
 /** Inactive trial overlay: advance the context just like the UI, but do not enable the UI path. */
 function season(logs: readonly Log[], focus: "LT_INTENT" | "VO2_INTENT" = "VO2_INTENT") {
