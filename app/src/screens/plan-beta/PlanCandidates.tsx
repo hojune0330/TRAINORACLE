@@ -52,6 +52,7 @@ import { RecoveryQuestion } from "./RecoveryQuestion"
 import { AlternativeReview, CoachMethodChoice, type CoachChoice } from "./CoachMethodChoice"
 import { PlanLoadChoice, type MainCountChoice } from "./PlanLoadChoice"
 import { WeeklyLoadChoice } from "./WeeklyLoadChoice"
+import { ChoosePractice, CycleAllocation, PriorityChoice } from "./CycleAllocation"
 import { SteadyRunDay } from "./SteadyRunDay"
 import { longRunStopFor, type LongRunHistory } from "../../domain/long-run-history"
 import { addLongRun, longRunChoices, withoutLongRun } from "../../domain/long-run-plan"
@@ -124,6 +125,7 @@ export function PlanCandidates({
   cycleSummary = null,
   recovery: currentRecovery,
   onRebuildCycle,
+  onPriorityChange,
   coachChoice,
   loadChoice,
   onWeekChange,
@@ -177,6 +179,7 @@ export function PlanCandidates({
   /** Outlives the summary, which goes away once the workouts are changed. */
   readonly recovery?: PendingRecovery | undefined
   readonly onRebuildCycle?: () => void
+  readonly onPriorityChange?: ((key: string) => void) | undefined
   readonly coachChoice?: CoachChoice | undefined
   readonly onWeekChange?: ((next: PlanGenerationSuccess) => void) | undefined
   /** Hard days per plan and the long run. Absent while something else decides them. */
@@ -432,11 +435,16 @@ export function PlanCandidates({
   const longRunSeconds = longRunSession?.prescription.kind === "RPE_TIME_RANGE" ? longRunSession.prescription.durationMinutes.maximum * 60 : undefined
   const recovery = canAdjustLoad && onWeekChange && selectedCandidate === generated.candidates[0] &&
     cycleSummary?.supportOffer?.pairId === generated.pairId ? cycleSummary.supportOffer : undefined
+  const priorityOffer = canAdjustLoad && canSelect && !recovery && selectedCandidate === generated.candidates[0] &&
+    cycleSummary?.priorityOffer?.pairId === generated.pairId ? cycleSummary.priorityOffer : undefined
+  const practice = canAdjustLoad && canSelect && !recovery && selectedCandidate === generated.candidates[0] &&
+    cycleSummary?.methodChoice?.pairId === generated.pairId ? cycleSummary.methodChoice : undefined
   const weekly = canAdjustLoad && onWeekChange && selectedCandidate === generated.candidates[0] &&
     intake.secondSessionMode === "SINGLE_SESSION_ONLY" && !intake.personalSchedule?.otherTrainingDates &&
     visibleDefaultSessions.some(s => s.role === "EASY" && s.plannedEnergyIntent === "BASE_INTENT" && !isLongRun(s))
     ? <WeeklyLoadChoice key={generated.pairId + accountScope} plan={generated} intake={intake}
         start={startDate} previous={cycleSummary?.weekMinutes}
+        performedDays={cycleSummary?.performedDays} priorityDay={cycleSummary?.priority?.day}
         onApply={next => { if (localAccountScopeIsCurrent(accountScope)) onWeekChange(next) }} /> : null
   const refreshRun = saveCode === "LONG_RUN_EVIDENCE_CHANGED"
   const withoutLong = React.useMemo(() => (showLoad || refreshRun) && longRunDay !== undefined ? withoutLongRun(generated) : null,
@@ -587,6 +595,7 @@ export function PlanCandidates({
           </strong>
           <small>{cycleSummary?.rows.some(row => row.reason === "SHORTER_FOR_TIME")
             ? "시간이 모자랐던 기록과 새로 정한 시간에 맞춰 짧은 구성을 골랐어요. " + (cycleSummary.paceCue ?? "속도는 그대로예요.")
+            : cycleSummary?.selectedMethod ? "직접 고른 날만 나눠 달려요. 힘든 정도는 그대로예요."
             : cycleSummary?.decision?.action === "REDUCE"
             ? "지난 계획과 연결된 본운동 기록으로 양을 줄였어요. 강도는 바꾸지 않았어요."
             : cycleSummary?.decision?.scope === "EASY_RESPONSE_V1"
@@ -708,6 +717,9 @@ export function PlanCandidates({
         periodInSummary
         beforeStart={<>
           {quickPace && !moreOpen && !reviewingPace && paceOffer}
+          {priorityOffer && onPriorityChange && <PriorityChoice key={priorityOffer.key} offer={priorityOffer}
+            start={startDate} sessions={visibleDefaultSessions}
+            onChoose={key => { if (localAccountScopeIsCurrent(accountScope)) onPriorityChange(key) }} />}
           {recovery && <section className="plan-load" aria-label="지난 이지런에 맞춘 제안">
             <p>같은 이지런이 {recovery.count}번 힘들었어요. {isoShift(startDate, recovery.day - 1).slice(5).replace("-", "/")} 하루만 줄일까요?</p>
             <button type="button" className="app-choice-control" onClick={() => {
@@ -716,9 +728,15 @@ export function PlanCandidates({
               if (next) onWeekChange?.(next)
             }}>{notationTime(recovery.from, "PLAIN")} → {notationTime(recovery.to, "PLAIN")} 이지런으로 바꾸기</button>
           </section>}
-          {cycleSummary?.weekMinutes && !recovery && weekly}
+          {cycleSummary?.weekMinutes && !recovery && !priorityOffer && weekly}
         </>}
         methodChoice={!instantAdjustment && !saveError && <>
+          {practice && onPriorityChange && <ChoosePractice key={practice.key} choice={practice} start={startDate}
+            onChoose={key => { if (localAccountScopeIsCurrent(accountScope)) onPriorityChange(key) }} />}
+          {cycleSummary?.selectedMethod && onPriorityChange && canAdjustLoad &&
+            <button type="button" className="plan-text-action" onClick={() => {
+              if (localAccountScopeIsCurrent(accountScope)) onRebuildCycle?.()
+            }}>원래 템포런으로 돌아가기</button>}
           {shorterAction && <button type="button" className="plan-text-action"
             onClick={editSchedule}>운동할 날짜와 시간 바꾸기</button>}
           {coachChoice && <CoachMethodChoice
@@ -728,7 +746,7 @@ export function PlanCandidates({
             disabled={!canRevise || !canReviewConfiguration || !!dateMismatch} />}
         </>}
         choices={<>
-          {(!cycleSummary?.weekMinutes || recovery) && weekly}
+          {(!cycleSummary?.weekMinutes || recovery || priorityOffer) && weekly}
           {weekly && loadChoice?.canAdjustEasyDay && !longRunDay && <SteadyRunDay key={"steady:" + generated.pairId + accountScope}
             plan={generated} intake={intake} start={startDate} earliest={earliestLongRun}
             onChange={next => { if (localAccountScopeIsCurrent(accountScope)) onWeekChange?.(next) }} />}
@@ -751,6 +769,7 @@ export function PlanCandidates({
           {planControls}
           <details className="plan-candidate-disclosure"><summary>전체 구성·입력 정보</summary>
           {inputSummary}
+          <CycleAllocation sessions={visibleDefaultSessions} />
           <PlanPrescriptionSupply sessions={visibleDefaultSessions} prescriptionBinding={prescriptionBinding}
             confirmationPending={recordConfirmationPending || detailedEvidencePending} startDate={startDate}
             initialReview={initialSupplyReview ?? undefined} verifiedDetailedSlots={verifiedDetailedSlots} />

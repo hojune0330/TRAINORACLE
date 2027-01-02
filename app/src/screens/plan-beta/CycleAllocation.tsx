@@ -1,0 +1,62 @@
+import type { PlanSession } from "@impl/plan-generator/types"
+import { trainingAllocation, type PriorityOffer } from "../../domain/cycle-blueprint"
+import { workNames } from "../../domain/event-work-priority"
+import type { MethodChoice } from "../../domain/priority-method"
+import { isoShift } from "../../domain/dates"
+import { notationTime } from "../../domain/workout-notation"
+import { sessionLabel, trainingDayLabel } from "./labels"
+
+const time = (seconds: number) => notationTime(seconds, "PLAIN")
+
+export function ChoosePractice({ choice, start, onChoose }: {
+  choice: MethodChoice
+  start: string
+  onChoose: (key: string) => void
+}) {
+  return <details className="plan-candidate-disclosure plan-load">
+    <summary>템포런 방식 바꾸기</summary>
+    <div className="plan-load__ask">
+      <p>{trainingDayLabel(start, choice.day, choice.slot)} 훈련만 바꿔요.</p>
+      <div>{choice.from} → {choice.to}<span>{choice.recovery}</span></div>
+      <button type="button" className="plan-load__confirm" onClick={() => onChoose(choice.key)}>나눠 달리기 선택</button>
+    </div>
+  </details>
+}
+
+export function CycleAllocation({ sessions }: { sessions: readonly PlanSession[] }) {
+  const parts = trainingAllocation(sessions)
+  if (!parts || parts.length < 2) return null
+  const total = parts.reduce((sum, part) => sum + part.seconds, 0)
+  return <section className="cycle-allocation" aria-label="훈련 시간 배분">
+    <p>이번 계획은 최대 {time(total)}이에요.</p>
+    <dl>{parts.map(part => <div key={part.label}>
+      <dt>{part.label}</dt>
+      <dd><span aria-hidden="true" style={{ width: (100 * part.seconds / total) + "%" }} />{time(part.seconds)}</dd>
+    </div>)}</dl>
+  </section>
+}
+
+export function PriorityChoice({ offer, sessions, start, onChoose }: {
+  offer: PriorityOffer
+  sessions: readonly PlanSession[]
+  start: string
+  onChoose: (key: string) => void
+}) {
+  const selection = offer.selection
+  const chosen = sessions.find(s => s.role === "QUALITY" && s.plannedEnergyIntent === selection.purpose)
+  if (!chosen) return null
+  const name = sessionLabel(chosen, true)
+  return <section className="plan-load" aria-label="지난 두 계획에 맞춘 제안">
+    <p>두 계획 모두 {name} 때만 목표보다 힘들었어요.</p>
+    <details className="plan-candidate-disclosure">
+      <summary>{workNames[selection.purpose]} 훈련부터 해볼까요?</summary>
+      <div className="plan-load__ask">
+        <p>본운동 순서를 바꾸고 이지런을 줄여요. 가장 긴 7일은 {time(offer.peakSeconds)}예요.</p>
+        {selection.changes?.map(c => <div key={c.day}>
+          {isoShift(start, c.day - 1).slice(5).replace("-", "/")} 이지런 {time(c.from)} → {time(c.to)}
+        </div>)}
+        <button className="plan-load__confirm" type="button" onClick={() => onChoose(offer.key)}>{name} 먼저 하기</button>
+      </div>
+    </details>
+  </section>
+}

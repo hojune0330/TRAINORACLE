@@ -290,6 +290,7 @@ function planResult(
   const reviewDay = !pain && decision?.nextQuestion && decision.observedOn && decision.observedSlot
     ? { date: decision.observedOn, slot: decision.observedSlot } : undefined
   const action = reviewDay ? "journal"
+    : decision?.reason === "WORK_PRIORITY" ? "plan"
     : decision?.reason === "REPEATED_ABOVE" || decision?.reason === "FIRST_EFFORT" || decision?.reason === "MISSING_SESSION" ? "plan"
     : pain || response.signal === "NO_LINKED_RESULTS" || topicId === "priority" ? "plan" : "journal"
   const conciseHeadline: Record<typeof response.signal, string> = {
@@ -334,6 +335,7 @@ function planResult(
     action,
     ...(reviewDay && { reviewDay }),
     actionLabel: reviewDay ? reviewDay.date.slice(5).replace("-", "/") + " 일지 확인"
+      : decision?.reason === "WORK_PRIORITY" ? "훈련 계획 보기"
       : pain || response.historyReadIncomplete && response.linkedResultCount === 0 ? "현재 계획 확인"
       : response.signal === "NO_LINKED_RESULTS"
       ? "계획에서 훈련 기록하기"

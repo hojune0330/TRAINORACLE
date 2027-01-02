@@ -3,6 +3,7 @@ import { directReport } from "./accepted-main-change"
 import { isoShift } from "./dates"
 import { recentReviewSignal } from "./recent-pain-review"
 import { readMainEffort } from "./main-effort-review"
+import { priorityNote, readWorkPriority, type WorkPriority } from "./event-work-priority"
 import { assessMainResponse, type CoachDecision } from "./coach-decision"
 import type { PlanBetaState } from "./plan-beta-schema"
 import { LOWER_AFTER_REPEATED_ABOVE } from "./repeated-above-policy"
@@ -27,6 +28,7 @@ export type PlanCycleResponse = {
   readonly efforts?: readonly CycleEffort[]
   readonly coachingNote?: string
   readonly decision?: CoachDecision
+  readonly workPriority?: WorkPriority
   readonly painReview?: true
   readonly rejectedLinkCount: number
   readonly duplicateCount: number
@@ -249,5 +251,15 @@ export function readPlanCycleFeedback(
   }
   const remaining = asOf && date && unlinked ? { date, slot: unlinked.slot, upcoming: !!upcoming } : undefined
   const decision = assessMainResponse(state, response, available, history, remaining, asOf) ?? split?.decision
+  if (decision?.reason === "ONE_HIGH" && state.version === 3 && history && asOf) {
+    const workPriority = readWorkPriority(state, { ...response, decision }, available, history)
+    if (workPriority) {
+      const observation = priorityNote(workPriority)
+      const { comparison: _otherWorkout, ...current } = decision
+      return { response: { ...response, workPriority, decision: { ...current, reason: "WORK_PRIORITY",
+        observedOn: workPriority.observedOn, observedSlot: workPriority.sourceSlot, observation,
+        next: "처음부터 목표 안에서 달릴 수 있는지 확인해요." } }, mainHeadline: recoveryReview ?? observation }
+    }
+  }
   return { response: decision ? { ...response, decision } : response, mainHeadline: recoveryReview ?? feedback?.headline }
 }

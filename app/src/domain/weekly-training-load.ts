@@ -6,13 +6,12 @@ import { runningShape } from "./coach-method"
 import type { PlanBetaIntake, PlanBetaStateV3 } from "./plan-beta-schema"
 import type { PlanCycleResponse } from "./plan-cycle-response"
 import { confirmedEffort } from "./cycle-effort"
-import { scheduleProblem, sessionUpperSeconds } from "./plan-schedule"
-import { busiest, busiestWeek, carryWeekLimit, validWeekMinutes, type DayTime } from "./plan-week-limit"
+import { scheduleProblem } from "./plan-schedule"
+import { busiestWeek, carryWeekLimit, validWeekMinutes } from "./plan-week-limit"
+import { allocateEasyDays, type EasyChoice, type EasyDay, type VolumeContext } from "./cycle-volume-budget"
 export { busiestWeek } from "./plan-week-limit"
 
 type Dose = { id: string; seconds: number }
-type Choice = { a: Dose; b: Dose }
-type Day = { day: number; slot: "AM" | "PM"; choices: Choice[]; selected: number }
 
 const simpleRuns = ALL_WORKOUT_CATALOG.filter(entry => entry.reviewRef && !entry.hold && !entry.requirements.length &&
   ["BASE:WALK_BREAKS", "BASE:CONTINUOUS", "BASE:EASY_CONTINUOUS"].includes(entry.methodGroup))
@@ -107,65 +106,53 @@ export function applySupportChoice(plan: PlanGenerationSuccess, intake: PlanBeta
 // Respect a runner's explicit time budget, not a distance-to-time conversion.
 // Every seven-day window in a longer frame must fit. Never use a short week to
 // add work, remix a MAIN, move a rest day or silently drop a walk.
-export function fitWeeklyMinutes(plan: PlanGenerationSuccess, intake: PlanBetaIntake, minutes: number): WeekAdjustment | null {
-  if (!validWeekMinutes(minutes) || intake.secondSessionMode !== "SINGLE_SESSION_ONLY" ||
+export function fitWeeklyMinutes(plan: PlanGenerationSuccess, intake: PlanBetaIntake, minutes: number,
+  context: VolumeContext = {}): WeekAdjustment | null {
+  if (!validWeekMinutes(minutes)) return null
+  const result = fitEventSeconds(plan, intake, minutes * 60, context)
+  return result && carryWeekLimit(result.plan, minutes) ? result : null
+}
+
+// A rearrangement can move a longer workout into an already full seven days.
+// Preserve second precision: rounding down is not a request to cut another run.
+export function fitEventSeconds(plan: PlanGenerationSuccess, intake: PlanBetaIntake, seconds: number,
+  context: VolumeContext): WeekAdjustment | null {
+  if (!Number.isFinite(seconds) || seconds <= 0 || intake.secondSessionMode !== "SINGLE_SESSION_ONLY" ||
     intake.selectedDetailedTemplateRef || intake.personalSchedule?.otherTrainingDates) return null
   const [primary, other] = plan.candidates
   const length = Math.ceil(intake.requestedFrameLength)
   const before = busiestWeek(primary.sessions, length)
-  if (!before || before <= minutes * 60 || primary.eventDistanceM !== intake.eventDistanceM ||
+  if (!before || before <= seconds || primary.eventDistanceM !== intake.eventDistanceM ||
     primary.selectedEnergyIntent !== intake.trainingFocus ||
     !primary.candidateId.includes(":" + intake.experienceBand.toLowerCase() + ":")) return null
-  const fixed: DayTime[] = [], flexible: Day[] = []
+  const flexible: EasyDay[] = []
   for (const s of primary.sessions) {
-    if (s.role === "REST") continue
+    if (s.role !== "EASY") continue
     const match = other.sessions.find(b => b.day === s.day && b.slot === s.slot)
     if (!match || s.slot !== "AM" && s.slot !== "PM") return null
     const a = doses(s), b = doses(match)
-    const choices: Choice[] = []
-    for (const value of a) {
+    if (!a[0] || !b[0] || b[0].seconds > a[0].seconds) continue
+    const choices: EasyChoice[] = [{ a: a[0], b: b[0] }]
+    for (const value of a.slice(1)) {
       const alternative = b.find(dose => dose.seconds <= value.seconds)
       if (alternative) choices.push({ a: value, b: alternative })
     }
-    if (choices.length > 1) flexible.push({ day: s.day, slot: s.slot, choices, selected: 0 })
-    else fixed.push({ day: s.day, seconds: sessionUpperSeconds(s)! })
+    if (choices.length > 1) flexible.push({ day: s.day, slot: s.slot, choices })
   }
-  const pick = (day: Day) => day.choices[day.selected]!
-  for (;;) {
-    const times = [...fixed, ...flexible.map(d => ({ day: d.day, seconds: pick(d).a.seconds }))]
-    const peak = busiest(times, length)
-    if (peak.seconds <= minutes * 60) break
-    // Step down the longest easy day in the overloaded window first.
-    const eligible = flexible.filter(d => d.day >= peak.start && d.day < peak.start + 7 && d.selected + 1 < d.choices.length)
-      .sort((a, b) => pick(b).a.seconds - pick(a).a.seconds || a.day - b.day)
-    let next = eligible[0]
-    if (!next) return null
-    // For equal steps, prefer a shared day if it lowers the peak across all windows.
-    const from = pick(next).a.seconds
-    const to = next.choices[next.selected + 1]!.a.seconds
-    let best = Infinity
-    for (const d of eligible) {
-      if (pick(d).a.seconds !== from || d.choices[d.selected + 1]!.a.seconds !== to) continue
-      const trial = busiest(times.map(t => t.day === d.day ? { day: t.day, seconds: to } : t), length)
-      if (trial.seconds < best) {
-        next = d
-        best = trial.seconds
-      }
-      if (best <= minutes * 60) break
-    }
-    next.selected++
-  }
+  const picks = allocateEasyDays(primary.sessions, intake, flexible, seconds, context)
+  if (!picks?.size) return null
   let result = plan
   const changes = []
   for (const d of flexible) {
-    if (!d.selected) continue
-    const { a, b } = pick(d)
+    const selection = picks.get(d.day)
+    if (!selection) continue
+    const { a, b } = selection
     const updated = shortenEasyPair(result, { day: d.day, slot: d.slot }, [a.id, b.id])
     if (!updated) return null
     changes.push({ day: d.day, from: d.choices[0]!.a.seconds, to: a.seconds })
     result = updated
   }
-  if (!changes.length || result.candidates.some(c => scheduleProblem(intake, c.sessions)) ||
-    !carryWeekLimit(result, minutes)) return null
+  if (result.candidates.some(c => scheduleProblem(intake, c.sessions) ||
+    (busiestWeek(c.sessions, length) ?? Infinity) > seconds)) return null
   return { plan: result, before, after: busiestWeek(result.candidates[0].sessions, length)!, changes }
 }

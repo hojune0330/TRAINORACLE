@@ -120,6 +120,11 @@ export type CatalogCycleSuccessorRow = {
 }
 export type CatalogCycleSuccessorSummary = {
   readonly weekMinutes?: number
+  readonly performedDays?: readonly import("./plan-week-limit").DayTime[]
+  readonly priority?: import("./cycle-blueprint").PrioritySelection
+  readonly priorityOffer?: import("./cycle-blueprint").PriorityOffer
+  readonly methodChoice?: import("./priority-method").MethodChoice
+  readonly selectedMethod?: import("./priority-method").MethodChoice
   readonly adjustments?: readonly NextWorkAdjustment[]
   /** The speed sentence the saved workout will show. */
   readonly paceCue?: string

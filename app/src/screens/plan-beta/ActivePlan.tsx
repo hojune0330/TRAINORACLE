@@ -37,6 +37,7 @@ import {
 } from "./labels"
 import { carriedAdjustment, carriedCue } from "../../domain/carried-adjustment"
 import { PlanRpeGuide, PlanSchedulePreview, type PlanReaderRequest } from "./PlanSchedulePreview"
+import { CycleAllocation } from "./CycleAllocation"
 import { DIVISION_LABELS } from "./plan-intake-meta"
 import { eventDistanceLabel } from "./plan-intake-navigation"
 import type { PlanCurrentCheck } from "../../domain/plan-beta-flow"
@@ -416,6 +417,7 @@ export function ActivePlan({
                   <li>{focusLabel}<TermHelp term={ENERGY_INTENT_LABELS[activePlan.selectedEnergyIntent].term} /></li>
                   <li>{doubleDays > 0 ? `하루 2회 운동하는 날 ${doubleDays}일` : `예정된 운동 ${trainingCount}회`}</li>
                 </ul>
+                {state.version === 3 && <CycleAllocation sessions={visibleSessions} />}
                 <EasyTrainingTimes sessions={visibleSessions} />
                 {state.version === 3 && state.periodization !== undefined && (
                   <section className="periodization-direction" aria-labelledby="periodization-direction-title">

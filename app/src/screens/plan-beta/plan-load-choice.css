@@ -51,3 +51,13 @@
   .plan-load__row .app-choice-group { gap: 6px; }
   .plan-load .plan-load__row .app-choice-group button.app-choice-control { min-width: 44px; padding-inline: 6px; font-size: 14px; }
 }
+
+.cycle-allocation { min-width: 0; padding-block: var(--space-2); color: var(--ink); }
+.cycle-allocation p { margin: 0 0 10px; font: 650 16px/1.5 var(--sans); }
+.app-shell .cycle-allocation dl { display: grid; gap: 12px; margin: 0; }
+.cycle-allocation dl > div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, auto); gap: 8px; }
+.app-shell .cycle-allocation :is(dt, dd) { margin: 0; font: 550 15px/1.5 var(--sans); overflow-wrap: anywhere; word-break: keep-all; }
+.cycle-allocation dt { color: var(--ink-2); }
+.cycle-allocation dd { text-align: right; font-variant-numeric: tabular-nums; }
+.cycle-allocation dl > div { position: relative; padding-bottom: 6px; }
+.cycle-allocation dd span { position: absolute; bottom: 0; left: 0; height: 4px; border-radius: 2px; background: var(--brand); }

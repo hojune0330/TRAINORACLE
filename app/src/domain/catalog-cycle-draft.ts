@@ -3,6 +3,7 @@ import type { PlanBetaStateV3 } from "./plan-beta-schema"
 import { derivePlanCycleResponse, type PlanCycleResponse } from "./plan-cycle-response"
 import { loadEntriesForPlanSafety, todayISO } from "./journal-store"
 import { confirmedEffort } from "./cycle-effort"
+import type { WorkPriority } from "./event-work-priority"
 import { FIELD_PROVENANCE } from "./field-provenance"
 import type { JournalEntry } from "./journal-schema"
 import { recoveryCheck } from "./next-work-adjustment"
@@ -78,7 +79,7 @@ function loggedWeek(state: PlanBetaStateV3, response: PlanCycleResponse, entries
   const { frame } = state.activePlan
   const length = ("projectionLengthDays" in frame && frame.projectionLengthDays) || Math.ceil(frame.lengthDays)
   const minutes = Math.floor(Math.round(busiest(days, length).seconds * 1000) / 60_000)
-  return validWeekMinutes(minutes) ? minutes : undefined
+  return validWeekMinutes(minutes) ? { minutes, days } : undefined
 }
 
 /** Scoped to one synchronous generation. A refusal (null) is also a result;
@@ -118,7 +119,9 @@ function deriveCycleSource(predecessor: PlanBetaStateV3 | AdjustedCyclePredecess
   adjustedEvidence: AdjustedCycleEvidence | undefined, journal: ReturnType<typeof loadEntriesForPlanSafety>,
   today: string, originals: typeof readArchivedTrainingHistory): {
   readonly response: PlanCycleResponse
+  readonly workPriority?: WorkPriority
   readonly weekMinutes?: number
+  readonly performedDays?: readonly DayTime[]
   readonly timeLimits: readonly EditedTimeLimit[]
   readonly context: CatalogCycleDraftContext
 } | null {
@@ -137,11 +140,15 @@ function deriveCycleSource(predecessor: PlanBetaStateV3 | AdjustedCyclePredecess
   if (!response) return null
   const timeLimits = predecessor.version === 3
     ? editedTimeLimits(predecessor, history?.kind === "loaded" ? history.plans : []) : []
-  const weekMinutes = predecessor.version === 3 ? loggedWeek(predecessor, response, observed) : undefined
-  return { response, timeLimits, ...(weekMinutes && { weekMinutes }),
+  const week = predecessor.version === 3 ? loggedWeek(predecessor, response, observed) : undefined
+  const workPriority = predecessor.version === 3 && !timeLimits.length ? response.workPriority : undefined
+  // A correction can change the choice of workout or day without changing the week's sum.
+  const training = { ...(week && { weekMinutes: week.minutes, performedDays: week.days }),
+    ...(workPriority && { workPriority }) }
+  return { response, timeLimits, ...training,
     context: { version: 1, sourceFingerprint: canonicalJsonFingerprint("catalog-cycle-source-v1", {
     account, journalVersions, predecessor,
-    ...(weekMinutes && { weekMinutes }),
+    ...training,
     ...(response.decision ? { decision: response.decision } : {}),
     ...(timeLimits.length ? { timeLimits } : {}),
     rows: [...response.rows].sort((a, b) => a.currentPlannedSessionId.localeCompare(b.currentPlannedSessionId)

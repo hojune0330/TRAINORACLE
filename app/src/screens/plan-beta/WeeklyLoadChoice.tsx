@@ -1,12 +1,13 @@
 import { useMemo, useState } from "react"
 import type { PlanGenerationSuccess } from "@impl/plan-generator/types"
 import { busiestWeek, fitWeeklyMinutes } from "../../domain/weekly-training-load"
+import type { VolumeContext } from "../../domain/cycle-volume-budget"
 import { validWeekMinutes, weekLimit } from "../../domain/plan-week-limit"
 import type { PlanBetaIntake } from "../../domain/plan-beta-schema"
 import { notationTime } from "../../domain/workout-notation"
 import { isoShift } from "../../domain/dates"
 
-export function WeeklyLoadChoice({ plan, intake, start, previous, onApply }: {
+export function WeeklyLoadChoice({ plan, intake, start, previous, performedDays, priorityDay, onApply }: VolumeContext & {
   plan: PlanGenerationSuccess
   intake: PlanBetaIntake
   start: string
@@ -18,7 +19,8 @@ export function WeeklyLoadChoice({ plan, intake, start, previous, onApply }: {
   const valid = /^[1-9]\d{0,4}$/.test(value.trim()) && validWeekMinutes(Number(value))
   const current = weekLimit(plan)
   const maximum = useMemo(() => busiestWeek(plan.candidates[0].sessions, intake.requestedFrameLength), [plan, intake])
-  const proposal = useMemo(() => limit ? fitWeeklyMinutes(plan, intake, limit) : null, [plan, intake, limit])
+  const proposal = useMemo(() => limit ? fitWeeklyMinutes(plan, intake, limit,
+    { performedDays, priorityDay }) : null, [plan, intake, limit, performedDays, priorityDay])
   if (!maximum) return null
   const duration = (seconds: number) => notationTime(seconds, "PLAIN")
   return <details className="plan-candidate-disclosure plan-load" open={previous && previous * 60 < maximum ? true : undefined}>

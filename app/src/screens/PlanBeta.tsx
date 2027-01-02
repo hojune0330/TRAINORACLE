@@ -873,6 +873,7 @@ function LegacyPlanBeta({
     checkOverride?: PlanCurrentCheck,
     confirmInstantRecord = false,
     mainAnswer?: FirstMainAnswer,
+    priorityKey?: string,
   ): PlanDraftGeneration | undefined => {
     draftRevision.current += 1
     setMainReview(null)
@@ -916,6 +917,7 @@ function LegacyPlanBeta({
         nextPredecessor ?? undefined,
         nextPredecessor ? confirmedContinuation : undefined,
         request,
+        priorityKey,
       )
     } catch {
       result = { kind: "rejected", code: "PLAN_GENERATION_FAILED" }
@@ -928,7 +930,7 @@ function LegacyPlanBeta({
           invalidateGenerationRetry()
           return
         }
-        generateCandidates(nextDraft, recordId, raceDate, sessionTarget, candidateTargets, checkedState, confirmInstantRecord, mainAnswer)
+        generateCandidates(nextDraft, recordId, raceDate, sessionTarget, candidateTargets, checkedState, confirmInstantRecord, mainAnswer, priorityKey)
       }
     }
     switch (result.kind) {
@@ -1548,6 +1550,12 @@ function LegacyPlanBeta({
           initialMain={initialMain}
           cycleSummary={cycleSummary}
           recovery={recovery}
+          onPriorityChange={allowWeek && untouched && nextPredecessor ? key => {
+            if (selectionWrite.current || initialSource.current.generated !== generated ||
+              !localAccountScopeIsCurrent(draftAccountScope)) return
+            generateCandidates(generatedIntake, selectedRecordId, undefined, detailedSessionTarget,
+              candidateSessionTargets, currentCheck ?? undefined, false, undefined, key)
+          } : undefined}
           onRebuildCycle={() => generateCandidates(generatedIntake)}
           onCatalogChange={next => changePlan(next, false)}
           onWeekChange={allowWeek ? next => changePlan(next, false, true) : undefined}

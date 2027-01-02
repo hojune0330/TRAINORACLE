@@ -1,0 +1,134 @@
+import { isVerifiedPlanCandidate } from "@impl/plan-generator/adaptation"
+import { canonicalJsonFingerprint, rebindCandidatePairIdentity } from "@impl/plan-generator/candidate-identity"
+import { isInitialCandidatePair } from "@impl/plan-generator/support-only-candidate-pair"
+import type { PlanCandidate, PlanSession } from "@impl/plan-generator/types"
+import { resolveCatalogBinding } from "@impl/prescription/catalog-session-binding"
+import type { CatalogCycleSuccessorResult } from "./catalog-cycle-successor"
+import { secondMainFocus } from "./event-main-mix"
+import { automaticPair, plainMain, workNames, type WorkPriority } from "./event-work-priority"
+import { isLongRun } from "./long-run"
+import type { PlanBetaIntake } from "./plan-beta-schema"
+import { scheduleProblem, sessionUpperSeconds } from "./plan-schedule"
+import { busiestWeek, type DayTime } from "./plan-week-limit"
+import { fitEventSeconds, type WeekAdjustment } from "./weekly-training-load"
+
+export type PrioritySelection = WorkPriority & {
+  readonly day: number
+  readonly moved: boolean
+  readonly changes?: WeekAdjustment["changes"]
+}
+
+export type PriorityOffer = {
+  readonly key: string
+  readonly selection: PrioritySelection
+  readonly pairId: string
+  readonly peakSeconds: number
+}
+
+function orderedMains(sessions: readonly PlanSession[]) {
+  return sessions.filter(s => s.role === "QUALITY").sort((a, b) => a.day - b.day)
+}
+
+// Keep both complete recipes, including recovery and the original evidence.
+// A different day is never permission for a different load or environment.
+function prioritise(candidate: PlanCandidate, intake: PlanBetaIntake, focus: WorkPriority) {
+  const mains = orderedMains(candidate.sessions)
+  const [first, second] = mains
+  if (mains.length !== 2 || !first || !second || first.day === second.day ||
+      ![intake.trainingFocus, secondMainFocus(intake)].every(p => mains.some(s => s.plannedEnergyIntent === p)) ||
+      !mains.every(plainMain)) return
+  const chosen = mains.find(s => s.plannedEnergyIntent === focus.purpose)
+  const binding = chosen && plainMain(chosen)
+  if (!binding || binding.catalogId !== focus.catalogId || binding.calculationFingerprint !== focus.calculation) return
+  if (first === chosen) return candidate
+  const sessions = candidate.sessions.map(s => s === first ? { ...second, day: first.day, slot: first.slot }
+    : s === second ? { ...first, day: second.day, slot: second.slot } : s)
+  if (scheduleProblem(intake, sessions)) return
+  return { ...candidate, sessions }
+}
+
+/** Reorder the accepted bindings only after carry-over. The saved predecessor
+ * and the runner's own choice of purpose are never rewritten. */
+export function selectPriorityWork(next: CatalogCycleSuccessorResult, intake: PlanBetaIntake,
+  priority: WorkPriority, sourceKey: string, performedDays: readonly DayTime[] | undefined,
+  accepted?: string): CatalogCycleSuccessorResult {
+  const { summary, generated } = next
+  if (!automaticPair(intake) || summary.status !== "MAINTAINED" || summary.painReview || summary.reviewCount ||
+      summary.requiresEnvironmentConfirmation || summary.timeLimits?.length || summary.adjustments?.length ||
+      summary.removedEasyDay || summary.movedEasyDay || summary.rows.length !== 2 ||
+      summary.rows.some(r => !r.applied || r.timeFit || !r.source || r.target.catalogId !== r.source.catalogId)) return next
+  const a = prioritise(generated.candidates[0], intake, priority)
+  const b = prioritise(generated.candidates[1], intake, priority)
+  if (!a || !b) return next
+  const first = orderedMains(a.sessions)[0]!
+  const moved = a !== generated.candidates[0]
+  const pair = moved ? rebindCandidatePairIdentity([a, b]) : generated.candidates
+  if (!isInitialCandidatePair(...pair) || !pair.every(isVerifiedPlanCandidate)) return next
+  const rows = []
+  for (const session of orderedMains(a.sessions)) {
+    const row = summary.rows.find(r => r.purpose === session.plannedEnergyIntent)
+    if (!row || session.slot !== "AM" && session.slot !== "PM" ||
+        row.targetCalculationFingerprint !== plainMain(session)?.calculationFingerprint) return next
+    rows.push({ ...row, target: { ...row.target, day: session.day, slot: session.slot } })
+  }
+  const selection = { ...priority, day: first.day, moved }
+  const ordered = moved ? { ...generated, candidates: pair, pairId: pair[0].pairId } : generated
+  const length = intake.requestedFrameLength
+  const peak = (c: PlanCandidate) => busiestWeek(c.sessions, length)
+  const before = peak(generated.candidates[0]), after = peak(a)
+  const other = peak(generated.candidates[1])
+  if (!before || !after || !other) return next
+  // Changing order may pack more work into one week. Only offer a complete
+  // alternative, with explicit approval for every support-day change.
+  if (after > before) {
+    const fit = fitEventSeconds(ordered, intake, before, { priorityDay: first.day,
+      ...(performedDays && { performedDays }) })
+    if (!fit || (peak(fit.plan.candidates[1]) ?? Infinity) > other) return next
+    const key = canonicalJsonFingerprint("priority-volume-choice-v1", { sourceKey, intake,
+      pairId: generated.pairId, selected: fit.plan.pairId, changes: fit.changes })
+    const choice = { ...selection, changes: fit.changes }
+    if (accepted !== key) return { generated, summary: { ...summary, priorityOffer: {
+      key, selection: choice, pairId: generated.pairId, peakSeconds: fit.after } } }
+    return { generated: fit.plan, summary: { ...summary, rows, priority: choice } }
+  }
+  if ((peak(b) ?? Infinity) > other) return next
+  return { generated: ordered, summary: { ...summary, rows, priority: selection } }
+}
+
+export type AllocationPart = { label: string; seconds: number }
+
+// Count each second once. Recoveries between repetitions are not main work.
+// Never substitute the full session duration for an unknown work interval.
+export function trainingAllocation(sessions: readonly PlanSession[]): AllocationPart[] | undefined {
+  const totals = new Map<string, number>()
+  const add = (label: string, seconds: number) => {
+    if (seconds > 0) totals.set(label, (totals.get(label) ?? 0) + seconds)
+  }
+  let other = 0
+  for (const s of sessions) {
+    if (s.role === "REST") continue
+    const total = sessionUpperSeconds(s)
+    if (!total) return
+    if (s.role === "EASY") {
+      add(isLongRun(s) ? "롱런" : workNames[s.plannedEnergyIntent], total)
+      continue
+    }
+    const p = s.prescription
+    let main = 0
+    if (p.kind === "PACE_TARGET") main = p.totals.totalRepetitions * p.targetRepSeconds
+    else if (p.kind === "RPE_TIME_RANGE" && p.catalogWorkout) {
+      const workout = resolveCatalogBinding(p.catalogWorkout)
+      if (!workout || workout.unresolved.length || workout.unavailable.length) return
+      for (const step of workout.steps) {
+        if (step.phase !== "main" || step.kind !== "WORK") continue
+        if (!step.seconds) return
+        main += step.seconds.maximum
+      }
+    }
+    if (!main || main > total) return
+    add(workNames[s.plannedEnergyIntent], main)
+    other += total - main
+  }
+  add("준비, 회복, 정리", other)
+  return [...totals].map(([label, seconds]) => ({ label, seconds }))
+}

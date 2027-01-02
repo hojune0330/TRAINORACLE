@@ -503,6 +503,10 @@ export function proposeNextWork(assessment: CoachDecision | undefined, state: Pl
           : summary.rows.some(r => r.timeFit === "ASK") ? " 준비부터 정리까지 가능한 시간을 정해 주세요."
           : " 다음 본운동은 정한 시간 안에 끝나요.") : "다음 본운동의 양은 그대로예요." }
   const frameWork = comparableFrameWork(state.activePlan.sessions, proposed)
+  if (summary.selectedMethod && row.reason === "CHOSEN_SPLIT") {
+    return { ...assessment, action: "REDUCE", reason: row.reason, before, proposed: target,
+      ...(frameWork && { frameWork }), next: row.explanation }
+  }
   const days = mainDayChanges(state, summary, proposed, start)
   if (days && daysDiffer(days)) return { ...assessment, action: "REDUCE", reason: row.reason, before, proposed: target, ...(frameWork && { frameWork }),
     next: (row.reason === "SHORTER_FOR_TIME" ? "정한 시간에 맞췄어요. " : "") + days.map(d => d.when + "엔 " + d.text + (d.changed ? " 줄여요." : "예요.")).join(" ")

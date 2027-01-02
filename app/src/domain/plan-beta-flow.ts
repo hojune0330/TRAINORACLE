@@ -6,6 +6,8 @@ import { retainedLimitBlocked, retainedLimitSource } from "./retained-cycle-limi
 import { fitsShorterWeek } from "./retained-main-schedule"
 import { eventMixAllowed } from "./event-main-mix"
 import { withSecondMain } from "./second-main-session"
+import { selectPriorityWork } from "./cycle-blueprint"
+import { reviewPriorityMethod } from "./priority-method"
 import { loadTrainingCalendar, readPlanAthleteState } from "./plan-athlete-state"
 import { carryLongRun } from "./long-run-plan"
 import { isLongRun, longRunDays } from "./long-run"
@@ -328,6 +330,7 @@ export function generatePlanFromDraft(
   predecessor?: import("./plan-beta-store").PlanBetaStateV3,
   confirmedContinuation?: string | null,
   method?: CoachMethod,
+  acceptedPriority?: string,
 ): PlanDraftGeneration {
   const scope = predecessor === undefined ? undefined : captureCoachScope()
   if (scope === null) return { kind: "rejected", code: "COACH_ACCESS_REQUIRED" }
@@ -354,6 +357,7 @@ export function generatePlanFromDraft(
     if (code) return { kind: "rejected", code }
   }
   if (predecessor === undefined) {
+    if (acceptedPriority !== undefined) return { kind: "rejected", code: "CYCLE_EVIDENCE_CHANGED" }
     if (!method || result.prescriptionBinding.kind === "bound" ||
         (prescriptionSelection && result.prescriptionBinding.code !== "PACE_TARGET_FALLBACK_NO_EXPLICIT_TEMPLATE") ||
         detailedSessionTarget || Object.keys(candidateSessionTargets ?? {}).length ||
@@ -376,7 +380,7 @@ export function generatePlanFromDraft(
     if (!limited) return { kind: "rejected", code: "CYCLE_TIME_LIMIT_REVIEW" }
     next = limited
   }
-  const summary = next.summary
+  let summary = next.summary
   if (summary.painReview) return { kind: "blocked", code: "RECENT_JOURNAL_REQUIRES_REVIEW" }
   const assessment = source.response.decision
   if (assessment?.reason === "SOURCE") return { kind: "rejected", code: "CYCLE_EVIDENCE_UNAVAILABLE" }
@@ -438,6 +442,20 @@ export function generatePlanFromDraft(
     if (dates.plans && !dates.disputed) next = { ...next, generated: carryLongRun(
       next.generated, result.intake, startDate, predecessor, source.response, dates.earliestLong, athlete.recentLongRuns(startDate)) }
   }
+  const sameRunnerPlan = predecessor.intake.eventDistanceM === result.intake.eventDistanceM &&
+    predecessor.intake.trainingFocus === result.intake.trainingFocus &&
+    predecessor.intake.experienceBand === result.intake.experienceBand && !calendar?.continuedKey
+  if (source.workPriority && sameRunnerPlan && !changedEasy && !source.timeLimits.length &&
+      predecessor.intake.requestedFrameLength === result.intake.requestedFrameLength &&
+      result.prescriptionBinding.kind !== "bound" && !detailedSessionTarget && !Object.keys(candidateSessionTargets ?? {}).length) {
+    next = selectPriorityWork(next, result.intake, source.workPriority,
+      source.context.sourceFingerprint, source.performedDays, acceptedPriority)
+    next = reviewPriorityMethod(next, result.intake, source.workPriority,
+      source.context.sourceFingerprint, acceptedPriority)
+    summary = next.summary
+  }
+  if (acceptedPriority !== undefined && !summary.priority?.changes && summary.selectedMethod?.key !== acceptedPriority)
+    return { kind: "rejected", code: "CYCLE_EVIDENCE_CHANGED" }
   const decision = proposeNextWork(source.response.decision, predecessor, summary, next.generated.candidates[0].sessions, startDate)
   if (!coachScopeCurrent(scope)) return { kind: "rejected", code: "COACH_ACCESS_REQUIRED" }
   if (!startDate || (calendar?.continuedKey && confirmedContinuation !== calendar.continuedKey)) {
@@ -464,10 +482,9 @@ export function generatePlanFromDraft(
       ...(cue ? { paceCue: cue } : {}), ...(dayChanges ? { dayChanges } : {}),
       ...(recovery ? { recovery } : {}),
       ...(supportOffer && { supportOffer }),
-      ...(source.weekMinutes && predecessor.intake.eventDistanceM === result.intake.eventDistanceM &&
-        predecessor.intake.trainingFocus === result.intake.trainingFocus &&
-        predecessor.intake.experienceBand === result.intake.experienceBand &&
-        !calendar?.continuedKey && { weekMinutes: source.weekMinutes }) } }
+      ...(source.weekMinutes && sameRunnerPlan && { weekMinutes: source.weekMinutes,
+        ...(!changedEasy && summary.status !== "INCOMPATIBLE" && source.performedDays &&
+          { performedDays: source.performedDays }) }) } }
 }
 
 export function archivedFocusReview(intake: PlanBetaIntake) {

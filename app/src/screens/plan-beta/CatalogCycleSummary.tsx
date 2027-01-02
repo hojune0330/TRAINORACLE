@@ -7,8 +7,10 @@ import { trainingDayLabel } from "./labels"
 const time = (seconds: number) => notationTime(seconds, "PLAIN")
 
 /** One short sentence for the ordinary results. Anything that needs an answer keeps its full wording. */
-function shortReason({ decision, painReview, reviewCount, rows, paceCue }: CatalogCycleSuccessorSummary) {
+function shortReason({ decision, painReview, reviewCount, rows, paceCue, selectedMethod }: CatalogCycleSuccessorSummary) {
   if (!decision || decision.nextQuestion || reviewCount || painReview) return
+  if (selectedMethod) return decision.observation + " " + decision.next
+  if (decision.reason === "WORK_PRIORITY") return decision.observation
   if (decision.action === "KEEP") {
     if (decision.reason === "IN_RANGE") return rows.every(row => row.comparisons.length < 2)
       && new Set(rows.flatMap(row => row.comparisons.map(r => `${r.day}:${r.slot}`))).size < 2
@@ -64,7 +66,8 @@ export function CatalogCycleSummary({ summary, startDate, children }: {
     {decision?.frameWork && <p>본운동 {decision.frameWork.sessions}일, 회복을 뺀 운동 시간은{" "}
       {time(decision.frameWork.fromSeconds)}에서 {time(decision.frameWork.toSeconds)}으로 줄어요.</p>}
     {decision?.previousChange && <p>{decision.previousChange}</p>}
-    {decision?.comparison && <p>{decision.comparison.note}</p>}
+    {!summary.priority && !summary.priorityOffer && !summary.methodChoice && !summary.selectedMethod &&
+      decision?.comparison && <p>{decision.comparison.note}</p>}
     {decision?.nextQuestion && <p>{decision.next}</p>}
     {[...checks].map(([explanation, days]) => <p key={explanation}><strong>{days.join(", ")}</strong> {explanation}</p>)}
     {summary.removedEasyDay && <p>{summary.removedEasyDay}일 차의 가벼운 달리기는 다른 날로 옮기지 않았어요.</p>}
