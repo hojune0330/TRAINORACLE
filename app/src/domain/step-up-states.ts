@@ -52,8 +52,8 @@ const validPolicy = (policy: StepUpPolicy) => !!policy &&
   [policy.cleanBeforeTrial, policy.cleanToGraduate, policy.cooldownCycles, policy.undecidedLimit]
     .every(n => Number.isSafeInteger(n) && n >= 1)
 
-/** Read one finished cycle. Nothing here starts a trial: see `acceptTrial`. */
-export function finishCycle(state: StepUpState, outcome: CycleOutcome, policy: StepUpPolicy): StepUpState {
+/** Pure table for the model tests. Stored plans enter through reviewRecordedCycle. */
+export function reduceOutcome(state: StepUpState, outcome: CycleOutcome, policy: StepUpPolicy): StepUpState {
   if (!validPolicy(policy)) throw Error("Invalid step-up policy")
   const { phase, items } = state
   const action = STEP_UP_TABLE[phase.kind][outcome]
@@ -90,8 +90,8 @@ export function readyForTrial({ items, phase }: StepUpState, policy: StepUpPolic
     : items.filter(i => phase.clean >= policy.cleanBeforeTrial + i.failures)
 }
 
-/** The athlete or coach said yes. Anything that has not earned it leaves the state as it was. */
-export function acceptTrial(state: StepUpState, key: string, trialId: string, policy: StepUpPolicy): StepUpState {
+/** Pure transition. Only acceptReviewedTrial can check the catalog and both candidates. */
+export function reduceAcceptance(state: StepUpState, key: string, trialId: string, policy: StepUpPolicy): StepUpState {
   const item = readyForTrial(state, policy).find(i => i.key === key)
   return !item || item.baselineId === trialId ? state
     : { items: state.items, phase: { kind: "TRIAL", key, trialId, clean: 0, undecided: 0 } }

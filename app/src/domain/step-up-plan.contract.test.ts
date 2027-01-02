@@ -5,8 +5,9 @@ import { initializeCanonicalJournalFixture } from "../test/canonical-journal-fix
 import { setActiveLocalAccount } from "./account/local-journal-ownership"
 import { linkedEvidence, missedTooHard, withSegments } from "./coach-observation.test-fixture"
 import { readCatalogCycleDraftSource } from "./catalog-cycle-draft"
-import { applyStepUpState, mainsInOrder, readCycleOutcome, stepUpOffer } from "./step-up-plan"
-import { acceptTrial, finishCycle, startStepUp, type StepUpPolicy, type StepUpState } from "./step-up-states"
+import { createStepUpReview, mainsInOrder, readCycleOutcome, type ClosedFrame } from "./step-up-plan"
+import { replaceCandidateCatalogWorkout } from "./catalog-plan-binding"
+import { startStepUp, type StepUpPolicy, type StepUpState } from "./step-up-states"
 import { isoShift } from "./dates"
 import { JOURNAL_STORAGE_KEY } from "./journal-storage-keys"
 import { generatePlanFromDraft, selectPlanForActivation } from "./plan-beta-flow"
@@ -40,21 +41,38 @@ const good: Log = {}, hard: Log = { main: 9 }, missed: Log = { missed: true }
 
 /** Inactive trial overlay: advance the context just like the UI, but do not enable the UI path. */
 function season(logs: readonly Log[], focus: "LT_INTENT" | "VO2_INTENT" = "VO2_INTENT") {
-  const minutes: number[] = [], phases: string[] = []
-  let start = "2027-01-04", plan: PlanBetaStateV3 | undefined, step: StepUpState | undefined
+  const minutes: number[] = [], phases: string[] = [], outcomes: string[] = []
+  const history: ClosedFrame[] = [], review = createStepUpReview(policy)
+  let start = "2027-01-04", plan: PlanBetaStateV3 | undefined, pastApproval: string | undefined
   for (const log of logs) {
     vi.setSystemTime(new Date(start + "T03:00:00Z"))
-    if (plan && step) step = finishCycle(step, readCycleOutcome(plan, readCatalogCycleDraftSource(plan)!.response, step), policy)
+    if (plan) {
+      history.push({ plan, response: readCatalogCycleDraftSource(plan)!.response })
+      const result = review.reviewRecordedCycle(history, start)
+      if (!result) throw Error("Cycle history no longer matches")
+      expect(review.reviewRecordedCycle(history, start)).toBe(result)
+      outcomes.push(result)
+    }
     const draft = generatePlanFromDraft(intake(start, focus), "NO_KNOWN_RISK", undefined, undefined, undefined, plan)
     if (draft.kind !== "generated") throw Error(JSON.stringify(draft))
-    step ??= startStepUp(mainsInOrder(draft.generated.candidates[0].sessions).map(s =>
-      (s.prescription as { catalogWorkout: { catalogId: string } }).catalogWorkout.catalogId))
-    const held = applyStepUpState(draft.generated, step)
+    const held = review.preview(history, draft.generated, draft.intake)
     if (!held) throw Error("Cannot restore the confirmed amount")
-    const offer = stepUpOffer(step, held.candidates[0].sessions, policy)
-    if (offer) step = acceptTrial(step, offer.key, offer.toId, policy)
-    const next = applyStepUpState(held, step)
-    if (!next) throw Error("Cannot apply the offer")
+    let approval = held.offer?.approval
+    if (pastApproval) expect(review.preview(history, draft.generated, draft.intake, pastApproval)).toBeNull()
+    if (approval) {
+      const corrected = history.map((f, i) => i ? f : { ...f, response: { ...f.response, painReview: true as const } })
+      expect(review.preview(corrected, draft.generated, draft.intake, approval)).toBeNull()
+      expect(review.preview(history, draft.generated, draft.intake, "other")).toBeNull()
+      const renewed = review.preview(history, draft.generated, draft.intake)?.offer
+      if (!renewed) throw Error("No current offer")
+      expect(renewed.approval).not.toBe(approval)
+      expect(review.preview(history, draft.generated, draft.intake, approval)).toBeNull()
+      approval = review.preview(history, draft.generated, draft.intake)!.offer!.approval
+      pastApproval = approval
+    }
+    const preview = review.preview(history, draft.generated, draft.intake, approval)
+    if (!preview) throw Error("Cannot apply the offer")
+    const next = preview.generated
     const selected = selectPlanForActivation(next.candidates[0].candidateId, next, draft.gate, { ...draft.intake, startDate: start })
     if (selected.kind !== "selected") throw Error(selected.code)
     const previous = plan?.periodization
@@ -65,7 +83,7 @@ function season(logs: readonly Log[], focus: "LT_INTENT" | "VO2_INTENT" = "VO2_I
     plan = planBetaStateV3Schema.parse(loadPlanBetaState())
     expect(plan.periodization).toEqual(periodization)
     expect(plan.periodization!.frameOrdinal).toBe(minutes.length + 1)
-    minutes.push(work(plan.activePlan.sessions)); phases.push(step.phase.kind)
+    minutes.push(work(plan.activePlan.sessions)); phases.push(preview.phase)
     const savedAt = isoShift(start, 8) + "T12:00:00Z", middle = focus === "VO2_INTENT" ? 8 : 7
     const active = plan
     const [first, ...others] = linkedEvidence(active, log.main ?? middle, savedAt).map(e => withSegments(active, e, log.dose))
@@ -74,7 +92,7 @@ function season(logs: readonly Log[], focus: "LT_INTENT" | "VO2_INTENT" = "VO2_I
       : [firstLog, ...others.map(e => ({ ...e, rpe: log.other ?? middle })), ...linkedEvidence(plan, log.easy ?? 3, savedAt, "EASY")]))
     start = isoShift(start, 9)
   }
-  return { minutes, phases }
+  return { minutes, phases, outcomes }
 }
 
 describe("step-ups through the real plan engine", () => {
@@ -89,10 +107,14 @@ describe("step-ups through the real plan engine", () => {
     const draft = generatePlanFromDraft(intake(start, "VO2_INTENT"), "NO_KNOWN_RISK")
     if (draft.kind !== "generated") throw Error("No draft")
     const state = startStepUp(["P-VO2-2-4", "P-VO2-2-4"])
-    const trial = acceptTrial(finishCycle(finishCycle(state, "CLEAN", policy), "CLEAN", policy),
-      "MAIN_1", "P-VO2-2-5", policy)
-    const held = applyStepUpState(draft.generated, state)!
-    const raised = applyStepUpState(held, trial)!
+    const trial: StepUpState = { items: state.items,
+      phase: { kind: "TRIAL", key: "MAIN_1", trialId: "P-VO2-2-5", clean: 0, undecided: 0 } }
+    const held = draft.generated
+    const first = mainsInOrder(held.candidates[0].sessions)[0]!
+    const binding = first.prescription.kind === "RPE_TIME_RANGE" && first.prescription.catalogWorkout
+    if (!binding) throw Error("Missing first workout")
+    const raised = replaceCandidateCatalogWorkout(held, first, "P-VO2-2-5",
+      { ...binding.inputs, availableSeconds: null }, true)!
     for (const next of [held, raised]) for (const candidate of next.candidates) {
       const selected = selectPlanForActivation(candidate.candidateId, next, draft.gate, { ...draft.intake, startDate: start })
       if (selected.kind !== "selected") throw Error(selected.code)
@@ -128,7 +150,11 @@ describe("step-ups through the real plan engine", () => {
     expect(phases).toEqual(["BASELINE", "BASELINE", "TRIAL", "HOLD", "BASELINE"])
   })
   it("does not blame the raised workout for hard easy runs or for the other workout", () => {
-    for (const log of [{ easy: 6 }, { other: 9 }]) expect(season([good, good, log, good]).phases.at(-1)).toBe("TRIAL")
+    for (const log of [{ easy: 6 }, { other: 9 }]) {
+      const result = season([good, good, log, good])
+      expect(result.outcomes.at(-1)).toBe("OTHER_HARD")
+      expect(result.phases.at(-1)).toBe("TRIAL")
+    }
   })
   it("stops where no reviewed workout is left", () => {
     expect(season(Array(8).fill(good), "LT_INTENT").minutes).toEqual([36, 36, 40, 40, 40, 40, 40, 40])

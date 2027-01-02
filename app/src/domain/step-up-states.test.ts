@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { acceptTrial, finishCycle, prescribedIds, readyForTrial, startStepUp, STEP_UP_ENABLED, STEP_UP_TABLE,
+import { reduceAcceptance as acceptTrial, reduceOutcome as finishCycle, prescribedIds, readyForTrial, startStepUp, STEP_UP_ENABLED, STEP_UP_TABLE,
   type CycleOutcome, type StepUpPolicy, type StepUpState } from "./step-up-states"
 
 const policy: StepUpPolicy = { cleanBeforeTrial: 2, cleanToGraduate: 2, cooldownCycles: 1, undecidedLimit: 2 }
