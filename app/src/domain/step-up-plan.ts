@@ -6,6 +6,7 @@ import { comparableEffort, confirmedEffort } from "./cycle-effort"
 import type { PlanBetaStateV3 } from "./plan-beta-schema"
 import type { PlanCycleResponse } from "./plan-cycle-response"
 import type { PlanJournalEvidenceRow } from "./plan-journal-evidence"
+import { createPlannedSessionLogDraft } from "./planned-session-link"
 import { readyForTrial, prescribedIds, type CycleOutcome, type StepUpPolicy, type StepUpState } from "./step-up-states"
 
 const catalogOf = (session: PlanSession) =>
@@ -21,13 +22,29 @@ export function readCycleOutcome(plan: PlanBetaStateV3, response: PlanCycleRespo
   if (response.painReview || plan.progress.some(p => p.state === "PAIN_CHECKIN")
     || response.rows.some(r => r.adaptationEligibility === "PAIN_SIGNAL")) return "PAIN"
   if (response.historyReadIncomplete || response.conflictCount || response.duplicateCount || response.rejectedLinkCount) return "MISSING"
-  const rows = mainsInOrder(plan.activePlan.sessions).map(s => response.rows.filter(r => r.day === s.day && r.slot === s.slot))
+  const mains = mainsInOrder(plan.activePlan.sessions)
+  const rows = mains.map(s => response.rows.filter(r => r.day === s.day && r.slot === s.slot))
   const { phase } = state
   const trial = phase.kind === "TRIAL" || phase.kind === "HOLD" ? state.items.findIndex(i => i.key === phase.key) : -1
   const hard = rows.map(r => r.some(tooMuch))
   if (trial < 0 ? hard.includes(true) : hard[trial]) return "OVERLOAD"
   if (hard.includes(true) || response.rows.some(r => r.role === "EASY" && tooMuch(r))) return "OTHER_HARD"
-  return rows.length > 0 && rows.every(r => r.length === 1 && confirmedEffort(r[0]!)) ? "CLEAN" : "MISSING"
+  // A check-in can describe effort. It cannot by itself prove the extra work.
+  const expected = prescribedIds(state)
+  if (!mains.length || expected.length !== mains.length ||
+    ((phase.kind === "TRIAL" || phase.kind === "HOLD") && trial < 0)) return "MISSING"
+  for (const [index, session] of mains.entries()) {
+    const matches = rows[index]!, row = matches[0]
+    if (matches.length !== 1 || !row || !confirmedEffort(row) || row.source !== "ACTIVE" ||
+      row.durationConflict || row.mainRecoveryConflict || row.reportedChange ||
+      catalogOf(session)?.catalogId !== expected[index]) return "MISSING"
+    const linked = createPlannedSessionLogDraft(plan, session, plan.generatedAt)
+    if (!linked || row.plannedSessionId !== linked.link.plannedSessionId ||
+      row.currentPlannedSessionId !== row.plannedSessionId) return "MISSING"
+    const dose = row.executionComparison
+    if (index === trial && (dose?.kind !== "compared" || dose.changed || dose.incompleteDose !== false)) return "MISSING"
+  }
+  return "CLEAN"
 }
 
 export type StepUpOffer = { readonly key: string; readonly fromId: string; readonly toId: string

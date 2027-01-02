@@ -496,7 +496,7 @@ function LegacyPlanBeta({
   const [legacyArchiveError, setLegacyArchiveError] = React.useState<string | null>(null)
   const [nextPredecessor, setNextPredecessor] = React.useState<Extract<PlanBetaState, { version: 3 }> | null>(null)
   const [confirmedContinuation, setConfirmedContinuation] = React.useState<string | undefined>()
-  const [scheduleOnly, setScheduleOnly] = React.useState(false)
+  const [scheduleOnly, setScheduleOnly] = React.useState<{ problem?: ScheduleProblem | undefined } | null>(null)
   const [cycleDraft, setCycleDraft] = React.useState<CatalogCycleDraftContext | null>(null)
   const [cycleSummary, setCycleSummary] = React.useState<CatalogCycleSuccessorSummary | null>(null)
   const pendingNextReceipt = React.useRef<Extract<PlanBetaState, { version: 3 }> | null>(null)
@@ -691,7 +691,7 @@ function LegacyPlanBeta({
     if (reason === "RECENT_JOURNAL_REQUIRES_REVIEW") setBlocked(true)
     if (reason === "COACH_ACCESS_REQUIRED" || reason === "STALE_BASE") {
       chooseDraftMethod()
-      setNextPredecessor(null); setScheduleOnly(false); setStored(null); setDraft({}); setInputOrigins({})
+      setNextPredecessor(null); setScheduleOnly(null); setStored(null); setDraft({}); setInputOrigins({})
       setInitialConfirmed(null); setSelectedRecordId(null); setComparisonRecordId(null)
       setPrecisionOpen(false); setInstantEntry(undefined); setStep("goal")
     }
@@ -1045,6 +1045,7 @@ function LegacyPlanBeta({
       () => draftRevision.current === revision,
       nextPredecessor,
       cycleDraft,
+      longRunRecord,
     )
     if (draftRevision.current !== revision) return
     switch (result.kind) {
@@ -1213,7 +1214,7 @@ function LegacyPlanBeta({
             : { ...predecessor.intake, startDate: earliest })
           setInputOrigins({ ...restoredPrecisionOrigins(predecessor.intake), startDate: "DEFAULT", targetRaceDate: "DEFAULT" })
           setIntakeMode(availability ? "precision" : "quick"); setPrecisionOpen(!!availability)
-          setScheduleOnly(!!availability)
+          setScheduleOnly(availability ? {} : null)
           setInstantEntryOpen(false)
           setInstantEntry(undefined)
           setInstantEntryDirty(false)
@@ -1272,7 +1273,7 @@ function LegacyPlanBeta({
       refinementReturn.current = null
       generationRetry.current = null
       setCycleDraft(null); setCycleSummary(null); setGeneratedEvidence(null); setGeneratedIntake(null)
-      setNextPredecessor(null); setScheduleOnly(false); setPrecisionOpen(false); setStored(loadPlanBetaState())
+      setNextPredecessor(null); setScheduleOnly(null); setPrecisionOpen(false); setStored(loadPlanBetaState())
       setGenerated(null); setGate(null); setRacePreview(null); setBlocked(false)
       setRetrySelection(null); setErrorCode(null); setCurrentCheck(null)
   }
@@ -1282,7 +1283,7 @@ function LegacyPlanBeta({
     <p className="plan-caption">새 일정을 시작하기 전까지 현재 계획은 그대로예요.</p>
     {step === "safety" && !refining && !precisionOpen && !draft.personalSchedule && !blocked && !generated && !racePreview &&
       <NextFrameTime prior={nextPredecessor} onEdit={() => {
-        invalidateGenerationRetry(); setScheduleOnly(true); setIntakeMode("precision"); setPrecisionOpen(true)
+        invalidateGenerationRetry(); setScheduleOnly({}); setIntakeMode("precision"); setPrecisionOpen(true)
       }} />}
   </div>
 
@@ -1603,7 +1604,7 @@ function LegacyPlanBeta({
               generateCandidates(generatedIntake, selectedRecordId)
             }
           }}
-          onBack={() => {
+          onBack={problem => {
             draftRevision.current += 1
             setGenerated(null)
             setGate(null)
@@ -1618,7 +1619,7 @@ function LegacyPlanBeta({
             setStep("safety")
             if (generatedIntake.personalSchedule) {
               setDraft(generatedIntake)
-              setScheduleOnly(nextPredecessor !== null)
+              setScheduleOnly(nextPredecessor ? { problem } : null)
               setIntakeMode("precision")
               setPrecisionOpen(true)
             }
@@ -1712,7 +1713,8 @@ function LegacyPlanBeta({
       <PrecisionPlanIntake draft={draft} origins={inputOrigins}
         onMethod={!nextPredecessor && !targetRaceDate && !draft.personalSchedule?.otherTrainingDates &&
           draft.secondSessionMode !== "RECOVERY_PM_ALLOWED" ? chooseDraftMethod : undefined}
-        scheduleOnly={scheduleOnly && !!nextPredecessor}
+        scheduleOnly={!!scheduleOnly && !!nextPredecessor}
+        scheduleProblem={scheduleOnly?.problem}
         suggestedSchedule={scheduleOnly && nextPredecessor && !draft.personalSchedule
           ? previousSlotsForReview(nextPredecessor, candidateStartDate) : undefined}
         earliestStart={nextPredecessor ? nextFrameWindow(nextPredecessor, todayISO()).earliest : undefined}
@@ -1725,10 +1727,10 @@ function LegacyPlanBeta({
         onEditEntry={() => { setPrecisionOpen(false); setInstantEntryOpen(true) }}
         onManageRecords={() => setRecordsOpen(true)}
         onOpenNotationReader={() => setNotationReaderOpen(true)}
-        onCancel={() => { setScheduleOnly(false); setPrecisionOpen(false); setIntakeMode("quick"); setStep(nextPredecessor ? "safety" : firstUnansweredQuickStep(draft)) }}
+        onCancel={() => { setScheduleOnly(null); setPrecisionOpen(false); setIntakeMode("quick"); setStep(nextPredecessor ? "safety" : firstUnansweredQuickStep(draft)) }}
         onComplete={(next, origins) => {
           invalidateGenerationRetry(); setDraft(next); setInputOrigins(origins)
-          setScheduleOnly(false); setErrorCode(null)
+          setScheduleOnly(null); setErrorCode(null)
           setPrecisionOpen(false); setCurrentCheck(null); setStep("safety")
         }} />
     </div>
@@ -1874,7 +1876,7 @@ function LegacyPlanBeta({
           {(errorCode === "CYCLE_FREQUENCY_REVIEW" || errorCode === "CYCLE_SCHEDULE_REVIEW" || errorCode === "CYCLE_TIME_LIMIT_REVIEW" || errorCode === "PERSONAL_SCHEDULE_CONFLICT" || errorCode === "CYCLE_START_OVERLAP") &&
             <button type="button" onClick={() => {
               invalidateGenerationRetry()
-              setScheduleOnly(nextPredecessor !== null)
+              setScheduleOnly(nextPredecessor ? {} : null)
               setErrorCode(null); setCurrentCheck(null); setIntakeMode("precision"); setPrecisionOpen(true)
             }}>훈련 일정 다시 고르기</button>}
         </div>

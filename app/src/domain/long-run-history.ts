@@ -29,16 +29,39 @@ export type LongRunHistory = {
 export function longRunHistory(entries: readonly JournalEntry[], startDate: string): LongRunHistory | undefined {
   const from = isoShift(startDate, -LONG_RUN_LOOKBACK_DAYS)
   const recent = entries.filter(e => e.date >= from && e.date < startDate)
+  const seen = new Set<string>(), ambiguous = new Set<string>()
+  for (const entry of recent) {
+    if (seen.has(entry.id)) ambiguous.add(entry.id)
+    seen.add(entry.id)
+  }
   const runs = recent.flatMap(entry => {
-    if (entry.kind !== "post-session" || entry.activityOutcome === "RESTED" || entry.activityOutcome === "SKIPPED") return []
+    if (entry.kind !== "post-session" || ambiguous.has(entry.id)) return []
+    // Older standalone logs have no outcome. Never treat an explicit change or
+    // an unresolved import as proof of completing the requested run.
+    if (entry.activityOutcome !== "COMPLETED" && (entry.activityOutcome !== undefined || entry.plannedSessionLink)) return []
+    if (entry.planExecutionRelation === "MODIFIED" || entry.objectiveDataState === "CONFLICT" ||
+      entry.objectiveDataState === "REVIEW_REQUIRED" || entry.objectiveDataState === "WAITING") return []
     const sport = entry.fileObservation && parseFileObservation(entry.fileObservation)?.sport
     if (sport && sport !== "RUNNING" && sport !== "UNKNOWN") return []
     const km = parseDistanceKm(entry.distanceKm), minutes = parseDurationMin(entry.durationMin)
     if (!km || !minutes || minutes / km < 2.5 || minutes / km > 10) return []
-    return [{ km, minutes, easy: entry.rpe >= 1 && entry.rpe <= EASY_RPE }]
+    return [{ date: entry.date, slot: entry.activitySlot, km, minutes, easy: entry.rpe >= 1 && entry.rpe <= EASY_RPE }]
   })
   const longest = [...runs].sort((a, b) => b.km - a.km || a.minutes - b.minutes)[0]
-  return longest && { longest: { km: longest.km, minutes: longest.minutes }, easyMinutes: runs.filter(r => r.easy).map(r => r.minutes),
+  // Two copies of one observation are not two successful outings. Keep
+  // separately identified AM/PM sessions, but do not count unassigned copies.
+  const proofs = new Map<string, Set<string>>()
+  const easyMinutes: number[] = []
+  for (const run of runs) {
+    if (!run.easy) continue
+    const key = [run.date, run.km, run.minutes].join("/")
+    const slots = proofs.get(key) ?? new Set<string>()
+    const slot = run.slot === "AM" || run.slot === "PM" ? run.slot : undefined
+    if (!proofs.has(key) || (slot && !slots.has(slot) && slots.size === 1)) easyMinutes.push(run.minutes)
+    if (slot) slots.add(slot)
+    proofs.set(key, slots)
+  }
+  return longest && { longest: { km: longest.km, minutes: longest.minutes }, easyMinutes,
     pain: recent.some(e => e.kind !== "race" && journalHasPainSignal(e)) }
 }
 

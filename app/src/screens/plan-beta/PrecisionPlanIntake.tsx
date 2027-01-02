@@ -6,7 +6,7 @@ import type { PlanBetaIntake } from "../../domain/plan-beta-store"
 import type { InstantPlanEntry } from "../../domain/instant-plan-contract"
 import { formatRecordTime } from "../../domain/athlete-record-display"
 import { isValidIsoDate } from "../../domain/dates"
-import { confirmedAvailability, scheduleDayNumbers, scheduleIntakeProblem, type PersonalSchedule } from "../../domain/plan-schedule"
+import { confirmedAvailability, scheduleDayNumbers, scheduleIntakeProblem, type PersonalSchedule, type ScheduleProblem } from "../../domain/plan-schedule"
 import { todayISO } from "../../domain/journal-store"
 import { useTaskFlowBack } from "../../hooks/useTaskFlowBack"
 import { useAutoAdvanceActivation } from "../../hooks/useAutoAdvanceActivation"
@@ -50,6 +50,7 @@ export type PrecisionPlanIntakeProps = {
   readonly instantEntry?: InstantPlanEntry
   readonly origins: PrecisionPlanOrigins
   readonly scheduleOnly?: boolean
+  readonly scheduleProblem?: ScheduleProblem | undefined
   readonly suggestedSchedule?: PersonalSchedule | undefined
   readonly onMethod?: ((method?: CoachMethod) => void) | undefined
   readonly earliestStart?: string | undefined
@@ -98,10 +99,12 @@ export function PrecisionPlanIntake(props: PrecisionPlanIntakeProps) {
     ...item, questions: item.questions.filter(q => q === "start-date" || (flexible && q === "training-time")),
   }) : CHAPTERS
   const today = todayISO()
+  const focusConflict = scheduleAction === "edit" && props.scheduleOnly && props.scheduleProblem?.kind === "TIME"
+    && schedule?.startDate === props.startDate
   React.useEffect(() => {
-    if (screen.kind !== "question" || !active) return
+    if (screen.kind !== "question" || !active || focusConflict) return
     document.getElementById("plan-intake-title")?.focus({ preventScroll: true })
-  }, [screen, active, scheduleAction])
+  }, [screen, active, scheduleAction, focusConflict])
   const questionKey = screen.kind === "question" ? `${screen.chapter}:${screen.question}` : screen.kind
   const localAnswerActivation = useAutoAdvanceActivation(questionKey)
   const answerActivation = React.useMemo(() => ({
@@ -291,6 +294,7 @@ export function PrecisionPlanIntake(props: PrecisionPlanIntakeProps) {
 
   if (scheduleAction === "edit") {
     return <PersonalScheduleEditor initial={schedule ?? props.suggestedSchedule} startDate={props.startDate}
+      initialProblem={props.scheduleOnly ? props.scheduleProblem : undefined}
       minStartDate={props.earliestStart && props.earliestStart > today ? props.earliestStart : today}
       frameLength={draft.requestedFrameLength ?? QUICK_INTAKE_DEFAULTS.requestedFrameLength}
       doubleAllowed={draft.secondSessionMode === "RECOVERY_PM_ALLOWED"} disabled={disabled}

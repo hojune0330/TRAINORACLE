@@ -1,4 +1,6 @@
-import { archivedFocusReview, captureCycleWrite, evaluatePlanSafety, selectPlanForActivation } from "../../domain/plan-beta-flow"
+import { archivedFocusReview, captureCycleWrite, evaluatePlanSafety, recentLongRuns, selectPlanForActivation } from "../../domain/plan-beta-flow"
+import { isLongerRunId, longRunId } from "@impl/prescription/catalog-longer-runs"
+import { longRunLengths, type LongRunHistory } from "../../domain/long-run-history"
 import { captureCoachScope, coachScopeCurrent } from "../../domain/coach-scope"
 import { captureAccountPlanWrite } from "../../domain/account/account-plan-domain"
 import { contextSchema } from "../../domain/plan-adaptation-context-schema"
@@ -63,6 +65,7 @@ export async function saveSelectedPlanCandidate(
   isCurrentDraft: () => boolean = () => true,
   predecessor: PlanBetaStateV3 | null = null,
   cycleDraft: CatalogCycleDraftContext | null = null,
+  reviewedRun?: LongRunHistory,
 ): Promise<CandidateSaveResult> {
   if (!isCurrentDraft()) return { kind: "rejected", code: "STALE_CANDIDATE_SELECTION" }
   const coach = predecessor === null ? undefined : captureCoachScope()
@@ -90,6 +93,19 @@ export async function saveSelectedPlanCandidate(
   )
   if (canonicalCandidate === undefined) {
     return { kind: "rejected", code: "CANDIDATE_NOT_FOUND" }
+  }
+  // Only new writes of derived lengths require current proof. Reopening and
+  // replaying a completed write must not invalidate a historical prescription.
+  const longerRuns = canonicalCandidate.sessions.flatMap(({ prescription: p }) =>
+    p.kind === "RPE_TIME_RANGE" && p.catalogWorkout && isLongerRunId(p.catalogWorkout.catalogId)
+      ? [p.catalogWorkout.catalogId] : [])
+  const longRunStillSupported = () => {
+    if (!longerRuns.length) return true
+    const fresh = recentLongRuns(selection.startDate)
+    if (!fresh || reviewedRun && (fresh.longest.km !== reviewedRun.longest.km ||
+      fresh.longest.minutes !== reviewedRun.longest.minutes)) return false
+    const permitted = longRunLengths(intake.eventDistanceM, fresh).map(longRunId)
+    return longerRuns.every(id => permitted.includes(id))
   }
   const adaptationScope = adaptationScopeForCandidate(canonicalCandidate)
   const accountScope = localAccountScopeSnapshot()
@@ -185,7 +201,8 @@ export async function saveSelectedPlanCandidate(
             return { kind: "rejected", code: "PLAN_START_DATE_PAST" } as const
           }
           const sameRequest = cycleDraft && captureCycleWrite(cycleDraft, generated, intake, selection.startDate)
-          if (!cycleDraft || !sameRequest?.() || !catalogCycleDraftSourceStillCurrent(predecessor, cycleDraft)) {
+          if (!cycleDraft || !sameRequest?.() || !catalogCycleDraftSourceStillCurrent(predecessor, cycleDraft) ||
+              !longRunStillSupported()) {
             return { kind: "rejected", code: "CYCLE_EVIDENCE_CHANGED" } as const
           }
           // Asked again here, so no screen or edit can start hard work before the body is ready.
@@ -207,6 +224,7 @@ export async function saveSelectedPlanCandidate(
                 && requestFingerprint() === originalRequest
                 && mainDraftStillMatches(draftSnapshot, generated, intake, selection.startDate)
                 && catalogCycleDraftSourceStillCurrent(predecessor, cycleDraft)
+                && longRunStillSupported()
                 && recovery() === null
                 && planAnchorsStillCurrent(canonicalCandidate, new Date())
                 && evaluatePlanSafety("NO_KNOWN_RISK").kind === "passed"
@@ -255,12 +273,14 @@ export async function saveSelectedPlanCandidate(
         }
         const review = archivedFocusReview(intake)
         if (review) return { kind: "rejected", code: review } as const
+        if (!longRunStillSupported()) return { kind: "rejected", code: "LONG_RUN_EVIDENCE_CHANGED" } as const
         if (accountWrite) {
           const freshReview = () => {
             if (!isCurrentDraft() || !scopeIsCurrent() || requestFingerprint() !== originalRequest
               || selection.startDate < todayISO()
               || !mainDraftStillMatches(draftSnapshot, generated, intake, selection.startDate)
               || !planAnchorsStillCurrent(canonicalCandidate, new Date())
+              || !longRunStillSupported()
               || evaluatePlanSafety(gate.kind === "passed" ? "NO_KNOWN_RISK" : "REVIEW_REQUIRED").kind !== "passed") return false
             return selectPlanForActivation(selection.candidateId, generated, gate,
               { ...intake, startDate: selection.startDate }, athleteEvidence).kind === "selected"

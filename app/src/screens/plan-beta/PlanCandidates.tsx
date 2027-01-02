@@ -164,7 +164,7 @@ export function PlanCandidates({
   readonly onRefine?: (step: IntakeStep) => void
   /** Reopens the record entry at its date. Offered only for a record that has none. */
   readonly onAddRecordDate?: (() => void) | undefined
-  readonly onBack: () => void
+  readonly onBack: (problem?: ScheduleProblem) => void
   readonly onSelect: (selection: CandidateSelection) => void
   readonly adjustmentActions?: Readonly<Record<string, (() => void) | undefined>>
   readonly instantEntry?: InstantPlanEntry
@@ -316,7 +316,8 @@ export function PlanCandidates({
     : issue && isRealStartDate ? [explainScheduleProblem(startDate, issue), alternative?.message].filter(Boolean).join(" ") : null
   const unresolvedMains = unresolvedPlanMains(selectedCandidate.sessions)
   const canReviewConfiguration = hasValidStartDate && !recordConfirmationPending && !detailedEvidencePending && !targetDraftPending && !methodDraftPending && !catalogDraftPending
-    && !initialMainPending && !initialApplying && !selectionUnavailable && unreviewedConditions.length === 0 && saveCode !== "CYCLE_EVIDENCE_CHANGED"
+    && !initialMainPending && !initialApplying && !selectionUnavailable && unreviewedConditions.length === 0
+    && saveCode !== "CYCLE_EVIDENCE_CHANGED" && saveCode !== "LONG_RUN_EVIDENCE_CHANGED"
   const planReady = !scheduleMessage && unresolvedMains.length === 0 && canReviewConfiguration
   // The last hard workout was missed because it was too much. Only the athlete knows whether the body is ready.
   const askedRecovery = selectedCandidate.sessions.some(s => s.role === "QUALITY") ? currentRecovery ?? cycleSummary?.recovery : undefined
@@ -434,8 +435,14 @@ export function PlanCandidates({
     ? <WeeklyLoadChoice key={generated.pairId + accountScope} plan={generated} intake={intake}
         start={startDate} previous={cycleSummary?.weekMinutes}
         onApply={next => { if (localAccountScopeIsCurrent(accountScope)) onWeekChange(next) }} /> : null
-  const withoutLong = React.useMemo(() => showLoad && longRunDay !== undefined ? withoutLongRun(generated) : null,
-    [showLoad, longRunDay, generated])
+  const refreshRun = saveCode === "LONG_RUN_EVIDENCE_CHANGED"
+  const withoutLong = React.useMemo(() => (showLoad || refreshRun) && longRunDay !== undefined ? withoutLongRun(generated) : null,
+    [showLoad, refreshRun, longRunDay, generated])
+  const reviewRun = !refreshRun ? undefined : withoutLong && loadChoice ? {
+    label: "롱런 빼고 다시 보기", onClick: () => {
+      if (!saving && localAccountScopeIsCurrent(accountScope)) loadChoice.onLongRunChange(withoutLong)
+    },
+  } : onRebuildCycle ? { label: "일지를 반영해 다시 만들기", onClick: onRebuildCycle } : undefined
   const longRunHistory = loadChoice?.longRunHistory
   // With a long run already in place, another length starts again from the plan without it.
   const longRunBase = withoutLong ?? generated
@@ -506,6 +513,8 @@ export function PlanCandidates({
             }} onPendingChange={setCatalogDraftPending} disabled={saving || recordConfirmationPending || selectionUnavailable || initialMainPending || initialApplying} />
         </div>}
         {!recommendation && saveError && <p role="alert">{saveError}</p>}
+        {!recommendation && reviewRun && <button type="button" className="plan-text-action"
+          disabled={saving} onClick={reviewRun.onClick}>{reviewRun.label}</button>}
         {instantAdjustment === undefined && onChangeMethod !== undefined && detailedOptions.length > 0 && <div ref={methodRef} tabIndex={-1}>
           <PlanMethodPicker inline options={detailedOptions}
             openRequest={navigation?.kind === "method" ? navigation.revision : null}
@@ -643,7 +652,7 @@ export function PlanCandidates({
   return (
     <section ref={resultRef} className="plan-candidates" data-brief={!!brief} aria-labelledby="plan-candidates-title">
       <div className="plan-result-header">
-      <button className="plan-back" type="button" onClick={onBack} disabled={!canRevise || initialMainPending || catalogDraftPending} aria-label="질문 다시 보기" title="질문 다시 보기">
+      <button className="plan-back" type="button" onClick={() => onBack()} disabled={!canRevise || initialMainPending || catalogDraftPending} aria-label="질문 다시 보기" title="질문 다시 보기">
         <ArrowLeft aria-hidden="true" size={17} />
       </button>
       <div className="plan-heading-row">
@@ -745,11 +754,12 @@ export function PlanCandidates({
           {planSelection}
         </>}
         recoveryRef={recoveryRef}
-        blockedAction={scheduleMessage && canRevise && canReviewConfiguration && !saveError
+        blockedAction={reviewRun ?? (scheduleMessage && canRevise && canReviewConfiguration && !saveError
           ? alternative ? { label: alternative.label, onClick: () => chooseCandidateKind(alternative.candidate.kind) }
           : fit.recommended && fit.recommended !== selectedCandidate
             ? { label: "시간에 맞는 계획 보기", onClick: () => chooseCandidateKind(fit.recommended!.kind) }
-            : shorterAction ?? { label: "운동할 날짜와 시간 바꾸기", onClick: editSchedule ?? onBack }
+            : shorterAction ?? { label: "운동할 날짜와 시간 바꾸기",
+              onClick: editSchedule ?? (() => onBack(dateMismatch ? undefined : issue ?? undefined)) }
           : !selectionUnavailable && !saveError && !initialApplying && unresolvedMains.length > 0
           && !catalogDraftPending && !initialMainPending && !methodDraftPending && !targetDraftPending && !recordConfirmationPending && !detailedEvidencePending
           ? { label: "필요한 항목 확인", onClick: () => reveal("catalog") }
@@ -759,9 +769,9 @@ export function PlanCandidates({
           && !methodDraftPending && !targetDraftPending && hasValidStartDate && unreviewedConditions.length === 0
           && intake.selectedDetailedTemplateRef !== null && intake.experienceBand === "EXPERIENCED"
           && (recordConfirmationPending || detailedEvidencePending)
-          ? { label: "기준 기록 확인하기", onClick: () => reveal("record") } : undefined}
+           ? { label: "기준 기록 확인하기", onClick: () => reveal("record") } : undefined)}
         actionState={saving ? { kind: "SAVING" } : saveCode === "ACCOUNT_PLAN_PENDING" ? { kind: "PENDING", message: saveError ?? "계정 저장을 확인하고 있어요." }
-          : selectionUnavailable ? { kind: "BLOCKED", message: saveError ?? "계정 저장 상태를 먼저 확인해 주세요." }
+          : selectionUnavailable || reviewRun ? { kind: "BLOCKED", message: saveError ?? "계정 저장 상태를 먼저 확인해 주세요." }
           : saveError ? { kind: "FAILED", message: saveError }
           : initialApplying ? { kind: "BLOCKED", message: "확인한 구성을 계획안에 반영하고 있어요." }
           : catalogDraftPending || initialMainPending ? { kind: "BLOCKED", message: "바꾼 훈련을 적용하거나 취소해 주세요." }

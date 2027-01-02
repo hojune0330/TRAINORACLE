@@ -4,6 +4,8 @@ import { isLongerRunId } from "@impl/prescription/catalog-longer-runs"
 import { saveSelectedPlanCandidate } from "../screens/plan-beta/plan-selection"
 import { initializeCanonicalJournalFixture } from "../test/canonical-journal-fixture"
 import { setActiveLocalAccount } from "./account/local-journal-ownership"
+import * as accountPlans from "./account/account-plan-domain"
+import { readPlanBetaStateFromStorage } from "./plan-beta-store"
 import { linkedEvidence } from "./coach-observation.test-fixture"
 import { isoShift } from "./dates"
 import { FIELD_PROVENANCE } from "./field-provenance"
@@ -24,6 +26,28 @@ const runs = (km: number, minutes: number, easy: number[] = [minutes], pain = fa
   ({ longest: { km, minutes }, easyMinutes: easy, pain })
 
 describe("what the last 30 days show", () => {
+  it.each(["PARTIAL", "LIGHT_ACTIVITY", "RESTED", "SKIPPED"] as const)(
+    "does not count %s, even if the journal still contains the original time", activityOutcome => {
+      const good = run("2026-12-20", "15", "90", 3, { activityOutcome: "COMPLETED" })
+      const other = run("2026-12-27", "16", "100", 3, { activityOutcome })
+      expect(longRunHistory([other], START)).toBeUndefined()
+      expect(longRunLengths(HALF, longRunHistory([good, other], START))).toEqual([60, 90])
+      const pain = { ...other, painParts: { knee: 5 }, painCheckStatus: "SIGNAL_REPORTED" as const }
+      expect(longRunHistory([good, pain], START)?.pain).toBe(true)
+    })
+
+  it("does not count an unresolved import or indistinguishable copies as two outings", () => {
+    const first = run("2026-12-20", "15", "90", 3, { activityOutcome: "COMPLETED" })
+    const copy = { ...first, id: "second" }
+    for (const other of [first, copy, { ...copy, activitySlot: "UNSPECIFIED" as const },
+      { ...copy, date: "2026-12-22", objectiveDataState: "CONFLICT" as const },
+      { ...copy, date: "2026-12-22", objectiveDataState: "REVIEW_REQUIRED" as const },
+      { ...copy, date: "2026-12-22", objectiveDataState: "WAITING" as const }]) {
+      expect(longRunLengths(HALF, longRunHistory([first, other], START))).not.toContain(95)
+    }
+    const separate = longRunHistory([{ ...first, activitySlot: "AM" }, { ...copy, activitySlot: "PM" }], START)
+    expect(longRunLengths(HALF, separate)).toContain(95)
+  })
   it("takes the longest run by distance, inside the window only", () => {
     const history = longRunHistory([run("2026-12-04", "18", "110"), run("2026-12-05", "15", "90"), run("2026-12-20", "12", "95"),
       run(START, "25", "150")], START)
@@ -100,6 +124,53 @@ describe("the longer long run in a plan", () => {
     return plan
   }
   const past = [run("2026-12-20", "15", "90"), run("2026-12-27", "15", "90")]
+
+  function preview() {
+    journal(past)
+    const input = intake(START), plan = draft(input), history = recentLongRuns(START)!
+    const offer = longRunChoices(plan.generated, input, "BALANCED", 1, history).find(o => o.seconds === 95 * 60)!
+    const next = addLongRun(plan.generated, input, offer, 1, history)!
+    const save = () => saveSelectedPlanCandidate({ candidateId: next.candidates[0].candidateId, startDate: START },
+      next, plan.gate, plan.intake, plan.athleteEvidence, undefined, null, null, history)
+    return { save }
+  }
+
+  it("rejects a stale length or changed distance cap before the first write, without losing a retry", async () => {
+    const { save } = preview()
+    for (const changed of [past.slice(0, 1), [], past.map(e => ({ ...e, distanceKm: "14" })),
+      [past[0]!, { ...past[1]!, activityOutcome: "PARTIAL" as const }]]) {
+      journal(changed)
+      expect(await save()).toMatchObject({ kind: "rejected", code: "LONG_RUN_EVIDENCE_CHANGED" })
+      expect(readPlanBetaStateFromStorage().kind).toBe("missing")
+    }
+    journal(past)
+    const saved = await save()
+    expect(saved.kind).toBe("saved")
+    journal([])
+    expect(await save()).toEqual(saved)
+    expect(readPlanBetaStateFromStorage().kind).toBe("loaded")
+  })
+
+  it("checks again in the account write callback, after the lock check", async () => {
+    const { save } = preview()
+    const reviews: boolean[] = []
+    const spy = vi.spyOn(accountPlans, "captureAccountPlanWrite").mockReturnValueOnce({
+      packet: null, storage: { getItem: () => null,
+        setItem: () => { throw Error("Unexpected direct write") },
+        removeItem: () => { throw Error("Unexpected direct deletion") } },
+      archive: async () => null,
+      save: async (_state, _retained, fresh) => {
+        reviews.push(fresh!())
+        journal(past.slice(0, 1))
+        reviews.push(fresh!())
+        return "ACCOUNT_PLAN_REVIEW_REQUIRED"
+      },
+    })
+    try {
+      expect(await save()).toMatchObject({ kind: "rejected", code: "ACCOUNT_PLAN_REVIEW_REQUIRED" })
+      expect(reviews).toEqual([true, false])
+    } finally { spy.mockRestore() }
+  })
 
   it("keeps the longer entries out of the ordinary draw, each with its own intact source", () => {
     const longer = BINDABLE_WORKOUT_CATALOG.filter(e => isLongerRunId(e.id))

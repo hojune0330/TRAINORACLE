@@ -336,7 +336,7 @@ it("compares the original cohort without promoting blocked, unknown or alternati
 }, 120000)
 
 it("switches only the event in the fixed-focus pair and separately measures the record-free quick choice", async () => {
-  type Comparison = { id: string; same: boolean; complete: boolean; switched: boolean; methodChanged: boolean }
+  type Comparison = { id: string; same: boolean; complete: boolean; switched: boolean; secondOnly: boolean; methodChanged: boolean }
   const fixed: Comparison[] = [], quick: Comparison[] = [], stamps = []
   for (const row of cases) {
     if (row[1] === "out" || row[1] === "blocked") continue
@@ -359,21 +359,42 @@ it("switches only the event in the fixed-focus pair and separately measures the 
       if (explicit) stamps.push([row[0], before])
       const complete = pair.every(x => x.plans.every(plan => plan.length && plan.every(s => s.code && s.total !== null && s.total > 0)))
       const same = JSON.stringify(a.plans) === JSON.stringify(b.plans)
+      const after = stamp(b.plans)
+      expect(after.time, row[0]).toBe(before.time)
+      const easy = (plans: typeof a.plans) => plans.map(plan => plan.filter(s => s.role !== "QUALITY"))
+      expect(easy(b.plans), row[0]).toEqual(easy(a.plans))
+      // The first purpose alone is not the program. In these adjacent pairs
+      // the event changes only the second main, never an explicit request.
+      const second = !explicit && row[2] === 800 && row[3] === "EXPERIENCED" ? ["GLY_INTENT", "VO2_INTENT"]
+        : !explicit && row[2] === 10000 && row[3] !== "NEW_TO_RUNNING" ? ["VO2_INTENT", "LT_INTENT"] : null
+      const secondOnly = !!second && a.plans.some(plan => plan.filter(s => s.role === "QUALITY").length >= 2)
+      if (secondOnly && second) {
+        expect(b.focus, row[0]).toBe(a.focus)
+        for (const [i, plan] of a.plans.entries()) {
+          const x = plan.filter(s => s.role === "QUALITY")
+          const y = b.plans[i]!.filter(s => s.role === "QUALITY")
+          expect(y.length, row[0]).toBe(x.length)
+          expect(y[0], row[0]).toEqual(x[0])
+          if (x.length >= 2) expect([x[1]!.aim, y[1]!.aim], row[0]).toEqual(second)
+        }
+      }
       const comparison = explicit ? fixed : quick
-      comparison.push({ id: row[0], same, complete, switched: a.focus !== b.focus,
-        methodChanged: before.methods !== stamp(b.plans).methods })
+      comparison.push({ id: row[0], same, complete, switched: a.focus !== b.focus, secondOnly,
+        methodChanged: before.methods !== after.methods })
     }
   }
   for (const [path, data] of [["fixed", fixed], ["quick", quick]] as const) {
     expect(data).toHaveLength(38)
     for (const pair of data) {
-      expect(pair.same, pair.id).toBe(!pair.switched)
-      expect(pair.methodChanged, pair.id).toBe(pair.switched)
+      const changed = pair.switched || pair.secondOnly
+      expect(pair.same, pair.id).toBe(!changed)
+      expect(pair.methodChanged, pair.id).toBe(changed)
     }
     if (path === "fixed") expect(data.every(x => !x.switched)).toBe(true)
     else {
       expect(data.every(x => x.complete)).toBe(true)
       expect(data.filter(x => x.switched).length).toBeGreaterThanOrEqual(13)
+      expect(data.filter(x => x.secondOnly).map(x => x.id)).toEqual(["A03", "A07", "E01", "E02", "E05", "E07"])
     }
     if (!showDetails) continue
     console.info(path, JSON.stringify({ pairs: data.length, same: data.filter(x => x.same).length,

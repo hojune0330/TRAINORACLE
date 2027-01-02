@@ -6,9 +6,11 @@ import { setActiveLocalAccount } from "./account/local-journal-ownership"
 import { linkedEvidence } from "./coach-observation.test-fixture"
 import { isoShift } from "./dates"
 import { JOURNAL_STORAGE_KEY } from "./journal-storage-keys"
-import { generatePlanFromDraft, selectPlanForActivation } from "./plan-beta-flow"
+import { generatePlanFromDraft } from "./plan-beta-flow"
+import { saveSelectedPlanCandidate } from "../screens/plan-beta/plan-selection"
+import { cycleNumber } from "./periodization-lineage"
 import { planBetaStateV3Schema, type PlanBetaIntake, type PlanBetaStateV3 } from "./plan-beta-schema"
-import { savePlanBetaState } from "./plan-beta-store"
+import { readPlanBetaStateFromStorage } from "./plan-beta-store"
 import { WEEKLY_KM_STEPS } from "./recent-training"
 
 // What the engine prescribes today, for synthetic runners. A changed line means a changed prescription:
@@ -92,21 +94,29 @@ it("four cycles in a row by event, weekly distance and how it went", async () =>
       for (const [name, effort] of Object.entries(PATTERNS)) {
         let start = STARTS[0]!, state: PlanBetaStateV3 | undefined
         const totals: string[] = []
-        localStorage.removeItem(JOURNAL_STORAGE_KEY)
+        // Each season starts in an empty store. Within it, keep the journal and read back each saved plan.
+        localStorage.clear(); sessionStorage.clear(); setActiveLocalAccount(null)
+        await initializeCanonicalJournalFixture()
+        const history: ReturnType<typeof linkedEvidence> = []
         for (let cycle = 0; cycle < 4; cycle++) {
           today(start)
           const days = [1, 3, 4, 6, 8].map(d => ({ date: isoShift(start, d - 1), slot: "PM" as const }))
           const plan = generatePlanFromDraft(intake(start, { eventDistanceM, eventGroup, trainingFocus, personalSchedule: { startDate: start, days },
             recentTraining: { weeklyKm, hardDays: 2, months: 6, answeredOn: start } }), "NO_KNOWN_RISK", undefined, undefined, undefined, state)
           if (plan.kind !== "generated") { totals.push(plan.code); break }
-          const chosen = selectPlanForActivation(plan.generated.candidates[0].candidateId, plan.generated, plan.gate, { ...plan.intake, startDate: start })
-          if (chosen.kind !== "selected") { totals.push(chosen.code); break }
-          state = planBetaStateV3Schema.parse(chosen.state)
-          expect(savePlanBetaState(state).ok).toBe(true)
+          const chosen = await saveSelectedPlanCandidate({ candidateId: plan.generated.candidates[0].candidateId, startDate: start },
+            plan.generated, plan.gate, plan.intake, plan.athleteEvidence, () => true, state ?? null, plan.cycleDraft)
+          if (chosen.kind !== "saved") throw Error(`Cycle ${cycle + 1}: ${chosen.code}`)
+          const saved = readPlanBetaStateFromStorage()
+          if (saved.kind !== "loaded") throw Error(saved.kind)
+          const reopened = planBetaStateV3Schema.parse(saved.state)
+          expect(cycleNumber(reopened.periodization!)).toBe(cycle + 1)
+          if (state) expect(reopened.periodization?.programLineageId).toBe(state.periodization?.programLineageId)
+          state = reopened
           totals.push(show(state.activePlan.sessions.filter(s => s.role === "QUALITY")))
           const savedAt = isoShift(start, 8) + "T12:00:00Z", middle = trainingFocus === "LT_INTENT" ? 7 : 8
-          localStorage.setItem(JOURNAL_STORAGE_KEY, JSON.stringify(effort
-            ? [...linkedEvidence(state, middle + effort[0], savedAt), ...linkedEvidence(state, effort[1], savedAt, "EASY")] : []))
+          if (effort) history.push(...linkedEvidence(state, middle + effort[0], savedAt), ...linkedEvidence(state, effort[1], savedAt, "EASY"))
+          localStorage.setItem(JOURNAL_STORAGE_KEY, JSON.stringify(history))
           start = isoShift(start, 9)
         }
         rows.push([`${eventDistanceM}/${trainingFocus}/${weeklyKm}km/${name}`, totals.map((t, i) => `${i + 1}주기 ${t}`).join("\n    ")])

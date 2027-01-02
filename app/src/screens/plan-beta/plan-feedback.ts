@@ -30,6 +30,8 @@ export function planErrorMessage(errorCode: string): string {
       return "아직 구성이 정해지지 않은 주요 훈련이 있어요. 훈련 조절에서 확인한 뒤 시작해 주세요."
     case "CYCLE_EVIDENCE_CHANGED":
       return "일지가 바뀌어 다음 계획을 다시 계산해야 해요. 현재 계획은 그대로예요."
+    case "LONG_RUN_EVIDENCE_CHANGED":
+      return "최근 기록이 바뀌어 롱런 시간을 다시 확인해야 해요. 계획은 아직 저장하지 않았어요."
     case "RECOVERY_CONFIRMATION_REQUIRED":
       return "지난 본운동을 벅차서 못 했어요. 몸이 회복됐는지 답한 뒤 시작해 주세요."
     case "CYCLE_EXECUTION_CONFLICT":
