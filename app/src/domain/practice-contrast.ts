@@ -17,11 +17,12 @@ export function alternative(session: PlanSession, intake: PlanBetaIntake) {
     if (!after?.fixedRepSeconds || after.minWorkSeconds !== before.workSeconds || after.workSeconds !== before.workSeconds ||
       after.repetitions !== option.perSet * 2 || after.totalSeconds <= before.totalSeconds) return
     return { kind: "INTERVAL" as const, session: option.next,
+      extraRecovery: { jog: after.totalSeconds - before.totalSeconds - option.pause, pause: option.pause },
       from: time(before.fixedRepSeconds) + "씩 " + before.repetitions + "회",
       to: time(after.fixedRepSeconds) + "씩 " + option.perSet + "회, 두 세트",
       recovery: "사이 " + time(option.jog) + " 조깅, 세트 사이 " + time(option.pause) + " 걷거나 서서 쉬기",
-      duration: "빠르게 달리는 시간은 " + time(before.workSeconds) + " 그대로예요. 회복을 포함하면 " +
-        time(before.totalSeconds) + "에서 " + time(after.totalSeconds) + "로 늘어요." }
+      duration: "빠르게 달리는 시간은 " + time(before.workSeconds) + " 그대로예요. 전체 " +
+        time(before.totalSeconds) + " → " + time(after.totalSeconds) + "." }
   }
   if (session.plannedEnergyIntent !== "LT_INTENT") return
   const options = firstTempoContrast(preferredInitialMains({ ...session,

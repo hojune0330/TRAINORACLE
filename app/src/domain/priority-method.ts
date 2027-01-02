@@ -5,7 +5,7 @@ import { alternative } from "./practice-contrast"
 import { plainMain, type WorkPriority } from "./event-work-priority"
 import type { PlanBetaIntake } from "./plan-beta-schema"
 import { scheduleProblem } from "./plan-schedule"
-import type { DayTime } from "./plan-week-limit"
+import { weekLimit, type DayTime } from "./plan-week-limit"
 import { sessionBlocks } from "./visual-training-guide"
 import { fitEventSeconds, fitsWindows, planWindows, type WeekAdjustment } from "./weekly-training-load"
 import { sessionWorkoutNotation } from "./workout-notation"
@@ -22,6 +22,9 @@ export type MethodChoice = {
   readonly recovery: string
   readonly duration: string
   readonly changes?: readonly [Changes, Changes]
+  readonly extraRecovery?: { readonly jog: number; readonly pause: number }
+  readonly keepEasy?: { readonly key: string; readonly peaks: readonly [number, number] }
+  readonly keptEasy?: true
 }
 /** The runner can request a different method for the exact workout they
  * struggled with. Never substitute a lower-dose child or change both days. */
@@ -56,16 +59,24 @@ export function reviewPriorityMethod(next: CatalogCycleSuccessorResult, intake: 
   const adjusted = fitsWindows(after, before) ? undefined : fitEventSeconds(proposed, intake, before, {
     priorityDay: day, ...(performedDays && { performedDays }) })
   if (adjusted === null) return next
-  const plan = adjusted?.plan ?? proposed
-  const key = canonicalJsonFingerprint("cycle-method-selection-v2", {
-    sourceKey, intake, before: generated.pairId, after: plan.pairId, day, slot })
+  // Keeping the easy run needs a separate, explicit choice of the longer
+  // clock time. A hard calendar limit is never waived by that choice.
+  const confirm = (id: string) => canonicalJsonFingerprint("cycle-method-selection-v3", {
+    sourceKey, intake, before: generated.pairId, after: id, day, slot })
+  const keepEasy = adjusted && option.kind === "INTERVAL" && weekLimit(generated) === undefined
+    ? { key: confirm(proposed.pairId), peaks: [Math.max(...after[0]), Math.max(...after[1])] as const } : undefined
+  const keptEasy = keepEasy !== undefined && accepted === keepEasy.key
+  const plan = keptEasy ? proposed : adjusted?.plan ?? proposed
+  const key = confirm(plan.pairId)
   const methodChoice: MethodChoice = { pairId: generated.pairId, key, day, slot, ...display,
-    ...(adjusted && { changes: [adjusted.changes, adjusted.other.changes] as const }) }
+    ...(keptEasy ? { keptEasy: true } : adjusted ? {
+      changes: [adjusted.changes, adjusted.other.changes] as const, ...(keepEasy && { keepEasy }) } : {}) }
   if (key !== accepted) return { generated, summary: { ...summary, methodChoice } }
 
   const { priorityOffer: _unselected, priority: _oldRecipe, ...rest } = summary
   const splitTempo = option.kind === "TEMPO"
-  const explanation = methodChoice.to + "로 나눴어요. " + methodChoice.duration
+  const explanation = methodChoice.to + "로 나눴어요. " + methodChoice.duration +
+    (keptEasy ? " 이지런은 그대로예요." : "")
   return { generated: plan, summary: { ...rest, status: "APPLIED", selectedMethod: methodChoice,
     maintainedCount: summary.maintainedCount - Number(splitTempo),
     reducedCount: summary.reducedCount + Number(splitTempo), headline: explanation,

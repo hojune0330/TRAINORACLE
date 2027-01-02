@@ -103,6 +103,15 @@ it("changes interval structure only on request, retains work and shows what actu
   const { second, entries, third } = await repeat("VO2")
   const choice = third.cycleSummary!.methodChoice!
   expect(choice.kind).toBe("INTERVAL")
+  expect(choice.extraRecovery).toEqual({ jog: 180, pause: 180 })
+  expect(choice.changes?.[0]).toEqual([{ day: 5, from: 2820, to: 2280 }])
+  const retained = draft(second, choice.keepEasy!.key)
+  expect(retained.cycleSummary?.selectedMethod?.keptEasy).toBe(true)
+  for (const i of [0, 1] as const) {
+    const easy = (plan: Draft) => plan.generated.candidates[i].sessions.filter(s => s.role === "EASY")
+    expect(easy(retained)).toEqual(easy(third))
+    expect(Math.max(...planWindows(retained.generated, 9)![i])).toBe(choice.keepEasy!.peaks[i])
+  }
   const split = draft(second, choice.key)
   expectNoLargerWindows(third, split)
   expect(split.cycleSummary?.decision).toMatchObject({ reason: "CHOSEN_INTERVAL",

@@ -16,16 +16,30 @@ export function ChoosePractice({ choice, start, alternative, onChoose }: {
   onChoose: (key: string) => void
 }) {
   const changes = choice.changes?.[alternative ? 1 : 0]
+  const extra = choice.extraRecovery, keep = choice.keepEasy
+  const shorter = changes?.reduce((sum, c) => sum + c.from - c.to, 0) ?? 0
   return <details className="plan-candidate-disclosure plan-load">
     <summary>{choice.kind === "INTERVAL" ? "인터벌을 더 짧게 나누기" : "템포런 방식 바꾸기"}</summary>
     <div className="plan-load__ask">
       <p>{trainingDayLabel(start, choice.day, choice.slot)} 본운동</p>
       <div>{choice.from} → {choice.to}<span>{choice.recovery}</span></div>
       <p>{choice.duration}</p>
-      {changes?.map(c => <div key={c.day}>
-        {isoShift(start, c.day - 1).slice(5).replace("-", "/")} 이지런 {time(c.from)} → {time(c.to)}
-      </div>)}
-      <button type="button" className="plan-load__confirm" onClick={() => onChoose(choice.key)}>나눠 달리기 선택</button>
+      {extra && <p>회복에 {time(extra.jog + extra.pause)} 더 써요. 조깅 {time(extra.jog)}, 걷거나 쉬기 {time(extra.pause)}이에요.</p>}
+      {changes && shorter > 0 && <>
+        <p>주간 시간을 지키려면 {changes.length === 1 ? changes[0]!.day + "일 차 " : ""}이지런이 {time(shorter)} 줄어요.</p>
+        {changes.map(c => <div key={c.day}>
+          {isoShift(start, c.day - 1).slice(5).replace("-", "/")} 이지런 {time(c.from)} → {time(c.to)}
+        </div>)}
+      </>}
+      <button type="button" className="plan-load__confirm" onClick={() => onChoose(choice.key)}>
+        {shorter > 0 ? "이지런을 줄여 시간 맞추기" : "나눠 달리기 선택"}
+      </button>
+      {extra && keep && shorter > 0 && <>
+        <p>이지런을 유지하면 7일 최대 {time(keep.peaks[alternative ? 1 : 0])}입니다.</p>
+        <button type="button" className="app-choice-control" onClick={() => onChoose(keep.key)}>
+          이지런 유지하고 회복 {time(extra.jog + extra.pause)} 추가
+        </button>
+      </>}
     </div>
   </details>
 }
