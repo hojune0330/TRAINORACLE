@@ -3,7 +3,10 @@ import { importJournalKeyring } from '../_shared/account-journal-handler.mjs';
 import { createProfileComparisonHandler, createProfileComparisonRepository, importProfileComparisonAttestor } from '../_shared/oracle-profile-comparison-handler.mjs';
 
 Deno.serve((request: Request) => createProfileComparisonHandler({
-  allowedOrigins: (Deno.env.get('TRAINORACLE_JOURNAL_ALLOWED_ORIGINS') ?? '').split(',').map((s: string) => s.trim()).filter(Boolean),
+  allowedOrigins: [
+    ...(Deno.env.get('TRAINORACLE_JOURNAL_ALLOWED_ORIGINS') ?? '').split(','),
+    Deno.env.get('TRAINORACLE_CANONICAL_ORIGIN') ?? '',
+  ].map((origin: string) => origin.trim()).filter(Boolean),
   getMaterial: () => importJournalKeyring(Deno.env.get('TRAINORACLE_JOURNAL_KEYRING_JSON')),
   authenticate: async (token: string) => {
     // User JWT, never service-role authority. Both verification calls bind the exact token.
