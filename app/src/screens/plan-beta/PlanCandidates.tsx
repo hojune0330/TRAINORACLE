@@ -464,7 +464,7 @@ export function PlanCandidates({
           chooseCandidateKind(other.kind)
         } : undefined}
         start={startDate} previous={cycleSummary?.weekMinutes}
-        partialWeek={cycleSummary?.partialWeek} reviewLoad={reviewLoad}
+        partialWeek={cycleSummary?.partialWeek} timeOnlyDays={cycleSummary?.timeOnlyDays} reviewLoad={reviewLoad}
         performedDays={cycleSummary?.performedDays} priorityDay={cycleSummary?.priority?.day}
         onApply={next => { if (localAccountScopeIsCurrent(accountScope)) onWeekChange(next, selectedCandidate.kind) }} /> : null
   const refreshRun = saveCode === "LONG_RUN_EVIDENCE_CHANGED"
@@ -756,7 +756,11 @@ export function PlanCandidates({
         methodChoice={!instantAdjustment && !saveError && <>
           {practice && onPriorityChange && <ChoosePractice key={practice.key} choice={practice} start={startDate}
             alternative={showingSecond} onChoose={changePriority} />}
-          {(cycleSummary?.selectedMethod || cycleSummary?.priority?.changes) && onPriorityChange && canAdjustLoad &&
+          {cycleSummary?.weekEdited && onPriorityChange && canAdjustLoad ?
+            <button type="button" className="plan-text-action"
+              onClick={() => changePriority(cycleSummary.selectedMethod?.key ?? cycleSummary.priority?.acceptedKey)}>
+              주간 시간 조정 취소
+            </button> : (cycleSummary?.selectedMethod || cycleSummary?.priority?.changes) && onPriorityChange && canAdjustLoad &&
             <button type="button" className="plan-text-action" onClick={() => changePriority()}>
               {cycleSummary.selectedMethod?.restore ? "나눠 달리기로 돌아가기" :
                 cycleSummary.selectedMethod?.kind === "INTERVAL" ? "원래 인터벌로 돌아가기" :

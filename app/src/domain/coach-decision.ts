@@ -129,7 +129,7 @@ function clarify(row: PlanJournalEvidenceRow): CoachDecision | undefined {
   if (row.comparison === "CONFLICTING_RESULT") return check("CONFLICT", "기록이 서로 달라요.", "어느 기록이 실제로 한 운동인가요?")
   if (row.comparison === "NOT_PERFORMED") return
   if (row.durationConflict) return check("DURATION_CONFLICT", row.role === "EASY"
-    ? "기록한 시간으로는 롱런을 마쳤는지 알기 어려워요." : "기록한 시간이 계획한 본운동보다 짧아요.",
+    ? "기록한 시간으로는 계획대로 달렸는지 알기 어려워요." : "기록한 시간이 계획한 본운동보다 짧아요.",
     "시간을 뺀 구간이 있나요, 운동을 일찍 마쳤나요?")
   const recovery = row.executionComparison?.changedRecovery
   if (recovery && row.comparison === "CHANGED_SESSION" && !row.reportedChange) {

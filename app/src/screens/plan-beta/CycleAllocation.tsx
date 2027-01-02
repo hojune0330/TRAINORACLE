@@ -34,12 +34,12 @@ export function ChoosePractice({ choice, start, alternative, onChoose }: {
           {isoShift(start, c.day - 1).slice(5).replace("-", "/")} 이지런 {time(c.from)} → {time(c.to)}
         </div>)}
       </>}
-      <button type="button" className="plan-load__confirm" onClick={() => onChoose(choice.key)}>
+      {(!keep || shorter > 0) && <button type="button" className="plan-load__confirm" onClick={() => onChoose(choice.key)}>
         {choice.restore ? "이전 " + name + " 선택" : shorter > 0 ? "이지런을 줄여 시간 맞추기" : "나눠 달리기 선택"}
-      </button>
-      {extra && keep && shorter > 0 && <>
+      </button>}
+      {extra && keep && <>
         <p>이지런을 유지하면 7일 최대 {time(keep.peaks[alternative ? 1 : 0])}입니다.</p>
-        <button type="button" className="app-choice-control" onClick={() => onChoose(keep.key)}>
+        <button type="button" className={shorter ? "app-choice-control" : "plan-load__confirm"} onClick={() => onChoose(keep.key)}>
           이지런 유지하고 회복 {time(extra.jog + extra.pause)} 추가
         </button>
       </>}

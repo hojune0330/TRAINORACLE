@@ -451,7 +451,7 @@ export function generatePlanFromDraft(
       next.generated, result.intake, startDate, predecessor, source.response, dates.earliestLong, athlete.recentLongRuns(startDate)) }
   }
   const loggedDays = source.performedDays?.length ?? (source.partialWeek
-    ? source.partialWeek.confirmed.length + source.partialWeek.unconfirmed.length : 0)
+    ? source.partialWeek.recorded.length + source.partialWeek.unconfirmed.length : 0)
   const matchedDays = sameWorkFrame && !changedEasy && loggedDays > 0 &&
     summary.status !== "INCOMPATIBLE" && !summary.reviewCount &&
     next.generated.candidates.every(c => {
@@ -463,9 +463,9 @@ export function generatePlanFromDraft(
   const practice = source.workPriority ?? source.priorPractice
   if (practice && sameWorkFrame && !changedEasy) {
     if (source.workPriority) next = selectPriorityWork(next, result.intake, source.workPriority,
-      source.context.sourceFingerprint, performedDays, acceptedPriority)
+      source.context.sourceFingerprint, source.timeOnlyDays ? undefined : performedDays, acceptedPriority)
     next = reviewPriorityMethod(next, result.intake, practice,
-      source.context.sourceFingerprint, acceptedPriority, performedDays)
+      source.context.sourceFingerprint, acceptedPriority, source.timeOnlyDays ? undefined : performedDays)
     summary = next.summary
   }
   if (acceptedPriority !== undefined && !summary.priority?.changes && summary.selectedMethod?.key !== acceptedPriority)
@@ -497,6 +497,8 @@ export function generatePlanFromDraft(
       ...(recovery ? { recovery } : {}),
       ...(supportOffer && { supportOffer }),
       ...(matchedDays && source.partialWeek && { partialWeek: source.partialWeek }),
+      ...(source.timeOnlyDays && (matchedDays || (source.weekMinutes && sameRunnerPlan)) &&
+        { timeOnlyDays: source.timeOnlyDays }),
       ...(source.weekMinutes && sameRunnerPlan && { weekMinutes: source.weekMinutes,
         ...(performedDays && { performedDays }) }) } }
 }

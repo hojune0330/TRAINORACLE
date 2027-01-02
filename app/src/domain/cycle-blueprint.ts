@@ -13,6 +13,7 @@ import type { DayTime } from "./plan-week-limit"
 import { fitEventSeconds, fitsWindows, planWindows, type WeekAdjustment } from "./weekly-training-load"
 
 export type PrioritySelection = WorkPriority & {
+  readonly acceptedKey?: string
   readonly day: number
   readonly moved: boolean
   readonly changes?: WeekAdjustment["changes"]
@@ -117,7 +118,7 @@ export function selectPriorityWork(next: CatalogCycleSuccessorResult, intake: Pl
     const choice = { ...selection, changes: fit.changes }
     if (accepted !== key) return { generated, summary: { ...summary, priorityOffer: {
       key, selection: choice, pairId: generated.pairId, peakSeconds: fit.after, other: fit.other } } }
-    return { generated: fit.plan, summary: { ...summary, rows, priority: choice } }
+    return { generated: fit.plan, summary: { ...summary, rows, priority: { ...choice, acceptedKey: key } } }
   }
   return { generated: ordered, summary: { ...summary, rows, priority: selection } }
 }

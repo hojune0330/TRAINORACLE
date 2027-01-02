@@ -225,6 +225,12 @@ it("matches a confirmed easy day without extrapolating an incomplete week", asyn
         fieldProvenance: { ...e.fieldProvenance, durationMin: { provenance: FIELD_PROVENANCE.explicit } } }
     })
   advance("2027-01-13")
+  record(records.map((e: PostSessionEntry) => {
+    if (![5, 7].includes(e.plannedSessionLink!.sessionDay)) return e
+    const { rpe: _score, ...fieldProvenance } = e.fieldProvenance!
+    return { ...e, fieldProvenance }
+  }))
+  expect(draft(first).cycleSummary).toMatchObject({ weekMinutes: 176, timeOnlyDays: [5] })
   for (const outcome of ["PARTIAL", "LIGHT_ACTIVITY", "missing"] as const) {
     record(outcome === "missing" ? records.filter(e => e.plannedSessionLink!.sessionDay !== 7)
       : records.map(e => e.plannedSessionLink!.sessionDay === 7 ? { ...e, activityOutcome: outcome } : e))
@@ -232,11 +238,13 @@ it("matches a confirmed easy day without extrapolating an incomplete week", asyn
     expect(next.cycleSummary?.weekMinutes).toBeUndefined()
     const partial = next.cycleSummary?.partialWeek!
     expect(partial.unconfirmed).toEqual([7])
-    expect(partial.confirmed).toHaveLength(4)
-    const one = matchLoggedEasy(next.generated, next.intake, partial.confirmed, 0)!
+    expect(partial.recorded).toHaveLength(4)
+    expect(next.cycleSummary?.timeOnlyDays).toEqual([5])
+    const one = matchLoggedEasy(next.generated, next.intake, partial.recorded, 0)!
     expect(one).toMatchObject({ day: 5, from: 47 * 60, to: 38 * 60 })
     expect(one.plan.candidates[0].sessions.filter(s => s.day !== 5))
       .toEqual(next.generated.candidates[0].sessions.filter(s => s.day !== 5))
+    expect(one.plan.candidates[1].sessions).toEqual(next.generated.candidates[1].sessions)
     if (outcome === "missing") {
       record(records)
       expect(await save(next, first)).toMatchObject({ kind: "rejected", code: "CYCLE_EVIDENCE_CHANGED" })

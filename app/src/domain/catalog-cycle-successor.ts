@@ -8,7 +8,6 @@ import { bounded, reviewedLowerSession, shorterSessionWithin } from "./catalog-d
 import type { CoachDecision } from "./coach-decision"
 import { isCatalogEnvironmentRequirement } from "./catalog-schedule-conditions"
 import { todayISO } from "./journal-store"
-import { isLongRun } from "./long-run"
 import { PLAN_CHANGE_REASONS, PLAN_EXECUTION_CHANGES } from "./journal-schema"
 import { answeredReason, cycleAdjustments, nextWorkAdjustment, recoveryCheck, settledLater, type NextWorkAdjustment } from "./next-work-adjustment"
 import { planBetaStateV3Schema, type PlanBetaIntake, type PlanBetaStateV3 } from "./plan-beta-schema"
@@ -122,6 +121,7 @@ export type CatalogCycleSuccessorSummary = {
   readonly weekMinutes?: number
   readonly performedDays?: readonly import("./plan-week-limit").DayTime[]
   readonly partialWeek?: import("./catalog-cycle-draft").PartialWeek
+  readonly timeOnlyDays?: readonly number[]
   readonly priority?: import("./cycle-blueprint").PrioritySelection
   readonly priorityOffer?: import("./cycle-blueprint").PriorityOffer
   readonly methodChoice?: import("./priority-method").MethodChoice
@@ -134,6 +134,8 @@ export type CatalogCycleSuccessorSummary = {
   /** Each hard day by date, once any of them is shortened. */
   readonly dayChanges?: readonly { readonly day: number; readonly slot: "AM" | "PM"; readonly when: string; readonly changed: boolean; readonly text: string }[]
   readonly supportOffer?: import("./weekly-training-load").SupportOffer
+  /** A preview only. Undo by rebuilding the prior choice against the current journal. */
+  readonly weekEdited?: true
   readonly decision?: CoachDecision
   readonly status: "MAINTAINED" | "APPLIED" | "REVIEW_REQUIRED" | "INCOMPATIBLE" | "NOT_APPLICABLE"
   readonly reason: string
@@ -376,7 +378,7 @@ function evidenceFor(response: PlanCycleResponse | null | undefined, predecessor
     const comparable = ["WITHIN_RANGE", "ABOVE_RANGE", "BELOW_RANGE"].includes(row.comparison)
     if (row.mainRecoveryConflict !== undefined && (row.mainRecoveryConflict !== true || row.role !== "QUALITY"
       || row.comparison !== "CHANGED_SESSION" || row.adaptationEligibility === "CONFIRMED" || row.reportedChange)) return mismatch()
-    if (row.durationConflict !== undefined && (row.durationConflict !== true || (row.role !== "QUALITY" && !isLongRun(session))
+    if (row.durationConflict !== undefined && (row.durationConflict !== true || (row.role !== "QUALITY" && row.role !== "EASY")
       || row.comparison !== "CHANGED_SESSION" || row.adaptationEligibility === "CONFIRMED" || row.reportedChange)) return mismatch()
     const progress = predecessor.progress.find(p => p.sessionDay === row.day && p.sessionSlot === row.slot)?.state
     if (comparable && (progress === "SKIPPED" || progress === "RESTED"

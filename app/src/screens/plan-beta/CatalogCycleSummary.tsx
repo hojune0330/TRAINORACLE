@@ -7,9 +7,10 @@ import { trainingDayLabel } from "./labels"
 const time = (seconds: number) => notationTime(seconds, "PLAIN")
 
 /** One short sentence for the ordinary results. Anything that needs an answer keeps its full wording. */
-function shortReason({ decision, painReview, reviewCount, rows, paceCue, selectedMethod }: CatalogCycleSuccessorSummary) {
+function shortReason({ decision, painReview, reviewCount, rows, paceCue, selectedMethod, weekEdited }: CatalogCycleSuccessorSummary) {
   if (!decision || decision.nextQuestion || reviewCount || painReview) return
-  if (selectedMethod) return decision.observation + " " + decision.next
+  if (selectedMethod) return decision.observation + " " + decision.next +
+    (selectedMethod.keptEasy && !weekEdited ? " 이지런은 그대로예요." : "")
   if (decision.reason === "WORK_PRIORITY") return decision.observation
   if (decision.action === "KEEP") {
     if (decision.reason === "IN_RANGE") return rows.every(row => row.comparisons.length < 2)

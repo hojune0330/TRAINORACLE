@@ -3,6 +3,7 @@ import type { PlanBetaStateV3 } from "./plan-beta-schema"
 import { derivePlanCycleResponse, type PlanCycleResponse } from "./plan-cycle-response"
 import { loadEntriesForPlanSafety, todayISO } from "./journal-store"
 import { confirmedEffort } from "./cycle-effort"
+import { directReport } from "./accepted-main-change"
 import { beforePractice, type PriorPractice, type WorkPriority } from "./event-work-priority"
 import { FIELD_PROVENANCE } from "./field-provenance"
 import type { JournalEntry } from "./journal-schema"
@@ -51,7 +52,7 @@ function editedTimeLimits(current: PlanBetaStateV3, originals: readonly PlanBeta
 }
 
 export type PartialWeek = {
-  readonly confirmed: readonly DayTime[]
+  readonly recorded: readonly DayTime[]
   readonly unconfirmed: readonly number[]
 }
 
@@ -66,13 +67,19 @@ function loggedWeek(state: PlanBetaStateV3, response: PlanCycleResponse, entries
   if (!sessions.length || response.rows.length > sessions.length) return
   const dates = new Set(response.rows.map(row => row.date))
   const ambiguous = ambiguousRunSources(entries.filter(entry => dates.has(entry.date)))
-  const days: DayTime[] = [], unconfirmed: number[] = []
+  const days: DayTime[] = [], unconfirmed: number[] = [], timeOnlyDays: number[] = []
   for (const session of sessions) {
     const rows = response.rows.filter(r => r.day === session.day && r.slot === session.slot)
     if (rows.length > 1) return
     const row = rows[0]
-    if (!row || row.source !== "ACTIVE" || !confirmedEffort(row) || row.reportedChange ||
-        row.durationConflict || row.mainRecoveryConflict) {
+    // A missing effort score says nothing about clock time. It still
+    // cannot be used to prove a dose, a hard day or a reason to progress.
+    const noScore = row?.comparison === "RPE_MISSING" && row.adaptationEligibility === "CONFIRMED" &&
+      !row.incompleteDose && !row.executionComparison?.changed
+    const reportedTime = row && (row.easyTimeOnly || noScore) &&
+      directReport(row, entries)?.planExecutionRelation === "AS_PLANNED"
+    if (!row || row.source !== "ACTIVE" || (!reportedTime && (!confirmedEffort(row) || row.durationConflict)) ||
+        row.reportedChange || row.mainRecoveryConflict) {
       unconfirmed.push(session.day)
       continue
     }
@@ -88,14 +95,16 @@ function loggedWeek(state: PlanBetaStateV3, response: PlanCycleResponse, entries
       unconfirmed.push(session.day)
       continue
     }
+    if (row.easyTimeOnly) timeOnlyDays.push(session.day)
     days.push({ day: session.day, seconds: duration * 60 })
   }
   if (!days.length) return
-  if (unconfirmed.length) return { partialWeek: { confirmed: days, unconfirmed } }
+  const note = timeOnlyDays.length ? { timeOnlyDays } : {}
+  if (unconfirmed.length) return { ...note, partialWeek: { recorded: days, unconfirmed } }
   const { frame } = state.activePlan
   const length = ("projectionLengthDays" in frame && frame.projectionLengthDays) || Math.ceil(frame.lengthDays)
   const minutes = Math.floor(Math.round(busiest(days, length).seconds * 1000) / 60_000)
-  return validWeekMinutes(minutes) ? { weekMinutes: minutes, performedDays: days } : undefined
+  return validWeekMinutes(minutes) ? { ...note, weekMinutes: minutes, performedDays: days } : undefined
 }
 
 /** Scoped to one synchronous generation. A refusal (null) is also a result;
@@ -140,6 +149,7 @@ function deriveCycleSource(predecessor: PlanBetaStateV3 | AdjustedCyclePredecess
   readonly weekMinutes?: number
   readonly performedDays?: readonly DayTime[]
   readonly partialWeek?: PartialWeek
+  readonly timeOnlyDays?: readonly number[]
   readonly timeLimits: readonly EditedTimeLimit[]
   readonly context: CatalogCycleDraftContext
 } | null {

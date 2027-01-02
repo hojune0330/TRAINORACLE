@@ -35,6 +35,7 @@ export function reviewPriorityMethod(next: CatalogCycleSuccessorResult, intake: 
   const prior = "origin" in request ? request : undefined
   const priority = "origin" in request ? request.origin : request
   const calculation = prior?.splitCalculation ?? priority.calculation
+  const sourceDay = prior?.splitDay ?? priority.sourceDay
   if ((priority.purpose !== "LT_INTENT" && priority.purpose !== "VO2_INTENT") || !!intake.eventMix === priority.samePurpose ||
     intake.thirdMainDay || intake.secondSessionMode !== "SINGLE_SESSION_ONLY" ||
     intake.personalSchedule?.otherTrainingDates || intake.firstQualityOnly || intake.selectedDetailedTemplateRef ||
@@ -42,11 +43,11 @@ export function reviewPriorityMethod(next: CatalogCycleSuccessorResult, intake: 
     summary.adjustments?.length || summary.requiresEnvironmentConfirmation || summary.timeLimits?.length ||
     summary.rows.length !== 2 || summary.rows.some(r => !r.applied || r.timeFit || !r.source ||
       r.source.catalogId !== r.target.catalogId)) return next
-  const row = summary.rows.find(r => r.purpose === priority.purpose && r.source?.day === priority.sourceDay &&
+  const row = summary.rows.find(r => r.purpose === priority.purpose && r.source?.day === sourceDay &&
     r.source.slot === priority.sourceSlot && r.targetCalculationFingerprint === calculation &&
     (prior ? r.sourceComparison === "WITHIN_RANGE" || r.sourceComparison === "BELOW_RANGE"
       : r.sourceComparison === "ABOVE_RANGE"))
-  if (!row || ((prior || priority.samePurpose) && row.target.day !== priority.sourceDay)) return next
+  if (!row || ((prior || priority.samePurpose) && row.target.day !== sourceDay)) return next
   const { day, slot } = row.target
   const sessions = generated.candidates.map(c => c.sessions.find(s => s.day === day && s.slot === slot))
   const session = sessions[0]
@@ -66,25 +67,26 @@ export function reviewPriorityMethod(next: CatalogCycleSuccessorResult, intake: 
   // shorten another run. Rebinding already enforces any chosen hard cap.
   const adjusted = prior || fitsWindows(after, before) ? undefined : fitEventSeconds(proposed, intake, before, {
     priorityDay: day, ...(performedDays && { performedDays }) })
-  if (adjusted === null) return next
   // Keeping the easy run needs a separate, explicit choice of the longer
   // clock time. A hard calendar limit is never waived by that choice.
   const confirm = (id: string) => canonicalJsonFingerprint("cycle-method-selection-v3", {
     sourceKey, intake, before: generated.pairId, after: id, day, slot })
-  const keepEasy = adjusted && option.kind === "INTERVAL" && weekLimit(generated) === undefined
+  const keepEasy = adjusted !== undefined && option.kind === "INTERVAL" && weekLimit(generated) === undefined
     ? { key: confirm(proposed.pairId), peaks: [Math.max(...after[0]), Math.max(...after[1])] as const } : undefined
+  if (adjusted === null && !keepEasy) return next
   const keptEasy = keepEasy !== undefined && accepted === keepEasy.key
   const plan = keptEasy ? proposed : adjusted?.plan ?? proposed
   const key = confirm(plan.pairId)
   const methodChoice: MethodChoice = { pairId: generated.pairId, key, day, slot, ...display,
-    ...(keptEasy ? { keptEasy: true } : adjusted ? {
-      changes: [adjusted.changes, adjusted.other.changes] as const, ...(keepEasy && { keepEasy }) } : {}) }
+    ...(keptEasy ? { keptEasy: true } : {
+      ...(adjusted && { changes: [adjusted.changes, adjusted.other.changes] as const }),
+      ...(keepEasy && { keepEasy }) }) }
   if (key !== accepted) return { generated, summary: { ...summary, methodChoice } }
 
   const { priorityOffer: _unselected, priority: _oldRecipe, ...rest } = summary
   const splitTempo = !prior && option.kind === "TEMPO"
   const explanation = prior ? "직접 선택한 이전 방식이에요. " + methodChoice.duration
-    : methodChoice.to + "로 나눴어요. " + methodChoice.duration + (keptEasy ? " 이지런은 그대로예요." : "")
+    : methodChoice.to + "로 나눴어요. " + methodChoice.duration
   return { generated: plan, summary: { ...rest, status: "APPLIED", selectedMethod: methodChoice,
     maintainedCount: summary.maintainedCount - Number(splitTempo || !!prior),
     ...(prior && { restoredCount: 1 }),

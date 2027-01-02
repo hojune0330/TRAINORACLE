@@ -1,4 +1,5 @@
 import type { PlanSession, PlannedEnergyIntent } from "@impl/plan-generator/types"
+import { ALL_WORKOUT_CATALOG } from "@impl/prescription/all-workout-calculator"
 import { isValidCatalogSession } from "@impl/prescription/catalog-session-binding"
 import { directReport, previousFrame } from "./accepted-main-change"
 import { confirmedEffort, matchedMainDose, needsCyclePainReview } from "./cycle-effort"
@@ -130,6 +131,11 @@ export function beforePractice(state: PlanBetaStateV3, response: PlanCycleRespon
       !response.rows.some(matchedMainDose)) return
   const current = observations(state, response, entries)
   if (!current || current.some(s => s.above)) return
+  // Ordinary repeats never need a lineage walk. Only these two structures
+  // have an inverse in alternative(); replay still verifies both recipes.
+  const eligible = new Set(current.filter(s => s.exact && ALL_WORKOUT_CATALOG.some(c => c.id === s.catalogId &&
+    (c.methodGroup === "VO2:CLUSTERED_INTERVALS" || c.methodGroup === "LT:LONG_SPLIT"))).map(s => s.day))
+  if (!eligible.size) return
   const plans = history.plans.map(parsePlanBetaState).filter((p): p is PlanBetaStateV3 => p?.version === 3)
   const samePurpose = !state.intake.eventMix
   let cursor = state
@@ -138,16 +144,18 @@ export function beforePractice(state: PlanBetaStateV3, response: PlanCycleRespon
     if (!prior) return
     if (prior.samples.every(s => !s.above && current.some(c => c.day === s.day && c.slot === s.slot &&
         c.purpose === s.purpose && c.calculation === s.calculation && c.catalogId === s.catalogId))) {
+      for (const s of prior.samples) if (!s.exact) eligible.delete(s.day)
+      if (!eligible.size) return
       cursor = prior.plan
       continue
     }
     const pair = contrast(prior.samples, current, samePurpose)
-    if (!pair?.hard.exact || pair.earlier.day !== pair.hard.day ||
+    if (!pair || !eligible.has(pair.hard.day) ||
         pair.earlier.calculation === pair.hard.calculation) return
     const older = priorObservations(prior.plan, plans, entries, history)
     const repeated = older && contrast(older.samples, prior.samples, samePurpose)
     const origin = repeated && readWorkPriority(repeated)
-    if (origin) return { origin, splitId: pair.hard.catalogId, splitCalculation: pair.hard.calculation,
+    if (origin) return { origin, splitDay: pair.hard.day, splitId: pair.hard.catalogId, splitCalculation: pair.hard.calculation,
       observedOn: pair.hard.date, score: pair.hard.score }
     return
   }

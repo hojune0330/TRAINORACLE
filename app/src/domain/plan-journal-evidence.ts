@@ -68,6 +68,8 @@ export type PlanJournalEvidenceRow = {
   // The athlete selected recovery, but did not say it replaced the main workout.
   readonly mainRecoveryConflict?: true
   readonly durationConflict?: true
+  /** Explicit elapsed time is still readable, but cannot prove a full easy run. */
+  readonly easyTimeOnly?: true
   readonly longRunStop?: { readonly maximumMeters: number; readonly maximumSeconds: number } & (
     | { readonly result: "DISTANCE_FIRST" | "UNCONFIRMED" }
     | { readonly result: "OVER_LIMIT"; readonly exceeded: "TIME" | "DISTANCE" | "BOTH" }
@@ -136,7 +138,7 @@ function compareLongRunStop(entry: PostSessionEntry, session: PlanSession): Plan
 }
 
 function hasDurationConflict(entry: PostSessionEntry, session: PlanSession): boolean {
-  if ((session.role !== "QUALITY" && !isLongRun(session)) || entry.activityOutcome !== "COMPLETED" || !entry.plannedSessionLink
+  if ((session.role !== "QUALITY" && session.role !== "EASY") || entry.activityOutcome !== "COMPLETED" || !entry.plannedSessionLink
     || entry.planExecutionRelation === "MODIFIED" || entry.planExecutionRelation === "NOT_APPLICABLE"
     || entry.fieldProvenance?.durationMin?.provenance !== FIELD_PROVENANCE.explicit) return false
   const minutes = parseDurationMin(entry.durationMin)
@@ -373,6 +375,10 @@ export function collectPlanJournalEvidence(
     else duplicateCount += group.length - 1
     const execution = conflict ? undefined : executionFor(entry, session)
     const reported = ambiguousResult ? "CONFLICTING_RESULT" : comparisonFor(entry, session, execution)
+    const easyTimeOnly = durationConflict && session.role === "EASY" && !isLongRun(session) &&
+      !conflict && progress !== "PAIN_CHECKIN" && !execution &&
+      adaptationEligibility(entry, session) === "CONFIRMED" &&
+      (reported === "ABOVE_RANGE" || reported === "WITHIN_RANGE" || reported === "BELOW_RANGE" || reported === "RPE_MISSING")
     const comparison = conflict ? "CONFLICTING_RESULT"
       : durationConflict || longRunStop?.result === "OVER_LIMIT" ? "CHANGED_SESSION" : reported
     const currentLink = createPlannedSessionLogDraft(state, session, state.generatedAt)
@@ -400,6 +406,7 @@ export function collectPlanJournalEvidence(
       comparison,
       ...(comparison === "CHANGED_SESSION" && mainRecoveryConflict(entry) ? { mainRecoveryConflict: true } : {}),
       ...(comparison === "CHANGED_SESSION" && durationConflict ? { durationConflict: true } : {}),
+      ...(easyTimeOnly && { easyTimeOnly: true as const }),
       ...(!conflict && longRunStop && { longRunStop }),
       ...(reportedChange ? { reportedChange: true } : {}),
       ...(reportedKind ? { reportedKind } : {}),

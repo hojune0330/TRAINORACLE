@@ -1433,6 +1433,8 @@ function LegacyPlanBeta({
       setInitialConfirmed(null); setRetrySelection(null); setErrorCode(null)
       // The main work is unchanged, so what the last plan showed still holds.
       if (!longRunOnly && !weekChoice) setCycleSummary(null)
+      else if (weekChoice && nextPredecessor && (untouched || cycleSummary?.weekEdited))
+        setCycleSummary(previous => previous && { ...previous, weekEdited: true })
       setGenerated(next)
     }
     const allowMethod = allowFreshEdit && generatedIntake.secondSessionMode === "SINGLE_SESSION_ONLY"
@@ -1553,9 +1555,10 @@ function LegacyPlanBeta({
           initialMain={initialMain}
           cycleSummary={cycleSummary}
           recovery={recovery}
-          onPriorityChange={allowWeek && untouched && nextPredecessor ? (key, kind) => {
+          onPriorityChange={allowWeek && (untouched || cycleSummary?.weekEdited) && nextPredecessor ? (key, kind) => {
             if (selectionWrite.current || initialSource.current.generated !== generated ||
               !localAccountScopeIsCurrent(draftAccountScope)) return
+            if (cycleSummary?.weekEdited && key !== (cycleSummary.selectedMethod?.key ?? cycleSummary.priority?.acceptedKey)) return
             generateCandidates(generatedIntake, selectedRecordId, undefined, detailedSessionTarget,
               candidateSessionTargets, currentCheck ?? undefined, false, undefined, { ...(key && { key }), kind })
           } : undefined}
