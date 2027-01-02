@@ -38,6 +38,7 @@ export type CoachDecision = {
   readonly observedSlot?: "AM" | "PM"
   /** The time was short and nothing since has settled it. Only then is it worth asking how long there is. */
   readonly timeShort?: string
+  readonly reviewLoad?: true
   readonly previousChange?: string
   readonly followUp?: { readonly sessions: number; readonly previousAbove: number; readonly currentAbove: number }
   readonly comparison?: NonNullable<ReturnType<typeof repeatReadback>>
@@ -390,9 +391,18 @@ export function assessMainResponse(state: PlanBetaState, response: PlanCycleResp
       : "첫 훈련은 " + first.actualRpe + "점, 두 번째는 " + last.actualRpe + "점으로 두 번 다 "
     : undefined
   const above = scores ? name + ", " + scores : name + " " + group.confirmed + "회 중 " + group.above + "회가 "
-  if (group.above >= 2) return { ...facts, action: LOWER_AFTER_REPEATED_ABOVE ? "REVIEW_LOWER" : "KEEP", reason: "REPEATED_ABOVE",
-    observation: above + "목표보다 힘들었어요.",
-    next: LOWER_AFTER_REPEATED_ABOVE ? "같은 방식에서 양을 줄일 수 있는지 확인해요." : KEEP_AND_EASE }
+  if (group.above >= 2) {
+    // A shared problem on both days is a reason to review the whole week,
+    // not evidence for changing a single workout or diagnosing fatigue.
+    const review = !LOWER_AFTER_REPEATED_ABOVE && scores && !response.rejectedLinkCount &&
+      observations.every(r => !r.reportedChange && !r.durationConflict && !r.mainRecoveryConflict &&
+        directReport(r, entries)?.planExecutionRelation === "AS_PLANNED")
+    return { ...facts, action: LOWER_AFTER_REPEATED_ABOVE ? "REVIEW_LOWER" : "KEEP", reason: "REPEATED_ABOVE",
+      observation: above + "목표보다 힘들었어요.",
+      ...(review && { reviewLoad: true as const }),
+      next: LOWER_AFTER_REPEATED_ABOVE ? "같은 방식에서 양을 줄일 수 있는지 확인해요."
+        : review ? "이번 주 훈련량과 회복할 시간을 함께 확인해요. " + KEEP_AND_EASE : KEEP_AND_EASE }
+  }
   if (support) return support
   const splits = !mixedEvidence && startedTooFast(last) ? last.executionComparison?.splits : undefined
   if (splits) return { ...facts, action: "KEEP", reason: "FAST_START",
@@ -506,7 +516,7 @@ export function proposeNextWork(assessment: CoachDecision | undefined, state: Pl
   }
   if (row.status !== "REDUCED") return { ...assessment, action: summary.removedEasyDay || summary.movedEasyDay ? "RESCHEDULE" : "KEEP",
     before, proposed: target, next: assessment.action === "KEEP" && assessment.reason === "REPEATED_ABOVE"
-      ? KEEP_AND_EASE : stated ? !assessment.timeShort ? assessment.next
+      ? assessment.next : stated ? !assessment.timeShort ? assessment.next
         : (eased ? "양은 그대로예요. " : "") + speed + (summary.rows.some(r => r.timeFit === "TOO_LONG")
           ? " 정한 시간 안에 끝나는 같은 훈련이 없어요. 시간을 늘리거나 다른 훈련을 골라요."
           : summary.rows.some(r => r.timeFit === "ASK") ? " 준비부터 정리까지 가능한 시간을 정해 주세요."

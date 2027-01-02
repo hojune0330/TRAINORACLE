@@ -446,6 +446,9 @@ export function PlanCandidates({
     cycleSummary?.priorityOffer?.pairId === generated.pairId ? cycleSummary.priorityOffer : undefined
   const practice = canAdjustLoad && canSelect && !recovery &&
     cycleSummary?.methodChoice?.pairId === generated.pairId ? cycleSummary.methodChoice : undefined
+  const reviewLoad = canSelect && !saveError && cycleSummary?.decision?.reviewLoad &&
+    !cycleSummary.painReview && !cycleSummary.reviewCount
+  const showWeekFirst = (cycleSummary?.weekMinutes || cycleSummary?.partialWeek || reviewLoad) && !recovery && !priorityOffer
   const changePriority = (key?: string) => {
     if (localAccountScopeIsCurrent(accountScope)) onPriorityChange?.(key, selectedCandidate.kind)
   }
@@ -461,6 +464,7 @@ export function PlanCandidates({
           chooseCandidateKind(other.kind)
         } : undefined}
         start={startDate} previous={cycleSummary?.weekMinutes}
+        partialWeek={cycleSummary?.partialWeek} reviewLoad={reviewLoad}
         performedDays={cycleSummary?.performedDays} priorityDay={cycleSummary?.priority?.day}
         onApply={next => { if (localAccountScopeIsCurrent(accountScope)) onWeekChange(next, selectedCandidate.kind) }} /> : null
   const refreshRun = saveCode === "LONG_RUN_EVIDENCE_CHANGED"
@@ -745,7 +749,8 @@ export function PlanCandidates({
               if (next) onWeekChange?.(next, selectedCandidate.kind)
             }}>{notationTime(recovery.from, "PLAIN")} → {notationTime(recovery.to, "PLAIN")} 이지런으로 바꾸기</button>
           </section>}
-          {cycleSummary?.weekMinutes && !recovery && !priorityOffer && weekly}
+          {reviewLoad && <p role="status" className="plan-copy">두 번 다 목표보다 힘들었어요. 훈련량과 쉴 날을 함께 확인해요.</p>}
+          {showWeekFirst && weekly}
         </>}
         methodChoice={!instantAdjustment && !saveError && <>
           {practice && onPriorityChange && <ChoosePractice key={practice.key} choice={practice} start={startDate}
@@ -763,7 +768,7 @@ export function PlanCandidates({
             disabled={!canRevise || !canReviewConfiguration || !!dateMismatch} />}
         </>}
         choices={<>
-          {(!cycleSummary?.weekMinutes || recovery || priorityOffer) && weekly}
+          {!showWeekFirst && weekly}
           {weekly && !showingSecond && loadChoice?.canAdjustEasyDay && !longRunDay && <SteadyRunDay key={"steady:" + generated.pairId + accountScope}
             plan={generated} intake={intake} start={startDate} earliest={earliestLongRun}
             onChange={next => { if (localAccountScopeIsCurrent(accountScope)) onWeekChange?.(next, selectedCandidate.kind) }} />}

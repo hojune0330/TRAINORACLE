@@ -6,8 +6,9 @@ import { runningShape } from "./coach-method"
 import type { PlanBetaIntake, PlanBetaStateV3 } from "./plan-beta-schema"
 import type { PlanCycleResponse } from "./plan-cycle-response"
 import { confirmedEffort } from "./cycle-effort"
+import { isLongRun } from "./long-run"
 import { reviewSchedule, scheduleProblem } from "./plan-schedule"
-import { carryWeekLimit, rollingSeconds, sessionWindows, validWeekMinutes } from "./plan-week-limit"
+import { carryWeekLimit, rollingSeconds, sessionWindows, validWeekMinutes, type DayTime } from "./plan-week-limit"
 import { allocateEasyDays, type EasyDose, type EasyDay, type VolumeContext } from "./cycle-volume-budget"
 export { busiestWeek } from "./plan-week-limit"
 
@@ -51,6 +52,27 @@ export type WeekAdjustment = WeekChange & {
 }
 
 export type WindowLimits = readonly [readonly number[], readonly number[]]
+
+// With an incomplete diary a known easy outing can stand for itself, never
+// for its neighbours. Only offer an exact reviewed match on that same day.
+export function matchLoggedEasy(plan: PlanGenerationSuccess, intake: PlanBetaIntake, known: readonly DayTime[], selected: 0 | 1) {
+  if (intake.secondSessionMode !== "SINGLE_SESSION_ONLY" || intake.selectedDetailedTemplateRef ||
+      intake.personalSchedule?.otherTrainingDates) return
+  for (const { day, seconds } of known) {
+    const source = plan.candidates[selected].sessions.find(s => s.day === day && easyId(s))
+    if (!source || isLongRun(source) || source.slot !== "AM" && source.slot !== "PM") continue
+    const other = plan.candidates[1 - selected]!.sessions.find(s => s.day === day && s.slot === source.slot)
+    if (!other || isLongRun(other)) continue
+    const [before, ...options] = doses(source)
+    const goal = options.find(option => option.seconds === seconds)
+    if (!before || !goal) continue
+    const peer = doses(other)[0]
+    if (!peer || (selected === 0 ? peer.seconds > seconds : peer.seconds < seconds)) continue
+    const next = shortenEasyPair(plan, { day, slot: source.slot }, selected === 0 ? [goal.id, peer.id] : [peer.id, goal.id])
+    if (next && !scheduleProblem(intake, next.candidates[selected].sessions))
+      return { day, from: before.seconds, to: goal.seconds, plan: next }
+  }
+}
 
 export function planWindows(plan: PlanGenerationSuccess, length: number): WindowLimits | null {
   const [a, b] = plan.candidates.map(c => sessionWindows(c.sessions, length))

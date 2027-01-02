@@ -450,14 +450,16 @@ export function generatePlanFromDraft(
     if (dates.plans && !dates.disputed) next = { ...next, generated: carryLongRun(
       next.generated, result.intake, startDate, predecessor, source.response, dates.earliestLong, athlete.recentLongRuns(startDate)) }
   }
-  const performedDays = sameRunnerPlan && !changedEasy && source.performedDays &&
-    predecessor.intake.requestedFrameLength === result.intake.requestedFrameLength &&
-    summary.status !== "INCOMPATIBLE" && !summary.reviewCount && !source.timeLimits.length &&
+  const loggedDays = source.performedDays?.length ?? (source.partialWeek
+    ? source.partialWeek.confirmed.length + source.partialWeek.unconfirmed.length : 0)
+  const matchedDays = sameWorkFrame && !changedEasy && loggedDays > 0 &&
+    summary.status !== "INCOMPATIBLE" && !summary.reviewCount &&
     next.generated.candidates.every(c => {
       const days = c.sessions.filter(s => s.role !== "REST")
-      return days.length === source.performedDays?.length && days.every(s => predecessor.activePlan.sessions.some(
+      return days.length === loggedDays && days.every(s => predecessor.activePlan.sessions.some(
         prior => prior.day === s.day && prior.slot === s.slot && prior.role === s.role && isLongRun(prior) === isLongRun(s)))
-    }) ? source.performedDays : undefined
+    })
+  const performedDays = matchedDays ? source.performedDays : undefined
   if (source.workPriority && sameWorkFrame && !changedEasy) {
     next = selectPriorityWork(next, result.intake, source.workPriority,
       source.context.sourceFingerprint, performedDays, acceptedPriority)
@@ -493,6 +495,7 @@ export function generatePlanFromDraft(
       ...(cue ? { paceCue: cue } : {}), ...(dayChanges ? { dayChanges } : {}),
       ...(recovery ? { recovery } : {}),
       ...(supportOffer && { supportOffer }),
+      ...(matchedDays && source.partialWeek && { partialWeek: source.partialWeek }),
       ...(source.weekMinutes && sameRunnerPlan && { weekMinutes: source.weekMinutes,
         ...(performedDays && { performedDays }) }) } }
 }

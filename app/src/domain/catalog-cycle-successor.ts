@@ -121,6 +121,7 @@ export type CatalogCycleSuccessorRow = {
 export type CatalogCycleSuccessorSummary = {
   readonly weekMinutes?: number
   readonly performedDays?: readonly import("./plan-week-limit").DayTime[]
+  readonly partialWeek?: import("./catalog-cycle-draft").PartialWeek
   readonly priority?: import("./cycle-blueprint").PrioritySelection
   readonly priorityOffer?: import("./cycle-blueprint").PriorityOffer
   readonly methodChoice?: import("./priority-method").MethodChoice

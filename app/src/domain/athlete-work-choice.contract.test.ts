@@ -13,7 +13,7 @@ import { buildOraclePersonalResult } from "./oracle-personal-result"
 import { generatePlanFromDraft, selectPlanForActivation } from "./plan-beta-flow"
 import { planBetaStateV3Schema, type PlanBetaStateV3 } from "./plan-beta-schema"
 import { readArchivedTrainingHistory, readPlanBetaStateFromStorage } from "./plan-beta-store"
-import { fitSecondWeek, fitWeeklyMinutes, planWindows } from "./weekly-training-load"
+import { fitSecondWeek, fitWeeklyMinutes, matchLoggedEasy, planWindows } from "./weekly-training-load"
 
 const advance = (date: string) => vi.setSystemTime(new Date(date + "T03:00:00Z"))
 const record = (entries: readonly PostSessionEntry[]) => localStorage.setItem(JOURNAL_STORAGE_KEY, JSON.stringify(entries))
@@ -171,6 +171,46 @@ it("does not let an over-budget alternative be saved when only B fits", async ()
   expect(selectPlanForActivation(fit.plan.candidates[0].candidateId, fit.plan, p.gate, p.intake, p.athleteEvidence))
     .toMatchObject({ kind: "rejected", code: "PERSONAL_SCHEDULE_CONFLICT" })
   await reopen({ ...p, generated: fit.plan }, undefined, 1)
+})
+
+it("matches a confirmed easy day without extrapolating an incomplete week", async () => {
+  const first = await reopen(draft())
+  const end = "2027-01-12T12:00:00Z"
+  const records = [...linkedEvidence(first, 3, end, "EASY"), ...linkedEvidence(first, 7, end)]
+    .map(e => {
+      const day = e.plannedSessionLink!.sessionDay
+      return { ...e, durationMin: String(day === 5 ? 38 : day === 3 ? 41 : day === 9 ? 50 : 47),
+        fieldProvenance: { ...e.fieldProvenance, durationMin: { provenance: FIELD_PROVENANCE.explicit } } }
+    })
+  advance("2027-01-13")
+  for (const outcome of ["PARTIAL", "LIGHT_ACTIVITY", "missing"] as const) {
+    record(outcome === "missing" ? records.filter(e => e.plannedSessionLink!.sessionDay !== 7)
+      : records.map(e => e.plannedSessionLink!.sessionDay === 7 ? { ...e, activityOutcome: outcome } : e))
+    const next = draft(first)
+    expect(next.cycleSummary?.weekMinutes).toBeUndefined()
+    const partial = next.cycleSummary?.partialWeek!
+    expect(partial.unconfirmed).toEqual([7])
+    expect(partial.confirmed).toHaveLength(4)
+    const one = matchLoggedEasy(next.generated, next.intake, partial.confirmed, 0)!
+    expect(one).toMatchObject({ day: 5, from: 47 * 60, to: 38 * 60 })
+    expect(one.plan.candidates[0].sessions.filter(s => s.day !== 5))
+      .toEqual(next.generated.candidates[0].sessions.filter(s => s.day !== 5))
+    if (outcome === "missing") {
+      record(records)
+      expect(await save(next, first)).toMatchObject({ kind: "rejected", code: "CYCLE_EVIDENCE_CHANGED" })
+    }
+  }
+})
+
+it("reviews both hard days as a group without silently changing either prescription", async () => {
+  const first = await reopen(draft())
+  advance("2027-01-13")
+  record(linkedEvidence(first, 9, "2027-01-12T12:00:00Z"))
+  const summary = draft(first).cycleSummary!
+  expect(summary.decision).toMatchObject({ reason: "REPEATED_ABOVE", reviewLoad: true, action: "KEEP" })
+  expect(summary.rows.every(r => r.source?.catalogId === r.target.catalogId)).toBe(true)
+  expect(summary.priorityOffer).toBeUndefined()
+  expect(summary.methodChoice).toBeUndefined()
 })
 
 it("fits the chosen alternative to both the available morning and every seven-day window", async () => {

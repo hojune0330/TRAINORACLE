@@ -50,36 +50,52 @@ function editedTimeLimits(current: PlanBetaStateV3, originals: readonly PlanBeta
   return Array.from(limits.values()).sort((a, b) => a.day - b.day || a.slot.localeCompare(b.slot))
 }
 
-// Compare the busiest actual seven days with the same window used by the
-// planner. Never extrapolate a week from missing or merely date-matched logs.
+export type PartialWeek = {
+  readonly confirmed: readonly DayTime[]
+  readonly unconfirmed: readonly number[]
+}
+
+// Missing workouts never become zero-minute workouts. Keep confirmed days
+// for a manual fit but compute a whole-week limit only from a full ledger.
 function loggedWeek(state: PlanBetaStateV3, response: PlanCycleResponse, entries: readonly JournalEntry[]) {
   if (state.intake.personalSchedule?.otherTrainingDates ||
     state.intake.secondSessionMode !== "SINGLE_SESSION_ONLY" || response.painReview ||
     response.rejectedLinkCount || response.duplicateCount || response.conflictCount ||
     response.historyReadIncomplete || state.activePlan.selectionActor !== "SELF") return
   const sessions = state.activePlan.sessions.filter(s => s.role !== "REST")
-  if (!sessions.length || sessions.length !== response.rows.length) return
+  if (!sessions.length || response.rows.length > sessions.length) return
   const dates = new Set(response.rows.map(row => row.date))
   const ambiguous = ambiguousRunSources(entries.filter(entry => dates.has(entry.date)))
-  const days: DayTime[] = []
+  const days: DayTime[] = [], unconfirmed: number[] = []
   for (const session of sessions) {
-    const row = response.rows.find(r => r.day === session.day && r.slot === session.slot)
-    if (!row || row.source !== "ACTIVE" || !confirmedEffort(row) || row.reportedChange) return
+    const rows = response.rows.filter(r => r.day === session.day && r.slot === session.slot)
+    if (rows.length > 1) return
+    const row = rows[0]
+    if (!row || row.source !== "ACTIVE" || !confirmedEffort(row) || row.reportedChange ||
+        row.durationConflict || row.mainRecoveryConflict) {
+      unconfirmed.push(session.day)
+      continue
+    }
     const matches = entries.filter(e => e.kind === "post-session" && e.date === row.date &&
       e.plannedSessionLink?.plannedSessionId === row.plannedSessionId)
     const entry = matches[0]
     if (matches.length !== 1 || entry?.kind !== "post-session" || ambiguous.has(entry.id) ||
-      entry.activityOutcome !== "COMPLETED" ||
-      entry.planExecutionRelation !== "AS_PLANNED" || entry.fieldProvenance?.durationMin?.provenance !== FIELD_PROVENANCE.explicit ||
-      entry.objectiveDataState === "CONFLICT" || entry.objectiveDataState === "REVIEW_REQUIRED") return
+        entry.objectiveDataState === "CONFLICT" || entry.objectiveDataState === "REVIEW_REQUIRED") return
     const duration = parseDurationMin(entry.durationMin)
-    if (duration === null || duration > 24 * 60) return
+    if (entry.activityOutcome !== "COMPLETED" || entry.planExecutionRelation !== "AS_PLANNED" ||
+        entry.fieldProvenance?.durationMin?.provenance !== FIELD_PROVENANCE.explicit ||
+        duration === null || duration <= 0 || duration > 24 * 60) {
+      unconfirmed.push(session.day)
+      continue
+    }
     days.push({ day: session.day, seconds: duration * 60 })
   }
+  if (!days.length) return
+  if (unconfirmed.length) return { partialWeek: { confirmed: days, unconfirmed } }
   const { frame } = state.activePlan
   const length = ("projectionLengthDays" in frame && frame.projectionLengthDays) || Math.ceil(frame.lengthDays)
   const minutes = Math.floor(Math.round(busiest(days, length).seconds * 1000) / 60_000)
-  return validWeekMinutes(minutes) ? { minutes, days } : undefined
+  return validWeekMinutes(minutes) ? { weekMinutes: minutes, performedDays: days } : undefined
 }
 
 /** Scoped to one synchronous generation. A refusal (null) is also a result;
@@ -122,6 +138,7 @@ function deriveCycleSource(predecessor: PlanBetaStateV3 | AdjustedCyclePredecess
   readonly workPriority?: WorkPriority
   readonly weekMinutes?: number
   readonly performedDays?: readonly DayTime[]
+  readonly partialWeek?: PartialWeek
   readonly timeLimits: readonly EditedTimeLimit[]
   readonly context: CatalogCycleDraftContext
 } | null {
@@ -143,8 +160,7 @@ function deriveCycleSource(predecessor: PlanBetaStateV3 | AdjustedCyclePredecess
   const week = predecessor.version === 3 ? loggedWeek(predecessor, response, observed) : undefined
   const workPriority = predecessor.version === 3 && !timeLimits.length ? response.workPriority : undefined
   // A correction can change the choice of workout or day without changing the week's sum.
-  const training = { ...(week && { weekMinutes: week.minutes, performedDays: week.days }),
-    ...(workPriority && { workPriority }) }
+  const training = { ...week, ...(workPriority && { workPriority }) }
   return { response, timeLimits, ...training,
     context: { version: 1, sourceFingerprint: canonicalJsonFingerprint("catalog-cycle-source-v1", {
     account, journalVersions, predecessor,

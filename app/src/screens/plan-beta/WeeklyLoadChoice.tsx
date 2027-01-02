@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react"
 import type { PlanGenerationSuccess } from "@impl/plan-generator/types"
-import { busiestWeek, fitSecondWeek, fitWeeklyMinutes } from "../../domain/weekly-training-load"
+import { busiestWeek, fitSecondWeek, fitWeeklyMinutes, matchLoggedEasy } from "../../domain/weekly-training-load"
+import type { PartialWeek } from "../../domain/catalog-cycle-draft"
 import type { VolumeContext } from "../../domain/cycle-volume-budget"
 import { rollingSeconds, sessionWindows, validWeekMinutes, weekLimit } from "../../domain/plan-week-limit"
 import type { PlanBetaIntake } from "../../domain/plan-beta-schema"
@@ -9,27 +10,34 @@ import { isoShift } from "../../domain/dates"
 
 export type WeekRequest = { minutes: number; matchPerformed: boolean }
 
-export function WeeklyLoadChoice({ plan, intake, start, previous, performedDays, priorityDay, alternative, request, onCompareSecond, onApply }: VolumeContext & {
+export function WeeklyLoadChoice({ plan, intake, start, previous, performedDays: fullWeek, partialWeek, reviewLoad,
+  priorityDay, alternative, request, onCompareSecond, onApply }: VolumeContext & {
   plan: PlanGenerationSuccess
   intake: PlanBetaIntake
   start: string
   previous: number | undefined
+  partialWeek?: PartialWeek | undefined
+  reviewLoad?: boolean | undefined
   alternative?: boolean
   request?: WeekRequest | undefined
   onCompareSecond?: ((request: WeekRequest) => void) | undefined
   onApply: (next: PlanGenerationSuccess) => void
 }) {
   const current = weekLimit(plan)
+  const performedDays = fullWeek ?? partialWeek?.confirmed
   const [value, setValue] = useState((request?.minutes ?? current ?? previous)?.toString() ?? "")
   const [limit, setLimit] = useState(request?.minutes ?? (current ? undefined : previous))
   const [matchPerformed, setMatchPerformed] = useState(request?.matchPerformed ??
-    (!!performedDays && !current && intake.requestedFrameLength > 7))
+    (!!fullWeek && !current && intake.requestedFrameLength > 7))
   const compare = () => {
     setMatchPerformed(false)
     setLimit(Number(value))
   }
   const valid = /^[1-9]\d{0,4}$/.test(value.trim()) && validWeekMinutes(Number(value))
   const sessions = plan.candidates[alternative ? 1 : 0].sessions
+  const single = useMemo(() => partialWeek && !current && !limit && !reviewLoad &&
+    matchLoggedEasy(plan, intake, partialWeek.confirmed, alternative ? 1 : 0),
+    [partialWeek, current, limit, reviewLoad, plan, intake, alternative])
   const maximum = useMemo(() => busiestWeek(sessions, intake.requestedFrameLength), [sessions, intake])
   const exceeds = useMemo(() => {
     if (!limit || !maximum) return false
@@ -47,9 +55,19 @@ export function WeeklyLoadChoice({ plan, intake, start, previous, performedDays,
   const proposal = alternative ? fit?.other : fit
   if (!maximum) return null
   const duration = (seconds: number) => notationTime(seconds, "PLAIN")
+  const trainingDays = new Set(sessions.filter(s => s.role !== "REST").map(s => s.day)).size
   return <details className="plan-candidate-disclosure plan-load" open={request || (!current && previous && exceeds) ? true : undefined}>
-    <summary>{current ? "7일 최대 " + current + "분" : previous ? "지난 훈련 시간에 맞추기" : "일주일 훈련 시간 맞추기"}</summary>
+    <summary>{current ? "7일 최대 " + current + "분" : reviewLoad ? "훈련량과 회복 확인" : partialWeek
+      ? "지난 기록 " + partialWeek.confirmed.length + "회로 시간 맞추기"
+      : previous ? "지난 훈련 시간에 맞추기" : "일주일 훈련 시간 맞추기"}</summary>
     <div className="plan-load__ask">
+      {reviewLoad && <p>이번 계획은 운동 {trainingDays}일, 쉬는 날 {Math.ceil(intake.requestedFrameLength) - trainingDays}일이에요.
+        다음 본운동은 조금 천천히 시작해요.</p>}
+      {partialWeek && <p>지난 계획 {partialWeek.unconfirmed.join(", ")}일 차 시간은 확인하지 못했어요.
+        지난주 합계는 추정하지 않았어요.</p>}
+      {single && !value && <button type="button" className="app-choice-control" onClick={() => onApply(single.plan)}>
+        {single.day}일 차 이지런만 지난번처럼 {duration(single.to)}으로
+      </button>}
       <p>{previous ? "지난 기록은 7일 최대 " + previous + "분이에요. " : ""}
         이번 계획은 7일 최대 {duration(maximum)}입니다.</p>
       <div className="plan-load__minutes">
